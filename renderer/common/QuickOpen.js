@@ -1,5 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
 import { collectProjectEntries } from '@common/EntryPicker.js';
+import { parseLineQuery } from '@common/GoToLine.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -16,12 +17,14 @@ export const QUICK_OPEN_PREFIX = {
   commands: '>',
   tabs: '#',
   entries: '@',
+  line: ':',
 };
 
 /**
  * QuickOpen - app-wide command bar at the top of the window. The first character picks the mode:
- * none = entries and tabs, '#' = tabs, '@' = entries, '>' = commands. Without an open project only
- * the commands are shown. Without a query the recently opened entries come first.
+ * none = entries and tabs, '#' = tabs, '@' = entries, '>' = commands, ':' = go to line of the open entry
+ * (`42` or `42:5`, the editor shows the line while typing, Enter keeps it, closing otherwise goes back).
+ * Without an open project only the commands are shown. Without a query the recently opened entries come first.
  *
  * Commands (see @core/CommandRegistry.js) can have sub-commands: choosing one shows its list, with
  * its label as breadcrumb in front of the (then empty) search field. Backspace in the empty field
@@ -44,13 +47,17 @@ export class QuickOpen {
    * @param {(tabId: string) => void} [options.onOpenTab]
    * @param {() => HTMLElement|null} [options.getAnchor] - visible element the panel opens over
    *        (its search field covers it), e.g. the search field in the title bar
+   * @param {() => import('@common/GoToLine.js').GoToLineTarget|null} [options.getLineTarget] - ':' mode
    */
   constructor({
     getProject, getView, getCommands, filterCommands = list => list,
     getRecentIds = () => [], getActiveId = () => null, getActiveTabId = () => null,
-    onOpen, onOpenTab = () => {}, getAnchor = () => null,
+    onOpen, onOpenTab = () => {}, getAnchor = () => null, getLineTarget = () => null,
   }) {
     this._getAnchor = getAnchor;
+    this._getLineTarget = getLineTarget;
+    // target that shows a line preview (go to line), cancelled when the bar closes without Enter
+    this._linePreview = null;
     this._getProject = getProject;
     this._getView = getView;
     this._getCommands = getCommands;
@@ -154,6 +161,7 @@ export class QuickOpen {
     if (!this.isOpen())
       return;
 
+    this._cancelLinePreview();
     this._panel.classList.add('hidden');
     this._panel.remove();
     this._levels = [];
@@ -256,9 +264,47 @@ export class QuickOpen {
     }));
   }
 
+  /**
+   * ':' mode: one row to go to the typed line (clamped to the entry), shown in the editor right away.
+   * Empty or invalid text: an info line instead (`_lineMessage`).
+   */
+  _collectLine() {
+    const target = this._getLineTarget();
+    const info = target?.getInfo();
+    if (!info) {
+      this._cancelLinePreview();
+      this._lineMessage = t('common.quickOpen.lineNoEntry');
+      return [];
+    }
+
+    const parsed = parseLineQuery(this._search.value.slice(QUICK_OPEN_PREFIX.line.length));
+    if (!parsed || parsed.empty) {
+      this._cancelLinePreview();
+      this._lineMessage = parsed
+        ? t('common.quickOpen.lineInfo', { line: info.line, column: info.column, count: info.lineCount })
+        : t('common.quickOpen.lineInvalid', { count: info.lineCount });
+      return [];
+    }
+
+    const line = Math.min(Math.max(parsed.line, 1), info.lineCount);
+    const column = parsed.column ? Math.max(parsed.column, 1) : null;
+    target.preview(line, column ?? 1);
+    this._linePreview = target;
+    return [{ kind: 'line', line, column, lineCount: info.lineCount }];
+  }
+
+  _cancelLinePreview() {
+    const target = this._linePreview;
+    this._linePreview = null;
+    target?.cancel();
+  }
+
   _collect() {
     const { mode, query } = this._parseQuery();
+    if (mode !== 'line')
+      this._cancelLinePreview();
     switch (mode) {
+      case 'line':     return this._collectLine();
       case 'items':    return this._collectCommands(this._filterCommands(this._levels.at(-1).items() ?? []), query);
       case 'commands': return this._collectCommands(this._getCommands(), query);
       case 'tabs':     return this._rank(this._collectTabs(query));
@@ -269,11 +315,13 @@ export class QuickOpen {
   }
 
   _render() {
+    this._lineMessage = null;
     this._results = this._collect();
 
     if (!this._results.length) {
       const { query } = this._parseQuery();
-      this._list.innerHTML = `<div class="entry-picker__empty">${escapeHTML(t(query ? 'common.quickOpen.noMatches' : 'common.quickOpen.empty'))}</div>`;
+      const message = this._lineMessage ?? t(query ? 'common.quickOpen.noMatches' : 'common.quickOpen.empty');
+      this._list.innerHTML = `<div class="entry-picker__empty">${escapeHTML(message)}</div>`;
       this._highlighted = -1;
       return;
     }
@@ -312,6 +360,14 @@ export class QuickOpen {
         ${hint ? `<span class="entry-picker__hint">${escapeHTML(hint)}</span>` : ''}
         ${combo ? `<kbd class="quick-open__key">${escapeHTML(combo)}</kbd>` : ''}
         ${command.items ? '<span class="quick-open__more" aria-hidden="true">›</span>' : ''}`;
+    }
+
+    if (item.kind === 'line') {
+      const label = item.column
+        ? t('common.quickOpen.goToLineColumn', { line: item.line, column: item.column })
+        : t('common.quickOpen.goToLine', { line: item.line });
+      return `<span class="entry-picker__name">${escapeHTML(label)}</span>
+        <span class="entry-picker__hint">${escapeHTML(t('common.quickOpen.lineRange', { count: item.lineCount }))}</span>`;
     }
 
     if (item.kind === 'tab') {
@@ -376,6 +432,14 @@ export class QuickOpen {
 
     if (item.kind === 'command') {
       this._runCommand(item.command);
+      return;
+    }
+
+    if (item.kind === 'line') {
+      const target = this._linePreview;
+      this._linePreview = null;   // kept, not cancelled by close()
+      this.close();
+      target?.commit(item.line, item.column ?? 1);
       return;
     }
 

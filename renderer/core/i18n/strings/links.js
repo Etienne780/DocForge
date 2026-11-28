@@ -63,7 +63,6 @@ export default {
     en: { one: '{count} char', other: '{count} chars' },
     de: { one: '{count} Zeichen', other: '{count} Zeichen' }
   },
-
   searchPlaceholder: {
     en: 'Search… (name:, slug:)',
     de: 'Suchen… (name:, slug:)'

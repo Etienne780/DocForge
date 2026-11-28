@@ -305,6 +305,47 @@
   white-space: inherit;
 }
 
+/* ── Line numbers (helpers/EditorLineNumbers.js) ─────────────── */
+
+/* left of the input container, same font and line height as the input, so the numbers
+   line up with the first visual row of their line */
+.editor-line-numbers {
+  position: relative;
+  flex-shrink: 0;
+  width: calc(var(--line-number-digits, 2) * 1ch);
+  overflow: hidden;
+  padding-left: var(--spacing-m);
+  background: var(--background);
+  font-family: 'JetBrains Mono', 'Fira Mono', monospace;
+  font-size: var(--font-size-s);
+  line-height: 1.7;
+  color: var(--text-muted);
+  cursor: default;
+  user-select: none;
+  box-sizing: content-box;
+}
+
+.editor-line-numbers__number {
+  position: absolute;
+  right: 0;
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  text-align: right;
+  white-space: nowrap;
+  opacity: 0.6;
+}
+
+.editor-line-numbers__number--active {
+  color: var(--editor-color-text);
+  opacity: 1;
+}
+
+/* go to line (Ctrl+G) while typing the line number */
+.editor-highlight__line--target {
+  background: var(--editor-color-search-range);
+}
+
 .ehl-markup         { color: var(--editor-color-markup); }
 .ehl-heading        { color: var(--editor-color-heading); font-weight: var(--font-weight-bold); }
 .ehl-bold           { color: var(--editor-color-bold); font-weight: var(--font-weight-bold); }

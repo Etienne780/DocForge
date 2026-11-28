@@ -89,6 +89,7 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | `appereanceSortAction` | `string` | `'none'` | `state` | Sort mode in the Appearance Manager (`SortingActions` component) |
 | `hideWebProjectLimitWarn` | `bool` | `false` | `state` | Web only: hides the warning when opening a project would exceed `MAX_NUMBER_OF_RECENT_PROJECTS` |
 | `docEditorWordWrapEnabled` | `bool` | `false` | `state` | Word wrap in the doc editor textarea |
+| `docEditorLineNumbersEnabled` | `bool` | `true` | `state` | Line numbers left of the doc editor textarea (`EditorLineNumbers`), also `Editor:lineNumbersOn` / `Off` / `Toggle` (no key) |
 | `skippedUpdateVersion` | `string\|null` | `null` | `state` | Version the user chose to skip in the update modal |
 | `editorColors` | `Object` | `{ dark: {}, light: {} }` | `state` | Legacy: doc editor colors from before app themes. If set, `initAppThemes()` turns them into the custom theme "My editor colors", selects it and empties the key |
 | `appThemeId` | `string` | `'docforge'` | `state` | Selected app theme (`@data/AppThemeManager.js`), the variant follows `isDarkMode`; an unknown id falls back to `docforge` on start |
@@ -213,8 +214,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | Event | Payload | Emitted by | Received by |
 |---|---|---|---|
 | `editor:content-changed` | `{ markdown }` | `EditorArea` | `SidebarRight` |
-| `editor:stats-updated` | `{ wordCount, charCount }` | `EditorArea` | `SidebarRight` |
-| `editor:format` | `{ action }` (toolbar action, e.g. `'bold'`) | formatting shortcuts (`Format:<action>`, `InitHotkeys.js`, one per toolbar button; the button shows it via `data-shortcut-label`) | `EditorArea` (only while the input has focus) |
+| `editor:stats-updated` | `{ wordCount, charCount }` | `EditorArea` | `SidebarRight` || `editor:format` | `{ action }` (toolbar action, e.g. `'bold'`) | formatting shortcuts (`Format:<action>`, `InitHotkeys.js`, one per toolbar button; the button shows it via `data-shortcut-label`) | `EditorArea` (only while the input has focus) |
 | `editor:insert` | `{ text }` | links tab, link modal | `EditorArea` (inserts at the cursor) |
 | `editor:open-node` | `{ nodeId, anchor? }` (anchor = element id) | links tab | `EditorArea` (selects the entry in any tab) |
 | `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `SidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
@@ -222,7 +222,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `editor:tree-step` | `{ direction: -1 \| 1, all }` | `Navigate:treeUp` / `treeDown` (Alt+Up / Down, visible entries) and `Navigate:treeUpAll` / `treeDownAll` (Ctrl+Alt+Up / Down, also collapsed ones, expands them) | doc editor `SidebarLeft` (`findAdjacentTreeNode()` in `TreeHelper.js`) |
 | `editor:focus` | — | `Navigate:focusEditor` (Ctrl+0, not while a modal is open) | doc editor `EditorArea` (focuses the input with its last cursor / selection, scrolled into view; preview only mode switches to split first; nothing without an open entry) |
 | `editor:scroll-line` | `{ direction: -1 \| 1 }` | `Editor:scrollLineUp` / `scrollLineDown` (Ctrl+Up / Down, only while the editor input has the focus, otherwise the key stays free) | doc editor `EditorArea` (scrolls the input by one line, the cursor stays; the preview follows through the scroll sync) |
-| `quickOpen:open` | `{ query? }` (start text, e.g. a mode prefix `#` / `@` / `>`) | `Navigate:quickOpen` (Ctrl+P), `quickOpenTabs`, `quickOpenEntries`, `Navigate:commands` (Ctrl+Shift+P), title bar search field; not while a modal is open | `initCommands()` (the app-wide `QuickOpen`, opens entries via `editor:open-node` or `navigate:docEditor` `{ open }`) |
+| `quickOpen:open` | `{ query? }` (start text, e.g. a mode prefix `#` / `@` / `>` / `:`) | `Navigate:quickOpen` (Ctrl+P), `Navigate:goToLine` (Ctrl+G, `:`), `quickOpenTabs`, `quickOpenEntries`, `Navigate:commands` (Ctrl+Shift+P), title bar search field; not while a modal is open | `initCommands()` (the app-wide `QuickOpen`, opens entries via `editor:open-node` or `navigate:docEditor` `{ open }`) |
 | `editor:new-entry` | - | `Entry:new` shortcut (Ctrl+N, not while a modal is open) | doc editor `SidebarLeft` (create dialog with the open entry as parent, top level of the tab without one) |
 | `editor:history` | `{ direction: -1 \| 1 }` | `Navigate:back` / `Navigate:forward` shortcuts (Alt+Left / Alt+Right, not while a modal is open) | `DocEditorView` -> `navigateEntryHistory()` |
 | `editor:select-range` | `{ nodeId, start, end, focus? }` | `FindWidget`, search tab | `EditorArea` (opens the entry, selects the range, scrolls to it) |
@@ -1025,8 +1025,17 @@ called in `Bootstrap` after the shortcuts) and opened by `quickOpen:open`: `Navi
 (`.quick-open` on the panel).
 
 Modes like in VS Code: the first character of the query (`QUICK_OPEN_PREFIX`) picks it, it is part of the
-text and never stored. No prefix = entries and tabs, `#` = tabs, `@` = entries, `>` = commands. Outside of
-`PROJECT_VIEWS` (`getProject()` returns null) every mode shows the commands.
+text and never stored. No prefix = entries and tabs, `#` = tabs, `@` = entries, `>` = commands, `:` = go to
+line. Outside of `PROJECT_VIEWS` (`getProject()` returns null) every mode shows the commands.
+- Go to line (`:`, `Navigate:goToLine` Ctrl+G and the `search-line` command, doc editor only): `42` or
+  `42:5` / `42,5` (line, column; `parseLineQuery()`), source lines (a wrapped line counts once), clamped to the
+  entry. One row "Go to line …"; empty / invalid text shows an info line (current position, line range).
+  The target comes from `getLineTarget()` -> `getGoToLineTarget()` of `@common/GoToLine.js`, set by `EditorArea`
+  while it exists: `preview(line)` highlights the line (`highlighter.setTargetLine()`) and scrolls to it
+  without moving the cursor, Enter -> `commit(line, column)` focuses the input with the cursor there, every
+  other way of closing (or leaving the mode) -> `cancel()` restores the scroll position.
+  `@common/GoToLine.js` also has the text helpers `getActiveEnd(textarea)`, `getLineColumn(text, pos)`,
+  `getLineStart(text, line)`, `getLinePosition(text, line, column)` (1-based).
 - Entries: without a query the recently opened ones (`getRecentEntryIds()`) first, then the others in tree
   order; with a query: name starts with it, name contains it, tab / path contains it. The open entry is left out
   (only in the doc editor). From another view an entry / tab opens with `navigate:docEditor` `{ open }`.
@@ -1416,6 +1425,24 @@ textHistory.sync()
 textHistory.undo() / textHistory.redo()   // -> false if nothing to do
 textHistory.destroy()
 ```
+
+### Line numbers
+
+`helpers/EditorLineNumbers.js`: `.editor-line-numbers` in `.editor-input-wrapper` before the input container
+(same font and line height as the input). One number per source line at the top of its highlighter line
+(`highlighter.getVisibleLines()`, a wrapped line gets one number), only the visible ones (reused elements, `top`
+via CSSOM). Width from `--line-number-digits` (at least 2). Rendered once per frame on textarea scroll /
+`selectionchange`, `highlighter.onLayout(reason)` (`lines` = text changed, `size` = client area resized; without word wrap only a new height counts) and `refresh()` (word wrap,
+tab size, entry load). The cursor line gets `--active`. Click selects the line (with its line break), dragging
+selects several (scrolls along above / below), the wheel over the numbers scrolls the input.
+
+```js
+const lineNumbers = new EditorLineNumbers(textarea, highlighter, inputContainer)
+lineNumbers.setEnabled(bool) / lineNumbers.refresh() / lineNumbers.destroy()
+```
+
+Highlighter queries used by it: `getLineCount()`, `getLineIndexAt(position)`, `getLineRange(index)` -> `{ start, end }`,
+`getLineIndexAtY(y)` (content y, scroll included), `getVisibleLines()` -> `[{ index, top }]`, `onLayout(cb(reason))` -> unsubscribe.
 
 ### Highlighting
 

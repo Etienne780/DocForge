@@ -21,6 +21,11 @@ export default {
       en: 'Search: entries',
       de: 'Suche: Einträge'
     },
+
+    line: {
+      en: 'Go to line',
+      de: 'Gehe zu Zeile'
+    },
   },
 
   navigate: {

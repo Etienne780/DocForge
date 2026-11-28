@@ -20,8 +20,7 @@ import {
   getLinkAnchorElementId,
   getBacklinks,
 } from '@data/LinkManager.js';
-import { getMatchContext } from '@common/TextSearch.js';
-import { LinkModal } from './helpers/LinkModalHelper.js';
+import { getMatchContext } from '@common/TextSearch.js';import { LinkModal } from './helpers/LinkModalHelper.js';
 import { t } from '@core/i18n/I18n.js';
 
 const MAX_SEARCH_RESULTS = 500;
@@ -155,7 +154,6 @@ export default class SidebarRight extends Component {
     this.subscribe('editor:stats-updated', ({ wordCount, charCount }) => {
       this._updateStats(wordCount, charCount);
     });
-
     // ── Rebuild on node switch ────────────────────────────────────────────────
     this.subscribe('session:change:activeNodeId', () => {
       const nodeId = session.get('activeNodeId');

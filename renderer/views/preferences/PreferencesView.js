@@ -67,6 +67,9 @@ const SETTINGS = [
     section: 'editor', key: 'docEditorWordWrapEnabled', type: 'toggle',
   },
   {
+    section: 'editor', key: 'docEditorLineNumbersEnabled', type: 'toggle',
+  },
+  {
     section: 'editor', key: 'rememberEntryScroll', type: 'toggle',
   },
   {

@@ -3,6 +3,7 @@ import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
 import { registerCommands, getCommandsForView, isCommandAvailable, PROJECT_VIEWS } from '@core/CommandRegistry.js';
 import { QuickOpen, QUICK_OPEN_PREFIX } from '@common/QuickOpen.js';
+import { getGoToLineTarget } from '@common/GoToLine.js';
 import { openPreferences, PREFERENCE_SECTIONS } from '@common/PreferencesNav.js';
 import { openAppearanceManager } from '@common/AppearanceNav.js';
 import { needsLeaveConfirm, resolveLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
@@ -107,6 +108,7 @@ const COMMANDS = [
   { id: 'search-all',     label: tr('search.all'),     views: PROJECT_VIEWS, shortcut: 'Navigate:quickOpen',        keepOpen: true, run: ({ quickOpen }) => quickOpen.setQuery('') },
   { id: 'search-tabs',    label: tr('search.tabs'),    views: PROJECT_VIEWS, shortcut: 'Navigate:quickOpenTabs',    keepOpen: true, run: ({ quickOpen }) => quickOpen.setQuery(QUICK_OPEN_PREFIX.tabs) },
   { id: 'search-entries', label: tr('search.entries'), views: PROJECT_VIEWS, shortcut: 'Navigate:quickOpenEntries', keepOpen: true, run: ({ quickOpen }) => quickOpen.setQuery(QUICK_OPEN_PREFIX.entries) },
+  { id: 'search-line',    label: tr('search.line'),    views: ['docEditor'], shortcut: 'Navigate:goToLine',         keepOpen: true, run: ({ quickOpen }) => quickOpen.setQuery(QUICK_OPEN_PREFIX.line) },
 
   // ─── Navigation ──────────────────────────────────────────────────────────
   {
@@ -262,6 +264,8 @@ export function initCommands() {
     },
     // opens over the search field of the title bar, so it looks like that field
     getAnchor: () => document.querySelector('.topbar__quick-open:not(.hidden)'),
+    // ':' mode: the open entry of the doc editor
+    getLineTarget: () => view() === 'docEditor' ? getGoToLineTarget() : null,
   });
 
   eventBus.on('quickOpen:open', ({ query = '' } = {}) => quickOpen.open(query));

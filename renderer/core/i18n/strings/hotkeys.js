@@ -536,6 +536,21 @@ export default {
       de: 'Zeilenumbruch an / aus'
     },
 
+    'Editor:lineNumbersOn': {
+      en: 'Line numbers on',
+      de: 'Zeilennummern an'
+    },
+
+    'Editor:lineNumbersOff': {
+      en: 'Line numbers off',
+      de: 'Zeilennummern aus'
+    },
+
+    'Editor:lineNumbersToggle': {
+      en: 'Line numbers on / off',
+      de: 'Zeilennummern an / aus'
+    },
+
     'Editor:scrollLineUp': {
       en: 'Scroll the editor up by one line',
       de: 'Editor eine Zeile nach oben scrollen'
@@ -574,6 +589,11 @@ export default {
     'Navigate:forward': {
       en: 'Forward to the next opened entry',
       de: 'Vor zum nächsten geöffneten Eintrag'
+    },
+
+    'Navigate:goToLine': {
+      en: 'Go to a line of the open entry',
+      de: 'Zu einer Zeile des offenen Eintrags springen'
     },
 
     'Navigate:focusEditor': {

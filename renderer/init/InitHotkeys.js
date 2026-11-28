@@ -186,6 +186,9 @@ export function registerKeyboardShortcuts() {
     ['Editor:wordWrapOn',     () => state.set('docEditorWordWrapEnabled', true)],
     ['Editor:wordWrapOff',    () => state.set('docEditorWordWrapEnabled', false)],
     ['Editor:wordWrapToggle', () => state.set('docEditorWordWrapEnabled', !state.get('docEditorWordWrapEnabled'))],
+    ['Editor:lineNumbersOn',     () => state.set('docEditorLineNumbersEnabled', true)],
+    ['Editor:lineNumbersOff',    () => state.set('docEditorLineNumbersEnabled', false)],
+    ['Editor:lineNumbersToggle', () => state.set('docEditorLineNumbersEnabled', !state.get('docEditorLineNumbersEnabled'))],
     // split -> editor only -> preview only -> split ...
     ['View:cycle', () => {
       const index = VIEW_MODES.indexOf(state.get('projectEditorMode'));
@@ -305,6 +308,13 @@ export function registerKeyboardShortcuts() {
       eventBus.emit('quickOpen:open', { query });
     }, { context, name, description: desc(name) });
   }
+
+  // Ctrl+G - Go to line of the open entry (command bar in ':' mode, like VS Code)
+  shortcutManager.register('ctrl+g', () => {
+    if (document.querySelector('.modal-overlay--open'))
+      return false;
+    eventBus.emit('quickOpen:open', { query: ':' });
+  }, { context: 'docEditor', name: 'Navigate:goToLine', description: desc('Navigate:goToLine') });
 
   // Ctrl+N - New entry as a child of the open entry (top level of the tab without one)
   shortcutManager.register('ctrl+n', () => {
