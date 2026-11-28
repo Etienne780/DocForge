@@ -9,11 +9,14 @@
 - Search modes in quick open like in VS Code: `#` searches only tabs, `@` only entries, and `>` lists commands (also with `Ctrl+Shift+P`)
 - The command list (`Ctrl+Shift+P`) now works everywhere in the app
 - New commands for preferences, hotkeys, project settings, saving, exporting, undo and redo, backups, help, dark mode, creating and importing projects and opening recent projects
+- New commands in the doc editor to switch the view, open the tab manager, create a tab or an entry and find or replace
+- `Ctrl+Shift+N` in the doc editor creates a new tab and opens it
+- The tab manager can now be used with the keyboard: arrow keys switch the tab, `Alt` + arrow keys move it, `Delete` / `Backspace` deletes it, `F2` renames it, `Ctrl+Shift+N` creates a new one and `Enter` closes the tab manager
 - New commands to open the appearance manager, go straight to its doc themes or languages, create, edit or choose a doc theme and create or edit a language
 - Commands like editing a doc theme or opening a recent project now show a list to pick from, `Backspace` goes back
 - The quick open search (`Ctrl+P`) now also works in the appearance manager and the theme and language editors, entries open in the doc editor
 - New shortcuts to open the doc themes or the languages in the appearance manager, without a key by default (set one in Preferences -> Hotkeys)
-- Every button of the doc editor toolbar now has a shortcut: `Ctrl+Shift+T` table, `Ctrl+Shift+L` horizontal rule, `Ctrl+Shift+N` footnote, `Ctrl+Shift+D` collapsible section, `Ctrl+Shift+G` tree and `Ctrl+Shift+A` link anchor
+- Every button of the doc editor toolbar now has a shortcut: `Ctrl+Shift+T` table, `Ctrl+Shift+L` horizontal rule, `Ctrl+Alt+N` footnote, `Ctrl+Shift+D` collapsible section, `Ctrl+Shift+G` tree and `Ctrl+Shift+A` link anchor
 - New shortcuts for the tab manager and for switching to the next or previous tab, without a key by default (set one in Preferences -> Hotkeys)
 - `Ctrl+Up` / `Ctrl+Down` in the doc editor now scroll the text by one line without moving the cursor, like in VS Code, and scroll the preview in preview only mode
 - `Ctrl+0` in the doc editor puts the cursor back into the text where it was, so you can keep writing without clicking
@@ -40,6 +43,7 @@
 ### Technical Changes
 - Changelog items in `@core/AppChangeLogs.js` can be nested to any depth and match `CHANGELOG.md`
 - New `check-marks` parser transform (`parseCheckMarks()` in `Inline.js`)
+- New shortcut context `tabManager` (set while the tab manager is open) with `TabManager:*` shortcuts and `tabManager:*` events
 - New `Find` / `Replace` shortcuts and `session.editorSearch.savedScope`; `Find:entry` / `Replace:entry` have no default key
 - `ExportBase.css` split into one file per element in `htmlBuilder/exportCss/`, joined by `ExportCss.js`
 - New `npm run check:css` (`scripts/CheckCss.js`) warns about duplicated rules in the export CSS and in all `*.global.css`, also runs before `npm run build`

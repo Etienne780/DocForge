@@ -131,6 +131,11 @@ export default {
       de: 'Doc-Editor'
     },
 
+    tabManager: {
+      en: 'Tab manager',
+      de: 'Tab-Manager'
+    },
+
     appearanceManager: {
       en: 'Appearance manager',
       de: 'Darstellungsverwaltung'
@@ -589,6 +594,56 @@ export default {
     'Navigate:forward': {
       en: 'Forward to the next opened entry',
       de: 'Vor zum nächsten geöffneten Eintrag'
+    },
+
+    'TabManager:previous': {
+      en: 'Open the tab above',
+      de: 'Den Tab darüber öffnen'
+    },
+
+    'TabManager:next': {
+      en: 'Open the tab below',
+      de: 'Den Tab darunter öffnen'
+    },
+
+    'TabManager:moveUp': {
+      en: 'Move the open tab up',
+      de: 'Den offenen Tab nach oben verschieben'
+    },
+
+    'TabManager:moveDown': {
+      en: 'Move the open tab down',
+      de: 'Den offenen Tab nach unten verschieben'
+    },
+
+    'TabManager:delete': {
+      en: 'Delete the open tab',
+      de: 'Den offenen Tab löschen'
+    },
+
+    'TabManager:deleteAlt': {
+      en: 'Delete the open tab, second key',
+      de: 'Den offenen Tab löschen, zweite Taste'
+    },
+
+    'TabManager:rename': {
+      en: 'Rename the open tab',
+      de: 'Den offenen Tab umbenennen'
+    },
+
+    'TabManager:create': {
+      en: 'Create a new tab',
+      de: 'Einen neuen Tab erstellen'
+    },
+
+    'TabManager:done': {
+      en: 'Close the tab manager (Done)',
+      de: 'Den Tab-Manager schließen (Fertig)'
+    },
+
+    'Tab:new': {
+      en: 'Create a new tab and open it',
+      de: 'Neuen Tab erstellen und öffnen'
     },
 
     'Navigate:goToLine': {

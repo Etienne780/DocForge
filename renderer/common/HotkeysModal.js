@@ -19,6 +19,7 @@ const CONTEXT_ORDER = [
   'global',
   'projectHub',
   'docEditor',
+  'tabManager',
   'appearanceManager',
   'themeEditor',
   'languageEditor',
@@ -32,7 +33,8 @@ const CONTEXT_ORDER = [
  * names without ':' are 'general'.
  */
 const FAMILY_ORDER = ['general', 'Edit', 'Format', 'Find', 'View', 'Navigate', 'Entry', 'Tab', 'ThemeEditor'];
-const FAMILY_ALIASES = { Replace: 'Find', FindNext: 'Find', FindPrevious: 'Find', Editor: 'View' };
+// TabManager: own context, its shortcuts need no sub title
+const FAMILY_ALIASES = { Replace: 'Find', FindNext: 'Find', FindPrevious: 'Find', Editor: 'View', TabManager: 'general' };
 
 // other words a key can be searched with (besides its name and its labels in all languages)
 const KEY_SEARCH_ALIASES = { ctrl: ['control', 'cmd', '⌘'], meta: ['cmd', 'command', '⌘'], escape: ['escape'] };

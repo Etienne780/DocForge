@@ -246,3 +246,8 @@
   font-size: var(--font-size-s);
   color: var(--text-muted);
 }
+
+/* tab manager list: holds the focus for its keys (SidebarLeft._focusTabManager), no focus ring */
+.tab-manager-list:focus {
+  outline: none;
+}

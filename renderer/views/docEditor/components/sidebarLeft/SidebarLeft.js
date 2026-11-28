@@ -1,4 +1,5 @@
-import { buildStandardModal, buildDoneModal, openModal, closeModal } from '@core/ModalBuilder.js';
+import { buildStandardModal, buildDoneModal, openModal, closeModal, onModalClose, isModalOpen } from '@core/ModalBuilder.js';
+import { shortcutManager } from '@core/ShortcutManager.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
 import { Component } from '@core/Component.js';
 import { session } from '@core/SessionState.js'
@@ -93,6 +94,8 @@ export default class SidebarLeft extends Component {
     this.subscribe('editor:tree-step', options => this._stepTree(options));
     // Tab:manager / Tab:next / Tab:previous shortcuts
     this.subscribe('editor:tab-manager:open', () => this._openTabManagerModal());
+    // Tab:new (Ctrl+Shift+N) / command: create dialog, then the new tab opens
+    this.subscribe('editor:new-tab', () => this._openTabCreation(true));
     this.subscribe('editor:tab-step', ({ direction }) => this._stepTab(direction));
     // Entry:new (Ctrl+N): child of the open entry, top level of the tab without one
     this.subscribe('editor:new-entry', () => {
@@ -628,11 +631,17 @@ export default class SidebarLeft extends Component {
         if (!value || !project)
           return;
 
+        let created = null;
         notifyOpenProjectChange((p) => {
-          createTab(value, p);
+          created = createTab(value, p);
         }, 'tabs');
         closeModal(this._tabCreationModal);
         this._tabManager?.render();
+        // Tab:new / command: open the new tab (the tab manager keeps the current one)
+        if (this._openCreatedTab && created) {
+          session.set('activeTabId', created.id);
+          session.set('activeNodeId', null);
+        }
         eventBus.emit('toast:show', { message: t('sidebar.tabCreated', { name: value }), type: 'success' });
       }
     });
@@ -675,49 +684,105 @@ export default class SidebarLeft extends Component {
         <div class="project-manager-tab-element_header">
           <button id="${createBtnId}" class="icon-button icon-button--small" title="${escapeHTML(t('sidebar.createTabTitle'))}" aria-label="${escapeHTML(t('sidebar.createTabLabel'))}">+</button>
         </div>
-        <div id="${contentId}"></div>`,
+        <div id="${contentId}" class="tab-manager-list"></div>`,
       wide: 'm',
       doneCallback: () => { eventBus.emit('save:request'); },
     });
 
-    document.getElementById(createBtnId)?.addEventListener('click', () => {
-      const el = document.getElementById(tabInputId);
-      if (el) {
-        el.value = '';
-        el.focus();
-      }
-      openModal(this._tabCreationModal);
-    });
+    document.getElementById(createBtnId)?.addEventListener('click', () => this._openTabCreation(false));
 
     // Create TabManager once the container exists in the DOM
     const contentEl = document.getElementById(contentId);
     if (contentEl) {
       this._tabManager = new TabManager(contentEl, {
         onRenameTab: (tabId) => this._openRenameTabModal(tabId),
-        onDeleteTab: (tabId) => {
-          const tab = findTab(tabId);
-          if (!tab)
-            return;
-
-          this._openDeleteConfirmationModal(
-            t('sidebar.deleteTabTitle', { name: tab.name }),
-            t('sidebar.deleteTabMessage', { name: tab.name }),
-            () => {
-              const project = this._activeProject;
-              if (!project)
-                return;
-
-              notifyOpenProjectChange(() => {
-                removeTabById(tabId, project);
-              }, 'tabs');
-
-              this._tabManager.render();
-              this._refreshTabSelector();
-            }
-          );
-        }
+        onDeleteTab: (tabId) => this._confirmDeleteTab(tabId),
       });
     }
+
+    // keys of the tab manager (shortcut context 'tabManager' while it is open, see InitHotkeys.js).
+    // The list holds the focus: the editor input behind it (e.g. focused again by the command bar)
+    // and the inputs of closed dialogs (only hidden) would otherwise get the keys.
+    this._tabManagerContent = contentEl;
+    contentEl?.setAttribute('tabindex', '-1');
+    for (const dialog of [this._renameModal, this._deleteModal, this._tabCreationModal]) {
+      onModalClose(dialog, () => {
+        if (isModalOpen(this._tabManagerModal))
+          this._focusTabManager();
+      });
+    }
+    onModalClose(this._tabManagerModal, () => {
+      if (shortcutManager.getContext() === 'tabManager')
+        shortcutManager.setContext(this._contextBeforeTabManager ?? 'docEditor');
+    });
+    this.subscribe('tabManager:step', ({ direction }) => this._stepTabInManager(direction));
+    this.subscribe('tabManager:move', ({ direction }) => this._moveActiveTab(direction));
+    this.subscribe('tabManager:delete', () => {
+      const tabId = session.get('activeTabId');
+      if (tabId)
+        this._confirmDeleteTab(tabId);
+    });
+    this.subscribe('tabManager:rename', () => {
+      const tabId = session.get('activeTabId');
+      if (tabId)
+        this._openRenameTabModal(tabId);
+    });
+    // like the + button: the tab manager stays open with the current tab
+    this.subscribe('tabManager:create', () => this._openTabCreation(false));
+    this.subscribe('tabManager:done', () => this._tabManagerModal.querySelector('[data-modal-primary]')?.click());
+  }
+
+  /** Asks before deleting a tab (delete button / Delete key of the tab manager). */
+  _confirmDeleteTab(tabId) {
+    const tab = findTab(tabId);
+    if (!tab)
+      return;
+
+    this._openDeleteConfirmationModal(
+      t('sidebar.deleteTabTitle', { name: tab.name }),
+      t('sidebar.deleteTabMessage', { name: tab.name }),
+      () => {
+        const project = this._activeProject;
+        if (!project)
+          return;
+
+        notifyOpenProjectChange(() => {
+          removeTabById(tabId, project);
+        }, 'tabs');
+
+        this._tabManager.render();
+        this._refreshTabSelector();
+      }
+    );
+  }
+
+  /** Up / Down in the tab manager: the tab above / below becomes the active one, stops at the ends. */
+  _stepTabInManager(direction) {
+    const tabs = getOpenProject()?.tabs ?? [];
+    if (!tabs.length)
+      return;
+    const index = tabs.findIndex(tab => tab.id === session.get('activeTabId'));
+    const next = index === -1 ? 0 : index + direction;
+    if (next < 0 || next >= tabs.length || next === index)
+      return;
+    session.set('activeTabId', tabs[next].id);
+    session.set('activeNodeId', null);
+    this._tabManager.render();
+  }
+
+  /** Alt+Up / Down in the tab manager: moves the active tab one place, stops at the ends. */
+  _moveActiveTab(direction) {
+    const tabs = getOpenProject()?.tabs ?? [];
+    const index = tabs.findIndex(tab => tab.id === session.get('activeTabId'));
+    const target = index + direction;
+    if (index === -1 || target < 0 || target >= tabs.length)
+      return;
+    notifyOpenProjectChange(project => {
+      const [moved] = project.tabs.splice(index, 1);
+      project.tabs.splice(target, 0, moved);
+    }, 'tabs');
+    this._tabManager.render();
+    this._refreshTabSelector();
   }
 
   _openRenameModal(modalTitle, defaultValue, callback) {
@@ -750,9 +815,33 @@ export default class SidebarLeft extends Component {
     openModal(this._deleteModal);
   }
 
+  /**
+   * Opens the create tab dialog.
+   * @param {boolean} openCreated - switch to the new tab afterwards (Tab:new), not from the tab manager
+   */
+  _openTabCreation(openCreated) {
+    if (!this._activeProject)
+      return;
+    this._openCreatedTab = openCreated;
+    const input = document.getElementById(this.elementId('tab-creation-input'));
+    if (input)
+      input.value = '';
+    openModal(this._tabCreationModal);
+    input?.focus();
+  }
+
   _openTabManagerModal() {
     this._tabManager?.render();
+    if (shortcutManager.getContext() !== 'tabManager') {
+      this._contextBeforeTabManager = shortcutManager.getContext();
+      shortcutManager.setContext('tabManager');
+    }
     openModal(this._tabManagerModal);
+    this._focusTabManager();
+  }
+
+  _focusTabManager() {
+    this._tabManagerContent?.focus({ preventScroll: true });
   }
 
   /** Opens the next (1) / previous (-1) tab of the project, wraps around. Like the tab selector. */

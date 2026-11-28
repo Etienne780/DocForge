@@ -168,7 +168,7 @@ export function registerKeyboardShortcuts() {
     ['ctrl+shift+t', 'table'],
     ['ctrl+shift+g', 'tree'],
     ['ctrl+shift+d', 'section'],
-    ['ctrl+shift+n', 'footnote'],
+    ['ctrl+alt+n', 'footnote'],
   ];
 
   for (const [combo, action] of formatShortcuts) {
@@ -234,19 +234,44 @@ export function registerKeyboardShortcuts() {
     }, { context: 'docEditor', name, description: desc(name) });
   }
 
-  // Tabs of the open project: tab manager, next / previous tab (wraps). No key by default.
+  // Tabs of the open project: tab manager, new tab (opens it), next / previous tab (wraps).
+  // The others have no key by default.
   const tabShortcuts = [
     ['Tab:manager',  () => eventBus.emit('editor:tab-manager:open')],
+    ['Tab:new',      () => eventBus.emit('editor:new-tab'), 'ctrl+shift+n'],
     ['Tab:next',     () => eventBus.emit('editor:tab-step', { direction: 1 })],
     ['Tab:previous', () => eventBus.emit('editor:tab-step', { direction: -1 })],
   ];
-  for (const [name, run] of tabShortcuts) {
-    shortcutManager.register('', () => {
+  for (const [name, run, combo = ''] of tabShortcuts) {
+    shortcutManager.register(combo, () => {
       if (document.querySelector('.modal-overlay--open'))
         return false;
       run();
     }, { context: 'docEditor', name, description: desc(name) });
 }
+
+  // ─── tabManager ──────────────────────────────────────────────────────────────
+  // Own context while the tab manager modal is open (SidebarLeft sets it, restores it on close).
+  // Only while it is the only open modal (not with the rename / delete / create dialogs on top);
+  // the tab manager list holds the focus, so no text field behind it gets the keys.
+  const tabManagerShortcuts = [
+    ['arrowup',        'TabManager:previous',  'tabManager:step', { direction: -1 }],
+    ['arrowdown',      'TabManager:next',      'tabManager:step', { direction: 1 }],
+    ['alt+arrowup',    'TabManager:moveUp',    'tabManager:move', { direction: -1 }],
+    ['alt+arrowdown',  'TabManager:moveDown',  'tabManager:move', { direction: 1 }],
+    ['delete',         'TabManager:delete',    'tabManager:delete', {}],
+    ['backspace',      'TabManager:deleteAlt', 'tabManager:delete', {}],
+    ['f2',             'TabManager:rename',    'tabManager:rename', {}],
+    ['enter',          'TabManager:done',      'tabManager:done', {}],
+    ['ctrl+shift+n',   'TabManager:create',    'tabManager:create', {}],
+  ];
+  for (const [combo, name, event, payload] of tabManagerShortcuts) {
+    shortcutManager.register(combo, () => {
+      if (document.querySelectorAll('.modal-overlay--open').length !== 1)
+        return false;
+      eventBus.emit(event, payload);
+    }, { context: 'tabManager', name, description: desc(name) });
+  }
 
   // ─── themeEditor ─────────────────────────────────────────────────────────────
   // Settings tabs (left) and the preview source (showcase / open project) of the doc theme editor

@@ -60,6 +60,8 @@ export class TabManager {
     }).join('');
 
     this._container.innerHTML = `<div class="tab-element_scroll">${items}</div>`;
+    // Up / Down keys: keep the active tab in view
+    this._container.querySelector('.project-manager-tab-element--active')?.scrollIntoView({ block: 'nearest' });
 
     // Attach DnD to the freshly rendered list
     const list = this._container.querySelector('.tab-element_scroll');

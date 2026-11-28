@@ -219,6 +219,10 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `editor:open-node` | `{ nodeId, anchor? }` (anchor = element id) | links tab | `EditorArea` (selects the entry in any tab) |
 | `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `SidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
 | `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `SidebarLeft` |
+| `tabManager:step` / `tabManager:move` | `{ direction: -1 \| 1 }` | `TabManager:previous` / `next` (Up / Down), `moveUp` / `moveDown` (Alt+Up / Down); context `tabManager` | doc editor `SidebarLeft` (step: the tab above / below becomes the active one; move: moves the active tab; both stop at the ends) |
+| `tabManager:delete` / `tabManager:rename` / `tabManager:done` | — | `TabManager:delete` (Delete), `deleteAlt` (Backspace), `rename` (F2), `done` (Enter); context `tabManager` | doc editor `SidebarLeft` (delete confirmation / rename dialog of the active tab, clicks Done) |
+| `tabManager:create` | — | `TabManager:create` (Ctrl+Shift+N); context `tabManager` | doc editor `SidebarLeft` (`_openTabCreation(false)`, like the + button) |
+| `editor:new-tab` | — | `Tab:new` (Ctrl+Shift+N, not while a modal is open), `tab-new` command | doc editor `SidebarLeft` (`_openTabCreation(true)`: create tab dialog, then the new tab opens; the tab manager's + keeps the current tab) |
 | `editor:tree-step` | `{ direction: -1 \| 1, all }` | `Navigate:treeUp` / `treeDown` (Alt+Up / Down, visible entries) and `Navigate:treeUpAll` / `treeDownAll` (Ctrl+Alt+Up / Down, also collapsed ones, expands them) | doc editor `SidebarLeft` (`findAdjacentTreeNode()` in `TreeHelper.js`) |
 | `editor:focus` | — | `Navigate:focusEditor` (Ctrl+0, not while a modal is open) | doc editor `EditorArea` (focuses the input with its last cursor / selection, scrolled into view; preview only mode switches to split first; nothing without an open entry) |
 | `editor:scroll-line` | `{ direction: -1 \| 1 }` | `Editor:scrollLineUp` / `scrollLineDown` (Ctrl+Up / Down, while the editor input has the focus or in preview only mode when no other text field / modal has it; otherwise the key stays free) | doc editor `EditorArea` (scrolls the input by one line, the cursor stays, the preview follows through the scroll sync; preview only mode: `docPreview.scrollByLines(direction)`, one line of the doc theme's body text) |
@@ -741,6 +745,13 @@ theme / language editors, only with an open project; the navbar buttons show the
 in a separate map: they never react, `getAll()` / `getAllByContext()` include them, labels show only
 the base title. In one context a key can only have one shortcut (the map key is `context:combo`).
 
+The context is usually the view (`setContext()` in `mount()`). Exception: the doc editor's tab manager modal
+sets the context `tabManager` while it is open (`SidebarLeft._openTabManagerModal()`, restored by
+`onModalClose()`), so its keys (Up / Down, Alt+Up / Down, Delete / Backspace, F2, Enter, Ctrl+Shift+N) don't collide with the
+doc editor ones. They only react while it is the only open modal. Its list (`.tab-manager-list`, `tabindex=-1`)
+takes the focus on open and after the rename / delete / create dialogs close (`_focusTabManager()`), so the editor
+input behind it (focused again by the command bar) or a hidden dialog input never gets the keys.
+
 Never write a combo into the UI by hand - shortcuts are meant to become customizable. Mark the
 element instead; `ShortcutManager` binds it via the DOM observer and updates it when the combo changes:
 
@@ -1075,7 +1086,9 @@ with an open project (`docEditor`, `appearanceManager`, `themeEditor`, `language
 ```
 
 The commands of the app are in `init/InitCommands.js` (texts: `commands.*` in `i18n/strings/commands.js`):
-search modes, navigation (doc editor, appearance manager and its doc themes / languages, close the project),
+search modes (incl. go to line), navigation (doc editor, appearance manager and its doc themes / languages, close the project),
+doc editor (view split / editor only / preview only with the current one as hint, tab manager, new tab, new entry, find, replace;
+their own `run`, the shortcut is only shown),
 doc themes (create, edit…, use for this project…), languages (create, edit…), project (save, save all, undo /
 redo, export, export preview, save as template, settings, reveal), projects (create, import, open recent…) and
 app ("Preferences: open" and flat "Preferences: <section>" per `PREFERENCE_SECTIONS` entry, dark mode, backups,

@@ -164,6 +164,18 @@ const COMMANDS = [
     })),
   },
 
+  // ─── Doc editor ──────────────────────────────────────────────────────────
+  ...['split', 'editor', 'preview'].map(mode => ({
+    id: `view-${mode}`, label: tr(`view.${mode}`), views: ['docEditor'], shortcut: `View:${mode}`,
+    hint: () => state.get('projectEditorMode') === mode ? t('commands.view.current') : '',
+    run: () => state.set('projectEditorMode', mode),
+  })),
+  { id: 'tab-manager', label: tr('editor.tabManager'), views: ['docEditor'], shortcut: 'Tab:manager', run: () => eventBus.emit('editor:tab-manager:open') },
+  { id: 'tab-new',     label: tr('editor.newTab'),     views: ['docEditor'], shortcut: 'Tab:new',     run: () => eventBus.emit('editor:new-tab') },
+  { id: 'entry-new',   label: tr('editor.newEntry'),   views: ['docEditor'], shortcut: 'Entry:new',   run: () => eventBus.emit('editor:new-entry') },
+  { id: 'find',        label: tr('editor.find'),       views: ['docEditor'], shortcut: 'Find',        run: () => eventBus.emit('editor:find:open', {}) },
+  { id: 'replace',     label: tr('editor.replace'),    views: ['docEditor'], shortcut: 'Replace',     run: () => eventBus.emit('editor:find:open', { replace: true }) },
+
   // ─── Project ─────────────────────────────────────────────────────────────
   {
     id: 'project-save', label: tr('project.save'), views: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor'],

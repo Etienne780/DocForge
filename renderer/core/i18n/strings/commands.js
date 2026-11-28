@@ -28,6 +28,57 @@ export default {
     },
   },
 
+  view: {
+
+    split: {
+      en: 'View: split (editor and preview)',
+      de: 'Ansicht: geteilt (Editor und Vorschau)'
+    },
+
+    editor: {
+      en: 'View: editor only',
+      de: 'Ansicht: nur Editor'
+    },
+
+    preview: {
+      en: 'View: preview only',
+      de: 'Ansicht: nur Vorschau'
+    },
+
+    current: {
+      en: 'current',
+      de: 'aktuell'
+    },
+  },
+
+  editor: {
+
+    tabManager: {
+      en: 'Open the tab manager',
+      de: 'Tab-Manager öffnen'
+    },
+
+    newTab: {
+      en: 'New tab',
+      de: 'Neuer Tab'
+    },
+
+    newEntry: {
+      en: 'New entry',
+      de: 'Neuer Eintrag'
+    },
+
+    find: {
+      en: 'Find',
+      de: 'Suchen'
+    },
+
+    replace: {
+      en: 'Replace',
+      de: 'Ersetzen'
+    },
+  },
+
   navigate: {
 
     leaveProject: {
