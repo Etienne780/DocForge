@@ -417,8 +417,12 @@ export default class EditorArea extends Component {
     });
 
     // Ctrl+Up / Ctrl+Down (Editor:scrollLine*): one line, the cursor stays where it is;
-    // the scroll event syncs the preview
+    // the scroll event syncs the preview. Preview only mode: the preview by one text line
     this.subscribe('editor:scroll-line', ({ direction }) => {
+      if (state.get('projectEditorMode') === 'preview') {
+        this.element('preview-pane').contentWindow?.docPreview?.scrollByLines?.(direction);
+        return;
+      }
       const lineHeight = parseFloat(getComputedStyle(editorInput).lineHeight) || 20;
       editorInput.scrollTop += direction * lineHeight;
     });

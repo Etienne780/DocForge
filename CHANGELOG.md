@@ -15,7 +15,7 @@
 - New shortcuts to open the doc themes or the languages in the appearance manager, without a key by default (set one in Preferences -> Hotkeys)
 - Every button of the doc editor toolbar now has a shortcut: `Ctrl+Shift+T` table, `Ctrl+Shift+L` horizontal rule, `Ctrl+Shift+N` footnote, `Ctrl+Shift+D` collapsible section, `Ctrl+Shift+G` tree and `Ctrl+Shift+A` link anchor
 - New shortcuts for the tab manager and for switching to the next or previous tab, without a key by default (set one in Preferences -> Hotkeys)
-- `Ctrl+Up` / `Ctrl+Down` in the doc editor now scroll the text by one line without moving the cursor, like in VS Code
+- `Ctrl+Up` / `Ctrl+Down` in the doc editor now scroll the text by one line without moving the cursor, like in VS Code, and scroll the preview in preview only mode
 - `Ctrl+0` in the doc editor puts the cursor back into the text where it was, so you can keep writing without clicking
 - Go to a line of the open entry with `Ctrl+G` or `:` in quick open, like in VS Code, the line is shown while you type
 - Line numbers in the doc editor, a click on a number selects the line (can be turned off in the preferences)

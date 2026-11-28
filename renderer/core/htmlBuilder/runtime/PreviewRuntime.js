@@ -38,6 +38,14 @@ function applyScroll(value) {
   scrollEl.scrollTop = top;
 }
 
+// scrolls by text lines (Ctrl+Up / Down in preview only mode): line height of the body text of the doc theme
+function scrollByLines(count) {
+  var text = scrollEl.querySelector('p') || scrollEl;
+  var style = getComputedStyle(text);
+  var lineHeight = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) || 16) * 1.5;
+  scrollEl.scrollTop += count * lineHeight;
+}
+
 // blocks with their source line (data-line from the parser), top relative to the scroll content
 function getLineAnchors() {
   var baseTop = scrollEl.getBoundingClientRect().top - scrollEl.scrollTop;
@@ -109,7 +117,8 @@ window.docPreview = {
   setScrollPosition: applyScroll,
   getScrollPosition: getScrollPayload,
   getLineAnchors: getLineAnchors,
-  scrollToAnchor: scrollToAnchor
+  scrollToAnchor: scrollToAnchor,
+  scrollByLines: scrollByLines
 };
 
 window.parent.postMessage({ source: SOURCE, type: 'ready' }, '*');

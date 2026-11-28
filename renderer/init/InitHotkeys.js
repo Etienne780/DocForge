@@ -215,14 +215,20 @@ export function registerKeyboardShortcuts() {
   }, { context: 'docEditor', name: 'Navigate:focusEditor', description: desc('Navigate:focusEditor') });
 
   // Ctrl+Up / Ctrl+Down - Scroll the editor input by one line, the cursor stays (like VS Code).
-  // Only while the input has the focus, otherwise the key stays free.
+  // Only while the input has the focus; in preview only mode they scroll the preview by one text line
+  // (not while another text field or a modal has the focus). Otherwise the key stays free.
   const scrollLineShortcuts = [
     ['ctrl+arrowup',   'Editor:scrollLineUp',   -1],
     ['ctrl+arrowdown', 'Editor:scrollLineDown',  1],
   ];
   for (const [combo, name, direction] of scrollLineShortcuts) {
     shortcutManager.register(combo, event => {
-      if (event?.defaultPrevented || !document.activeElement?.classList.contains('editor-input'))
+      if (event?.defaultPrevented)
+        return false;
+      const inEditor = document.activeElement?.classList.contains('editor-input');
+      const inPreviewMode = state.get('projectEditorMode') === 'preview'
+        && !_isTextFieldFocused() && !document.querySelector('.modal-overlay--open');
+      if (!inEditor && !inPreviewMode)
         return false;
       eventBus.emit('editor:scroll-line', { direction });
     }, { context: 'docEditor', name, description: desc(name) });
