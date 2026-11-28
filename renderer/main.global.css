@@ -1,10 +1,11 @@
 /* ============================================================
-   main.css - DocForge
+   main.global.css - DocForge
    default styles, layout, shared base styles.
    ============================================================ */
-@import url("styles/ThemeCards.css");
-@import url("styles/SharedModals.css");
-@import url("styles/ColorPicker.css");
+@import url("styles/ThemeCards.global.css");
+@import url("styles/SharedModals.global.css");
+@import url("styles/ColorPicker.global.css");
+@import url("styles/ThemeEditorContent.global.css");
 
 @font-face {
   font-family: "codicon";
@@ -66,6 +67,8 @@ button {
   color: inherit;
 }
 
+/* reset, the real input styles are in "Base" below */
+/* allow-duplicate */
 input, select {
   font: inherit;
   color: inherit;
@@ -411,15 +414,11 @@ input[type="number"] {
   font-family: var(--font-family-mono);
 }
 
+/* Chrome, Edge, Safari */
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   opacity: 0.4;
   height: var(--input-height);
-}
-
-/* Chrome, Edge, Safari */
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
 }
 
@@ -610,10 +609,65 @@ select::picker-icon {
   color: var(--text-muted);
 }
 
-/* Quick open (@common/QuickOpen.js): between the recent entries and the others */
+/* Quick open (@common/QuickOpen.js): breadcrumb of the sub-command lists in front of the search */
+.quick-open__search-row {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.quick-open__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.quick-open__crumbs {
+  flex-shrink: 1;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: calc(var(--spacing-xxs) / 2) var(--spacing-xs);
+  border-radius: var(--spacing-xxs);
+  background: var(--accent-bg);
+  color: var(--accent-color);
+  font-size: var(--font-size-s);
+  cursor: pointer;
+}
+
+/* command with sub-commands */
+.quick-open__more {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--text-muted);
+}
+
+.quick-open__key + .quick-open__more {
+  margin-left: 0;
+}
+
+.quick-open__item--danger .entry-picker__name {
+  color: var(--background-danger);
+}
+
+/* between the recent entries and the others */
 .quick-open__separator {
   margin: var(--spacing-xxs) var(--spacing-s);
   border-top: 1px solid var(--border-color-secondary);
+}
+
+/* key of a command ('>' mode), at the right end of the row */
+.quick-open__key {
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 0 var(--spacing-xxs);
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--background-raised);
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
 }
 
 .entry-picker__empty {
@@ -1121,10 +1175,6 @@ pre {
   width: 100%;
   height: 100%;
   gap: var(--spacing-xxs);
-}
-
-.form-group ul {
-  margin: 0px 0px 0px var(--spacing-l);
 }
 
 .form-group ul {
@@ -1708,7 +1758,7 @@ pre {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-right: var(--spacing-xxs);
+  padding-right: var(--spacing-m);
 }
 
 .hotkeys__group-title {
@@ -1721,6 +1771,16 @@ pre {
 
 .hotkeys__group:first-child .hotkeys__group-title {
   margin-top: var(--spacing-xs);
+}
+
+/* area inside a context (Editor toolbar, Find & replace, ...) */
+.hotkeys__family-title {
+  margin: var(--spacing-s) 0 0;
+  padding: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .hotkeys__row {
@@ -1946,18 +2006,14 @@ pre {
 .tab-element::after {
   content: "";
   position: absolute;
-  left: 0;
+  left: 50%;
+  transform: translateX(-50%);
   bottom: var(--spacing-xxs);
   width: 0%;
   height: 2px;
   border-radius: 1px;
   background-color: var(--accent-bg);
   transition: width 0.2s ease;
-}
-
-.tab-element::after {
-  left: 50%;
-  transform: translateX(-50%);
 }
 
 .tab-element:hover::after {
@@ -1990,9 +2046,6 @@ pre {
 .checkbox-element--disabled {
   cursor: not-allowed;
   pointer-events: none;
-}
-
-.checkbox-element--disabled {
   border-color: var(--border-color);
 }
 
@@ -2202,4 +2255,49 @@ pre {
 
 .export-nav__item {
   padding-left: var(--indent, 16px);
+}
+
+/* ── Search field (.search-wrapper) ────────────────────────────
+   used by the Searchbar component and directly in views and modals (sidebars,
+   appearance manager, theme editor languages, export modal) */
+.search-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  background: var(--background-raised);
+  border: 1px solid var(--border-color);
+  border-radius: var(--spacing-xxs);
+  padding: 0 var(--spacing-xs);
+  height: 28px;
+  width: calc(100% - (var(--spacing-xxs) * 2));
+  margin: var(--spacing-xxs);
+  transition: border-color 0.12s;
+}
+.search-wrapper:focus-within {
+  border-color: var(--accent-color);
+}
+
+.search-wrapper input {
+  border: unset;
+  background-color: unset;
+}
+
+.search-wrapper__icon {
+  color: var(--text-muted);
+  font-size: var(--font-size-m);
+  flex-shrink: 0;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.search-input {
+  background: none;
+  border: none;
+  outline: none;
+  font-size: var(--font-size-s);
+  width: 100%;
+  color: var(--text-primary);
+}
+.search-input::placeholder {
+  color: var(--text-muted);
 }

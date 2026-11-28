@@ -58,6 +58,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   toggleDevTools: () => ipcRenderer.invoke('window:toggleDevTools'),
   isFullScreen: () => ipcRenderer.invoke('window:isFullScreen'),
   onFullScreenChanged: (func) => ipcRenderer.on('window:fullscreen-changed', (event, isFullScreen) => func(isFullScreen)),
+  /** step: 1 in, -1 out, 0 reset -> Promise<new zoom factor> */
+  zoom: (step) => ipcRenderer.invoke('window:zoom', step),
   onZoomChanged: (func) => ipcRenderer.on('zoom:changed', (event, factor) => func(factor)),
 
   // ─── Paths ───────────────────────────────────────────────────

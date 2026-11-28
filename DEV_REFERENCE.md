@@ -89,6 +89,7 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | `appereanceSortAction` | `string` | `'none'` | `state` | Sort mode in the Appearance Manager (`SortingActions` component) |
 | `hideWebProjectLimitWarn` | `bool` | `false` | `state` | Web only: hides the warning when opening a project would exceed `MAX_NUMBER_OF_RECENT_PROJECTS` |
 | `docEditorWordWrapEnabled` | `bool` | `false` | `state` | Word wrap in the doc editor textarea |
+| `docEditorLineNumbersEnabled` | `bool` | `true` | `state` | Line numbers left of the doc editor textarea (`EditorLineNumbers`), also `Editor:lineNumbersOn` / `Off` / `Toggle` (no key) |
 | `skippedUpdateVersion` | `string\|null` | `null` | `state` | Version the user chose to skip in the update modal |
 | `editorColors` | `Object` | `{ dark: {}, light: {} }` | `state` | Legacy: doc editor colors from before app themes. If set, `initAppThemes()` turns them into the custom theme "My editor colors", selects it and empties the key |
 | `appThemeId` | `string` | `'docforge'` | `state` | Selected app theme (`@data/AppThemeManager.js`), the variant follows `isDarkMode`; an unknown id falls back to `docforge` on start |
@@ -143,7 +144,7 @@ session.reset()               // resets to default
 | `languagePresets` | `Array` | `[]` | Built-in [SyntaxDefinitions](#syntaxdefinition) |
 | `languageStylePresets` | `Array` | `[]` | Built-in [HighlightStyles](#highlightstyle) |
 | `projectHubSearchQuery` | `string` | `''` | Search string on the Project Hub |
-| `editorSearch` | `Object` | `{ query: '', replace: '', matchCase, wholeWord, useRegex, preserveCase: false, scope: 'entry' }` | Find / replace options of the doc editor (`FindWidget`), always set as a new object. `scope`: `'selection'` \| `'entry'` \| `'tab'` \| `'all'` |
+| `editorSearch` | `Object` | `{ query: '', replace: '', matchCase, wholeWord, useRegex, preserveCase: false, scope: 'entry', savedScope: 'entry' }` | Find / replace options of the doc editor (`FindWidget`), always set as a new object. `scope`: `'selection'` \| `'entry'` \| `'tab'` \| `'all'` of the open search, `savedScope`: last scope chosen in the dropdown (used by `Find` / `Replace`) |
 | `isEditorSearchOpen` | `bool` | `false` | The find box of the doc editor is open (the option shortcuts only act then) |
 | `linksSearchQuery` | `string` | `''` | Search string of the Links tab in the doc editor right sidebar (free text over name + slug, optional `name:` / `slug:` prefixes) |
 | `activeView` | `string\|null` | `null` | `viewId` of the active view (set by `ViewManager`) |
@@ -213,18 +214,25 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | Event | Payload | Emitted by | Received by |
 |---|---|---|---|
 | `editor:content-changed` | `{ markdown }` | `EditorArea` | `SidebarRight` |
-| `editor:stats-updated` | `{ wordCount, charCount }` | `EditorArea` | `SidebarRight` |
-| `editor:format` | `{ action }` (toolbar action, e.g. `'bold'`) | formatting shortcuts (`Format:<action>`, `InitHotkeys.js`) | `EditorArea` (only while the input has focus) |
+| `editor:stats-updated` | `{ wordCount, charCount }` | `EditorArea` | `SidebarRight` || `editor:format` | `{ action }` (toolbar action, e.g. `'bold'`) | formatting shortcuts (`Format:<action>`, `InitHotkeys.js`, one per toolbar button; the button shows it via `data-shortcut-label`) | `EditorArea` (only while the input has focus) |
 | `editor:insert` | `{ text }` | links tab, link modal | `EditorArea` (inserts at the cursor) |
 | `editor:open-node` | `{ nodeId, anchor? }` (anchor = element id) | links tab | `EditorArea` (selects the entry in any tab) |
+| `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `SidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
+| `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `SidebarLeft` |
+| `tabManager:step` / `tabManager:move` | `{ direction: -1 \| 1 }` | `TabManager:previous` / `next` (Up / Down), `moveUp` / `moveDown` (Alt+Up / Down); context `tabManager` | doc editor `SidebarLeft` (step: the tab above / below becomes the active one; move: moves the active tab; both stop at the ends) |
+| `tabManager:delete` / `tabManager:rename` / `tabManager:done` | — | `TabManager:delete` (Delete), `deleteAlt` (Backspace), `rename` (F2), `done` (Enter); context `tabManager` | doc editor `SidebarLeft` (delete confirmation / rename dialog of the active tab, clicks Done) |
+| `tabManager:create` | — | `TabManager:create` (Ctrl+Shift+N); context `tabManager` | doc editor `SidebarLeft` (`_openTabCreation(false)`, like the + button) |
+| `editor:new-tab` | — | `Tab:new` (Ctrl+Shift+N, not while a modal is open), `tab-new` command | doc editor `SidebarLeft` (`_openTabCreation(true)`: create tab dialog, then the new tab opens; the tab manager's + keeps the current tab) |
 | `editor:tree-step` | `{ direction: -1 \| 1, all }` | `Navigate:treeUp` / `treeDown` (Alt+Up / Down, visible entries) and `Navigate:treeUpAll` / `treeDownAll` (Ctrl+Alt+Up / Down, also collapsed ones, expands them) | doc editor `SidebarLeft` (`findAdjacentTreeNode()` in `TreeHelper.js`) |
-| `editor:quick-open` | - | `Navigate:quickOpen` shortcut (Ctrl+P, not while a modal is open) | `DocEditorView` (`QuickOpen`, opens via `editor:open-node`) |
+| `editor:focus` | — | `Navigate:focusEditor` (Ctrl+0, not while a modal is open) | doc editor `EditorArea` (focuses the input with its last cursor / selection, scrolled into view; preview only mode switches to split first; nothing without an open entry) |
+| `editor:scroll-line` | `{ direction: -1 \| 1 }` | `Editor:scrollLineUp` / `scrollLineDown` (Ctrl+Up / Down, while the editor input has the focus or in preview only mode when no other text field / modal has it; otherwise the key stays free) | doc editor `EditorArea` (scrolls the input by one line, the cursor stays, the preview follows through the scroll sync; preview only mode: `docPreview.scrollByLines(direction)`, one line of the doc theme's body text) |
+| `quickOpen:open` | `{ query? }` (start text, e.g. a mode prefix `#` / `@` / `>` / `:`) | `Navigate:quickOpen` (Ctrl+P), `Navigate:goToLine` (Ctrl+G, `:`), `quickOpenTabs`, `quickOpenEntries`, `Navigate:commands` (Ctrl+Shift+P), title bar search field; not while a modal is open | `initCommands()` (the app-wide `QuickOpen`, opens entries via `editor:open-node` or `navigate:docEditor` `{ open }`) |
 | `editor:new-entry` | - | `Entry:new` shortcut (Ctrl+N, not while a modal is open) | doc editor `SidebarLeft` (create dialog with the open entry as parent, top level of the tab without one) |
 | `editor:history` | `{ direction: -1 \| 1 }` | `Navigate:back` / `Navigate:forward` shortcuts (Alt+Left / Alt+Right, not while a modal is open) | `DocEditorView` -> `navigateEntryHistory()` |
 | `editor:select-range` | `{ nodeId, start, end, focus? }` | `FindWidget`, search tab | `EditorArea` (opens the entry, selects the range, scrolls to it) |
 | `editor:replace-content` | `{ nodeId, content }` | `FindWidget` (replace all) | `EditorArea` (replaces the open entry like typing: undo history) |
 | `editor:edit-structure` | - | `Edit:structure` shortcut | `EditorArea` (property modal of the table / code block at the cursor) |
-| `editor:find:open` | `{ scope?, replace? }` | `Find:<scope>` / `Replace:<scope>` shortcuts | `FindWidget` |
+| `editor:find:open` | `{ scope?, replace?, keepReplace? }` | `Find` / `Replace` (no scope: `savedScope`), `Find:<scope>` / `Replace:<scope>` shortcuts | `FindWidget` |
 | `editor:find:next` | `{ direction: 1 \| -1 }` | `FindNext` / `FindPrevious` | `FindWidget` (opens it when closed) |
 | `editor:find:toggle` | `{ option }` (`matchCase`, `wholeWord`, `useRegex`, `preserveCase`) | `Find:<option>` shortcuts (only while open) | `FindWidget` |
 | `editor:find:replace-all` | - | `Find:replaceAll` (only while open) | `FindWidget` (opens the replace preview) |
@@ -238,8 +246,12 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `syntaxDefinitionManager:removedStyle` | `{ langId, styleIds }` | `SyntaxDefinitionManager` | `SyntaxHighlighter` |
 | `themeEditor:update:display` | - | Theme editor sidebar | `DocThemePreview` |
 | `themeEditor:preview:language` | `{ langId \| null }` | `ContentMapping` | `DocThemePreview` (shows the language's example code in the showcase tab, `null` restores the showcase) |
+| `themeEditor:settings-tab` | `{ tab? , direction? }` (`tab`: `'appearance'` \| `'layout'` \| `'spacing'` \| `'mapping'`, else `direction` -1 / 1, wraps) | `ThemeEditor:tab*` shortcuts (`Ctrl+1`-`4`, `Ctrl+(Shift+)Tab`) | theme editor `SidebarLeft` (clicks the tab button) |
+| `themeEditor:preview-source` | `{ source? }` (`'showcase'` \| `'openProject'`, without it toggles) | `ThemeEditor:preview*` shortcuts (`Ctrl+Alt+P` toggle, `Ctrl+Alt+S` / `D`) | `DocThemePreview` (clicks the source tab) |
 | `themeEditor:preview:flash` | `{ key \| null }` | `ContentAppearance` (hover over a color) | `DocThemePreview` (the color's CSS variable slowly pulses a bit brighter via the animated `--df-flash-amount`, mixed with white, with black for light colors (`getFlashMixColor()` in `@common/ColorFlash.js`), strength / speed from `themePreviewHighlightAmount` / `themePreviewHighlightDuration`, `getThemeColorVar()`; `null` restores it) |
 | `appearanceManager:openModal:<section>` | `{ id, builtIn }` (`lang`, `styleList`) | Language cards | `AppearanceManagerView` |
+| `appTheme:applied` | - | `applyAppTheme()` (`@data/AppThemeManager.js`), once the colors of the active app theme are in effect | `PreferencesView` (flash preview reads the app colors) |
+| `appearanceManager:create` | `{ type }` (`'theme'` \| `'language'`) | `openAppearanceManager({ create })` (`@common/AppearanceNav.js`), directly or via `AppearanceManagerView` after mount | `DocThemeCards` / `LanguageThemeCards` (open their creation dialog) |
 | `backupManager:change` | - | `BackupManager` | `BackupManagerModal` |
 | `project:unsavedChange` | `{ project, unsaved }` (only when the flag flips) | `notifyProjectChange`, `markProjectSaved`, `setProjectVersion` | `Navbar`, `BackupManager` |
 | `appThemes:change` | - | `@data/AppThemeManager.js` (theme added, renamed, deleted, colors changed) | `PreferencesView` |
@@ -258,12 +270,12 @@ Handled by `ViewManager`. Routes are lazy imports in the `VIEW_ROUTES` object in
 |---|---|---|
 | `navigate:appLoader` | `AppLoaderView` | - |
 | `navigate:projectHub` | `ProjectHubView` | - |
-| `navigate:docEditor` | `DocEditorView` | - |
-| `navigate:appearanceManager` | `AppearanceManagerView` | - |
+| `navigate:docEditor` | `DocEditorView` | `{ open? }` (`{ tabId, nodeId? }` opened instead of the first tab; one-shot, removed from the props in `mount()`) |
+| `navigate:appearanceManager` | `AppearanceManagerView` | `{ create? }` (`'theme'` \| `'language'`, one-shot: removed from the props in `mount()` so undo / back do not reopen the dialog). Use `openAppearanceManager({ display?, create? })` from `@common/AppearanceNav.js`, `display` sets `session.appearanceManagerDisplay` |
 | `navigate:themeEditor` | `ThemeEditorView` | `{ themeId }` |
 | `navigate:languageEditor` | `LanguageEditorView` | `{ langId }` |
 | `navigate:languageStyleEditor` | `LanguageStyleEditorView` | `{ project, styleId, ... }` |
-| `navigate:preferences` | `PreferencesView` | `{ section? }` (use `openPreferences(section)` from `@common/PreferencesNav.js`) |
+| `navigate:preferences` | `PreferencesView` | `{ section? }` (use `openPreferences(section)` from `@common/PreferencesNav.js`). The view writes `scrollTop` into its props while scrolling, so a rebuild with the same route (language change) keeps the position instead of jumping to `section` |
 
 ### Modal Events
 
@@ -557,6 +569,12 @@ replaceProjectContent(project, data)  // inside a notifyProjectChange mutateFn: 
 notifyProjectReplaced(project)        // after it: rebuildLinkUsages + every openProject change event
 ```
 
+Zoom shortcuts (`InitHotkeys.js`, global): `zoomIn` (`Ctrl++`, combo `ctrl+plus`: the `+` key is called
+`plus` in combos because `+` separates the parts), `zoomInAlt` (`Ctrl+=`), `zoomOut` (`Ctrl+-`), `zoomReset`
+(no key). They call `zoomWindow(step)` (`@core/Platform.js` -> `electronAPI.zoom`); in the web version they
+return false and the browser zooms. The main process handles no keys itself: `main/window/SetupAppMenu.js`
+sets Electron's default menu without the zoom items, whose accelerators would react to unhandled keys.
+
 Shortcuts (`InitHotkeys.js`, global): `Edit:undo` (`Ctrl+Z`), `Edit:redo` (`Ctrl+Y`), `Edit:redoAlt`
 (`Ctrl+Shift+Z`). They do nothing (browser undo) while a text field has the focus (`input` text types,
 `textarea`, contenteditable) or a modal is open. The doc editor input stops these keys itself and uses
@@ -722,10 +740,17 @@ shortcutManager.formatCombo(combo)                    // 'Ctrl + Shift + K'
 
 `register('', action, opts)` registers a shortcut without a default key (it does nothing until the user
 sets one), e.g. `Editor:wordWrapOn` / `Off` / `Toggle` and `View:cycle` / `split` / `editor` / `preview`
-of the doc editor, and `Navigate:editorAppearanceToggle` / `docEditor` / `appearance` (doc editor, appearance manager and the
+of the doc editor, and `Navigate:editorAppearanceToggle` / `docEditor` / `appearance` / `appearanceThemes` / `appearanceLanguages` (doc editor, appearance manager and the
 theme / language editors, only with an open project; the navbar buttons show their key in the tooltip). Entries keep `defaultCombo` (registered) next to `keyCombo` (current). Shortcuts without a key are kept
 in a separate map: they never react, `getAll()` / `getAllByContext()` include them, labels show only
 the base title. In one context a key can only have one shortcut (the map key is `context:combo`).
+
+The context is usually the view (`setContext()` in `mount()`). Exception: the doc editor's tab manager modal
+sets the context `tabManager` while it is open (`SidebarLeft._openTabManagerModal()`, restored by
+`onModalClose()`), so its keys (Up / Down, Alt+Up / Down, Delete / Backspace, F2, Enter, Ctrl+Shift+N) don't collide with the
+doc editor ones. They only react while it is the only open modal. Its list (`.tab-manager-list`, `tabindex=-1`)
+takes the focus on open and after the rename / delete / create dialogs close (`_focusTabManager()`), so the editor
+input behind it (focused again by the command bar) or a hidden dialog input never gets the keys.
 
 Never write a combo into the UI by hand - shortcuts are meant to become customizable. Mark the
 element instead; `ShortcutManager` binds it via the DOM observer and updates it when the combo changes:
@@ -760,12 +785,16 @@ Shortcut context `preferences`.
 - Hotkeys: only a row with the number of changed shortcuts and "Edit hotkeys…", which opens
   `openHotkeysModal()` from `@common/HotkeysModal.js` (also File -> Preferences -> Hotkeys, as
   `openPreferences('hotkeys')` opens the modal over the current view). The modal lists the shortcuts
-  grouped by context (`CONTEXT_LABELS`), inside sorted by the name family (`View:`, `Format:`, ...) and
-  registration order (`entry.order`), with a search; click records the next key combination (window
+  grouped by context (`CONTEXT_ORDER`), inside by area with a sub title: the name family before ':'
+  (`FAMILY_ORDER`, `FAMILY_ALIASES` joins e.g. `Replace` / `FindNext` into `Find`, names without ':' are
+  `general`; labels `hotkeys.families.<family>`), then registration order (`entry.order`). Search: split at
+  spaces and '+', every word must match in any order (single characters only as a whole word, e.g. the key
+  T); it searches descriptions, area and context in all UI languages, the name and the keys (name, labels in
+  all languages like Ctrl / Strg, `KEY_SEARCH_ALIASES`). Click records the next key combination (window
   keydown in capture, nothing else reacts, also not Esc closing the modal; Esc or a click elsewhere
   cancels). A key that is already used asks: take it from the other shortcut(s), keep both (only for
   other contexts) or cancel. Rows show the default if changed and other shortcuts with the same key.
-  Styles `.hotkeys__*` in main.css.
+  Styles `.hotkeys__*` in main.global.css.
 
 To add a setting: state key (+ `NUMBER_RANGES` for numbers) in `State.js`, then an entry in `SETTINGS` and its texts in `core/i18n/strings/preferences.js`.
 
@@ -775,16 +804,20 @@ Colors of the app UI (not the doc themes of a project). A theme:
 `{ id, name, builtIn?, baseId?, colors: { dark: { '<css var without -->': value }, light: { ... } } }`.
 
 - Built-in themes: `@core/presets/AppThemePresets.js` (`DocForge`, `High contrast`, `Soft`, `Solarized`, `Nord`, `Gruvbox`, `Catppuccin`).
-  DocForge has no colors of its own: its values are the `[data-theme]` blocks of `main.css`. Any color a
+  DocForge has no colors of its own: its values are the `[data-theme]` blocks of `main.global.css`. Any color a
   theme doesn't have falls back to its `baseId` theme, then to DocForge (read from the hidden
   `.app-theme-probe` element with `data-theme="<mode>"`).
 - `applyAppTheme()` sets the colors of the active theme (`state.appThemeId`) and variant (`state.isDarkMode`)
-  as inline variables on `<html>` (above the main.css blocks) and removes the ones it set before; for
-  DocForge it sets none. Runs on start (`initAppThemes()` in `Bootstrap.js`), on `state:change:appThemeId`
+  as CSS variables in a blob stylesheet (`:root:root { --name: value }`, above the main.global.css blocks
+  whatever the order; `setStyleSheet('app-theme-colors', css)` from `@core/ScopedCss.js`, no inline styles on
+  `<html>`); for DocForge the sheet is removed. Values that could end the rule (`; { } < > \` and comments) are
+  skipped. The sheet loads async: `applyAppTheme()` returns a promise and emits `appTheme:applied` when the
+  colors are in effect, read app colors with `getComputedStyle` only after that (e.g. the flash preview in
+  the preferences). Runs on start (`initAppThemes()` in `Bootstrap.js`), on `state:change:appThemeId`
   / `isDarkMode` and after a color of the active theme changed.
 - `APP_THEME_GROUPS`: the editable colors, grouped (backgrounds, text, accent, borders, danger, links and
   code, scrollbars, color picker, doc editor highlighting = `--editor-color-<token>`). A new app color
-  must be added to the main.css blocks **and** to a group, otherwise themes can't change it.
+  must be added to the main.global.css blocks **and** to a group, otherwise themes can't change it.
 - Built-in themes are read-only. `duplicateAppTheme(id, name)` copies every color of both variants
   (`baseId` = the built-in theme, used by "reset"). Custom themes: `setAppThemeColor(id, mode, var, value | null)`
   (null = base value), `copyAppThemeColors(targetId, targetMode, sourceId, sourceMode, vars)`,
@@ -801,7 +834,7 @@ Colors of the app UI (not the doc themes of a project). A theme:
 getAppThemes() / getAppTheme(id) / getActiveAppTheme() / setActiveAppTheme(id) / isAppThemeBuiltIn(id)
 getAppThemeColor(themeOrId, mode, var)      // with fallbacks
 getAppThemeBaseColor(themeOrId, mode, var)  // value "reset" sets
-getDefaultAppThemeColor(mode, var)          // DocForge value from main.css
+getDefaultAppThemeColor(mode, var)          // DocForge value from main.global.css
 getCurrentMode()                            // 'dark' | 'light'
 ```
 
@@ -869,7 +902,7 @@ changed: {
   `hub`, `projectModals`, `appModals`, `exportModals`, `importModals`, `backup`, `editor`, `editorTools`, `find`,
   `structure`, `sidebar` (left sidebar + `NodeTypes`), `links` (right sidebar + link modal), `appearance`,
   `themeEditor` (`labels.*` = setting names of the theme editor templates), `data` (undo labels, link states,
-  file / project messages).
+  file / project messages), `commands` (labels of the command bar commands).
 - Not translated on purpose: project content (templates, the dev test project, the HTML export, the format guide),
   the changelog entries (only the group headings), names of built-in themes / languages / styles, console output
   and developer errors. Undo labels are made when the change is recorded, so older steps keep their language.
@@ -905,7 +938,9 @@ await viewManager.show(event, props = {}, { force }) // opens a view without the
 
 `@common/UnsavedChangesGuard.js` sets the guard: `navigate:projectHub` with unsaved changes asks
 Save / Don't save / Cancel. Use `await confirmLeaveOpenProject()` before anything else that replaces
-the open project (new project, restore as copy, reload, app close).
+the open project (new project, restore as copy, reload, app close). Without the dialog:
+`needsLeaveConfirm()` tells whether it would ask, `await resolveLeaveOpenProject('save' | 'discard')` does
+the answer (used by the command bar, which asks with sub-commands).
 
 Navigation is event-driven. Emit an event instead of calling `switchTo()` directly.
 The views crossfade over 220 ms. If a new navigation arrives mid-transition, only the most recent one is queued.
@@ -973,7 +1008,7 @@ Use it wherever an entry (or a place in the tree) is chosen, instead of a `<sele
 A select-like button opens a panel with a search field and the entries grouped by tab (tree, while
 searching flat with their path). Plain class, no component: works inside modals. The panel is appended
 to `document.body` (z-index above modals), closes on outside click, scroll, resize, Escape (stopped, so
-the modal stays open) and Tab. Keyboard: Up / Down, Enter. Styles: `.entry-picker__*` in `main.css`.
+the modal stays open) and Tab. Keyboard: Up / Down, Enter. Styles: `.entry-picker__*` in `main.global.css`.
 
 ```js
 const picker = new EntryPicker(container, {
@@ -991,18 +1026,78 @@ Used in: link modal (target), "Move to tab" and the create entry dialog (`NodeTy
 `collectProjectEntries(project)` (same module) returns every entry in tree order with `tabId`, `tabName`,
 `path` (parent names) and `depth`.
 
-### QuickOpen (`@common/QuickOpen.js`)
+### QuickOpen / command bar (`@common/QuickOpen.js`)
 
-Search field near the top of the window to open any entry (`Navigate:quickOpen`, Ctrl+P, or the
-"Search entries…" field centered in the `Titlebar`, shown only while `activeView` is `docEditor`; both emit
-`editor:quick-open`), created by `DocEditorView`. Reuses the `.entry-picker__*` styles (`.quick-open` on the panel). Without a query the
-recently opened entries (`getRecentEntryIds()`) come first, then the others in tree order; with a query:
-name starts with it, name contains it, tab / path contains it (max 100). The open entry is left out.
+App-wide command bar near the top of the window, created once by `initCommands()` (`init/InitCommands.js`,
+called in `Bootstrap` after the shortcuts) and opened by `quickOpen:open`: `Navigate:quickOpen` (Ctrl+P),
+`Navigate:quickOpenTabs` / `Navigate:quickOpenEntries` (no key by default; these three in `PROJECT_VIEWS`),
+`Navigate:commands` (Ctrl+Shift+P, context `global`) and the "Search entries…" field centered in the `Titlebar`
+(shown only in `docEditor`; elsewhere the bar opens centered near the top). Closes on every `activeView` change. Reuses the `.entry-picker__*` styles
+(`.quick-open` on the panel).
+
+Modes like in VS Code: the first character of the query (`QUICK_OPEN_PREFIX`) picks it, it is part of the
+text and never stored. No prefix = entries and tabs, `#` = tabs, `@` = entries, `>` = commands, `:` = go to
+line. Outside of `PROJECT_VIEWS` (`getProject()` returns null) every mode shows the commands.
+- Go to line (`:`, `Navigate:goToLine` Ctrl+G and the `search-line` command, doc editor only): `42` or
+  `42:5` / `42,5` (line, column; `parseLineQuery()`), source lines (a wrapped line counts once), clamped to the
+  entry. One row "Go to line …"; empty / invalid text shows an info line (current position, line range).
+  The target comes from `getLineTarget()` -> `getGoToLineTarget()` of `@common/GoToLine.js`, set by `EditorArea`
+  while it exists: `preview(line)` highlights the line (`highlighter.setTargetLine()`) and scrolls to it
+  without moving the cursor, Enter -> `commit(line, column)` focuses the input with the cursor there, every
+  other way of closing (or leaving the mode) -> `cancel()` restores the scroll position.
+  `@common/GoToLine.js` also has the text helpers `getActiveEnd(textarea)`, `getLineColumn(text, pos)`,
+  `getLineStart(text, line)`, `getLinePosition(text, line, column)` (1-based).
+- Entries: without a query the recently opened ones (`getRecentEntryIds()`) first, then the others in tree
+  order; with a query: name starts with it, name contains it, tab / path contains it. The open entry is left out
+  (only in the doc editor). From another view an entry / tab opens with `navigate:docEditor` `{ open }`.
+- Tabs: name starts with / contains the query; without a query (only `#`) all tabs. In the "all" mode tabs
+  only show up with a query, mixed with the entries by score (tabs first at the same score). Max 100 results.
+- Commands (`>`): the registered commands offered in the active view (`@core/CommandRegistry.js`, below),
+  filtered by label (and `hint()`). The key of `shortcut` is shown (looked up in `shortcutContext`, the current
+  context, then `global`), `›` marks a command with sub-commands.
+- Sub-commands: choosing a command with `items()` (or a `run` calling `quickOpen.showItems()`) shows that list.
+  The labels of the levels are the breadcrumb (`.quick-open__crumbs`, a click goes back) in front of the then
+  empty search field, which filters the list. Backspace in the empty field goes one level back, Escape closes.
 
 ```js
-new QuickOpen({ getProject, getRecentIds, getActiveId, onOpen: ({ tabId, nodeId }) => {} })
-quickOpen.open() / close() / isOpen() / destroy()
+new QuickOpen({ getProject, getView, getCommands, filterCommands?, getRecentIds, getActiveId, getActiveTabId,
+  onOpen: ({ tabId, nodeId }) => {}, onOpenTab: tabId => {}, getAnchor })
+quickOpen.open(query = '') / setQuery(query) / showItems({ label, items, placeholder? }) / back()
+quickOpen.close() / isOpen() / destroy()
 ```
+
+### Commands (`@core/CommandRegistry.js`, `init/InitCommands.js`)
+
+Each command is bound to the views it is offered in, like the titlebar menu items. `registerCommands(list)`
+adds commands, `getCommandsForView(view)` returns the offered ones in registration order,
+`isCommandAvailable(command, view)` checks one (also used for sub-command lists). `PROJECT_VIEWS` = the views
+with an open project (`docEditor`, `appearanceManager`, `themeEditor`, `languageEditor`, `languageStyleEditor`).
+
+```js
+{ id, label: () => string, hint?: () => string,
+  views?: string[],            // session.activeView ids, none = everywhere
+  platform?, developmentOnly?, // like the titlebar items
+  when?: () => boolean,        // false hides it (e.g. undo without anything to undo)
+  shortcut?, shortcutContext?, // key shown; without run the shortcut is dispatched
+  items?: () => Command[], placeholder?: () => string, // sub-commands and the search placeholder of their list
+  danger?: boolean,            // red label
+  keepOpen?: boolean,          // the bar is not closed before run (run closes it or shows items)
+  run?: ({ quickOpen, view }) => void }
+```
+
+The commands of the app are in `init/InitCommands.js` (texts: `commands.*` in `i18n/strings/commands.js`):
+search modes (incl. go to line), navigation (doc editor, appearance manager and its doc themes / languages, close the project),
+doc editor (view split / editor only / preview only with the current one as hint, tab manager, new tab, new entry, find, replace;
+their own `run`, the shortcut is only shown),
+doc themes (create, edit…, use for this project…), languages (create, edit…), project (save, save all, undo /
+redo, export, export preview, save as template, settings, reveal), projects (create, import, open recent…) and
+app ("Preferences: open" and flat "Preferences: <section>" per `PREFERENCE_SECTIONS` entry, dark mode, backups,
+overview, changelog, info).
+
+Leaving the open project from the bar (close the project, open a recent one) never shows the unsaved changes
+dialog: with unsaved changes (`needsLeaveConfirm()`) it shows the sub-commands "Save and leave", "Discard
+changes and leave" and "Cancel" and does the choice with `resolveLeaveOpenProject(choice)`
+(`@common/UnsavedChangesGuard.js`, the same as the dialog), after which the navigation guard lets it go.
 
 ---
 
@@ -1026,6 +1121,34 @@ this.instanceId / this.container / this.props
 
 **Template syntax:** `{{id:name}}` (instance-prefixed id), `{{instanceId}}` and `{{t:key}}` (escaped UI text, also inside
 attributes, see I18n in §6). View templates (`BaseView`) only get `{{t:key}}`.
+
+### Scoped CSS (`@core/ScopedCss.js`)
+
+The CSS of every view and component only applies inside it (native CSS `@scope`), so class names only have
+to be unique within one file. Applies to views (`BaseView`) and components (`ComponentLoader`, also
+`common/components`):
+
+- `X.css` (optional, a view / component without own styles has none) is loaded as text (`?raw`, `ComponentRegistry.js`), wrapped by `scopeCss(css, key)` and added as a blob
+  stylesheet once per type (`addStyleSheet()`, the CSP allows `blob:`; `setStyleSheet(id, css)` in the same
+  module is the replaceable variant: the new blob `<link>` replaces the old one once loaded, used for the app theme colors):
+  `@scope ([data-css-scope="<key>"]) to (:scope [data-css-scope] > *) { ... }`. The key is the CSS path.
+  Top-level `@keyframes`, `@font-face`, `@property`, `@import`, `@charset`, `@counter-style` are moved out of the
+  block (they are global).
+- Every view / component container gets `data-css-scope` (`CSS_SCOPE_ATTRIBUTE`), also without a CSS file.
+  The scope stops at nested ones: the container of a nested component still belongs to the outer one (it is its
+  element), everything inside it does not. To style the inside of a child, put the rule in the child's CSS.
+- Selectors are relative to the container: they can't match the container itself or depend on ancestors
+  outside it (`.mac .x`, `[data-theme] .x` don't work). `:scope` is the container (e.g. for local custom
+  properties instead of `:root`).
+- **`X.global.css`** next to `X.css` (optional) is loaded unscoped (`?url` link) with the component: rules for
+  elements outside the container, in `document.body` (modals of `ModalBuilder`, popovers, menus). Keep it to
+  those, everything else belongs in `X.css`.
+- Global for the whole app: `main.global.css` (with `styles/*.global.css`: theme cards, shared modals, color
+  picker, theme editor settings tabs, all imported by it). Styles used by several components without a common
+  parent go there.
+
+`npm run check:css` checks all `*.global.css` together for duplicates (see `scripts/CheckCss.js`); the scoped
+`X.css` files are not checked.
 
 ---
 
@@ -1281,7 +1404,13 @@ textarea (cached per content, width and styles), the preview's `docPreview.getLi
 preview by interpolating between the anchors around it (framed by start 0 and end = content height) and
 placed at the same relative viewport height in the preview. The reference is the cursor line if it is
 visible, otherwise a point that moves from the viewport top (scrolled to the start) to the viewport
-bottom (scrolled to the end). Synced on editor scroll, on `keyup`/`mouseup` (only when the content equals
+bottom (scrolled to the end). When the cursor scrolls out of view (Ctrl+Up / Down, mouse wheel), the
+reference continues from where the cursor was last seen and moves from there to the viewport bottom /
+top (`getOffscreenRatio()`, last visible state per editor in a `WeakMap`), so the preview doesn't jump;
+after a content change or another cursor line it falls back to the plain sweep. While the editor scrolls
+(same text, `scrollTop` changed since the last sync, `lastEditorScrolls`), the preview never moves against
+the scroll direction: regions where many editor lines take little preview room could otherwise make it
+briefly go back. Synced on editor scroll, on `keyup`/`mouseup` (only when the content equals
 the last rendered one, otherwise the next render syncs) and after a re-render. Without anchors it falls
 back to the scroll ratio.
 
@@ -1309,6 +1438,24 @@ textHistory.sync()
 textHistory.undo() / textHistory.redo()   // -> false if nothing to do
 textHistory.destroy()
 ```
+
+### Line numbers
+
+`helpers/EditorLineNumbers.js`: `.editor-line-numbers` in `.editor-input-wrapper` before the input container
+(same font and line height as the input). One number per source line at the top of its highlighter line
+(`highlighter.getVisibleLines()`, a wrapped line gets one number), only the visible ones (reused elements, `top`
+via CSSOM). Width from `--line-number-digits` (at least 2). Rendered once per frame on textarea scroll /
+`selectionchange`, `highlighter.onLayout(reason)` (`lines` = text changed, `size` = client area resized; without word wrap only a new height counts) and `refresh()` (word wrap,
+tab size, entry load). The cursor line gets `--active`. Click selects the line (with its line break), dragging
+selects several (scrolls along above / below), the wheel over the numbers scrolls the input.
+
+```js
+const lineNumbers = new EditorLineNumbers(textarea, highlighter, inputContainer)
+lineNumbers.setEnabled(bool) / lineNumbers.refresh() / lineNumbers.destroy()
+```
+
+Highlighter queries used by it: `getLineCount()`, `getLineIndexAt(position)`, `getLineRange(index)` -> `{ start, end }`,
+`getLineIndexAtY(y)` (content y, scroll included), `getVisibleLines()` -> `[{ index, top }]`, `onLayout(cb(reason))` -> unsubscribe.
 
 ### Highlighting
 
@@ -1343,7 +1490,7 @@ follows `MarkdownParser.js` (headings h1-h4, `**`/`*`/`_`, inline code with `{pr
 Code block content gets one color, it is not highlighted per language.
 
 `@common/EditorColors.js`: the highlighting tokens. Their colors are `--editor-color-<id>` in the dark and light
-blocks of `main.css`, the active app theme overrides them on `<html>` (group "Doc editor highlighting" of
+blocks of `main.global.css`, the active app theme overrides them on `<html>` (group "Doc editor highlighting" of
 `@data/AppThemeManager.js`, editable in Preferences -> App theme).
 
 ### Find & Replace
@@ -1373,9 +1520,14 @@ find / replace box like in VS. Options in `session.editorSearch`: match case, wh
 - Every search publishes `editor:search:results`; the "Search" tab of the right sidebar lists them by tab and entry
   (max 500, click selects the match).
 
+Scope: `session.editorSearch.scope` is the scope of the open search, `savedScope` the last one chosen in the
+dropdown (session only, default `entry`). `Find` / `Replace` and `F3` (while closed) open with `savedScope`; the
+`Find:<scope>` / `Replace:<scope>` shortcuts open with their scope for this search only, `savedScope` stays.
+A saved `selection` without a valid selection searches the entry, `savedScope` stays `selection`.
+
 Shortcuts (`InitHotkeys.js`, context `docEditor`, one per scope so they can get own combos):
-`Find:entry` `Ctrl+F`, `Find:selection` `Ctrl+Alt+Shift+F`, `Find:tab` `Ctrl+Alt+F`, `Find:all` `Ctrl+Shift+F`,
-`Replace:<scope>` the same with `H`, `FindNext` `F3`, `FindPrevious` `Shift+F3`, `Find:matchCase` `Alt+C`,
+`Find` `Ctrl+F`, `Find:entry` (no key), `Find:selection` `Ctrl+Alt+Shift+F`, `Find:tab` `Ctrl+Alt+F`,
+`Find:all` `Ctrl+Shift+F`, `Replace` / `Replace:<scope>` the same with `H`, `FindNext` `F3`, `FindPrevious` `Shift+F3`, `Find:matchCase` `Alt+C`,
 `Find:wholeWord` `Alt+W`, `Find:regex` `Alt+R`, `Find:preserveCase` `Alt+P`, `Find:replaceAll` `Ctrl+Alt+Enter`.
 
 ```js
@@ -1576,6 +1728,11 @@ The `properties` transform attaches them: a code block gets `codeBlocks[i].prope
 element gets a placeholder line `\x03P<i>\x03` (data in `ctx.properties[i]`) directly above it, which
 the element's transform has to consume. `unused-properties` removes the leftover placeholders.
 
+Tables (`parseTables`) follow GFM: exactly one header row directly above the separator row, the separator
+must have as many cells as the header and each one must be `---` / `:--` / `--:` / `:-:` (otherwise the lines
+stay text). The header sets the columns: body rows get empty cells or lose extra ones. A table without body
+rows is allowed.
+
 Table properties (`parseTables` / `createTableLayout`):
 
 | Property | Target | Output |
@@ -1614,7 +1771,7 @@ Table of contents: a `[toc]` line (case-insensitive, with an optional property b
 with `<div class="doc-toc">` (one line): the headings after it, nested by level relative to the highest one.
 Properties: `depth=1-4` (lowest level, default 4), `title="..."` (`.doc-toc__title`), `numbered` (numbers like
 `1.1` as `.doc-toc__num`), `style=card|tree|outline|leader` (`TOC_STYLES`, default `card`; class `.doc-toc--<style>`,
-each style is its own CSS block in `htmlBuilder/ExportBase.css`; `outline` always shows numbers, `leader` adds
+each style is its own CSS block in `htmlBuilder/exportCss/Toc.css`; `outline` always shows numbers, `leader` adds
 `.doc-toc__leader` + `.doc-toc__arrow`).
 Links are `.doc-toc__link[data-toc-target]`; `initTocLinks()` (preview + export) scrolls to the heading
 instead of changing the hash.
@@ -1639,7 +1796,7 @@ without an open section stays text, open sections are closed at the end. Nested 
 `buildSections` (after `escape-html`) turns them into `<details class="doc-section" [open]><summary class="doc-section__title">`
 + `<div class="doc-section__body">` and `</div></details>` (`SECTION_CLOSE_HTML`), each on its own line; the title is
 formatted by the inline transforms, `parseParagraphs` keeps the tags as own segments (the opening tag gets `data-line`).
-Starts collapsed, `open` starts it open. CSS `.doc-section*` in `htmlBuilder/ExportBase.css` (chevron, open / close slides via
+Starts collapsed, `open` starts it open. CSS `.doc-section*` in `htmlBuilder/exportCss/Sections.css` (chevron, open / close slides via
 `::details-content` + `interpolate-size`, skipped with reduced motion or without browser support). `revealInSections(el)`
 (`SharedRuntime.js`, in the export and the preview script) opens the sections around a target before
 `[toc]`, sidebar toc, link and anchor scrolling; `getLineAnchors()` skips blocks without a box (inside closed sections).
@@ -1666,6 +1823,10 @@ Check marks: a list item (`-`, `*` or `1.`) whose text starts with `[ ]` / `[x]`
 space or the end) becomes `<li class="task-item [task-item--checked]">` with a
 `<span class="task-box [task-box--checked]">` in front of the text (`buildListItemOpen()`). The box can't
 be clicked; in `ul` it replaces the bullet, in `ol` the number stays.
+Everywhere else (text, table cells, headings, also without spaces: `a[x]b`) the `check-marks` transform
+(`parseCheckMarks()` in `Inline.js`, after `reference-links`, before `links`) turns `[ ]` / `[x]` / `[X]`
+into the same `task-box` span. Not inside `[[slug]]` and not directly before `(` (`[x](url)` stays a link,
+`[ ]\(` is a check mark); `\[ ]` is escaped. The editor tokenizer highlights them the same way.
 
 Ordered lists: items are `1.` (shown as written) or `n.` (previous number + 1, first item 1). An item
 gets `value="<n>"` only when its number is not the previous one + 1. Lists and headings directly next
@@ -1698,8 +1859,8 @@ buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true
 
 | Module | Content |
 |---|---|
-| `ThemeCss.js` | theme -> CSS variables, `buildBaseCSS()` (fills the generated rules into `ExportBase.css`) |
-| `ExportBase.css` | static CSS of the export and the previews, loaded with `?raw`; `/* @generated ... */` placeholders |
+| `ThemeCss.js` | theme -> CSS variables, `buildBaseCSS()` (fills the generated rules into the static CSS) |
+| `exportCss/*.css` | static CSS of the export and the previews, one file per element (`Base`, `Layout`, `Text`, `CodeBlocks`, `Toc`, `Lists`, `Footnotes`, `Tree`, `Sections`, `Tables`, `Search`); `/* @generated ... */` placeholders. `exportCss/ExportCss.js` loads them with `?raw` and joins them in order (`EXPORT_CSS`); no `@import`, the CSS is written into the export / preview iframes. A new file must be added to that list. `npm run check:css` (`scripts/CheckCss.js`, also before `npm run build`) warns about duplicates: a selector with more than one block with real properties, or a custom property set twice for the same selector (same `@media` context); blocks that only set custom properties don't count, `/* allow-duplicate */` before a rule excludes it; also reports files missing in `ExportCss.js`. It also checks all `*.global.css` of the app together (a selector alone in more than one block, the same selector list twice, a custom property twice; see Scoped CSS in §8) |
 | `StyleCache.js` | theme and language style blobs, `revokeThemeCache()` |
 | `DocumentLayout.js` | HTML parts (head, header, sidebar, tab nav, toc, page templates) |
 | `DocumentScript.js` | search index, script blobs; wraps the runtime files into an IIFE |
@@ -2081,7 +2242,7 @@ Read slot projects with `getSlotProject(slot)`, which also migrates them.
 getPlatform() / getVersions() / ping()
 minimize() / maximize() / close() / toggleDevTools()
 isFullScreen() / onFullScreenChanged(cb)      // cb(isFullScreen), forwarded as eventBus 'window:fullscreen-changed'
-onZoomChanged(cb)
+zoom(step) / onZoomChanged(cb)                // step 1 in, -1 out, 0 reset (70-140 %, main: stepZoom() in SetupZoom.js); cb(factor)
 onBeforeClose(cb) / confirmSaveComplete() / cancelClose()   // onBeforeClose acks right away (app:close-ack)
 getPendingFiles() / onFileOpen(cb)            // files opened via OS (double-click / "open with")
 getPathForFile(file)                          // path of a dropped File (webUtils)
@@ -2116,7 +2277,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 | Group | Channels |
 |---|---|
 | misc | `ping`, `file:getPendingFiles`, `app:save-complete` / `app:close-cancel` / `app:close-ack` (on), `app:before-close` (-> renderer), `file:open` (-> renderer), `zoom:changed` (-> renderer) |
-| window | `window:minimize`, `window:maximize`, `window:close`, `window:toggleDevTools`, `window:isFullScreen` (+ event `window:fullscreen-changed`) |
+| window | `window:minimize`, `window:maximize`, `window:close`, `window:toggleDevTools`, `window:zoom` (step -> factor), `window:isFullScreen` (+ event `window:fullscreen-changed`) |
 | path | `path:userData`, `path:exe`, `path:join` |
 | fs | `fs:write`, `fs:read`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
@@ -2153,7 +2314,7 @@ Closes on a press outside, `Escape`, scrolling outside the menu, resize and wind
 `@common/ColorPicker.js`: own color picker, used instead of `<input type="color">`. It opens as a popup in its own top layer `popover` (like MenuManager). The views (SV square + hue, HSL wheel + lightness, HSL sliders, RGB sliders) are drawn on canvases; the dropdown at the top right switches them and stores the choice in `state.colorPickerMode`, so it applies to every picker and survives a restart. A hex field accepts any CSS color. The pipette uses the Chromium `EyeDropper` API (whole screen) and is hidden where it is missing (Firefox, Safari).
 
 ```js
-// a color input is a <button class="color-swatch"> (styles/ColorPicker.css), the color is set via setSwatchColor()
+// a color input is a <button class="color-swatch"> (styles/ColorPicker.global.css), the color is set via setSwatchColor()
 bindColorSwatch(swatch, options)        // click opens the picker with the swatch color, second click closes; returns remove fn
 setSwatchColor(swatch, value)           // shows the color (checkerboard under transparent colors), stored in swatch.dataset.color
 openColorPicker(anchor, {
@@ -2197,8 +2358,8 @@ getValidationError(type, rule)
 2. Finalize the `CHANGELOG.md` date.
 3. Change `APP_VERSION` in `AppMeta.js` and add a new entry to `APP_CHANGE_LOGS` in `@core/AppChangeLogs.js`. Its `changes` is an object keyed by group
    (`User Features`, `Changes`, `Fixes`, …); the groups are shown in the Changelog modal (Help menu).
-   An item is a string or `{ text, items: string[] }` for an item with sub items (`- - ` lines in `CHANGELOG.md`).
-   `Technical Changes` are left out.
+   An item is a string or `{ text, items }` for an item with sub items of any depth (`- - ` or indented `  - ` lines in `CHANGELOG.md`).
+   The entries are the same as in `CHANGELOG.md`, only `Technical Changes` are left out.
 4. Merge `dev` into `main` and run `npm i` on `main`.
 5. Commit, then tag on `main`: `git tag v1.4.0 && git push origin v1.4.0`.
 6. The workflow builds win/mac/linux and publishes a **draft** GitHub Release.

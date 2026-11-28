@@ -3,7 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { registerIpcHandlers } from './ipc/Handlers.js';
 import { setupLinkOpen } from './window/SetupLinkOpen.js'
-import { setupZoom } from './window/SetupZoom.js';
+import { setupAppMenu } from './window/SetupAppMenu.js';
 import { loadWindowState, setupWindowState } from './window/WindowState.js';
 import { getLogoPath } from './Common.js';
 import { setupAutoUpdater } from './SetupAutoUpdater.js';
@@ -47,7 +47,6 @@ async function createWindow() {
   setupWindowState(mainWindow);
   setupAutoUpdater();
   setupLinkOpen(mainWindow);
-  setupZoom(mainWindow);
 
   registerIpcHandlers(mainWindow);
 
@@ -76,6 +75,7 @@ if (!gotLock) {
 
 app.whenReady().then(() => {
   tempFileManager.start();
+  setupAppMenu();
   createWindow();
 
   app.on('activate', () => {

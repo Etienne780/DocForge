@@ -350,6 +350,8 @@ export function getSelectedText(textarea) {
  * A reference line of the editor is aligned with its block in the preview, at
  * the same relative height in both panes:
  * - the cursor line, if it is visible in the editor
+ * - after the cursor scrolled out of view: the point where it was last seen,
+ *   moving on to the viewport bottom at the end / top at the start (no jump)
  * - otherwise a line that moves from the top of the editor viewport (scrolled
  *   to the start) to its bottom (scrolled to the end), so both ends line up
  *
@@ -379,23 +381,69 @@ export function syncScrollPosition(editorElement, previewIframe) {
   const preview = docPreview.getScrollPosition();
 
   // reference position in the editor content and its offset in the viewport
-  let editorPos;
-  const cursorLine = getLineIndex(editorElement.value, editorElement.selectionStart);
+  let viewportRatio;
+  const { value } = editorElement;
+  const cursorLine = getLineIndex(value, editorElement.selectionStart);
   const cursorTop = lineTops[cursorLine];
   if (cursorTop != null && cursorTop >= scrollTop && cursorTop < scrollTop + clientHeight) {
-    editorPos = cursorTop;
+    viewportRatio = clientHeight > 0 ? (cursorTop - scrollTop) / clientHeight : 0;
+    cursorReferences.set(editorElement, { value, cursorLine, ratio: viewportRatio, scrollTop });
   } else {
-    const sweep = editorMaxScroll > 0 ? scrollTop / editorMaxScroll : 0;
-    editorPos = scrollTop + sweep * clientHeight;
+    viewportRatio = getOffscreenRatio(cursorReferences.get(editorElement), value, cursorLine, scrollTop, editorMaxScroll);
   }
-  const viewportRatio = clientHeight > 0 ? (editorPos - scrollTop) / clientHeight : 0;
+  const editorPos = scrollTop + viewportRatio * clientHeight;
 
   // the end of the text, not the scroll height: a short text leaves empty space below it
   const previewPos = mapEditorToPreview(editorPos, anchors, lineTops, textHeight, preview.scrollHeight);
   const previewMaxScroll = Math.max(preview.scrollHeight - preview.clientHeight, 0);
-  const target = previewPos - viewportRatio * preview.clientHeight;
-  docPreview.setScrollPosition(Math.min(Math.max(target, 0), previewMaxScroll));
+  let target = Math.min(Math.max(previewPos - viewportRatio * preview.clientHeight, 0), previewMaxScroll);
+
+  // while the editor scrolls, the preview never moves the other way: where many editor lines take
+  // little room in the preview (blank lines, comments, properties, collapsed sections) the mapped
+  // target can briefly go back. Only for the same text, a cursor move without scrolling may go both ways.
+  const last = lastEditorScrolls.get(editorElement);
+  lastEditorScrolls.set(editorElement, { value, scrollTop });
+  if (last?.value === value) {
+    if (scrollTop > last.scrollTop)
+      target = Math.max(target, preview.scrollTop);
+    else if (scrollTop < last.scrollTop)
+      target = Math.min(target, preview.scrollTop);
+  }
+
+  docPreview.setScrollPosition(target);
   return true;
+}
+
+/**
+ * Last sync with a visible cursor, per editor: `{ value, cursorLine, ratio, scrollTop }`.
+ * Lets the reference continue smoothly once the cursor is scrolled out of view.
+ * @type {WeakMap<HTMLTextAreaElement, object>}
+ */
+const cursorReferences = new WeakMap();
+
+/**
+ * Text and editor scroll position of the last sync (with anchors), per editor: `{ value, scrollTop }`.
+ * Gives the scroll direction, so the preview doesn't move against it.
+ * @type {WeakMap<HTMLTextAreaElement, object>}
+ */
+const lastEditorScrolls = new WeakMap();
+
+/**
+ * Viewport ratio of the reference point while the cursor is out of view. Continues from
+ * where the cursor was last seen (`reference.ratio` at `reference.scrollTop`) and reaches
+ * the viewport bottom at the end / the top at the start, so both ends still line up.
+ * Without a matching reference (other text, cursor moved) it is the plain scroll ratio.
+ * Depends only on the scroll position, so scrolling back returns to the same points.
+ * @returns {number} 0 (viewport top) .. 1 (viewport bottom)
+ */
+function getOffscreenRatio(reference, value, cursorLine, scrollTop, maxScroll) {
+  if (!reference || reference.value !== value || reference.cursorLine !== cursorLine)
+    return maxScroll > 0 ? scrollTop / maxScroll : 0;
+
+  const { ratio, scrollTop: from } = reference;
+  if (scrollTop >= from)
+    return maxScroll > from ? ratio + (1 - ratio) * Math.min((scrollTop - from) / (maxScroll - from), 1) : ratio;
+  return from > 0 ? ratio * scrollTop / from : ratio;
 }
 
 /**
@@ -478,7 +526,7 @@ function getEditorLineTops(textarea) {
   // the zero width space keeps empty lines one line high
   textarea.value.split('\n').forEach(line => {
     const lineEl = document.createElement('div');
-    // the global div rule in main.css sets font-size and line-height
+    // the global div rule in main.global.css sets font-size and line-height
     lineEl.style.font = 'inherit';
     lineEl.textContent = line + '​';
     mirror.appendChild(lineEl);

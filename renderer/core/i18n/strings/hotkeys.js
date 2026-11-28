@@ -131,6 +131,11 @@ export default {
       de: 'Doc-Editor'
     },
 
+    tabManager: {
+      en: 'Tab manager',
+      de: 'Tab-Manager'
+    },
+
     appearanceManager: {
       en: 'Appearance manager',
       de: 'Darstellungsverwaltung'
@@ -154,6 +159,55 @@ export default {
     preferences: {
       en: 'Preferences',
       de: 'Einstellungen'
+    },
+  },
+
+  // areas inside a context (sub titles of the hotkeys list, HotkeysModal.js FAMILY_ORDER)
+  families: {
+
+    general: {
+      en: 'General',
+      de: 'Allgemein'
+    },
+
+    Edit: {
+      en: 'Edit',
+      de: 'Bearbeiten'
+    },
+
+    Format: {
+      en: 'Editor toolbar',
+      de: 'Editor-Toolbar'
+    },
+
+    Find: {
+      en: 'Find & replace',
+      de: 'Suchen & Ersetzen'
+    },
+
+    View: {
+      en: 'View',
+      de: 'Ansicht'
+    },
+
+    Navigate: {
+      en: 'Navigation',
+      de: 'Navigation'
+    },
+
+    Entry: {
+      en: 'Entries',
+      de: 'Einträge'
+    },
+
+    Tab: {
+      en: 'Tabs',
+      de: 'Tabs'
+    },
+
+    ThemeEditor: {
+      en: 'Tabs & preview',
+      de: 'Tabs & Vorschau'
     },
   },
 
@@ -228,6 +282,11 @@ export default {
       en: 'Space',
       de: 'Leertaste'
     },
+
+    plus: {
+      en: '+',
+      de: '+'
+    },
   },
 
   shortcuts: {
@@ -245,6 +304,26 @@ export default {
     toggleDeveloperTools: {
       en: 'Toggle developer tools',
       de: 'Entwicklertools umschalten'
+    },
+
+    zoomIn: {
+      en: 'Zoom in',
+      de: 'Vergrößern'
+    },
+
+    zoomInAlt: {
+      en: 'Zoom in, second key',
+      de: 'Vergrößern, zweite Taste'
+    },
+
+    zoomOut: {
+      en: 'Zoom out',
+      de: 'Verkleinern'
+    },
+
+    zoomReset: {
+      en: 'Reset the zoom',
+      de: 'Zoom zurücksetzen'
     },
 
     OpenPreferences: {
@@ -357,6 +436,96 @@ export default {
       de: 'Kommentar umschalten'
     },
 
+    'Format:ref-anchor': {
+      en: 'Add a link anchor',
+      de: 'Link-Anker hinzufügen'
+    },
+
+    'Format:hr': {
+      en: 'Horizontal rule',
+      de: 'Trennlinie'
+    },
+
+    'Format:table': {
+      en: 'Insert table',
+      de: 'Tabelle einfügen'
+    },
+
+    'Format:tree': {
+      en: 'Insert tree',
+      de: 'Baum einfügen'
+    },
+
+    'Format:section': {
+      en: 'Insert collapsible section',
+      de: 'Einklappbaren Abschnitt einfügen'
+    },
+
+    'Format:footnote': {
+      en: 'Insert footnote',
+      de: 'Fußnote einfügen'
+    },
+
+    'Tab:manager': {
+      en: 'Open the tab manager',
+      de: 'Tab-Verwaltung öffnen'
+    },
+
+    'Tab:next': {
+      en: 'Next tab',
+      de: 'Nächster Tab'
+    },
+
+    'Tab:previous': {
+      en: 'Previous tab',
+      de: 'Vorheriger Tab'
+    },
+
+    'ThemeEditor:tabNext': {
+      en: 'Next settings tab',
+      de: 'Nächster Einstellungs-Tab'
+    },
+
+    'ThemeEditor:tabPrevious': {
+      en: 'Previous settings tab',
+      de: 'Vorheriger Einstellungs-Tab'
+    },
+
+    'ThemeEditor:tabAppearance': {
+      en: 'Appearance tab',
+      de: 'Tab Aussehen'
+    },
+
+    'ThemeEditor:tabLayout': {
+      en: 'Layout tab',
+      de: 'Tab Layout'
+    },
+
+    'ThemeEditor:tabSpacing': {
+      en: 'Spacing tab',
+      de: 'Tab Abstände'
+    },
+
+    'ThemeEditor:tabMapping': {
+      en: 'Languages tab',
+      de: 'Tab Sprachen'
+    },
+
+    'ThemeEditor:previewToggle': {
+      en: 'Preview: switch between showcase and open project',
+      de: 'Vorschau: zwischen Beispiel und geöffnetem Projekt wechseln'
+    },
+
+    'ThemeEditor:previewShowcase': {
+      en: 'Preview: showcase',
+      de: 'Vorschau: Beispiel'
+    },
+
+    'ThemeEditor:previewProject': {
+      en: 'Preview: open project',
+      de: 'Vorschau: geöffnetes Projekt'
+    },
+
     'Editor:wordWrapOn': {
       en: 'Word wrap on',
       de: 'Zeilenumbruch an'
@@ -370,6 +539,31 @@ export default {
     'Editor:wordWrapToggle': {
       en: 'Word wrap on / off',
       de: 'Zeilenumbruch an / aus'
+    },
+
+    'Editor:lineNumbersOn': {
+      en: 'Line numbers on',
+      de: 'Zeilennummern an'
+    },
+
+    'Editor:lineNumbersOff': {
+      en: 'Line numbers off',
+      de: 'Zeilennummern aus'
+    },
+
+    'Editor:lineNumbersToggle': {
+      en: 'Line numbers on / off',
+      de: 'Zeilennummern an / aus'
+    },
+
+    'Editor:scrollLineUp': {
+      en: 'Scroll the editor up by one line',
+      de: 'Editor eine Zeile nach oben scrollen'
+    },
+
+    'Editor:scrollLineDown': {
+      en: 'Scroll the editor down by one line',
+      de: 'Editor eine Zeile nach unten scrollen'
     },
 
     'View:cycle': {
@@ -402,6 +596,66 @@ export default {
       de: 'Vor zum nächsten geöffneten Eintrag'
     },
 
+    'TabManager:previous': {
+      en: 'Open the tab above',
+      de: 'Den Tab darüber öffnen'
+    },
+
+    'TabManager:next': {
+      en: 'Open the tab below',
+      de: 'Den Tab darunter öffnen'
+    },
+
+    'TabManager:moveUp': {
+      en: 'Move the open tab up',
+      de: 'Den offenen Tab nach oben verschieben'
+    },
+
+    'TabManager:moveDown': {
+      en: 'Move the open tab down',
+      de: 'Den offenen Tab nach unten verschieben'
+    },
+
+    'TabManager:delete': {
+      en: 'Delete the open tab',
+      de: 'Den offenen Tab löschen'
+    },
+
+    'TabManager:deleteAlt': {
+      en: 'Delete the open tab, second key',
+      de: 'Den offenen Tab löschen, zweite Taste'
+    },
+
+    'TabManager:rename': {
+      en: 'Rename the open tab',
+      de: 'Den offenen Tab umbenennen'
+    },
+
+    'TabManager:create': {
+      en: 'Create a new tab',
+      de: 'Einen neuen Tab erstellen'
+    },
+
+    'TabManager:done': {
+      en: 'Close the tab manager (Done)',
+      de: 'Den Tab-Manager schließen (Fertig)'
+    },
+
+    'Tab:new': {
+      en: 'Create a new tab and open it',
+      de: 'Neuen Tab erstellen und öffnen'
+    },
+
+    'Navigate:goToLine': {
+      en: 'Go to a line of the open entry',
+      de: 'Zu einer Zeile des offenen Eintrags springen'
+    },
+
+    'Navigate:focusEditor': {
+      en: 'Focus the editor to write',
+      de: 'Editor fokussieren, um zu schreiben'
+    },
+
     'Navigate:treeUp': {
       en: 'Entry above in the tree',
       de: 'Eintrag darüber im Baum'
@@ -423,8 +677,23 @@ export default {
     },
 
     'Navigate:quickOpen': {
-      en: 'Quick open: search and open an entry',
-      de: 'Schnell öffnen: einen Eintrag suchen und öffnen'
+      en: 'Quick open: search and open an entry or tab',
+      de: 'Schnell öffnen: einen Eintrag oder Tab suchen und öffnen'
+    },
+
+    'Navigate:quickOpenTabs': {
+      en: 'Quick open: tabs only',
+      de: 'Schnell öffnen: nur Tabs'
+    },
+
+    'Navigate:quickOpenEntries': {
+      en: 'Quick open: entries only',
+      de: 'Schnell öffnen: nur Einträge'
+    },
+
+    'Navigate:commands': {
+      en: 'Quick open: commands',
+      de: 'Schnell öffnen: Befehle'
     },
 
     'Entry:new': {
@@ -435,6 +704,16 @@ export default {
     'Edit:structure': {
       en: 'Edit the properties of the table or code block at the cursor',
       de: 'Eigenschaften der Tabelle oder des Codeblocks am Cursor bearbeiten'
+    },
+
+    Find: {
+      en: 'Find (last used scope)',
+      de: 'Suchen (zuletzt gewählter Bereich)'
+    },
+
+    Replace: {
+      en: 'Replace (last used scope)',
+      de: 'Ersetzen (zuletzt gewählter Bereich)'
     },
 
     'Find:entry': {
@@ -525,6 +804,16 @@ export default {
     'Navigate:appearance': {
       en: 'Go to the appearance manager',
       de: 'Zur Darstellungsverwaltung wechseln'
+    },
+
+    'Navigate:appearanceThemes': {
+      en: 'Go to the doc themes in the appearance manager',
+      de: 'Zu den Doc-Themes in der Darstellungsverwaltung wechseln'
+    },
+
+    'Navigate:appearanceLanguages': {
+      en: 'Go to the languages in the appearance manager',
+      de: 'Zu den Sprachen in der Darstellungsverwaltung wechseln'
     },
   },
 };

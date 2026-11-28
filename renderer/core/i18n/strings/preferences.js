@@ -249,6 +249,19 @@ export default {
       },
     },
 
+    docEditorLineNumbersEnabled: {
+
+      label: {
+        en: 'Line numbers',
+        de: 'Zeilennummern'
+      },
+
+      description: {
+        en: 'Shows the line numbers left of the text input. A click on a number selects the line.',
+        de: 'Zeigt die Zeilennummern links neben dem Textfeld. Ein Klick auf eine Nummer wählt die Zeile aus.'
+      },
+    },
+
     rememberEntryScroll: {
 
       label: {

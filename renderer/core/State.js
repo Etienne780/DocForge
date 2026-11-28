@@ -24,7 +24,8 @@ import { UI_LANGUAGE_IDS, UI_LANGUAGE_AUTO } from '@core/i18n/Languages.js';
  * @property {boolean}  isDarkMode        - Whether dark theme is active
  * @property {string}   projectEditorMode - 'split' | 'editor' | 'preview'
  * @property {boolean}  hideWebProjectLimitWarn - used only in web. Hides the warning shown when opening a new project would exceed the maximum number of recent projects.
- * @property {boolean}  docEditorWordWrapEnabled - marks if word wrap is in  the doc editor enabled 
+ * @property {boolean}  docEditorWordWrapEnabled - marks if word wrap is in  the doc editor enabled
+ * @property {boolean}  docEditorLineNumbersEnabled - line numbers left of the doc editor input
  * @property {string}   colorPickerMode   - 'sv-square' | 'hsl-wheel' | 'hsl-sliders' | 'rgb-sliders', view used by every color picker
  * @property {Object}   editorColors      - legacy: doc editor colors before app themes, moved into a custom app theme on start (AppThemeManager)
  * @property {string}   appThemeId        - selected app theme (@data/AppThemeManager.js), the variant follows isDarkMode
@@ -47,6 +48,7 @@ const DEFAULT_STATE = {
   appereanceSortAction: 'none',
   hideWebProjectLimitWarn: false,
   docEditorWordWrapEnabled: false,
+  docEditorLineNumbersEnabled: true,
   skippedUpdateVersion: null,
   colorPickerMode: 'sv-square',
   editorColors: { dark: {}, light: {} },
@@ -111,6 +113,7 @@ const PERSISTED_KEYS = [
   'appereanceSortAction',
   'hideWebProjectLimitWarn',
   'docEditorWordWrapEnabled',
+  'docEditorLineNumbersEnabled',
   'skippedUpdateVersion',
   'colorPickerMode',
   'editorColors',

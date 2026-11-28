@@ -142,13 +142,84 @@ export default {
   quickOpen: {
 
     placeholder: {
-      en: 'Open entry…',
-      de: 'Eintrag öffnen…'
+      en: 'Open entry or tab… (> for commands)',
+      de: 'Eintrag oder Tab öffnen… (> für Befehle)'
     },
 
     recent: {
       en: 'recent',
       de: 'zuletzt geöffnet'
+    },
+
+    tab: {
+      en: 'Tab',
+      de: 'Tab'
+    },
+
+    currentTab: {
+      en: 'open',
+      de: 'geöffnet'
+    },
+
+    noMatches: {
+      en: 'No matches.',
+      de: 'Keine Treffer.'
+    },
+
+    empty: {
+      en: 'Nothing to show.',
+      de: 'Nichts anzuzeigen.'
+    },
+
+    placeholderCommands: {
+      en: 'Search a command…',
+      de: 'Befehl suchen…'
+    },
+
+    // ':' mode (go to line)
+    lineInfo: {
+      vars: ['line', 'column', 'count'],
+      en: 'Current line: {line}, column {column}. Type a line number between 1 and {count}.',
+      de: 'Aktuelle Zeile: {line}, Spalte {column}. Gib eine Zeilennummer zwischen 1 und {count} ein.'
+    },
+
+    lineInvalid: {
+      vars: ['count'],
+      en: 'Type a line number between 1 and {count}, e.g. 42 or 42:5 for a column.',
+      de: 'Gib eine Zeilennummer zwischen 1 und {count} ein, z. B. 42 oder 42:5 für eine Spalte.'
+    },
+
+    lineNoEntry: {
+      en: 'Open an entry in the doc editor to go to a line.',
+      de: 'Öffne einen Eintrag im Doc Editor, um zu einer Zeile zu springen.'
+    },
+
+    goToLine: {
+      vars: ['line'],
+      en: 'Go to line {line}',
+      de: 'Gehe zu Zeile {line}'
+    },
+
+    goToLineColumn: {
+      vars: ['line', 'column'],
+      en: 'Go to line {line}, column {column}',
+      de: 'Gehe zu Zeile {line}, Spalte {column}'
+    },
+
+    lineRange: {
+      vars: ['count'],
+      en: 'Lines 1 – {count}',
+      de: 'Zeilen 1 – {count}'
+    },
+
+    filter: {
+      en: 'Filter…',
+      de: 'Filtern…'
+    },
+
+    back: {
+      en: 'Back (Backspace)',
+      de: 'Zurück (Rücktaste)'
     },
   },
 

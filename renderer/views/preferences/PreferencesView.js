@@ -67,6 +67,9 @@ const SETTINGS = [
     section: 'editor', key: 'docEditorWordWrapEnabled', type: 'toggle',
   },
   {
+    section: 'editor', key: 'docEditorLineNumbersEnabled', type: 'toggle',
+  },
+  {
     section: 'editor', key: 'rememberEntryScroll', type: 'toggle',
   },
   {
@@ -107,7 +110,7 @@ const FLASH_PREVIEW_COLORS = [
 const FLASH_PREVIEW_LINK_MARKER = '%%link%%';
 const FLASH_PREVIEW_VAR = '--pref-flash-amount';
 
-/** Track fill of a .range-input up to its value (main.css). */
+/** Track fill of a .range-input up to its value (main.global.css). */
 function _setRangeFill(slider) {
   const min = Number(slider.min) || 0;
   const max = Number(slider.max) || 100;
@@ -146,13 +149,18 @@ export class PreferencesView extends BaseView {
         this._syncSetting(key);
       if (key === 'themePreviewHighlightAmount' || key === 'themePreviewHighlightDuration')
         this._playFlashPreview();
-      // the preview copies the app colors
-      if (key === 'appThemeId' || key === 'isDarkMode')
-        this._renderSection('theme-editor');
     });
+    // the preview copies the app colors: read them once the new ones are applied (async stylesheet)
+    this.subscribe('appTheme:applied', () => this._renderSection('theme-editor'));
   }
 
   async onLoad() {
+    // rebuilt (props.scrollTop set by the scroll listener): back to where it was
+    if (this.props.scrollTop != null) {
+      this.element('preferences_content').scrollTop = this.props.scrollTop;
+      this._updateActiveNav();
+      return;
+    }
     this._showSection(this.props.section ?? null, { smooth: false });
   }
 
@@ -223,7 +231,12 @@ export class PreferencesView extends BaseView {
     search.addEventListener('input', () => this._applySearch());
 
     const content = this.element('preferences_content');
-    content.addEventListener('scroll', () => this._updateActiveNav());
+    content.addEventListener('scroll', () => {
+      // kept in the route props (same object): a rebuild of the view (e.g. after a language
+      // change, InitEvents.js) keeps the position instead of jumping back to props.section
+      this.props.scrollTop = content.scrollTop;
+      this._updateActiveNav();
+    });
   }
 
   _goBack() {

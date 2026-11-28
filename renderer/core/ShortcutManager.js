@@ -590,7 +590,8 @@ class ShortcutManager {
       'enter': 'enter',
       'backspace': 'backspace',
       'delete': 'delete',
-      'tab': 'tab'
+      'tab': 'tab',
+      '+': 'plus',   // '+' separates the parts of a combo
     };
 
     key = key.toLowerCase();
@@ -630,7 +631,7 @@ class ShortcutManager {
     const WIN_LABELS = Object.fromEntries(['meta', 'ctrl', 'shift', 'alt'].map(key => [key, t(`hotkeys.keys.${key}`)]));
 
     const SPECIAL_KEYS = Object.fromEntries(
-      ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'escape', 'enter', 'backspace', 'delete', 'tab', 'space']
+      ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'escape', 'enter', 'backspace', 'delete', 'tab', 'space', 'plus']
         .map(key => [key, t(`hotkeys.keys.${key}`)])
     );
 

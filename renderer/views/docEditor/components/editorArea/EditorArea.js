@@ -37,10 +37,12 @@ const TOOLBAR_ICONS = {
   'footnote':       getFootnoteIcon,
 };
 import { applyEditorColors } from '@common/EditorColors.js';
+import { setGoToLineTarget, getActiveEnd, getLineColumn, getLineStart, getLinePosition } from '@common/GoToLine.js';
 import { EditorHighlighter } from './helpers/EditorHighlighter.js';
 import { EditorAutocomplete } from './helpers/EditorAutocomplete.js';
 import { EditorStructureEdit } from './helpers/EditorStructureEdit.js';
 import { EditorTextHistory } from './helpers/EditorTextHistory.js';
+import { EditorLineNumbers } from './helpers/EditorLineNumbers.js';
 
 import {
   insertLinePrefix,
@@ -160,6 +162,7 @@ export default class EditorArea extends Component {
   }
 
   onDestroy() {
+    setGoToLineTarget(null);
     this._saveEntryScroll(this._lastNodeId);
     if (this._findWidget)
       componentLoader.destroy(this._findWidget.instanceId);
@@ -168,6 +171,7 @@ export default class EditorArea extends Component {
     this._autocomplete.destroy();
     this._structureEdit.destroy();
     this._textHistory.destroy();
+    this._lineNumbers.destroy();
     this._highlighter.destroy();
     window.removeEventListener('message', this._onPreviewMessage);
   }
@@ -252,6 +256,52 @@ export default class EditorArea extends Component {
     input.scrollTop = scrollTop;
     if (focused && focused !== input)
       focused.focus({ preventScroll: true });
+  }
+
+  /**
+   * Go to line target (@common/GoToLine.js) of the editor input. The preview highlights the line and
+   * scrolls to it without moving the cursor; cancel restores the scroll position, commit places the
+   * cursor and focuses the input.
+   * @param {HTMLTextAreaElement} input
+   * @returns {import('@common/GoToLine.js').GoToLineTarget}
+   */
+  _createGoToLineTarget(input) {
+    let savedScroll = null;
+
+    const clearPreview = () => {
+      this._highlighter.setTargetLine(null);
+    };
+
+    return {
+      getInfo: () => {
+        if (input.disabled)
+          return null;
+        const { line, column } = getLineColumn(input.value, getActiveEnd(input));
+        return { lineCount: input.value.split('\n').length, line, column };
+      },
+      preview: line => {
+        if (savedScroll === null)
+          savedScroll = { top: input.scrollTop, left: input.scrollLeft };
+        this._highlighter.setTargetLine(line - 1);
+        this._highlighter.scrollToPosition(getLineStart(input.value, line));
+      },
+      commit: (line, column) => {
+        clearPreview();
+        savedScroll = null;
+        const position = getLinePosition(input.value, line, column);
+        input.focus({ preventScroll: true });
+        input.setSelectionRange(position, position);
+        this._highlighter.scrollToPosition(position);
+      },
+      cancel: () => {
+        clearPreview();
+        if (savedScroll === null)
+          return;
+        input.scrollTop = savedScroll.top;
+        input.scrollLeft = savedScroll.left;
+        savedScroll = null;
+      },
+    };
   }
 
   /** Inserts text at the cursor of the editor input (e.g. [[slug]] from the links tab). */
@@ -346,18 +396,56 @@ export default class EditorArea extends Component {
       if (editorInput.value === this._renderedMarkdown)
         syncPreview();
     };
+    // ── Go to line (QuickOpen ':' mode, Ctrl+G) ────────────────────────────
+    setGoToLineTarget(this._createGoToLineTarget(editorInput));
+
+    // Ctrl+0 (Navigate:focusEditor): focus with the last cursor / selection of the entry,
+    // scrolled into view if needed; preview only mode switches to split first
+    this.subscribe('editor:focus', () => {
+      if (editorInput.disabled)
+        return;
+      const focus = () => {
+        editorInput.focus({ preventScroll: true });
+        this._highlighter.scrollToPosition(editorInput.selectionStart);
+      };
+      if (state.get('projectEditorMode') === 'preview') {
+        state.set('projectEditorMode', 'split');
+        requestAnimationFrame(focus);   // the input is laid out again first
+      } else {
+        focus();
+      }
+    });
+
+    // Ctrl+Up / Ctrl+Down (Editor:scrollLine*): one line, the cursor stays where it is;
+    // the scroll event syncs the preview. Preview only mode: the preview by one text line
+    this.subscribe('editor:scroll-line', ({ direction }) => {
+      if (state.get('projectEditorMode') === 'preview') {
+        this.element('preview-pane').contentWindow?.docPreview?.scrollByLines?.(direction);
+        return;
+      }
+      const lineHeight = parseFloat(getComputedStyle(editorInput).lineHeight) || 20;
+      editorInput.scrollTop += direction * lineHeight;
+    });
+
     editorInput.addEventListener('scroll', syncPreview);
     editorInput.addEventListener('keyup', syncPreviewToCursor);
     editorInput.addEventListener('mouseup', syncPreviewToCursor);
 
+    // ── Line numbers ───────────────────────────────────────────────────────
+    // follow the state, also changes from shortcuts (Editor:lineNumbers*) and the preferences
+    this._lineNumbers = new EditorLineNumbers(editorInput, this._highlighter, this.element('editor-input-container'));
+    this._lineNumbers.setEnabled(state.get('docEditorLineNumbersEnabled') !== false);
+    this.subscribe('state:change:docEditorLineNumbersEnabled', ({ value }) => this._lineNumbers.setEnabled(value !== false));
+
     // ── Word wrap ──────────────────────────────────────────────────────────
     const wordWrapBtn = this.element('word-wrap-btn');
     wordWrapBtn.innerHTML = getWordWrapIcon();
-    
+
     // follows the state, also changes from shortcuts (Editor:wordWrap*) and the preferences
     const applyWordWrap = enabled => {
       wordWrapBtn.classList.toggle('editor-mode-button--active', enabled);
       editorInput.classList.toggle('editor-input-nowrap', !enabled);
+      this._lineNumbers.refresh();   // other wrapping, same textarea size
     };
 
     applyWordWrap(Boolean(state.get('docEditorWordWrapEnabled')));
@@ -377,6 +465,7 @@ export default class EditorArea extends Component {
       return false;
     this._tabSize = tabSize;
     this.element('editor-input-container').style.setProperty('--editor-tab-size', String(tabSize));
+    this._lineNumbers?.refresh();   // tabs can wrap differently
     return true;
   }
 
@@ -417,6 +506,7 @@ export default class EditorArea extends Component {
       preview.srcdoc = '';
       this._updateStats('');
       this._updateContentNotice();
+      this._lineNumbers.refresh();
       return;
     }
 
@@ -449,6 +539,7 @@ export default class EditorArea extends Component {
 
     this._renderPreview(node.content ?? '');
     this._updateContentNotice();
+    this._lineNumbers.refresh();
   }
 
   /**

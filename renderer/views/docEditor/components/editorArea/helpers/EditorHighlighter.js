@@ -43,6 +43,8 @@ export class EditorHighlighter {
     /** @type {Array<{ start: number, end: number, type: 'match'|'active'|'range' }>} */
     this._marks = [];
     this._size = '';
+    /** @type {Set<() => void>} called after the lines or the size changed (e.g. line numbers) */
+    this._layoutListeners = new Set();
 
     this._onInput = () => this.update();
     this._onScroll = () => this._syncScroll();
@@ -137,6 +139,87 @@ export class EditorHighlighter {
 
     this._syncSize();
     this._syncScroll();
+    this._notifyLayout('lines');
+  }
+
+  /**
+   * Called after the lines changed ('lines') or the client area changed size ('size', other wrapping).
+   * @param {(reason: 'lines'|'size') => void} listener
+   * @returns {() => void} unsubscribe
+   */
+  onLayout(listener) {
+    this._layoutListeners.add(listener);
+    return () => this._layoutListeners.delete(listener);
+  }
+
+  _notifyLayout(reason) {
+    this._layoutListeners.forEach(listener => listener(reason));
+  }
+
+  /** Number of source lines. */
+  getLineCount() {
+    this.update();
+    return this._lines.length;
+  }
+
+  /** Index of the source line that contains a text position. */
+  getLineIndexAt(position) {
+    this.update();
+    const clamped = Math.max(0, Math.min(position, this._value.length));
+    let low = 0;
+    let high = this._lineStarts.length - 1;
+    while (low < high) {
+      const mid = (low + high + 1) >> 1;
+      if (this._lineStarts[mid] <= clamped)
+        low = mid;
+      else
+        high = mid - 1;
+    }
+    return low;
+  }
+
+  /** Text range of a source line: `end` is after its line break (end of the text for the last line). */
+  getLineRange(lineIndex) {
+    this.update();
+    const start = this._lineStarts[lineIndex] ?? this._value.length;
+    const end = this._lineStarts[lineIndex + 1] ?? this._value.length;
+    return { start, end };
+  }
+
+  /**
+   * Source line at a y position of the content (scroll position included, padding counts to the
+   * first / last line).
+   */
+  getLineIndexAtY(y) {
+    this.update();
+    let low = 0;
+    let high = this._rows.length - 1;
+    while (low < high) {
+      const mid = (low + high + 1) >> 1;
+      if (this._rows[mid].element.offsetTop <= y)
+        low = mid;
+      else
+        high = mid - 1;
+    }
+    return low;
+  }
+
+  /**
+   * Source lines that are (partly) visible in the textarea, with their top in the client area
+   * (scroll position applied). Wrapped lines are one entry.
+   * @returns {Array<{ index: number, top: number }>}
+   */
+  getVisibleLines() {
+    this.update();
+    const { scrollTop, clientHeight } = this._textarea;
+    const lines = [];
+    for (let i = this.getLineIndexAtY(scrollTop); i < this._rows.length; i++) {
+      const top = this._rows[i].element.offsetTop - scrollTop;
+      if (top >= clientHeight)
+        break;
+      lines.push({ index: i, top });
+    }
+    return lines;
   }
 
   /** Renders every line again (e.g. after the project links changed). */
@@ -232,6 +315,21 @@ export class EditorHighlighter {
       return null;
     const lineHeight = parseFloat(getComputedStyle(element).lineHeight) || element.offsetHeight;
     return { top: element.offsetTop - this._textarea.scrollTop, height: lineHeight };
+  }
+
+  /**
+   * Highlights one source line (go to line preview), null removes it.
+   * Meant for a short time without edits: a re-rendered line loses it.
+   * @param {number|null} lineIndex
+   */
+  setTargetLine(lineIndex) {
+    this._targetLine?.classList.remove('editor-highlight__line--target');
+    this._targetLine = null;
+    if (lineIndex == null)
+      return;
+    this.update();
+    this._targetLine = this._rows[lineIndex]?.element ?? null;
+    this._targetLine?.classList.add('editor-highlight__line--target');
   }
 
   /** Scrolls the textarea so that `position` is visible (about a third from the top if it wasn't). */
@@ -377,6 +475,7 @@ export class EditorHighlighter {
       this._size = size;
       if (this._marks.length)
         this._renderMarks();
+      this._notifyLayout('size');
     }
   }
 

@@ -276,14 +276,17 @@ export default class Titlebar extends Component {
     initWindowControls();
   }
 
-  /** The quick open field is only shown in the doc editor. */
+  /**
+   * The quick open field is only shown in the doc editor (the other views have their own search or
+   * work on one item). Ctrl+P and the command bar work in the other views too, centered near the top.
+   */
   _updateQuickOpen() {
     this.element('quick-open').classList.toggle('hidden', session.get('activeView') !== 'docEditor');
   }
 
   _setupElementEvents() {
-    // ── quick open (Navigate:quickOpen) ────────────────────────────────────
-    this.element('quick-open').addEventListener('click', () => eventBus.emit('editor:quick-open'));
+    // ── quick open (Navigate:quickOpen, init/InitCommands.js) ─────────────
+    this.element('quick-open').addEventListener('click', () => eventBus.emit('quickOpen:open'));
 
     // ── brand button  ──────────────────────────────────────────────────────
     this.element('brand-button').addEventListener('click', () => {
