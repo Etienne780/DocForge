@@ -5,6 +5,7 @@ import path from 'path';
 import { registerWatcherHandlers } from './ProjectHandler.js';
 import { registerFileOpenIpcHandlers } from '../fs/FileOpenManager.js';
 import { tempFileManager } from '../fs/TempFileManager.js';
+import { stepZoom } from '../window/SetupZoom.js';
 
 const { autoUpdater } = updater;
 
@@ -62,6 +63,9 @@ export function registerIpcHandlers(mainWindow) {
 
   mainWindow.on('enter-full-screen', () => mainWindow.webContents.send('window:fullscreen-changed', true));
   mainWindow.on('leave-full-screen', () => mainWindow.webContents.send('window:fullscreen-changed', false));
+
+  // step: 1 in, -1 out, 0 reset (renderer shortcuts zoomIn / zoomOut / zoomReset) -> new factor
+  ipcMain.handle('window:zoom', (event, step) => stepZoom(event.sender, step));
 
   ipcMain.handle('window:toggleDevTools', () => {
     const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];

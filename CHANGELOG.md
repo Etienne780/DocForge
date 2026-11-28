@@ -17,6 +17,7 @@
 - New shortcuts for the tab manager and for switching to the next or previous tab, without a key by default (set one in Preferences -> Hotkeys)
 - `Ctrl+Up` / `Ctrl+Down` in the doc editor now scroll the text by one line without moving the cursor, like in VS Code
 - `Ctrl+0` in the doc editor puts the cursor back into the text where it was, so you can keep writing without clicking
+- The zoom shortcuts can now be changed in Preferences -> Hotkeys, and there is a new shortcut to reset the zoom (without a key by default)
 - Shortcuts in the doc theme editor: `Ctrl+1` to `Ctrl+4` and `Ctrl+Tab` / `Ctrl+Shift+Tab` switch the settings tabs, `Ctrl+Alt+P` switches the preview between the showcase and the open project (`Ctrl+Alt+S` / `Ctrl+Alt+D` open one directly)
 
 ### Changes
@@ -45,6 +46,7 @@
 - New `openAppearanceManager()` (`@common/AppearanceNav.js`) and `appearanceManager:create` event
 - New command registry (`@core/CommandRegistry.js`, commands in `init/InitCommands.js`), QuickOpen is app-wide and opened by `quickOpen:open` (was `editor:quick-open`)
 - `Navigate:commands` is now a global shortcut; new `needsLeaveConfirm()` / `resolveLeaveOpenProject()` in `UnsavedChangesGuard.js`; `navigate:docEditor` takes `{ open }`
+- Zoom keys moved from the main process to renderer shortcuts (`zoomIn` / `zoomInAlt` / `zoomOut` / `zoomReset`, IPC `window:zoom`); own app menu without the zoom items (`SetupAppMenu.js`); the `+` key is `plus` in combos
 - App theme colors are a replaceable blob stylesheet (`setStyleSheet()` in `@core/ScopedCss.js`) instead of inline styles on `<html>`, new `appTheme:applied` event
 
 ## Version 2.4.0 — 2026-11-14

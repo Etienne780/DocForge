@@ -277,6 +277,11 @@ export default {
       en: 'Space',
       de: 'Leertaste'
     },
+
+    plus: {
+      en: '+',
+      de: '+'
+    },
   },
 
   shortcuts: {
@@ -294,6 +299,26 @@ export default {
     toggleDeveloperTools: {
       en: 'Toggle developer tools',
       de: 'Entwicklertools umschalten'
+    },
+
+    zoomIn: {
+      en: 'Zoom in',
+      de: 'Vergrößern'
+    },
+
+    zoomInAlt: {
+      en: 'Zoom in, second key',
+      de: 'Vergrößern, zweite Taste'
+    },
+
+    zoomOut: {
+      en: 'Zoom out',
+      de: 'Verkleinern'
+    },
+
+    zoomReset: {
+      en: 'Reset the zoom',
+      de: 'Zoom zurücksetzen'
     },
 
     OpenPreferences: {

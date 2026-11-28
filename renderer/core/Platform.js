@@ -112,6 +112,18 @@ export function toggleDeveloperTools() {
 }
 
 /**
+ * Zooms the app window one step (Electron only; the web version keeps the browser zoom).
+ * @param {-1|0|1} step 1 in, -1 out, 0 reset to 100 %
+ * @returns {boolean} false without Electron (the key is left to the browser)
+ */
+export function zoomWindow(step) {
+  if (!window.electronAPI?.zoom)
+    return false;
+  window.electronAPI.zoom(step);
+  return true;
+}
+
+/**
  * @brief Determines whether the current runtime is in development mode.
  *
  * This function provides a unified way to detect development mode across

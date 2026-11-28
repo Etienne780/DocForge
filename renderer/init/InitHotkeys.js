@@ -2,7 +2,7 @@ import { shortcutManager } from '@core/ShortcutManager.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { closeModals } from '@core/ModalBuilder.js';
-import { toggleDeveloperTools } from '@core/Platform.js';
+import { toggleDeveloperTools, zoomWindow } from '@core/Platform.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { undoProjectChange, redoProjectChange } from '@data/ProjectHistory.js';
 import { state } from '@core/State.js';
@@ -60,6 +60,22 @@ export function registerKeyboardShortcuts() {
     name: 'toggleDeveloperTools',
     description: desc('toggleDeveloperTools'),
   });
+
+  // Zoom of the app window (Electron, main process: window:zoom). Ctrl+= for US keyboards,
+  // where + needs Shift. In the web version they return false, the browser zooms.
+  const zoomShortcuts = [
+    ['ctrl+plus', 'zoomIn',     1],
+    ['ctrl+=',    'zoomInAlt',  1],
+    ['ctrl+-',    'zoomOut',   -1],
+    ['',          'zoomReset',  0],
+  ];
+  for (const [combo, name, step] of zoomShortcuts) {
+    shortcutManager.register(combo, () => zoomWindow(step), {
+      context: 'global',
+      name,
+      description: desc(name),
+    });
+  }
 
   // Ctrl+, - Preferences
   shortcutManager.register('ctrl+,', () => {

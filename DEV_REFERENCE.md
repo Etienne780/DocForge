@@ -565,6 +565,12 @@ replaceProjectContent(project, data)  // inside a notifyProjectChange mutateFn: 
 notifyProjectReplaced(project)        // after it: rebuildLinkUsages + every openProject change event
 ```
 
+Zoom shortcuts (`InitHotkeys.js`, global): `zoomIn` (`Ctrl++`, combo `ctrl+plus`: the `+` key is called
+`plus` in combos because `+` separates the parts), `zoomInAlt` (`Ctrl+=`), `zoomOut` (`Ctrl+-`), `zoomReset`
+(no key). They call `zoomWindow(step)` (`@core/Platform.js` -> `electronAPI.zoom`); in the web version they
+return false and the browser zooms. The main process handles no keys itself: `main/window/SetupAppMenu.js`
+sets Electron's default menu without the zoom items, whose accelerators would react to unhandled keys.
+
 Shortcuts (`InitHotkeys.js`, global): `Edit:undo` (`Ctrl+Z`), `Edit:redo` (`Ctrl+Y`), `Edit:redoAlt`
 (`Ctrl+Shift+Z`). They do nothing (browser undo) while a text field has the focus (`input` text types,
 `textarea`, contenteditable) or a modal is open. The doc editor input stops these keys itself and uses
@@ -2196,7 +2202,7 @@ Read slot projects with `getSlotProject(slot)`, which also migrates them.
 getPlatform() / getVersions() / ping()
 minimize() / maximize() / close() / toggleDevTools()
 isFullScreen() / onFullScreenChanged(cb)      // cb(isFullScreen), forwarded as eventBus 'window:fullscreen-changed'
-onZoomChanged(cb)
+zoom(step) / onZoomChanged(cb)                // step 1 in, -1 out, 0 reset (70-140 %, main: stepZoom() in SetupZoom.js); cb(factor)
 onBeforeClose(cb) / confirmSaveComplete() / cancelClose()   // onBeforeClose acks right away (app:close-ack)
 getPendingFiles() / onFileOpen(cb)            // files opened via OS (double-click / "open with")
 getPathForFile(file)                          // path of a dropped File (webUtils)
@@ -2231,7 +2237,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 | Group | Channels |
 |---|---|
 | misc | `ping`, `file:getPendingFiles`, `app:save-complete` / `app:close-cancel` / `app:close-ack` (on), `app:before-close` (-> renderer), `file:open` (-> renderer), `zoom:changed` (-> renderer) |
-| window | `window:minimize`, `window:maximize`, `window:close`, `window:toggleDevTools`, `window:isFullScreen` (+ event `window:fullscreen-changed`) |
+| window | `window:minimize`, `window:maximize`, `window:close`, `window:toggleDevTools`, `window:zoom` (step -> factor), `window:isFullScreen` (+ event `window:fullscreen-changed`) |
 | path | `path:userData`, `path:exe`, `path:join` |
 | fs | `fs:write`, `fs:read`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
