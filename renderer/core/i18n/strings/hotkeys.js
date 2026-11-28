@@ -511,6 +511,16 @@ export default {
       de: 'Zeilenumbruch an / aus'
     },
 
+    'Editor:scrollLineUp': {
+      en: 'Scroll the editor up by one line',
+      de: 'Editor eine Zeile nach oben scrollen'
+    },
+
+    'Editor:scrollLineDown': {
+      en: 'Scroll the editor down by one line',
+      de: 'Editor eine Zeile nach unten scrollen'
+    },
+
     'View:cycle': {
       en: 'Next view: split, editor only, preview only',
       de: 'Nächste Ansicht: geteilt, nur Editor, nur Vorschau'

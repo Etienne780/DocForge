@@ -187,6 +187,20 @@ export function registerKeyboardShortcuts() {
     }, { context: 'docEditor', name, description: desc(name) });
   }
 
+  // Ctrl+Up / Ctrl+Down - Scroll the editor input by one line, the cursor stays (like VS Code).
+  // Only while the input has the focus, otherwise the key stays free.
+  const scrollLineShortcuts = [
+    ['ctrl+arrowup',   'Editor:scrollLineUp',   -1],
+    ['ctrl+arrowdown', 'Editor:scrollLineDown',  1],
+  ];
+  for (const [combo, name, direction] of scrollLineShortcuts) {
+    shortcutManager.register(combo, event => {
+      if (event?.defaultPrevented || !document.activeElement?.classList.contains('editor-input'))
+        return false;
+      eventBus.emit('editor:scroll-line', { direction });
+    }, { context: 'docEditor', name, description: desc(name) });
+  }
+
   // Tabs of the open project: tab manager, next / previous tab (wraps). No key by default.
   const tabShortcuts = [
     ['Tab:manager',  () => eventBus.emit('editor:tab-manager:open')],

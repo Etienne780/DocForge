@@ -220,6 +220,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `SidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
 | `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `SidebarLeft` |
 | `editor:tree-step` | `{ direction: -1 \| 1, all }` | `Navigate:treeUp` / `treeDown` (Alt+Up / Down, visible entries) and `Navigate:treeUpAll` / `treeDownAll` (Ctrl+Alt+Up / Down, also collapsed ones, expands them) | doc editor `SidebarLeft` (`findAdjacentTreeNode()` in `TreeHelper.js`) |
+| `editor:scroll-line` | `{ direction: -1 \| 1 }` | `Editor:scrollLineUp` / `scrollLineDown` (Ctrl+Up / Down, only while the editor input has the focus, otherwise the key stays free) | doc editor `EditorArea` (scrolls the input by one line, the cursor stays; the preview follows through the scroll sync) |
 | `quickOpen:open` | `{ query? }` (start text, e.g. a mode prefix `#` / `@` / `>`) | `Navigate:quickOpen` (Ctrl+P), `quickOpenTabs`, `quickOpenEntries`, `Navigate:commands` (Ctrl+Shift+P), title bar search field; not while a modal is open | `initCommands()` (the app-wide `QuickOpen`, opens entries via `editor:open-node` or `navigate:docEditor` `{ open }`) |
 | `editor:new-entry` | - | `Entry:new` shortcut (Ctrl+N, not while a modal is open) | doc editor `SidebarLeft` (create dialog with the open entry as parent, top level of the tab without one) |
 | `editor:history` | `{ direction: -1 \| 1 }` | `Navigate:back` / `Navigate:forward` shortcuts (Alt+Left / Alt+Right, not while a modal is open) | `DocEditorView` -> `navigateEntryHistory()` |
@@ -1374,7 +1375,13 @@ textarea (cached per content, width and styles), the preview's `docPreview.getLi
 preview by interpolating between the anchors around it (framed by start 0 and end = content height) and
 placed at the same relative viewport height in the preview. The reference is the cursor line if it is
 visible, otherwise a point that moves from the viewport top (scrolled to the start) to the viewport
-bottom (scrolled to the end). Synced on editor scroll, on `keyup`/`mouseup` (only when the content equals
+bottom (scrolled to the end). When the cursor scrolls out of view (Ctrl+Up / Down, mouse wheel), the
+reference continues from where the cursor was last seen and moves from there to the viewport bottom /
+top (`getOffscreenRatio()`, last visible state per editor in a `WeakMap`), so the preview doesn't jump;
+after a content change or another cursor line it falls back to the plain sweep. While the editor scrolls
+(same text, `scrollTop` changed since the last sync, `lastEditorScrolls`), the preview never moves against
+the scroll direction: regions where many editor lines take little preview room could otherwise make it
+briefly go back. Synced on editor scroll, on `keyup`/`mouseup` (only when the content equals
 the last rendered one, otherwise the next render syncs) and after a re-render. Without anchors it falls
 back to the scroll ratio.
 

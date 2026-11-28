@@ -346,6 +346,13 @@ export default class EditorArea extends Component {
       if (editorInput.value === this._renderedMarkdown)
         syncPreview();
     };
+    // Ctrl+Up / Ctrl+Down (Editor:scrollLine*): one line, the cursor stays where it is;
+    // the scroll event syncs the preview
+    this.subscribe('editor:scroll-line', ({ direction }) => {
+      const lineHeight = parseFloat(getComputedStyle(editorInput).lineHeight) || 20;
+      editorInput.scrollTop += direction * lineHeight;
+    });
+
     editorInput.addEventListener('scroll', syncPreview);
     editorInput.addEventListener('keyup', syncPreviewToCursor);
     editorInput.addEventListener('mouseup', syncPreviewToCursor);
