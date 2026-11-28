@@ -551,6 +551,11 @@ export default {
       de: 'Vor zum nächsten geöffneten Eintrag'
     },
 
+    'Navigate:focusEditor': {
+      en: 'Focus the editor to write',
+      de: 'Editor fokussieren, um zu schreiben'
+    },
+
     'Navigate:treeUp': {
       en: 'Entry above in the tree',
       de: 'Eintrag darüber im Baum'

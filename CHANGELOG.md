@@ -16,6 +16,7 @@
 - Every button of the doc editor toolbar now has a shortcut: `Ctrl+Shift+T` table, `Ctrl+Shift+L` horizontal rule, `Ctrl+Shift+N` footnote, `Ctrl+Shift+D` collapsible section, `Ctrl+Shift+G` tree and `Ctrl+Shift+A` link anchor
 - New shortcuts for the tab manager and for switching to the next or previous tab, without a key by default (set one in Preferences -> Hotkeys)
 - `Ctrl+Up` / `Ctrl+Down` in the doc editor now scroll the text by one line without moving the cursor, like in VS Code
+- `Ctrl+0` in the doc editor puts the cursor back into the text where it was, so you can keep writing without clicking
 - Shortcuts in the doc theme editor: `Ctrl+1` to `Ctrl+4` and `Ctrl+Tab` / `Ctrl+Shift+Tab` switch the settings tabs, `Ctrl+Alt+P` switches the preview between the showcase and the open project (`Ctrl+Alt+S` / `Ctrl+Alt+D` open one directly)
 
 ### Changes
@@ -24,6 +25,7 @@
 - The export preview in the doc editor now opens with `Ctrl+Shift+Alt+P`, like exporting with `Ctrl+Shift+Alt+S`
 - The hotkeys list now shows the shortcuts grouped by area (e.g. editor toolbar, find & replace), and its search finds several words in any order, keys written like `strg+shift+t` and texts in all languages
 - Improved the look of the preferences
+- `Ctrl+0` no longer resets the zoom of the app, it now focuses the doc editor
 - The built-in templates in the project hub are now always shown in the same order, with the empty project first
 
 ### Fixes

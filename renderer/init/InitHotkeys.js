@@ -187,6 +187,14 @@ export function registerKeyboardShortcuts() {
     }, { context: 'docEditor', name, description: desc(name) });
   }
 
+  // Ctrl+0 - Focus the editor input to write (cursor where it was), in preview only mode
+  // the view switches to split first. Not while a modal is open.
+  shortcutManager.register('ctrl+0', () => {
+    if (document.querySelector('.modal-overlay--open'))
+      return false;
+    eventBus.emit('editor:focus');
+  }, { context: 'docEditor', name: 'Navigate:focusEditor', description: desc('Navigate:focusEditor') });
+
   // Ctrl+Up / Ctrl+Down - Scroll the editor input by one line, the cursor stays (like VS Code).
   // Only while the input has the focus, otherwise the key stays free.
   const scrollLineShortcuts = [

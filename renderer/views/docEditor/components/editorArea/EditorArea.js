@@ -346,6 +346,23 @@ export default class EditorArea extends Component {
       if (editorInput.value === this._renderedMarkdown)
         syncPreview();
     };
+    // Ctrl+0 (Navigate:focusEditor): focus with the last cursor / selection of the entry,
+    // scrolled into view if needed; preview only mode switches to split first
+    this.subscribe('editor:focus', () => {
+      if (editorInput.disabled)
+        return;
+      const focus = () => {
+        editorInput.focus({ preventScroll: true });
+        this._highlighter.scrollToPosition(editorInput.selectionStart);
+      };
+      if (state.get('projectEditorMode') === 'preview') {
+        state.set('projectEditorMode', 'split');
+        requestAnimationFrame(focus);   // the input is laid out again first
+      } else {
+        focus();
+      }
+    });
+
     // Ctrl+Up / Ctrl+Down (Editor:scrollLine*): one line, the cursor stays where it is;
     // the scroll event syncs the preview
     this.subscribe('editor:scroll-line', ({ direction }) => {

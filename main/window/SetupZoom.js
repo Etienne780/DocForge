@@ -18,11 +18,6 @@ export function setupZoom(window) {
       event.preventDefault();
     }
     
-    if (input.key === '0') {
-      newZoom = 1.0;
-      event.preventDefault();
-    }
-    
     if (newZoom !== null) {
       window.webContents.setZoomFactor(newZoom);
       window.webContents.send('zoom:changed', newZoom);
