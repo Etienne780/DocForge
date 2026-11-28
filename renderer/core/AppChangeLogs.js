@@ -10,6 +10,50 @@ import { parseMarkdownAsync } from '@core/markdownParser/MarkdownParser.js';
 
 const APP_CHANGE_LOGS = [
   {
+    version: '2.5.0',
+    date: '2026-11-28',
+    changes: {
+      'User Features': [
+        'OTN: references to other objects in `any` values and object names in `@defType` are now highlighted',
+        'Check marks with `[ ]` and `[x]` now work anywhere in the text, not only at the start of a list item',
+        'The quick open search (`Ctrl+P`) in the doc editor now also finds tabs and switches to them',
+        'Search modes in quick open like in VS Code: `#` searches only tabs, `@` only entries, and `>` lists commands (also with `Ctrl+Shift+P`)',
+        'The command list (`Ctrl+Shift+P`) now works everywhere in the app',
+        'New commands for preferences, hotkeys, project settings, saving, exporting, undo and redo, backups, help, dark mode, creating and importing projects and opening recent projects',
+        'New commands in the doc editor to switch the view, open the tab manager, create a tab or an entry and find or replace',
+        '`Ctrl+Shift+N` in the doc editor creates a new tab and opens it',
+        'The tab manager can now be used with the keyboard: arrow keys switch the tab, `Alt` + arrow keys move it, `Delete` / `Backspace` deletes it, `F2` renames it, `Ctrl+Shift+N` creates a new one and `Enter` closes the tab manager',
+        'New commands to open the appearance manager, go straight to its doc themes or languages, create, edit or choose a doc theme and create or edit a language',
+        'Commands like editing a doc theme or opening a recent project now show a list to pick from, `Backspace` goes back',
+        'The quick open search (`Ctrl+P`) now also works in the appearance manager and the theme and language editors, entries open in the doc editor',
+        'New shortcuts to open the doc themes or the languages in the appearance manager, without a key by default (set one in Preferences -> Hotkeys)',
+        'Every button of the doc editor toolbar now has a shortcut: `Ctrl+Shift+T` table, `Ctrl+Shift+L` horizontal rule, `Ctrl+Alt+N` footnote, `Ctrl+Shift+D` collapsible section, `Ctrl+Shift+G` tree and `Ctrl+Shift+A` link anchor',
+        'New shortcuts for the tab manager and for switching to the next or previous tab, without a key by default (set one in Preferences -> Hotkeys)',
+        '`Ctrl+Up` / `Ctrl+Down` in the doc editor now scroll the text by one line without moving the cursor, like in VS Code, and scroll the preview in preview only mode',
+        '`Ctrl+0` in the doc editor puts the cursor back into the text where it was, so you can keep writing without clicking',
+        'Go to a line of the open entry with `Ctrl+G` or `:` in quick open, like in VS Code, the line is shown while you type',
+        'Line numbers in the doc editor, a click on a number selects the line (can be turned off in the preferences)',
+        'The zoom shortcuts can now be changed in Preferences -> Hotkeys, and there is a new shortcut to reset the zoom (without a key by default)',
+        'Shortcuts in the doc theme editor: `Ctrl+1` to `Ctrl+4` and `Ctrl+Tab` / `Ctrl+Shift+Tab` switch the settings tabs, `Ctrl+Alt+P` switches the preview between the showcase and the open project (`Ctrl+Alt+S` / `Ctrl+Alt+D` open one directly)',
+      ],
+      'Changes': [
+        'Ctrl+F and Ctrl+H in the doc editor now search where you searched last, the shortcuts for a specific area only apply to that one search',
+        'Hovering striped or highlighted table cells no longer makes them much brighter than other cells',
+        'The export preview in the doc editor now opens with `Ctrl+Shift+Alt+P`, like exporting with `Ctrl+Shift+Alt+S`',
+        'The hotkeys list now shows the shortcuts grouped by area (e.g. editor toolbar, find & replace), and its search finds several words in any order, keys written like `strg+shift+t` and texts in all languages',
+        'Improved the look of the preferences',
+        '`Ctrl+0` no longer resets the zoom of the app, it now focuses the doc editor',
+        'The built-in templates in the project hub are now always shown in the same order, with the empty project first',
+      ],
+      'Fixes': [
+        'Fix the language tag of a code block being cut off when it is the first element in a collapsible section',
+        'Fix grammar mistakes in the changelog of older versions',
+        'Fix table rows with more or fewer cells than the header making the table wider or uneven, they now always have the columns of the header',
+        'Fix text that only looks like a table, with a header and separator row of different lengths, being shown as a table',
+      ],
+    },
+  },
+  {
     version: '2.4.0',
     date: '2026-11-14',
     changes: {

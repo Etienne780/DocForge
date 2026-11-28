@@ -1,6 +1,6 @@
 # DocForge — Changelog
 
-## Version 2.5.0 — 2026-XX-XX
+## Version 2.5.0 — 2026-11-28
 
 ### User Features
 - OTN: references to other objects in `any` values and object names in `@defType` are now highlighted
@@ -56,6 +56,8 @@
 - QuickOpen `:` mode with `@common/GoToLine.js` (target set by `EditorArea`) and `highlighter.setTargetLine()`
 - Zoom keys moved from the main process to renderer shortcuts (`zoomIn` / `zoomInAlt` / `zoomOut` / `zoomReset`, IPC `window:zoom`); own app menu without the zoom items (`SetupAppMenu.js`); the `+` key is `plus` in combos
 - App theme colors are a replaceable blob stylesheet (`setStyleSheet()` in `@core/ScopedCss.js`) instead of inline styles on `<html>`, new `appTheme:applied` event
+
+<!-- update-meta: minCompatibleVersion="2.0.0"; incompatibilityNote="This version is not compatible with previous versions. Every project that was created needs to be exported as a .dfproj file to avoid being lost. The exported project can be imported into the new version without any loss."; -->
 
 ## Version 2.4.0 — 2026-11-14
 
