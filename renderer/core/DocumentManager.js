@@ -1,13 +1,28 @@
-import { PROJECT_SCHEMA_VERSION } from '@core/AppMeta.js';
+import {
+  PROJECT_SCHEMA_VERSION,
+  THEME_SCHEMA_VERSION,
+  SYNTAX_DEFINITION_SCHEMA_VERSION,
+  LANGUAGE_STYLE_SCHEMA_VERSION,
+} from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
-import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
+import {
+  wrapEntity,
+  unwrapEntity,
+  isEnvelope,
+  unwrapNestedEntity,
+  assertFileNotNewer,
+  findNewerEnvelope,
+  NewerFileVersionError,
+} from '@core/Envelope.js';
 import { isPlatformWeb, watcherAPI } from '@core/Platform.js';
 import { ElectronDocumentIOAdapter } from '@core/documentIO/ElectronDocumentIOAdapter.js';
 import { WebDocumentIOAdapter } from '@core/documentIO/WebDocumentIOAdapter.js';
-import { cleanSaveProject, openProjectInEditor, generateTabId, generateNodeId } from '@data/ProjectManager.js';
+import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId } from '@data/ProjectManager.js';
 import { stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
 import { buildFormatGuide, isFormatGuideEnabled } from '@common/FormatGuideBuilder.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
+import { migrateTheme } from '@migration/ThemeMigration.js';
+import { migrateSyntaxDefinition } from '@migration/SyntaxDefinitionMigration.js';
 import { t } from '@core/i18n/I18n.js';
 
 // Handles opening/saving projects as a live file or folder on disk.
@@ -77,6 +92,13 @@ export async function openDocument(kind, directPath = null, options = {}) {
     return null;
   }
 
+  try {
+    assertFileNotNewer(parsed);
+  } catch (error) {
+    eventBus.emit('toast:show', { message: error.message, type: 'error' });
+    return null;
+  }
+
   const project = _deserializeProject(parsed, result.kind ?? kind);
   if (!project) {
     eventBus.emit('toast:show', {
@@ -134,6 +156,12 @@ export async function saveDocument(project) {
 
     const payload = JSON.stringify(serializeProject(project, project.sourceKind), null, 2);
     ok = await documentIO.write(project.sourcePath, project.sourceKind, payload);
+  } catch (error) {
+    // a file of a newer app version appeared in the folder: saving would delete it as orphan
+    if (!(error instanceof NewerFileVersionError))
+      throw error;
+    eventBus.emit('toast:show', { message: t('data.document.newerOnDisk'), type: 'error' });
+    return false;
   } finally {
     if (!isPlatformWeb())
       await watcherAPI.releasePathTree(project);
@@ -160,12 +188,14 @@ export async function saveDocument(project) {
  * project with fresh ids).
  *
  * @param {string} folderPath
- * @returns {Promise<Object>} project-shaped data: { name, settings, tabs, themes, languages }
+ * @returns {Promise<Object>} migrated project: { name, settings, tabs, themes, languages, ... }
+ * @throws {NewerFileVersionError} if the folder contains files of a newer app version
  */
 export async function readFolderProjectData(folderPath) {
   const raw = await documentIO.read(folderPath, 'folder');
   const parsed = JSON.parse(raw);
-  return _reconcileFolderProject(parsed);
+  assertFileNotNewer(parsed);
+  return _deserializeProject(parsed, 'folder');
 }
 
 export function getSaveCapabilities(project) {
@@ -217,6 +247,15 @@ async function _absorbNewDiskContent(project) {
   } catch {
     return project;
   }
+
+  // the save would delete a newer file it can't read as orphan -> stop the save
+  const newer = findNewerEnvelope(disk);
+  if (newer)
+    throw new NewerFileVersionError(newer);
+
+  // theme/language files come as stored (envelope)
+  disk.themes = (disk.themes ?? []).map(entry => unwrapNestedEntity(entry, migrateTheme, THEME_SCHEMA_VERSION)).filter(Boolean);
+  disk.languages = (disk.languages ?? []).map(entry => unwrapNestedEntity(entry, migrateSyntaxDefinition, SYNTAX_DEFINITION_SCHEMA_VERSION)).filter(Boolean);
 
   const nodeContentsByFolder = disk.__nodeContents ?? {};
 
@@ -379,7 +418,7 @@ export function uniqueSlug(name, usedNames) {
  */
 export function serializeProject(project, kind) {
   if (kind !== 'folder')
-    return wrapEntity('project', PROJECT_SCHEMA_VERSION, cleanSaveProject(project));
+    return wrapStoredProject(cleanSaveProject(project));
 
   const nodeContents = {};
   const usedTabNames = new Set();
@@ -412,8 +451,18 @@ export function serializeProject(project, kind) {
     };
   });
 
+  // the config file is the project envelope; themes/languages get their own files (wrapped by the adapter)
+  const config = {
+    id: project.id,
+    name: project.name,
+    settings: project.settings,
+    languagesStyles: (project.languagesStyles ?? []).map(style => wrapEntity('highlightStyle', LANGUAGE_STYLE_SCHEMA_VERSION, style)),
+    links: project.links ?? [],
+    tabs,
+  };
+
   return {
-    project: { id: project.id, name: project.name, settings: project.settings, languagesStyles: project.languagesStyles ?? [], links: project.links ?? [], tabs },
+    project: wrapEntity('project', PROJECT_SCHEMA_VERSION, config),
     themes: project.themes ?? [],
     languages: project.languages ?? [],
     __nodeContents: nodeContents,
@@ -431,9 +480,17 @@ export function serializeProject(project, kind) {
  * @returns {Object|null}
  */
 function _deserializeProject(parsed, kind) {
-  if (kind === 'folder')
-    return migrateProject(_reconcileFolderProject(parsed), parsed.storageVersion ?? 0);
-  return unwrapEntity(parsed, migrateProject, PROJECT_SCHEMA_VERSION);
+  if (kind !== 'folder')
+    return unwrapEntity(parsed, migrateProject, PROJECT_SCHEMA_VERSION);
+
+  // config files without envelope (before project schema 5) run every step
+  const configIsEnvelope = isEnvelope(parsed.project);
+  const config = configIsEnvelope ? parsed.project.data : parsed.project;
+  const storedVersion = configIsEnvelope ? parsed.project.storageVersion : 0;
+  if (!config || typeof config !== 'object')
+    return null;
+
+  return migrateProject(_reconcileFolderProject({ ...parsed, project: config }), storedVersion);
 }
 
 /**

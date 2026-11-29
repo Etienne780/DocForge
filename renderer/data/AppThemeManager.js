@@ -1,7 +1,7 @@
 import { APP_THEME_SCHEMA_VERSION, FILE_EXTENSION_APP_THEME } from '@core/AppMeta.js';
 import { state } from '@core/State.js';
 import { eventBus } from '@core/EventBus.js';
-import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
+import { wrapEntity, unwrapEntity, assertFileNotNewer, NewerFileVersionError } from '@core/Envelope.js';
 import { isPlatformWeb, getUserDataPath, pickImportFile, exportWithSaveDialog } from '@core/Platform.js';
 import { APP_THEME_PRESETS, DEFAULT_APP_THEME_ID } from '@core/presets/AppThemePresets.js';
 import { migrateAppTheme } from '@migration/AppThemeMigration.js';
@@ -357,13 +357,21 @@ export async function importAppTheme() {
   const result = await pickImportFile([FILE_EXTENSION_APP_THEME.slice(1)]);
   if (result.canceled || !result.data)
     return null;
-  return importAppThemeFromText(result.data);
+  try {
+    return importAppThemeFromText(result.data);
+  } catch (error) {
+    if (!(error instanceof NewerFileVersionError))
+      throw error;
+    eventBus.emit('toast:show', { message: error.message, type: 'error' });
+    return null;
+  }
 }
 
 /**
  * Adds a theme from file content.
  * @param {string} text
  * @returns {Object|null} the imported theme, null if the content is not an app theme
+ * @throws {NewerFileVersionError} if the file comes from a newer app version
  */
 export function importAppThemeFromText(text) {
   let raw;
@@ -374,6 +382,8 @@ export function importAppThemeFromText(text) {
   }
   if (raw?.kind && raw.kind !== 'appTheme')
     return null;
+
+  assertFileNotNewer(raw);
 
   const data = unwrapEntity(raw, migrateAppTheme, APP_THEME_SCHEMA_VERSION);
   if (!data)

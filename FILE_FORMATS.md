@@ -28,12 +28,12 @@ Markdown entry files of folder projects.
 
 | Extension / file | Contains | Envelope `kind` | Current schema | Since app version |
 |---|---|---|---|---|
-| `.dfproj` | A whole project in one file | `project` | 4 | 1.0.0 |
+| `.dfproj` | A whole project in one file | `project` | 5 | 1.0.0 |
 | `.dftheme` | One doc theme (look of the preview and the HTML export) | `theme` | 2 | 1.0.0 |
-| `.dflang` | One syntax definition (code highlighting of a language) | `language` | 1 | 1.0.0 |
+| `.dflang` | One syntax definition (code highlighting of a language) | `language` | 2 | 1.0.0 |
 | `.dflangstyle` | One highlight style (token colors for a language) | `languageStyle` | 1 | 2.3.0 |
 | `.dfapptheme` | One app theme (colors of the DocForge interface) | `appTheme` | 1 | 2.4.0 |
-| `docforge.config.json` | Structure of a folder project | – (no envelope) | follows the project schema | 2.0.0 |
+| `docforge.config.json` | Structure of a folder project | `project` (since 3.0.0) | project schema | 2.0.0 |
 | `docforge.README.md` | Generated format guide of a folder project, never read back | – | – | 2.4.0 |
 | `tabs/*/*.md` | Content of one entry of a folder project | – | – | 2.0.0 |
 
@@ -44,13 +44,13 @@ file opens it in DocForge (`main/fs/ProgrammArgs.js`, `renderer/core/FileImportM
 
 ## 2. The envelope
 
-Since 2.0.0 every JSON file DocForge writes (except `docforge.config.json`) is wrapped in an
-envelope (`renderer/core/Envelope.js`):
+Since 2.0.0 every JSON file DocForge writes is wrapped in an envelope
+(`renderer/core/Envelope.js`), `docforge.config.json` since 3.0.0:
 
 ```json
 {
   "kind": "project",
-  "storageVersion": 4,
+  "storageVersion": 5,
   "data": { }
 }
 ```
@@ -66,6 +66,23 @@ and the whole object is used as the data. This is how files from 1.x are opened.
 
 Some exported files carry an extra key **next to** the envelope keys (`styles` in `.dflang`,
 `languages` in `.dftheme`). Readers that only look at `data` can ignore them.
+
+**Nested envelopes (since 3.0.0).** A format with its own schema version keeps its own envelope
+when it sits inside another file, so it is migrated with its own steps there too: the themes,
+languages and highlight styles inside a project, the styles of a `.dflang`, the project of a
+project preset and the themes of the theme presets. The kinds and versions:
+
+| `kind` | Schema | Used for |
+|---|---|---|
+| `theme` | theme schema | `.dftheme`, `themes[]` of a project, theme presets |
+| `language` | language schema | `.dflang`, `languages[]` of a project, `languages` of a `.dftheme` |
+| `highlightStyle` | highlight style schema | `languagesStyles[]` of a project (bare style) |
+| `languageStyle` | highlight style schema | `.dflangstyle`, `styles` of a `.dflang` (style package) |
+| `project` | project schema | `.dfproj`, `docforge.config.json`, project presets, recents and backups |
+
+When a user file (`.dfproj`, folder project, `.dftheme`, `.dflang`, `.dflangstyle`,
+`.dfapptheme`) or any envelope inside it has a higher `storageVersion` than the app knows, the
+whole file is rejected (see [§7](#7-compatibility-rules)).
 
 ---
 
@@ -84,15 +101,15 @@ IDs when it imports a project anyway.
 ```jsonc
 {
   "kind": "project",
-  "storageVersion": 4,
+  "storageVersion": 5,
   "data": {
     "id": "project_lf3k2abc9",
     "name": "My Project",
     "createdAt": 1710000000000,
     "tabs": [ /* Tab */ ],
-    "themes": [ /* DocTheme, see 3.2 */ ],
-    "languages": [ /* SyntaxDefinition, see 3.3 */ ],
-    "languagesStyles": [ /* HighlightStyle, see 3.4 */ ],
+    "themes": [ { "kind": "theme", "storageVersion": 2, "data": { /* DocTheme, see 3.2 */ } } ],
+    "languages": [ { "kind": "language", "storageVersion": 2, "data": { /* SyntaxDefinition, see 3.3 */ } } ],
+    "languagesStyles": [ { "kind": "highlightStyle", "storageVersion": 1, "data": { /* HighlightStyle, `style` of 3.4 */ } } ],
     "links": [ /* Link */ ],
     "settings": {
       "isThemePreset": true,         // true: currentThemeId is a built-in theme
@@ -159,7 +176,7 @@ IDs when it imports a project anyway.
       }
     }
   },
-  "languages": [ /* optional, export only: .dflang objects, see 3.3 */ ]
+  "languages": [ /* optional, export only: .dflang envelopes (incl. `styles`), see 3.3 */ ]
 }
 ```
 
@@ -178,7 +195,7 @@ IDs when it imports a project anyway.
 ```jsonc
 {
   "kind": "language",
-  "storageVersion": 1,
+  "storageVersion": 2,
   "data": {
     "id": "syntaxDefinition_…",
     "name": "C++",
@@ -192,7 +209,9 @@ IDs when it imports a project anyway.
     "states": [ /* SyntaxState */ ],
     "predefinedSymbols": [ { "name": "std", "tokenType": "namespace" } ]
   },
-  "styles": [ { "style": { /* HighlightStyle */ }, "refs": { } } ]  // optional, export only
+  "styles": [  // optional, export only
+    { "kind": "languageStyle", "storageVersion": 1, "data": { "style": { /* HighlightStyle */ }, "refs": { }, "language": null } }
+  ]
 }
 ```
 
@@ -202,8 +221,10 @@ between two patterns, optionally with its own inner state) or `include` (the rul
 state). The full shape of states, rules and actions is in DEV_REFERENCE §15
 (SyntaxState / SyntaxStateRule); the token types and enums are in DEV_REFERENCE §11.
 
-`styles` (since 2.3.0, exports only) carries the highlight styles chosen in the export dialog.
-Folder projects never write it.
+`styles` (since 2.3.0, exports only) carries the highlight styles chosen in the export dialog,
+each as a style package like `data` of a `.dflangstyle` (see 3.4) with `language: null`. Since
+language schema 2 every entry has its own `languageStyle` envelope, before it was the bare
+`{ style, refs }`. Folder projects never write it.
 
 ### 3.4 `.dflangstyle` — highlight style
 
@@ -286,23 +307,28 @@ Folder and file names are the tab and entry names made filesystem-safe; duplicat
 
 ### `docforge.config.json`
 
-Plain JSON, **no envelope and no `storageVersion`** (see [§7](#7-compatibility-rules)):
+A `project` envelope since 3.0.0 (project schema 5). Older config files are plain JSON without
+envelope and run every project migration step on load (see [§7](#7-compatibility-rules)):
 
 ```jsonc
 {
-  "id": "project_…",
-  "name": "My Project",
-  "settings": { /* as in .dfproj */ },
-  "languagesStyles": [ /* HighlightStyle */ ],
-  "links": [ /* Link */ ],
-  "tabs": [
-    {
-      "id": "tab_…", "name": "Documentation", "folderName": "Documentation",
-      "nodes": [
-        { "id": "node_…", "name": "Intro", "fileName": "Intro", "type": "page", "children": [] }
-      ]
-    }
-  ]
+  "kind": "project",
+  "storageVersion": 5,
+  "data": {
+    "id": "project_…",
+    "name": "My Project",
+    "settings": { /* as in .dfproj */ },
+    "languagesStyles": [ { "kind": "highlightStyle", "storageVersion": 1, "data": { /* HighlightStyle */ } } ],
+    "links": [ /* Link */ ],
+    "tabs": [
+      {
+        "id": "tab_…", "name": "Documentation", "folderName": "Documentation",
+        "nodes": [
+          { "id": "node_…", "name": "Intro", "fileName": "Intro", "type": "page", "children": [] }
+        ]
+      }
+    ]
+  }
 }
 ```
 
@@ -331,6 +357,9 @@ What is on disk wins over the config:
   the front matter, or a new one is created if there is none.
 - A folder under `tabs/` that the config doesn't list becomes a new tab named after the folder.
 - Every `*.dftheme` / `*.dflang` file is loaded; the file name doesn't matter, the ID is inside.
+- If the config or any theme / language file is newer than the app, the whole project is
+  rejected. If such a file appears while the project is open, saving is stopped instead of
+  deleting it.
 - On save DocForge deletes `.md`, `.dftheme` and `.dflang` files and tab folders that no longer
   belong to the project. `docforge.README.md` is only deleted if it starts with the marker
   `<!-- docforge:format-guide - generated by DocForge, do not edit -->`.
@@ -360,9 +389,9 @@ A `:` in a slot name becomes a subfolder on desktop (`backups:index` → `data/b
 | Slot | Envelope `kind` | Schema | Contains |
 |---|---|---|---|
 | `state` | `state` | `UI_STATE_SCHEMA_VERSION` 1 | Preferences and UI state (dark mode, editor mode, app theme ID, shortcuts, …). Keys: DEV_REFERENCE §2 |
-| `recentProjects` | `recentProject` | `RECENT_PROJECT_SCHEMA_VERSION` 1 | Recent projects: `{ id, name, lastOpenedAt, sourcePath, sourceKind }`. On web `sourceKind` is `in-app` and the entry holds the whole project as a `project` envelope |
-| `projectPresets` | `projectPresets` | `PRESET_PROJECT_SCHEMA_VERSION` 2 | Templates saved by the user: `{ id, name, description, createdAt, projectVersion, project }`. `projectVersion` is the project schema the snapshot was saved with |
-| `themePresets` | `themePresets` | `PRESET_THEME_SCHEMA_VERSION` 1 | Doc themes saved by the user as templates (DocTheme objects) |
+| `recentProjects` | `recentProject` | `RECENT_PROJECT_SCHEMA_VERSION` 1 | Recent projects: `{ id, name, lastOpenedAt, sourcePath, sourceKind }`. On web `sourceKind` is `in-app` and the entry holds the whole project as a `project` envelope (with nested envelopes, see 3.1) |
+| `projectPresets` | `projectPresets` | `PRESET_PROJECT_SCHEMA_VERSION` 3 | Templates saved by the user: `{ id, name, description, createdAt, project }`. `project` is a `project` envelope (see 3.1), its `storageVersion` is the project schema the snapshot was saved with |
+| `themePresets` | `themePresets` | `PRESET_THEME_SCHEMA_VERSION` 2 | Doc themes saved by the user as templates, each a `theme` envelope |
 | `backups:index` | – | `BACKUP_VERSION` 2 | `{ version, projects: [{ fileId, projectKey, projectName, sourcePath, lastBackupAt, resolvedAt }] }` |
 | `backups:<fileId>` | – | `BACKUP_VERSION` 2 | `{ version, slots: [{ id, date, label, data: { project: <project envelope> } }] }`, newest first, at most 10 |
 
@@ -387,7 +416,8 @@ code that upgrades old data lives in `renderer/migration/`, one file per format.
 | 2.0.0 – 2.1.0 | 2 | 2 | 1 | – | – | 1 | 0 | 0 | 0 | 1 |
 | 2.2.0 | 2 | 2 | 1 | – | – | 1 | 1 | 1 | 1 | 1 |
 | 2.3.0 | **3** | 2 | 1 | **1** | – | 1 | 1 | **2** | 1 | 1 |
-| 2.4.0 | **4** | 2 | 1 | 1 | **1** | 1 | 1 | 2 | 1 | **2** |
+| 2.4.0 – 2.5.0 | **4** | 2 | 1 | 1 | **1** | 1 | 1 | 2 | 1 | **2** |
+| 3.0.0 | **5** | 2 | **2** | 1 | 1 | 1 | 1 | **3** | **2** | 2 |
 
 `0` = no envelope yet. `–` = format didn't exist. Bold = changed in that version.
 
@@ -403,6 +433,7 @@ read. Projects from 1.x had to be exported as `.dfproj` and imported again; the 
 | 2 | 2.0.0 | Envelope. The theme moved into the project (`themes[]`, `settings.isThemePreset`, `settings.currentThemeId`); `languages[]` and `languagesStyles[]` were added; folder projects were introduced. Schema 1 was never written |
 | 3 | 2.3.0 | Entries got `type` (`page` \| `folder` \| `merged`, old entries become `page`) and `mergeDescendants`; projects got reference `links[]` |
 | 4 | 2.4.0 | `settings.formatGuide` (`{ enabled: false, preferences: '' }`) and `settings.tabSize` (old projects get 2) |
+| 5 | 3.0.0 | `themes[]`, `languages[]` and `languagesStyles[]` are stored in their own envelope (`theme` / `language` / `highlightStyle`, see [§2](#2-the-envelope)). Entries without one are read as theme schema 2, language schema 1 and style schema 1. `docforge.config.json` got the `project` envelope |
 
 ### Doc theme (`.dftheme`) — `ThemeMigration.js`
 
@@ -420,6 +451,7 @@ their defaults on load. Since 2.3.0 an exported theme can carry `languages` (see
 |---|---|---|
 | 0 | 1.0.0 | No envelope |
 | 1 | 2.0.0 | Envelope, data unchanged |
+| 2 | 3.0.0 | Every entry of `styles` has its own `languageStyle` envelope (entries without one are read as style schema 1) |
 
 Since 2.3.0 an exported language can carry `styles` (see 3.3).
 
@@ -428,6 +460,10 @@ Since 2.3.0 an exported language can carry `styles` (see 3.3).
 | Schema | App version | Change |
 |---|---|---|
 | 1 | 2.3.0 | New format |
+
+The bare style inside a project (`highlightStyle` envelope) uses the same schema version. Its
+steps are in `migrateHighlightStyle()`, the steps of the package around it in
+`migrateLanguageStyle()`.
 
 ### App theme (`.dfapptheme`) — `AppThemeMigration.js`
 
@@ -443,7 +479,9 @@ Since 2.3.0 an exported language can carry `styles` (see 3.3).
 | Recent projects | 1 | 2.2.0 | Envelope (`RecentProjectMigration.js`) |
 | Project presets | 1 | 2.2.0 | Envelope (`PresetProjectMigration.js`) |
 | Project presets | 2 | 2.3.0 | Presets got `description`, `createdAt` and `projectVersion`; old presets run every project migration step |
+| Project presets | 3 | 3.0.0 | `project` is a `project` envelope, its `storageVersion` replaces `projectVersion` |
 | Theme presets | 1 | 2.2.0 | Envelope (`PresetThemeMigration.js`) |
+| Theme presets | 2 | 3.0.0 | Every theme is a `theme` envelope (themes without one are read as theme schema 2) |
 | Backups | 1 | 2.0.0 | All backups in one `backup` slot |
 | Backups | 2 | 2.4.0 | One slot per project (`backups:<fileId>`) plus `backups:index`; old backups are moved on the first start |
 
@@ -453,12 +491,17 @@ Since 2.3.0 an exported language can carry `styles` (see 3.3).
 
 - **Newer DocForge reads older files.** Every format is migrated step by step from its stored
   schema version to the current one when it is loaded. Files from 1.x can be opened in 2.x.
-- **Older DocForge does not reliably read newer files.** There is no downgrade path; fields an
-  older version doesn't know are dropped when it saves.
+- **Newer user files are rejected.** Since 3.0.0 a user file whose envelope, or any envelope
+  nested inside it, has a higher `storageVersion` than the app knows is not opened or imported
+  (for a folder project: the config or any theme / language file). There is no downgrade path;
+  versions before 3.0.0 open such files and drop the fields they don't know when they save.
+  The app's own storage (§5) is not checked.
 - **Unknown fields are removed, missing fields get defaults** on load. Hand-written files can
   be minimal.
-- **Folder projects have no version number.** `docforge.config.json` stores no
-  `storageVersion`, so every project migration step runs on each load. Steps must therefore
+- **Every format nested in another file has its own envelope** (since 3.0.0, see [§2](#2-the-envelope)),
+  so its migration never depends on the version of the file around it.
+- **Old folder projects have no version number.** A `docforge.config.json` written before
+  3.0.0 has no envelope, so every project migration step runs on its load. Steps must therefore
   keep values that are already in the new shape.
 - **IDs inside a file are not stable across import.** Importing a project, theme, language,
   style or app theme gives it new IDs; references inside the file are remapped.
@@ -470,7 +513,8 @@ Since 2.3.0 an exported language can carry `styles` (see 3.3).
 When a persisted shape changes (see `CLAUDE.md` and DEV_REFERENCE §16):
 
 1. Bump the matching `*_SCHEMA_VERSION` in `renderer/core/AppMeta.js` (once per release) and add
-   the migration step.
+   the migration step. A format that is stored inside another file gets its own envelope there
+   (and an entry in `FILE_KIND_VERSIONS` of `Envelope.js` if it can be in a user file).
 2. Update the shape in [§3](#3-user-files) to [§5](#5-internal-app-data).
 3. Add a row to the format's table in [§6](#6-version-history) and update the overview table.
 

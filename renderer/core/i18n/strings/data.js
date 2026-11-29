@@ -241,6 +241,11 @@ export default {
       de: 'Das Projekt konnte nicht geöffnet werden: Projektdaten fehlen.'
     },
 
+    newerOnDisk: {
+      en: 'Not saved: the project folder contains files from a newer version of DocForge.',
+      de: 'Nicht gespeichert: Der Projektordner enthält Dateien aus einer neueren Version von DocForge.'
+    },
+
     noLiveSave: {
       en: 'Saving to the original file is not supported here.',
       de: 'Das Speichern in die ursprüngliche Datei wird hier nicht unterstützt.'

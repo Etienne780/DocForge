@@ -1,5 +1,8 @@
 import {
   PROJECT_SCHEMA_VERSION,
+  THEME_SCHEMA_VERSION,
+  SYNTAX_DEFINITION_SCHEMA_VERSION,
+  LANGUAGE_STYLE_SCHEMA_VERSION,
   FILE_EXTENSION_PROJECT,
   FILE_EXTENSION_PROJECT_CONFIG,
   RECENT_PROJECT_SOURCE_TYPE_FILE,
@@ -15,6 +18,7 @@ import { combinePath } from '@core/Path.js';
 import { getPresetDocThemes } from '@data/DocThemeManager.js';
 import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
+import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
 import { removeNodeIdsFromLinkRefs } from '@data/LinkManager.js';
 import { prepareHistoryStep, commitHistoryStep } from '@data/ProjectHistory.js';
 import { generateId, isQueryMatchesBuiltIn, normalizeTabSize, getProjectTabSize, DEFAULT_TAB_SIZE } from '@common/Common.js';
@@ -247,6 +251,31 @@ export function cleanSaveProject(project) {
       nodes: (tab.nodes ?? []).map(node => _cleanNode(node)),
     })),
   };
+}
+
+/**
+ * Wraps the nested entries of a (cleaned) project in their own envelope, as they
+ * are stored in every persisted project (.dfproj, export, backups, recents, presets).
+ * Read back by migrateProject(). Does not change the given object.
+ * @param {Object} project - result of cleanSaveProject / cleanExportProject
+ * @returns {Object}
+ */
+export function wrapProjectEntries(project) {
+  return {
+    ...project,
+    themes:          (project.themes ?? []).map(theme => wrapEntity('theme', THEME_SCHEMA_VERSION, theme)),
+    languages:       (project.languages ?? []).map(lang => wrapEntity('language', SYNTAX_DEFINITION_SCHEMA_VERSION, lang)),
+    languagesStyles: (project.languagesStyles ?? []).map(style => wrapEntity('highlightStyle', LANGUAGE_STYLE_SCHEMA_VERSION, style)),
+  };
+}
+
+/**
+ * The stored form of a whole project: its envelope with wrapped nested entries.
+ * @param {Object} project - result of cleanSaveProject / cleanExportProject
+ * @returns {Object}
+ */
+export function wrapStoredProject(project) {
+  return wrapEntity('project', PROJECT_SCHEMA_VERSION, wrapProjectEntries(project));
 }
 
 /**
@@ -797,8 +826,8 @@ export function getAllProjectPresets() {
       description: p.description || t('data.project.userPreset'),
       builtIn: false,
       factory: () => {
-        // templates keep the project schema they were saved with
-        const projectSnapshot = migrateProject(JSON.parse(JSON.stringify(p.project)), p.projectVersion ?? 0);
+        // templates keep the project schema they were saved with (in their envelope)
+        const projectSnapshot = unwrapEntity(JSON.parse(JSON.stringify(p.project)), migrateProject, PROJECT_SCHEMA_VERSION);
 
         const newProject = {
           ...projectSnapshot,
@@ -831,8 +860,7 @@ export function createProjectPreset(project, { name, description = '' }) {
     name,
     description,
     createdAt: Date.now(),
-    projectVersion: PROJECT_SCHEMA_VERSION,
-    project: JSON.parse(JSON.stringify(cleanExportProject(project))),
+    project: JSON.parse(JSON.stringify(wrapStoredProject(cleanExportProject(project)))),
   };
 
   state.set('projectPresets', [...(state.get('projectPresets') ?? []), preset]);

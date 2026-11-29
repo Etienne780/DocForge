@@ -1,12 +1,12 @@
 import {
   UI_STATE_SCHEMA_VERSION,
-  PROJECT_SCHEMA_VERSION, 
   RECENT_PROJECT_SCHEMA_VERSION,
   PRESET_PROJECT_SCHEMA_VERSION,
-  PRESET_THEME_SCHEMA_VERSION
+  PRESET_THEME_SCHEMA_VERSION,
+  THEME_SCHEMA_VERSION
 } from '@core/AppMeta.js'
 import { eventBus } from '@core/EventBus.js';
-import { cleanSaveProject } from '@data/ProjectManager.js';
+import { cleanSaveProject, wrapStoredProject } from '@data/ProjectManager.js';
 import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
 import { migrateRecentProject } from '@migration/RecentProjectMigration.js';
 import { migratePresetProject } from '@migration/PresetProjectMigration.js';
@@ -204,10 +204,8 @@ class StateManager {
       const snapshot = { ...recent };
 
       // in web, projects are stored inside of recentProjects so they need to be wrapped separately
-      if (snapshot.project) {
-        const clean = cleanSaveProject(snapshot.project);
-        snapshot.project = wrapEntity('project', PROJECT_SCHEMA_VERSION, clean);
-      }
+      if (snapshot.project)
+        snapshot.project = wrapStoredProject(cleanSaveProject(snapshot.project));
 
       return snapshot;
     })
@@ -230,7 +228,8 @@ class StateManager {
    * @returns {WrapEntity}
    */
   themePresetsSnapshot() {
-    const themePresets = this._state.themePresets;
+    // every theme in its own envelope, see PresetThemeMigration
+    const themePresets = this._state.themePresets.map(theme => wrapEntity('theme', THEME_SCHEMA_VERSION, theme));
 
     return wrapEntity('themePresets', PRESET_THEME_SCHEMA_VERSION, themePresets);
   }

@@ -96,6 +96,11 @@ export default {
     de: 'Der Wert muss mindestens {min} Zeichen lang sein'
   },
 
+  newerFileVersion: {
+    en: 'This file was created with a newer version of DocForge. Please update DocForge to open it.',
+    de: 'Diese Datei wurde mit einer neueren Version von DocForge erstellt. Bitte aktualisiere DocForge, um sie zu öffnen.'
+  },
+
   unsaved: {
 
     title: {

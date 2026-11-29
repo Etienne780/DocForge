@@ -124,34 +124,40 @@ function _buildConfig() {
 
   return `## ${FILE_EXTENSION_PROJECT_CONFIG}
 
+The project data sits in \`data\`. \`kind\` and \`storageVersion\` are the format version: leave them as they are.
+
 \`\`\`json
 {
-  "id": "project_…",
-  "name": "Project name",
-  "settings": {
-    "isThemePreset": true,
-    "currentThemeId": "theme_…",
-    "formatGuide": { "enabled": true, "preferences": "" },
-    "tabSize": 2
-  },
-  "languagesStyles": [],
-  "links": [],
-  "tabs": [
-    {
-      "id": "tab_…",
-      "name": "Documentation",
-      "folderName": "Documentation",
-      "nodes": [
-        {
-          "id": "node_…",
-          "name": "Getting started",
-          "fileName": "Getting started",
-          "type": "${DEFAULT_NODE_TYPE}",
-          "children": []
-        }
-      ]
-    }
-  ]
+  "kind": "project",
+  "storageVersion": ${PROJECT_SCHEMA_VERSION},
+  "data": {
+    "id": "project_…",
+    "name": "Project name",
+    "settings": {
+      "isThemePreset": true,
+      "currentThemeId": "theme_…",
+      "formatGuide": { "enabled": true, "preferences": "" },
+      "tabSize": 2
+    },
+    "languagesStyles": [],
+    "links": [],
+    "tabs": [
+      {
+        "id": "tab_…",
+        "name": "Documentation",
+        "folderName": "Documentation",
+        "nodes": [
+          {
+            "id": "node_…",
+            "name": "Getting started",
+            "fileName": "Getting started",
+            "type": "${DEFAULT_NODE_TYPE}",
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
 }
 \`\`\`
 

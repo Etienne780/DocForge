@@ -1,8 +1,6 @@
-import { PROJECT_SCHEMA_VERSION } from '@core/AppMeta.js';
-import { wrapEntity } from '@core/Envelope.js';
 import { exportWithSaveDialog } from '@core/Platform.js';
 import { exportProjectAsFolder as writeProjectFolder } from '@core/DocumentManager.js';
-import { cleanExportProject } from '@data/ProjectManager.js';
+import { cleanExportProject, wrapStoredProject } from '@data/ProjectManager.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
 import { normalizeFileName } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
@@ -58,7 +56,7 @@ export async function exportProjectAsFolder(project, folderName = null) {
  * @returns {string} JSON export string
  */
 export function exportProjectAsJSON(project) {
-  return JSON.stringify(wrapEntity('project', PROJECT_SCHEMA_VERSION, cleanExportProject(project)), null, 2);
+  return JSON.stringify(wrapStoredProject(cleanExportProject(project)), null, 2);
 }
 
 /**

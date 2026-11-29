@@ -355,10 +355,10 @@ updateProjectLastOpenedAt(projectId, lastOpenedAt?)
 getAllProjectPresets()
 // -> [...built-in (builtIn: true), ...state.projectPresets (builtIn: false)]
 //    each: { id, name, description, builtIn, factory: () => Project }
-//    user presets: factory() runs migrateProject(snapshot, preset.projectVersion)
+//    user presets: factory() unwraps preset.project (project envelope) with migrateProject
 //    built-ins with devOnly: true (PROJECT_PRESETS) are only listed when isDevelopment(),
 //    e.g. 'dev-test' (core/presets/DevTestProjectPreset.js): a project that uses every feature
-createProjectPreset(project, { name, description? })  // saves a copy (cleanExportProject) as user template
+createProjectPreset(project, { name, description? })  // saves a copy (wrapStoredProject(cleanExportProject)) as user template
 renameProjectPreset(id, name) / removeProjectPreset(id)
 ```
 
@@ -367,7 +367,12 @@ renameProjectPreset(id, name) / removeProjectPreset(id)
 ```js
 cleanSaveProject(project)    // strips `session` only
 cleanExportProject(project)  // strips id, session, createdAt, sourcePath, sourceKind; deep-copies tabs/nodes
+wrapProjectEntries(project)  // themes / languages / languagesStyles each in their own envelope (stored form)
+wrapStoredProject(project)   // wrapEntity('project', PROJECT_SCHEMA_VERSION, wrapProjectEntries(project))
 ```
+
+Every persisted project (.dfproj, export, backups, recents, presets) is
+`wrapStoredProject(cleanSaveProject(p))` / `wrapStoredProject(cleanExportProject(p))`, see §16.
 
 ### Reading Active Data
 
@@ -619,7 +624,7 @@ Adapters: `ElectronAdapter` (userData folder via IPC) and `LocalStorageAdapter` 
 await openDocument(kind, directPath = null, options = {})  // kind: 'file' | 'folder' | 'both'
 await saveDocument(project)
 await exportProjectAsFolder(project, targetFolderPath)
-await readFolderProjectData(folderPath)
+await readFolderProjectData(folderPath)  // migrated project; throws NewerFileVersionError (see §16)
 getSaveCapabilities(project)   // -> { canSave, canSaveAs, canSaveAsFolder }
 serializeProject(project, kind)
 slugify(name) / uniqueSlug(name, usedNames)  // filesystem-safe names (collision -> "Name (2)")
@@ -2113,8 +2118,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
 {
   id, name, description,
   createdAt,
-  projectVersion,   // PROJECT_SCHEMA_VERSION the snapshot was saved with
-  project: { /* Project snapshot, see cleanExportProject */ },
+  project: wrapStoredProject(cleanExportProject(p)),  // project envelope, storageVersion = schema it was saved with
 }
 ```
 
@@ -2175,7 +2179,28 @@ Everything written to disk or storage is wrapped in an envelope (`@core/Envelope
 wrapEntity(kind, version, data)          // -> { kind, storageVersion, data }
 unwrapEntity(raw, migrateFn, currentVersion)
 // -> migrateFn(data, storedVersion, currentVersion). Handles un-enveloped legacy data (version 0).
+isEnvelope(raw)                          // shape of wrapEntity()
+unwrapNestedEntity(entry, migrateFn, currentVersion)
+// entry nested in another file: envelope -> unwrapEntity, no envelope -> runtime data, migrateFn(entry, currentVersion)
+findNewerEnvelope(raw)                   // first envelope (any depth) newer than the app: { kind, storageVersion, supportedVersion } | null
+assertFileNotNewer(raw)                  // throws NewerFileVersionError (message = t('common.newerFileVersion'))
 ```
+
+**Nested entries have their own envelope.** Every type with its own schema version is wrapped also
+inside another file, so its own migration runs there: `themes[]` / `languages[]` / `languagesStyles[]`
+of a stored project (`theme` / `language` / `highlightStyle`), the `styles` of a `.dflang`
+(`languageStyle` packages), the `project` of a project preset and the themes of the theme presets.
+Write a stored project with `wrapStoredProject(cleanSaveProject(p))` (or `cleanExportProject`) from
+`@data/ProjectManager.js` (`wrapProjectEntries()` only wraps the nested lists); `migrateProject`
+unwraps them again. `FILE_KIND_VERSIONS` in `Envelope.js` lists the kinds a user file can contain.
+
+**Newer user files are rejected.** Every load / import of a user file calls `assertFileNotNewer` /
+`findNewerEnvelope` on the parsed file (incl. all nested envelopes) and refuses it: `openDocument`,
+`readFolderProjectData`, `parseImportData` (theme / language / style import modals),
+`ImportProjectModal`, `importAppThemeFromText`. For a folder project the check covers the config and
+every theme / language file (the adapter returns them as stored). `saveDocument` stops with
+`data.document.newerOnDisk` if `_absorbNewDiskContent` finds such a file, instead of deleting it as
+orphan. The app's own storage (state, presets, recents, backups) is not checked.
 
 Schema versions live in `@core/AppMeta.js`:
 
@@ -2199,10 +2224,11 @@ schema version. Update it together with any schema bump.
 The others merge the stored data with fresh defaults. When you change a persisted
 shape, bump its constant and add a step.
 
-Folder projects store no `storageVersion` in their config, so `migrateProject` runs
-**every** step on each load of a folder project - project steps must keep values that
-are already in the new shape (e.g. step 3 only sets `type` when it is missing, step 4 keeps an existing
-`settings.formatGuide`).
+Since project schema 5 the folder config is a `project` envelope and its theme / language files are
+handed to `migrateProject` as stored envelopes. Config files written before have no envelope, so
+`migrateProject` runs **every** step on their load - project steps must keep values that are already
+in the new shape (e.g. step 3 only sets `type` when it is missing, step 4 keeps an existing
+`settings.formatGuide`, step 5 only wraps entries that have no envelope yet).
 
 File extensions: `.dfproj` (project), `.dftheme` (DocTheme), `.dflang` (SyntaxDefinition),
 `.dflangstyle` (exported HighlightStyle), `.dfapptheme` (app theme).
@@ -2213,7 +2239,8 @@ built-in languages get new state/rule ids on every app start. `language` is the 
 (`wrapEntity('language', …)`), or `null` for built-in languages.
 
 An exported `.dflang` file can carry the styles chosen in the export modal next to the envelope:
-`{ ...wrapEntity('language', …), styles: [{ style, refs }] }`. `unwrapEntity` ignores the extra key, so
+`{ ...wrapEntity('language', …), styles: [wrapEntity('languageStyle', …, { style, refs, language: null })] }`
+(before language schema 2: bare `{ style, refs }`). `unwrapEntity` ignores the extra key, so
 the file stays a valid plain language file (folder projects never write `styles`). On import every style
 is remapped onto the new language id via `matchHighlightStyleToLang()`.
 
@@ -2235,7 +2262,7 @@ for the ack only 500 ms, then without a timeout) and, on web, `beforeunload` (br
 
 ```js
 'backups:index'     // { version, projects: [{ fileId, projectKey, projectName, sourcePath, lastBackupAt, resolvedAt }] }
-'backups:<fileId>'  // { version, slots: [{ id, date, label, data: { project: wrapEntity('project', …) } }] }  newest first, max 10
+'backups:<fileId>'  // { version, slots: [{ id, date, label, data: { project: wrapStoredProject(…) } }] }  newest first, max 10
 ```
 
 `projectKey` (`getBackupProjectKey()`) is `<sourceKind>:<sourcePath>` on desktop, `id:<projectId>` on web.

@@ -2,9 +2,21 @@
 
 ## Version 3.0.0 — XXXX-XX-XX
 
+### Changes
+- Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
+
+### Fixes
+- Saving a folder project no longer deletes theme or language files from a newer version of DocForge that were added to the folder
+
 ### Technical Changes
+- Project schema changed: `PROJECT_SCHEMA_VERSION` 4 -> 5, `themes`, `languages` and `languagesStyles` are stored in their own envelope (`theme` / `language` / `highlightStyle`), `docforge.config.json` is a `project` envelope
+- Syntax definition schema changed: `SYNTAX_DEFINITION_SCHEMA_VERSION` 1 -> 2, the `styles` of an exported `.dflang` are `languageStyle` envelopes
+- Project preset schema changed: `PRESET_PROJECT_SCHEMA_VERSION` 2 -> 3, `project` is a `project` envelope instead of `projectVersion` + snapshot
+- Theme preset schema changed: `PRESET_THEME_SCHEMA_VERSION` 1 -> 2, every theme is a `theme` envelope
+- Every type with its own schema version keeps its own envelope when it is nested in another file; new `wrapStoredProject()` / `wrapProjectEntries()` and `migrateHighlightStyle()`
+- User files with a newer envelope (also nested) are rejected: `findNewerEnvelope()` / `assertFileNotNewer()` / `NewerFileVersionError` in `Envelope.js`
 - View components renamed with the prefix of their view (`DocSidebarLeft`, `ThemeDocPreview`, `HubToolbar`, ...), folders, files, classes and root CSS classes
-- Added the empty component files of the language style editor (`LangStyleHeader`, `LangStyleSidebarLeft`, `LangStyleEditorArea`, `LangStyleSidebarRight`)
+- Added the empty component files of the language style editor (`LangStyleHeader`, `LangStyleSidebarLeft`, `LangStylePreviewArea`, `LangStyleSidebarRight`)
 
 ## Version 2.5.0 — 2026-11-28
 

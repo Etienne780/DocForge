@@ -1,5 +1,5 @@
 import { buildDoneModal, openModal, closeModal } from '@core/ModalBuilder.js';
-import { FILE_EXTENSION_SYNTAXDEFINITION, SYNTAX_DEFINITION_SCHEMA_VERSION } from '@core/AppMeta.js';
+import { FILE_EXTENSION_SYNTAXDEFINITION, SYNTAX_DEFINITION_SCHEMA_VERSION, LANGUAGE_STYLE_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { wrapEntity } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
 import { exportWithSaveDialog } from '@core/Platform.js';
@@ -163,7 +163,8 @@ function _getSelectedStyles(modal) {
 /**
  * The exported form of a language (.dflang, also embedded in .dftheme files).
  * Styles sit next to the language data, so it stays readable as a plain
- * language (folder projects, older versions).
+ * language (folder projects, older versions). Each style entry is a style
+ * package in its own envelope (like a .dflangstyle without `language`).
  * @param {Object} lang
  * @param {Object[]} styles
  * @returns {Object}
@@ -171,7 +172,11 @@ function _getSelectedStyles(modal) {
 export function buildLanguageExportEntity(lang, styles) {
   return {
     ...wrapEntity('language', SYNTAX_DEFINITION_SCHEMA_VERSION, lang),
-    styles: styles.map(style => ({ style, refs: buildHighlightStyleRefs(style, lang) })),
+    styles: styles.map(style => wrapEntity('languageStyle', LANGUAGE_STYLE_SCHEMA_VERSION, {
+      style,
+      refs: buildHighlightStyleRefs(style, lang),
+      language: null,
+    })),
   };
 }
 

@@ -1,5 +1,5 @@
 import { SYNTAX_DEFINITION_SCHEMA_VERSION, LANGUAGE_STYLE_SCHEMA_VERSION } from '@core/AppMeta.js';
-import { unwrapEntity } from '@core/Envelope.js';
+import { unwrapEntity, isEnvelope, findNewerEnvelope, NewerFileVersionError } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
 import { generateSyntaxDefinitionId, generateHighlightStyleId, matchHighlightStyleToLang } from '@data/SyntaxDefinitionManager.js';
 import { migrateSyntaxDefinition } from '@migration/SyntaxDefinitionMigration.js';
@@ -79,23 +79,32 @@ export async function pickImportEntityFile(extension, entityLabel) {
 }
 
 /**
+ * Parses an import file. Rejects (toast + null) files that are, or contain,
+ * an envelope of a newer app version.
  * @param {string|Object} data - raw file content or already parsed object
  * @param {string} entityLabel
  * @returns {Object|null}
  */
 export function parseImportData(data, entityLabel) {
-  if (data && typeof data === 'object')
-    return data;
+  let obj = data;
+  if (!data || typeof data !== 'object') {
+    try {
+      obj = JSON.parse(data);
+    } catch {
+      eventBus.emit('toast:show', {
+        message: t('importModals.invalidJson', { entity: entityLabel }),
+        type: 'error'
+      });
+      return null;
+    }
+  }
 
-  try {
-    return JSON.parse(data);
-  } catch {
-    eventBus.emit('toast:show', {
-      message: t('importModals.invalidJson', { entity: entityLabel }),
-      type: 'error'
-    });
+  const newer = findNewerEnvelope(obj);
+  if (newer) {
+    eventBus.emit('toast:show', { message: new NewerFileVersionError(newer).message, type: 'error' });
     return null;
   }
+  return obj;
 }
 
 /**
@@ -164,7 +173,7 @@ export function showImportSection(modal, section) {
 
 /**
  * Parses a language entity - a .dflang file or a language embedded in a
- * .dftheme (both: wrapEntity('language', ...) + `styles: [{ style, refs }]`).
+ * .dftheme (both: wrapEntity('language', ...) + `styles: [wrapEntity('languageStyle', ..., { style, refs })]`).
  * @param {Object} obj
  * @returns {{ lang: Object, styles: Array<{ style: Object, refs: Object }> } | null}
  */
@@ -173,8 +182,11 @@ export function parseImportLanguageEntity(obj) {
   if (!lang)
     return null;
 
+  // style entries without envelope come from language schema 1 (style schema 1)
   const styles = Array.isArray(obj.styles)
-    ? obj.styles.map(s => migrateLanguageStyle(s, LANGUAGE_STYLE_SCHEMA_VERSION))
+    ? obj.styles.map(s => isEnvelope(s)
+      ? unwrapEntity(s, migrateLanguageStyle, LANGUAGE_STYLE_SCHEMA_VERSION)
+      : migrateLanguageStyle(s, 1))
     : [];
   return { lang, styles };
 }

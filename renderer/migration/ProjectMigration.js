@@ -9,7 +9,23 @@ import {
 import { normalizeNodeType, normalizeNodeMergeMode } from '@data/NodeTypes.js';
 import { removeUnknownProperties, normalizeLineEndings, normalizeTabSize, DEFAULT_TAB_SIZE } from '@common/Common.js';
 import { migrateTheme } from './ThemeMigration.js';
-import { THEME_SCHEMA_VERSION } from '@core/AppMeta.js';
+import { migrateSyntaxDefinition } from './SyntaxDefinitionMigration.js';
+import { migrateHighlightStyle } from './LanguageStyleMigration.js';
+import { THEME_SCHEMA_VERSION, SYNTAX_DEFINITION_SCHEMA_VERSION, LANGUAGE_STYLE_SCHEMA_VERSION } from '@core/AppMeta.js';
+import { wrapEntity, isEnvelope, unwrapNestedEntity } from '@core/Envelope.js';
+
+/**
+ * Wraps the entries of a nested list that are still stored without an envelope.
+ * @param {Array|undefined} list
+ * @param {string} kind
+ * @param {number} version - schema version the entries without envelope have
+ * @returns {Array|undefined}
+ */
+function _wrapLegacyEntries(list, kind, version) {
+  if (!Array.isArray(list))
+    return list;
+  return list.map(entry => isEnvelope(entry) ? entry : wrapEntity(kind, version, entry));
+}
 
 const migrationSteps = {
   2: (oldProject) => {
@@ -70,6 +86,16 @@ const migrationSteps = {
       },
     };
   },
+  // themes, languages and languagesStyles are stored in their own envelope
+  // (wrapEntity), so their own migrations run inside a project file too.
+  // Entries without one have the schema that was current up to project schema 4.
+  // Folder projects bring their themes/languages from their own files (already wrapped).
+  5: (project) => ({
+    ...project,
+    themes:          _wrapLegacyEntries(project?.themes, 'theme', 2),
+    languages:       _wrapLegacyEntries(project?.languages, 'language', 1),
+    languagesStyles: _wrapLegacyEntries(project?.languagesStyles, 'highlightStyle', 1),
+  }),
   // next file format changes ...
 };
 
@@ -92,10 +118,16 @@ export function migrateProject(raw, storedVersion = 0) {
     tabs: Array.isArray(project.tabs)
       ? project.tabs.map(migrateTab)
       : [createDefaultTab()],
-    // themes inside the project file get new theme entries (with their defaults) too
+    // nested entries run their own migration (entries without envelope are runtime data)
     themes: Array.isArray(project.themes)
-      ? project.themes.map(theme => migrateTheme(theme, THEME_SCHEMA_VERSION))
+      ? project.themes.map(entry => unwrapNestedEntity(entry, migrateTheme, THEME_SCHEMA_VERSION)).filter(Boolean)
       : defaultProject.themes,
+    languages: Array.isArray(project.languages)
+      ? project.languages.map(entry => unwrapNestedEntity(entry, migrateSyntaxDefinition, SYNTAX_DEFINITION_SCHEMA_VERSION)).filter(Boolean)
+      : defaultProject.languages,
+    languagesStyles: Array.isArray(project.languagesStyles)
+      ? project.languagesStyles.map(entry => unwrapNestedEntity(entry, migrateHighlightStyle, LANGUAGE_STYLE_SCHEMA_VERSION)).filter(Boolean)
+      : defaultProject.languagesStyles,
   };
 
   // removes old props or user added ones

@@ -4,7 +4,7 @@ import {
   RECENT_PROJECT_SOURCE_TYPE_FILE,
   RECENT_PROJECT_SOURCE_TYPE_FOLDER,
 } from '@core/AppMeta.js';
-import { unwrapEntity } from '@core/Envelope.js';
+import { unwrapEntity, findNewerEnvelope, NewerFileVersionError } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
 import { pickImportFile, pickImportFolder, isPlatformWeb } from '@core/Platform.js';
 import { readFolderProjectData } from '@core/DocumentManager.js';
@@ -192,6 +192,12 @@ function _showProjectFromData(modal, data, filePath) {
       message: t('importModals.invalidJson', { entity: ENTITY() }),
       type: 'error'
     });
+    return false;
+  }
+
+  const newer = findNewerEnvelope(obj);
+  if (newer) {
+    eventBus.emit('toast:show', { message: new NewerFileVersionError(newer).message, type: 'error' });
     return false;
   }
 

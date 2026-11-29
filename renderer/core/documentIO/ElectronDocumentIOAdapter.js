@@ -12,10 +12,8 @@ import {
   RECENT_PROJECT_SOURCE_TYPE_FOLDER,
   FORMAT_GUIDE_FILE,
 } from '@core/AppMeta.js'
-import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
-import { migrateTheme } from '@migration/ThemeMigration.js';
+import { wrapEntity, isEnvelope } from '@core/Envelope.js';
 import { uniqueSlug } from '@core/DocumentManager.js';
-import { migrateSyntaxDefinition } from '@migration/SyntaxDefinitionMigration.js';
 import { generateNodeId } from '@data/ProjectManager.js';
 import { normalizeLineEndings } from '@common/Common.js';
 import { isGeneratedFormatGuide } from '@common/FormatGuideBuilder.js';
@@ -88,8 +86,8 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   // Returns a JSON string shaped like:
   //   {
   //     project: { name, settings, tabs: [{ id, name, folderName, nodes: [{id,name,fileName,children}] }] },
-  //     themes:    [<DocTheme object>, ...],
-  //     languages: [<SyntaxDefinition object>, ...],
+  //     themes:    [wrapEntity('theme', ...), ...],     (as stored, migrated by migrateProject)
+  //     languages: [wrapEntity('language', ...), ...],
   //     __nodeContents: { [folderName]: { [fileName]: { name, content, id } } }
   //   }
   //
@@ -121,8 +119,9 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
    * several user-created themes (see @core/DocThemeManager.js), same pattern
    * as _readLanguages below. Filenames are purely cosmetic (human-readable
    * slug of the theme's name, see _writeThemes) - matching happens by the
-   * `id` embedded in the file itself via unwrapEntity, so it doesn't matter
-   * what the file is actually called on disk.
+   * `id` embedded in the file itself, so it doesn't matter what the file is
+   * actually called on disk. Returned as stored (envelope): the version check
+   * and the migration happen in DocumentManager / migrateProject.
    */
   async _readThemes(folderPath) {
     const themesDirPath = await window.electronAPI.joinPath(folderPath, THEMES_DIR);
@@ -141,7 +140,9 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
           continue;
 
       try {
-        themes.push(unwrapEntity(JSON.parse(fileResult.data), migrateTheme, THEME_SCHEMA_VERSION));
+        const entity = _asEnvelope(JSON.parse(fileResult.data), 'theme');
+        if (entity)
+          themes.push(entity);
       } catch {
         // skip unreadable/corrupt theme file rather than fail the whole load
       }
@@ -169,7 +170,9 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
           continue;
 
       try {
-        languages.push(unwrapEntity(JSON.parse(fileResult.data), migrateSyntaxDefinition, SYNTAX_DEFINITION_SCHEMA_VERSION));
+        const entity = _asEnvelope(JSON.parse(fileResult.data), 'language');
+        if (entity)
+          languages.push(entity);
       } catch {
         // skip unreadable/corrupt language file rather than fail the whole load
       }
@@ -454,6 +457,19 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
 
     return allOk;
   }
+}
+
+/**
+ * A theme/language file as stored. Files without an envelope (version 0) get one,
+ * so migrateProject runs all their steps.
+ * @param {*} raw - parsed file content
+ * @param {string} kind
+ * @returns {Object|null} null for content that is no object
+ */
+function _asEnvelope(raw, kind) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw))
+    return null;
+  return isEnvelope(raw) ? raw : wrapEntity(kind, 0, raw);
 }
 
 // ─── Node file frontmatter helpers ─────────────────────────────────────────

@@ -2,9 +2,9 @@ import { PROJECT_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { storageManager } from '@core/storage/StorageManager.js';
 import { isDevelopment } from '@core/Platform.js';
-import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
+import { unwrapEntity } from '@core/Envelope.js';
 import { generateId } from '@common/Common.js';
-import { getOpenProject, hasUnsavedChanges, cleanSaveProject, notifyProjectChange } from '@data/ProjectManager.js';
+import { getOpenProject, hasUnsavedChanges, cleanSaveProject, wrapStoredProject, notifyProjectChange } from '@data/ProjectManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { replaceProjectContent, notifyProjectReplaced } from '@data/ProjectHistory.js';
 import { t } from '@core/i18n/I18n.js';
@@ -258,7 +258,7 @@ class BackupManager {
       id:    'backup_' + generateId(),
       date:  new Date().toISOString(),
       label: 'Auto-Backup',
-      data:  { project: wrapEntity('project', PROJECT_SCHEMA_VERSION, structuredClone(cleanSaveProject(project))) },
+      data:  { project: wrapStoredProject(structuredClone(cleanSaveProject(project))) },
     };
 
     file.slots = [slot, ...file.slots].slice(0, _MAX_SLOTS_PER_PROJECT);
