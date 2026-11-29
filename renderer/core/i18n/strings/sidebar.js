@@ -5,8 +5,8 @@
 export default {
 
   tab: {
-    en: 'Tab:',
-    de: 'Tab:'
+    en: 'Tab',
+    de: 'Tab'
   },
 
   selectTab: {

@@ -1,0 +1,16 @@
+.language-editor__sidebar-right {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+.language-editor__sidebar-right__header {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: var(--toolbar-height);
+  background-color: var(--background-elevated);
+  border-bottom: 1px solid var(--border-color);
+}

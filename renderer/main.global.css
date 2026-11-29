@@ -185,7 +185,7 @@ a {
   --background:           #0c0c12;
   --background-elevated:  #111119;
   --background-surface:   #1f1f27;
-  --background-raised:    #272731;
+  --background-raised:    #1d1d26;
   --background-overlay:   #1f1f30;
 
   --background-danger-lighter: #f38f8f;
@@ -2187,9 +2187,17 @@ pre {
 
 .horizontal-separator {
   width: 1px;
-  height: 20px;
+  height: calc(100% - var(--spacing-xxs) * 2);
   background: var(--border-color);
-  margin: var(--spacing-xxs) var(--spacing-xxs);
+  margin: var(--spacing-xxs);
+  flex-shrink: 0;
+}
+
+.horizontal-separator-secondary {
+  width: 1px;
+  height: calc(100% - var(--spacing-xxs) * 2);
+  background: var(--border-color-secondary);
+  margin: var(--spacing-xxs);
   flex-shrink: 0;
 }
 

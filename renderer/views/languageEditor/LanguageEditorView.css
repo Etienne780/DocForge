@@ -8,3 +8,34 @@
   font-size: var(--font-size-xxl);
   color: var(--text-muted);
 }
+
+.language-editor__header-slot {
+  width: 100%;
+  min-width: 250px;
+  min-height: calc(var(--app-navbar-height) + (var(--spacing-xs) * 2));
+  padding: var(--spacing-xs);
+  border-bottom: 1px solid var(--border-color);
+  background-color: var(--background-raised);
+}
+
+.language-editor__editor-container {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+}
+
+.language-editor__sidebar-left-slot {
+  display: flex;
+}
+
+.language-editor__preview-area-slot {
+  display: flex;
+  flex: 1;
+  background-color: var(--background-elevated);
+}
+
+.language-editor__sidebar-right-slot {
+  display: flex;
+  background-color: var(--background-raised);
+}

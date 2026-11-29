@@ -2,10 +2,10 @@ import { BaseView } from '@core/BaseView.js';
 import { session } from '@core/SessionState.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { eventBus } from '@core/EventBus.js';
-import { getOpenProject } from '@data/ProjectManager.js';
-import { findDocTheme } from '@data/DocThemeManager.js';
 import { revokeThemeCache } from '@core/htmlBuilder/HtmlBuilder.js';
 import { t } from '@core/i18n/I18n.js';
+import { getOpenProject } from '@data/ProjectManager.js';
+import { findDocTheme } from '@data/DocThemeManager.js';
 
 export class ThemeEditorView extends BaseView {
   static viewId = 'themeEditor';

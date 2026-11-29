@@ -17,6 +17,7 @@ import sidebar from './sidebar.js';
 import links from './links.js';
 import appearance from './appearance.js';
 import themeEditor from './themeEditor.js';
+import languageEditor from './languageEditor.js';
 import data from './data.js';
 import commands from './commands.js';
 
@@ -44,6 +45,7 @@ export const strings = {
   links,
   appearance,
   themeEditor,
+  languageEditor,
   data,
   commands,
 };
