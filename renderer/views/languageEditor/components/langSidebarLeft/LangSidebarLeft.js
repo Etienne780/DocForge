@@ -1,21 +1,524 @@
 import { Component } from '@core/Component.js';
+import { eventBus } from '@core/EventBus.js';
 import { ResizeController } from '@core/ResizeController.js';
+import { t } from '@core/i18n/I18n.js';
+import { getOpenProject } from '@data/ProjectManager.js';
+import {
+  findSyntaxState,
+  addSyntaxState,
+  removeSyntaxState,
+  addSyntaxStateRule,
+  removeSyntaxStateRule,
+  duplicateSyntaxStateRule,
+  moveSyntaxStateRule,
+  updateSyntaxDefinition,
+  getSyntaxStateReferences,
+  getFreeSyntaxName,
+} from '@data/SyntaxDefinitionManager.js';
+import { openMenu } from '@common/MenuManager.js';
+import { askChoice } from '@common/BaseModals.js';
+import { DragDropHelper } from '@common/DragDropHelper.js';
+import { escapeHTML } from '@common/Common.js';
+import {
+  getExpandAllIcon,
+  getCollapseAllIcon,
+  getPlusIcon,
+  getStackIcon,
+  getGripIcon,
+  getChevronRightIcon,
+  getMoreIcon,
+  getCopyIcon,
+  getTrashIcon,
+  getEditIcon,
+  getArrowUpIcon,
+  getArrowDownIcon,
+  getFlagIcon,
+} from '@ui/Icon.js';
+import { LANG_EDITOR_EVENTS, getEditedLanguage, getRuleBadge } from '../helpers/LangEditorHelper.js';
+
+const tx = (key, vars) => escapeHTML(t(`languageEditor.tree.${key}`, vars));
 
 export default class LangSidebarLeft extends Component {
 
   async onLoad() {
-    this._activeLanguage = this.props.language;
+    this._langId = this.props.langId;
+    this._selection = this.props.getSelection();
+    this._query = '';
+
+    const lang = this._lang();
+    // root and the state of the selection start open
+    this._openStates = new Set([lang?.rootStateId, this._selection.stateId].filter(Boolean));
+
     this._resize = new ResizeController(this.container, {
-      initialSize: 200,
-      minSize: 150,
+      initialSize: 240,
+      minSize: 170,
       maxSize: 500,
       keepRatio: false,
       direction: 'right',
     });
+
+    this.element('add-state').innerHTML = getPlusIcon();
+    this.element('expand-all').innerHTML = getExpandAllIcon();
+    this.element('collapse-all').innerHTML = getCollapseAllIcon();
+
+    this.element('add-state').addEventListener('click', () => this._addState());
+    this.element('expand-all').addEventListener('click', () => {
+      this._openStates = new Set(this._lang()?.states.map(s => s.id) ?? []);
+      this._render();
+    });
+    this.element('collapse-all').addEventListener('click', () => {
+      this._openStates.clear();
+      this._render();
+    });
+    this.element('search').addEventListener('input', event => {
+      this._query = event.target.value.trim().toLowerCase();
+      this._render();
+    });
+
+    const tree = this.element('tree');
+    tree.addEventListener('click', event => this._onTreeClick(event));
+    tree.addEventListener('dblclick', event => {
+      const row = event.target.closest('.lang-tree__row--state');
+      if (row && !event.target.closest('button'))
+        this._toggleState(row.dataset.stateId);
+    });
+    tree.addEventListener('contextmenu', event => this._onContextMenu(event));
+    tree.addEventListener('keydown', event => this._onKeyDown(event));
+
+    // Shift shows the quick actions of a rule instead of "⋯" (like the doc editor sidebar)
+    const root = this.container.querySelector('.lang-sidebar-left');
+    this._onShiftKey = event => {
+      if (event.key === 'Shift')
+        root?.classList.toggle('lang-sidebar-left--shift', event.type === 'keydown');
+    };
+    this._onShiftReset = () => root?.classList.remove('lang-sidebar-left--shift');
+    document.addEventListener('keydown', this._onShiftKey);
+    document.addEventListener('keyup', this._onShiftKey);
+    window.addEventListener('blur', this._onShiftReset);
+
+    this._dnd = new DragDropHelper(tree, {
+      itemSelector: '.lang-tree__row',
+      handleSelector: '.lang-tree__grip',
+      idAttribute: 'rowId',
+      nestable: true,
+      // a rule goes before / after another rule, onto a state it goes to its end
+      getDropPositions: target => target.dataset.ruleId ? ['before', 'after'] : ['into'],
+      onReorder: (draggedId, targetId, position) => this._onDrop(draggedId, targetId, position),
+    });
+
+    this.subscribe(LANG_EDITOR_EVENTS.selected, selection => {
+      this._selection = selection;
+      this._openStates.add(selection.stateId);
+      this._render();
+      this._scrollToSelection();
+    });
+    this.subscribe('session:change:openProject:languages', () => this._render());
+    this.subscribe('session:change:openProject', () => this._render());
+
+    this._render();
   }
 
   onDestroy() {
     this._resize.destroy();
+    this._dnd.destroy();
+    document.removeEventListener('keydown', this._onShiftKey);
+    document.removeEventListener('keyup', this._onShiftKey);
+    window.removeEventListener('blur', this._onShiftReset);
   }
 
+  _lang() {
+    return getEditedLanguage(this._langId);
+  }
+
+  _select(stateId, ruleId = null) {
+    eventBus.emit(LANG_EDITOR_EVENTS.select, { stateId, ruleId });
+  }
+
+  // ─── Rendering ────────────────────────────────────────────────────────────
+
+  _render() {
+    const lang = this._lang();
+    const tree = this.element('tree');
+    if (!lang || !tree)
+      return;
+
+    const query = this._query;
+    let html = '';
+
+    for (const state of this._sortedStates(lang)) {
+      const stateMatches = !query || state.name.toLowerCase().includes(query);
+      const rules = query && !stateMatches
+        ? state.rules.filter(rule => rule.name.toLowerCase().includes(query))
+        : state.rules;
+      if (query && !stateMatches && !rules.length)
+        continue;
+
+      // while searching every state with matches is open
+      const open = query ? true : this._openStates.has(state.id);
+      html += this._stateRowHTML(lang, state, open);
+
+      if (open) {
+        for (const rule of rules)
+          html += this._ruleRowHTML(state, rule);
+        if (!query)
+          html += `<button type="button" class="lang-tree__add-rule" data-add-rule="${escapeHTML(state.id)}">${getPlusIcon()}${tx('addRule')}</button>`;
+      }
+    }
+
+    tree.innerHTML = html || `<div class="lang-tree__empty">${tx(query ? 'noMatches' : 'empty')}</div>`;
+  }
+
+  /** root first, then in their order */
+  _sortedStates(lang) {
+    const root = findSyntaxState(lang, lang.rootStateId);
+    return root ? [root, ...lang.states.filter(s => s !== root)] : [...lang.states];
+  }
+
+  _stateRowHTML(lang, state, open) {
+    const isRoot = state.id === lang.rootStateId;
+    const selected = this._selection.stateId === state.id && !this._selection.ruleId;
+    const id = escapeHTML(state.id);
+    return `
+      <div class="lang-tree__row lang-tree__row--state ${open ? 'is-open' : ''} ${selected ? 'is-selected' : ''}"
+           role="treeitem" aria-expanded="${open}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"
+           data-row-id="state:${id}" data-state-id="${id}">
+        <button type="button" class="lang-tree__chevron" data-toggle="${id}" tabindex="-1" aria-label="${tx(open ? 'collapse' : 'expand')}">${getChevronRightIcon()}</button>
+        <span class="lang-tree__state-icon" aria-hidden="true">${getStackIcon()}</span>
+        <span class="lang-tree__name">${this._highlight(state.name)}</span>
+        ${isRoot ? `<span class="lang-tree__root-tag" title="${tx('rootTitle')}">${tx('root')}</span>` : ''}
+        <span class="lang-tree__count" title="${tx('ruleCount', { count: state.rules.length })}">${state.rules.length}</span>
+        <span class="lang-tree__actions">
+          <button type="button" class="icon-button icon-button--small lang-tree__more" data-action="state-menu" tabindex="-1" title="${tx('moreShift')}" aria-label="${escapeHTML(t('common.moreActions'))}">${getMoreIcon()}</button>
+          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="add-rule" tabindex="-1" title="${tx('addRule')}" aria-label="${tx('addRule')}">${getPlusIcon()}</button>
+          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="rename-state" tabindex="-1" title="${tx('rename')}" aria-label="${tx('rename')}">${getEditIcon()}</button>
+          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="make-root" tabindex="-1" title="${tx('makeRoot')}" aria-label="${tx('makeRoot')}" ${isRoot ? 'disabled' : ''}>${getFlagIcon()}</button>
+          <button type="button" class="icon-button icon-button--small icon-button--danger lang-tree__quick-action" data-action="delete-state" tabindex="-1" title="${tx(isRoot ? 'rootNoDelete' : 'deleteState')}" aria-label="${tx('deleteState')}" ${isRoot ? 'disabled' : ''}>${getTrashIcon()}</button>
+        </span>
+      </div>`;
+  }
+
+  _ruleRowHTML(state, rule) {
+    const badge = getRuleBadge(rule);
+    const selected = this._selection.ruleId === rule.id;
+    return `
+      <div class="lang-tree__row lang-tree__row--rule ${selected ? 'is-selected' : ''}" draggable="true"
+           role="treeitem" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"
+           data-row-id="rule:${escapeHTML(state.id)}:${escapeHTML(rule.id)}" data-state-id="${escapeHTML(state.id)}" data-rule-id="${escapeHTML(rule.id)}">
+        <span class="lang-tree__grip" title="${tx('drag')}" aria-hidden="true">${getGripIcon()}</span>
+        <span class="lang-badge lang-badge--${badge.modifier}" title="${escapeHTML(badge.title)}">${escapeHTML(badge.text)}</span>
+        <span class="lang-tree__name">${this._highlight(rule.name)}</span>
+        <span class="lang-tree__actions">
+          <button type="button" class="icon-button icon-button--small lang-tree__more" data-action="rule-menu" tabindex="-1" title="${tx('moreShift')}" aria-label="${escapeHTML(t('common.moreActions'))}">${getMoreIcon()}</button>
+          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="rename-rule" tabindex="-1" title="${tx('rename')}" aria-label="${tx('rename')}">${getEditIcon()}</button>
+          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="move-up" tabindex="-1" title="${tx('moveUp')}" aria-label="${tx('moveUp')}">${getArrowUpIcon()}</button>
+          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="move-down" tabindex="-1" title="${tx('moveDown')}" aria-label="${tx('moveDown')}">${getArrowDownIcon()}</button>
+          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="duplicate-rule" tabindex="-1" title="${tx('duplicate')}" aria-label="${tx('duplicate')}">${getCopyIcon()}</button>
+          <button type="button" class="icon-button icon-button--small icon-button--danger lang-tree__quick-action" data-action="delete-rule" tabindex="-1" title="${tx('delete')}" aria-label="${tx('delete')}">${getTrashIcon()}</button>
+        </span>
+      </div>`;
+  }
+
+  /** index of a rule in its state and the number of rules, for move up / down */
+  _ruleIndex(stateId, ruleId) {
+    const state = findSyntaxState(this._lang(), stateId);
+    return { index: state?.rules.findIndex(r => r.id === ruleId) ?? -1, count: state?.rules.length ?? 0 };
+  }
+
+  /** escaped name with the search match marked */
+  _highlight(name) {
+    const index = this._query ? name.toLowerCase().indexOf(this._query) : -1;
+    if (index === -1)
+      return escapeHTML(name);
+    const end = index + this._query.length;
+    return `${escapeHTML(name.slice(0, index))}<span class="lang-tree__match">${escapeHTML(name.slice(index, end))}</span>${escapeHTML(name.slice(end))}`;
+  }
+
+  _scrollToSelection() {
+    this.element('tree')?.querySelector('.lang-tree__row.is-selected')?.scrollIntoView({ block: 'nearest' });
+  }
+
+  // ─── Interaction ──────────────────────────────────────────────────────────
+
+  _toggleState(stateId) {
+    if (this._openStates.has(stateId))
+      this._openStates.delete(stateId);
+    else
+      this._openStates.add(stateId);
+    this._render();
+  }
+
+  _onTreeClick(event) {
+    const addRule = event.target.closest('[data-add-rule]');
+    if (addRule) {
+      this._addRule(addRule.dataset.addRule);
+      return;
+    }
+
+    const toggle = event.target.closest('[data-toggle]');
+    if (toggle) {
+      this._toggleState(toggle.dataset.toggle);
+      return;
+    }
+
+    const row = event.target.closest('.lang-tree__row');
+    if (!row)
+      return;
+    const { stateId, ruleId } = row.dataset;
+
+    const action = event.target.closest('[data-action]')?.dataset.action;
+    switch (action) {
+      case 'state-menu':     this._openStateMenu(stateId, { anchor: event.target.closest('button') }); return;
+      case 'add-rule':       this._addRule(stateId); return;
+      case 'rename-state':
+        this._select(stateId);
+        eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
+        return;
+      case 'make-root':      this._makeRoot(stateId); return;
+      case 'delete-state':   this._deleteState(stateId); return;
+      case 'rule-menu':      this._openRuleMenu(stateId, ruleId, { anchor: event.target.closest('button') }); return;
+      case 'rename-rule':
+        this._select(stateId, ruleId);
+        eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
+        return;
+      case 'move-up': {
+        const { index } = this._ruleIndex(stateId, ruleId);
+        if (index > 0)
+          this._moveRule(stateId, ruleId, stateId, index - 1);
+        return;
+      }
+      case 'move-down': {
+        const { index, count } = this._ruleIndex(stateId, ruleId);
+        if (index !== -1 && index < count - 1)
+          this._moveRule(stateId, ruleId, stateId, index + 1);
+        return;
+      }
+      case 'duplicate-rule': this._duplicateRule(stateId, ruleId); return;
+      case 'delete-rule':    this._deleteRule(stateId, ruleId); return;
+    }
+
+    this._select(stateId, ruleId ?? null);
+  }
+
+  _onContextMenu(event) {
+    const row = event.target.closest('.lang-tree__row');
+    if (!row)
+      return;
+    event.preventDefault();
+    const { stateId, ruleId } = row.dataset;
+    const position = { x: event.clientX, y: event.clientY };
+    if (ruleId)
+      this._openRuleMenu(stateId, ruleId, position);
+    else
+      this._openStateMenu(stateId, position);
+  }
+
+  /** Up / Down move the selection, Left / Right close / open a state, Delete removes a rule */
+  _onKeyDown(event) {
+    const row = event.target.closest('.lang-tree__row');
+    if (!row || event.target.closest('button'))
+      return;
+
+    const rows = [...this.element('tree').querySelectorAll('.lang-tree__row')];
+    const index = rows.indexOf(row);
+    const { stateId, ruleId } = row.dataset;
+    const go = target => {
+      if (!target)
+        return;
+      event.preventDefault();
+      this._select(target.dataset.stateId, target.dataset.ruleId ?? null);
+      requestAnimationFrame(() => this.element('tree')?.querySelector('.lang-tree__row.is-selected')?.focus());
+    };
+
+    switch (event.key) {
+      case 'ArrowDown': go(rows[index + 1]); break;
+      case 'ArrowUp':   go(rows[index - 1]); break;
+      case 'ArrowRight':
+        if (!ruleId && !this._openStates.has(stateId)) {
+          event.preventDefault();
+          this._toggleState(stateId);
+        }
+        break;
+      case 'ArrowLeft':
+        event.preventDefault();
+        if (ruleId)
+          go(rows.find(r => r.dataset.stateId === stateId && !r.dataset.ruleId));
+        else if (this._openStates.has(stateId))
+          this._toggleState(stateId);
+        break;
+      case 'Delete':
+        if (ruleId) {
+          event.preventDefault();
+          this._deleteRule(stateId, ruleId);
+        }
+        break;
+      case 'F2':
+        event.preventDefault();
+        eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
+        break;
+    }
+  }
+
+  // ─── Menus ────────────────────────────────────────────────────────────────
+
+  /**
+   * Menu position from a button (measured before selecting: the selection re-renders
+   * the tree and removes the button) or from the cursor.
+   */
+  _menuPlace(position) {
+    if (!position.anchor)
+      return position;
+    const rect = position.anchor.getBoundingClientRect();
+    return { x: rect.right, y: rect.bottom, align: 'end' };
+  }
+
+  _openStateMenu(stateId, position) {
+    const lang = this._lang();
+    const isRoot = lang?.rootStateId === stateId;
+    const place = this._menuPlace(position);
+    this._select(stateId);
+    openMenu([
+      { name: t('languageEditor.tree.addRule'), action: () => this._addRule(stateId) },
+      { name: t('languageEditor.tree.rename'), action: () => eventBus.emit(LANG_EDITOR_EVENTS.focusName, {}) },
+      { name: t('languageEditor.tree.makeRoot'), disabled: isRoot, action: () => this._makeRoot(stateId) },
+      { divider: true },
+      { name: t('languageEditor.tree.deleteState'), danger: true, disabled: isRoot,
+        description: isRoot ? t('languageEditor.tree.rootNoDelete') : undefined,
+        action: () => this._deleteState(stateId) },
+    ], place);
+  }
+
+  _openRuleMenu(stateId, ruleId, position) {
+    const state = findSyntaxState(this._lang(), stateId);
+    const index = state?.rules.findIndex(r => r.id === ruleId) ?? -1;
+    const otherStates = this._lang().states.filter(s => s.id !== stateId);
+    const place = this._menuPlace(position);
+    this._select(stateId, ruleId);
+    openMenu([
+      { name: t('languageEditor.tree.rename'), action: () => eventBus.emit(LANG_EDITOR_EVENTS.focusName, {}) },
+      { name: t('languageEditor.tree.duplicate'), action: () => this._duplicateRule(stateId, ruleId) },
+      { divider: true },
+      { name: t('languageEditor.tree.moveUp'), disabled: index <= 0, action: () => this._moveRule(stateId, ruleId, stateId, index - 1) },
+      { name: t('languageEditor.tree.moveDown'), disabled: index === -1 || index >= state.rules.length - 1, action: () => this._moveRule(stateId, ruleId, stateId, index + 1) },
+      // no other state: a disabled item (a submenu can't be disabled)
+      otherStates.length
+        ? { name: t('languageEditor.tree.moveTo'), items: otherStates
+          .map(s => ({ name: s.name, action: () => this._moveRule(stateId, ruleId, s.id, s.rules.length) })) }
+        : { name: t('languageEditor.tree.moveTo'), disabled: true },
+      { divider: true },
+      { name: t('languageEditor.tree.delete'), danger: true, action: () => this._deleteRule(stateId, ruleId) },
+    ], place);
+  }
+
+  // ─── Changes ──────────────────────────────────────────────────────────────
+
+  _addState() {
+    const lang = this._lang();
+    if (!lang)
+      return;
+    const name = getFreeSyntaxName(t('languageEditor.tree.newStateName'), lang.states.map(s => s.name));
+    const created = addSyntaxState(getOpenProject(), lang.id, name);
+    if (!created)
+      return;
+    this._openStates.add(created.id);
+    this._select(created.id);
+    eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
+  }
+
+  _addRule(stateId) {
+    const lang = this._lang();
+    const state = findSyntaxState(lang, stateId);
+    if (!state)
+      return;
+    const name = getFreeSyntaxName(t('languageEditor.tree.newRuleName'), state.rules.map(r => r.name));
+    const created = addSyntaxStateRule(getOpenProject(), lang.id, stateId, name);
+    if (!created)
+      return;
+    this._openStates.add(stateId);
+    this._select(stateId, created.id);
+    eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
+  }
+
+  _duplicateRule(stateId, ruleId) {
+    const copy = duplicateSyntaxStateRule(getOpenProject(), this._langId, stateId, ruleId,
+      name => t('languageEditor.tree.copyName', { name }));
+    if (copy)
+      this._select(stateId, copy.id);
+  }
+
+  _deleteRule(stateId, ruleId) {
+    const state = findSyntaxState(this._lang(), stateId);
+    const index = state?.rules.findIndex(r => r.id === ruleId) ?? -1;
+    if (!removeSyntaxStateRule(getOpenProject(), this._langId, stateId, ruleId))
+      return;
+    // the next rule (or the previous / the state) gets the selection
+    const next = state.rules[index] ?? state.rules[index - 1] ?? null;
+    this._select(stateId, next?.id ?? null);
+  }
+
+  _moveRule(fromStateId, ruleId, toStateId, toIndex) {
+    if (moveSyntaxStateRule(getOpenProject(), this._langId, fromStateId, ruleId, toStateId, toIndex)) {
+      this._openStates.add(toStateId);
+      this._select(toStateId, ruleId);
+    }
+  }
+
+  _makeRoot(stateId) {
+    updateSyntaxDefinition(getOpenProject(), this._langId, { rootStateId: stateId });
+  }
+
+  async _deleteState(stateId) {
+    const lang = this._lang();
+    const state = findSyntaxState(lang, stateId);
+    if (!state || lang.rootStateId === stateId)
+      return;
+
+    const refs = getSyntaxStateReferences(lang, stateId).filter(ref => ref.state.id !== stateId);
+    const usedBy = [...new Set(refs.map(ref => `${ref.state.name} › ${ref.rule.name}`))];
+    const message = [
+      t('languageEditor.tree.deleteStateMessage', { name: state.name, count: state.rules.length }),
+      usedBy.length ? t('languageEditor.tree.deleteStateRefs', { rules: usedBy.join(', ') }) : '',
+    ].filter(Boolean).join(' ');
+
+    const choice = await askChoice({
+      title: t('languageEditor.tree.deleteStateTitle'),
+      message,
+      choices: [
+        { id: 'cancel', label: t('common.cancel') },
+        { id: 'delete', label: t('common.delete'), style: 'danger' },
+      ],
+    });
+    if (choice === 'delete')
+      removeSyntaxState(getOpenProject(), this._langId, stateId);
+  }
+
+  /**
+   * @param {string} draggedId - 'rule:<stateId>:<ruleId>'
+   * @param {string} targetId  - 'rule:…' or 'state:<stateId>'
+   * @param {'before'|'after'|'into'} position
+   */
+  _onDrop(draggedId, targetId, position) {
+    const [kind, fromStateId, ruleId] = draggedId.split(':');
+    if (kind !== 'rule' || !targetId || draggedId === targetId)
+      return;
+
+    const lang = this._lang();
+    const [targetKind, toStateId, targetRuleId] = targetId.split(':');
+    const toState = findSyntaxState(lang, toStateId);
+    if (!toState)
+      return;
+
+    // onto a state: at its end
+    if (targetKind === 'state') {
+      const length = toState.rules.length - (fromStateId === toStateId ? 1 : 0);
+      this._moveRule(fromStateId, ruleId, toStateId, length);
+      return;
+    }
+
+    // onto a rule: before / after it ('into' counts as after), index without the dragged rule
+    const remaining = toState.rules.filter(r => r.id !== ruleId);
+    const targetIndex = remaining.findIndex(r => r.id === targetRuleId);
+    if (targetIndex === -1)
+      return;
+    this._moveRule(fromStateId, ruleId, toStateId, position === 'before' ? targetIndex : targetIndex + 1);
+  }
 }

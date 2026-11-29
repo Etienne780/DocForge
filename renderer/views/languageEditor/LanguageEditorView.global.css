@@ -1,0 +1,30 @@
+/* shared by the components of the language editor (scoped CSS stops at component borders) */
+
+.lang-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 28px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.03em;
+}
+
+.lang-badge--match {
+  color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+}
+
+.lang-badge--begin-end {
+  color: var(--text-warning);
+  background: color-mix(in srgb, var(--text-warning) 14%, transparent);
+}
+
+.lang-badge--include {
+  color: var(--text-muted);
+  border: 1px solid var(--border-color-secondary);
+}

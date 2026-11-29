@@ -374,3 +374,94 @@ export function getTreeIcon() {
   <rect x="11" y="17" width="10.5" height="4.5" rx="1"/>
 </svg>`;
 }
+
+const _svgOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">';
+
+/** gear */
+export function getSettingsIcon() {
+  return `${_svgOpen}
+  <circle cx="12" cy="12" r="3"/>
+  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+</svg>`;
+}
+
+/** box with an arrow out of its corner */
+export function getExternalLinkIcon() {
+  return `${_svgOpen}
+  <path d="M14 4h6v6"/>
+  <path d="M20 4l-9 9"/>
+  <path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>
+</svg>`;
+}
+
+export function getPlusIcon() {
+  return `${_svgOpen}
+  <path d="M12 5v14"/>
+  <path d="M5 12h14"/>
+</svg>`;
+}
+
+/** two stacked layers (a lexer state) */
+export function getStackIcon() {
+  return `${_svgOpen}
+  <path d="M12 4l8 4-8 4-8-4z"/>
+  <path d="M4 12l8 4 8-4"/>
+  <path d="M4 16l8 4 8-4"/>
+</svg>`;
+}
+
+/** six dots, drag handle */
+export function getGripIcon() {
+  return `<svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
+  <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
+  <circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>
+</svg>`;
+}
+
+export function getChevronRightIcon() {
+  return `${_svgOpen}
+  <path d="M9 6l6 6-6 6"/>
+</svg>`;
+}
+
+/** three horizontal dots, "more actions" */
+export function getMoreIcon() {
+  return `<svg viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="5" cy="12" r="1.75"/><circle cx="12" cy="12" r="1.75"/><circle cx="19" cy="12" r="1.75"/>
+</svg>`;
+}
+
+export function getCopyIcon() {
+  return `${_svgOpen}
+  <rect x="8" y="8" width="12" height="12" rx="2"/>
+  <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>
+</svg>`;
+}
+
+export function getTrashIcon() {
+  return `${_svgOpen}
+  <path d="M4 7h16"/>
+  <path d="M10 11v6"/>
+  <path d="M14 11v6"/>
+  <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12"/>
+  <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3"/>
+</svg>`;
+}
+
+/** </> , a language */
+export function getCodeIcon() {
+  return `${_svgOpen}
+  <path d="M7 7l-5 5 5 5"/>
+  <path d="M17 7l5 5-5 5"/>
+  <path d="M14 4l-4 16"/>
+</svg>`;
+}
+
+/** flag on a pole, e.g. "make start state" */
+export function getFlagIcon() {
+  return `${_svgOpen}
+  <path d="M5 21V4"/>
+  <path d="M5 4h11l-2 4 2 4H5"/>
+</svg>`;
+}

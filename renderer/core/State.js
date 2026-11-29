@@ -36,6 +36,7 @@ import { UI_LANGUAGE_IDS, UI_LANGUAGE_AUTO } from '@core/i18n/Languages.js';
  * @property {Object}   shortcutOverrides - { "context:name": combo | '' } user keys of the shortcuts (ShortcutManager)
  * @property {number}   defaultTabSize - tab size (project.settings.tabSize) of new projects
  * @property {string}   uiLanguage - 'auto' (system language) or a language id of core/i18n/Languages.js
+ * @property {Object}   languageEditorPreviewStyles - { "<projectId>:<langId>": styleId } style of the language editor preview
 */
 const DEFAULT_STATE = {
   isFirstLaunch: true,
@@ -60,6 +61,7 @@ const DEFAULT_STATE = {
   shortcutOverrides: {},
   appThemeId: 'docforge',
   uiLanguage: UI_LANGUAGE_AUTO,
+  languageEditorPreviewStyles: {},
 };
 
 /**

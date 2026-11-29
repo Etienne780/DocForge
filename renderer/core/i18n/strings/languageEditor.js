@@ -9,15 +9,113 @@ export default {
     de: 'Der Sprach-Editor konnte nicht geöffnet werden'
   },
 
+  none: {
+    en: '— none —',
+    de: '— keiner —'
+  },
+
   header: {
-    aliases: {
-      en: 'Aliases',
-      de: 'Aliase'
+    name: {
+      en: 'Language name',
+      de: 'Name der Sprache'
+    },
+
+    settings: {
+      en: 'Settings',
+      de: 'Einstellungen'
+    },
+
+    settingsTitle: {
+      en: 'Name, aliases and lexer settings of the language',
+      de: 'Name, Aliase und Lexer-Einstellungen der Sprache'
     },
 
     previewStyle: {
       en: "Preview style",
       de: "Style Vorschau",
+    },
+
+    previewStyleTitle: {
+      en: 'Only changes how the preview looks here. Styles are created and edited in the style editor.',
+      de: 'Ändert nur, wie die Vorschau hier aussieht. Styles werden im Style-Editor erstellt und bearbeitet.'
+    },
+
+    openStyleEditor: {
+      en: 'Open in the style editor',
+      de: 'Im Style-Editor öffnen'
+    },
+
+    noStyle: {
+      en: 'No style',
+      de: 'Kein Style'
+    },
+
+    projectStyles: {
+      en: 'Project',
+      de: 'Projekt'
+    },
+
+    builtInStyles: {
+      en: 'Built-in',
+      de: 'Eingebaut'
+    },
+  },
+
+  settings: {
+    title: {
+      en: 'Language settings',
+      de: 'Spracheinstellungen'
+    },
+
+    name: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    aliases: {
+      en: 'Aliases',
+      de: 'Aliase'
+    },
+
+    aliasesHint: {
+      en: 'Code blocks with the name or one of these aliases (```cpp) use this language.',
+      de: 'Codeblöcke mit dem Namen oder einem dieser Aliase (```cpp) verwenden diese Sprache.'
+    },
+
+    addAlias: {
+      en: 'Add an alias…',
+      de: 'Alias hinzufügen…'
+    },
+
+    add: {
+      en: 'Add',
+      de: 'Hinzufügen'
+    },
+
+    noAliases: {
+      en: 'No aliases',
+      de: 'Keine Aliase'
+    },
+
+    removeAlias: {
+      vars: ['alias'],
+      en: 'Remove {alias}',
+      de: '{alias} entfernen'
+    },
+
+    lexer: {
+      en: 'Lexer',
+      de: 'Lexer'
+    },
+
+    symbolHoisting: {
+      en: 'Symbol hoisting',
+      de: 'Symbol-Hoisting'
+    },
+
+    symbolHoistingHint: {
+      en: 'Scans the code once beforehand, so registered symbols (e.g. function names) are known before they are declared.',
+      de: 'Liest den Code vorher einmal durch, damit registrierte Symbole (z. B. Funktionsnamen) schon vor ihrer Deklaration bekannt sind.'
     },
   },
 
@@ -30,6 +128,798 @@ export default {
     rule: {
       en: "Rule",
       de: "Regel",
+    },
+
+    state: {
+      en: 'State',
+      de: 'Zustand'
+    },
+  },
+
+  ruleType: {
+    match: {
+      en: 'Match',
+      de: 'Match'
+    },
+
+    beginEnd: {
+      en: 'Begin / End',
+      de: 'Begin / End'
+    },
+
+    include: {
+      en: 'Include',
+      de: 'Include'
+    },
+  },
+
+  tokenTypes: {
+    builtIn: {
+      en: 'Built-in',
+      de: 'Eingebaut'
+    },
+
+    custom: {
+      en: 'Custom',
+      de: 'Eigene'
+    },
+
+    create: {
+      vars: ['name'],
+      en: 'Create token type "{name}"',
+      de: 'Token-Typ „{name}“ anlegen'
+    },
+
+    invalid: {
+      en: 'Only a-z, 0-9 and -, starting with a letter',
+      de: 'Nur a-z, 0-9 und -, beginnend mit einem Buchstaben'
+    },
+  },
+
+  tree: {
+    addState: {
+      en: 'Add state',
+      de: 'Zustand hinzufügen'
+    },
+
+    expandAll: {
+      en: 'Expand all',
+      de: 'Alle aufklappen'
+    },
+
+    collapseAll: {
+      en: 'Collapse all',
+      de: 'Alle zuklappen'
+    },
+
+    expand: {
+      en: 'Expand',
+      de: 'Aufklappen'
+    },
+
+    collapse: {
+      en: 'Collapse',
+      de: 'Zuklappen'
+    },
+
+    search: {
+      en: 'Filter states and rules…',
+      de: 'Zustände und Regeln filtern…'
+    },
+
+    empty: {
+      en: 'No states.',
+      de: 'Keine Zustände.'
+    },
+
+    noMatches: {
+      en: 'No matching states or rules.',
+      de: 'Keine passenden Zustände oder Regeln.'
+    },
+
+    root: {
+      en: 'ROOT',
+      de: 'ROOT'
+    },
+
+    rootTitle: {
+      en: 'The lexer starts in this state',
+      de: 'Der Lexer startet in diesem Zustand'
+    },
+
+    ruleCount: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} rule', other: '{count} rules' },
+      de: { one: '{count} Regel', other: '{count} Regeln' }
+    },
+
+    addRule: {
+      en: 'Add rule',
+      de: 'Regel hinzufügen'
+    },
+
+    drag: {
+      en: 'Drag to move',
+      de: 'Ziehen zum Verschieben'
+    },
+
+    rename: {
+      en: 'Rename',
+      de: 'Umbenennen'
+    },
+
+    duplicate: {
+      en: 'Duplicate',
+      de: 'Duplizieren'
+    },
+
+    delete: {
+      en: 'Delete',
+      de: 'Löschen'
+    },
+
+    moreShift: {
+      en: 'More actions (hold Shift for quick actions)',
+      de: 'Weitere Aktionen (Shift halten für Schnellaktionen)'
+    },
+
+    moveUp: {
+      en: 'Move up',
+      de: 'Nach oben'
+    },
+
+    moveDown: {
+      en: 'Move down',
+      de: 'Nach unten'
+    },
+
+    moveTo: {
+      en: 'Move to state',
+      de: 'In Zustand verschieben'
+    },
+
+    makeRoot: {
+      en: 'Make root state',
+      de: 'Zum Start-Zustand machen'
+    },
+
+    deleteState: {
+      en: 'Delete state',
+      de: 'Zustand löschen'
+    },
+
+    rootNoDelete: {
+      en: 'Make another state the root first',
+      de: 'Zuerst einen anderen Zustand zum Start-Zustand machen'
+    },
+
+    deleteStateTitle: {
+      en: 'Delete state',
+      de: 'Zustand löschen'
+    },
+
+    deleteStateMessage: {
+      vars: ['name', 'count'],
+      plural: 'count',
+      en: { one: 'Delete the state "{name}" and its {count} rule?', other: 'Delete the state "{name}" and its {count} rules?' },
+      de: { one: 'Den Zustand „{name}“ und seine {count} Regel löschen?', other: 'Den Zustand „{name}“ und seine {count} Regeln löschen?' }
+    },
+
+    deleteStateRefs: {
+      vars: ['rules'],
+      en: 'These rules lead into it and will point to no state: {rules}.',
+      de: 'Diese Regeln führen in ihn und zeigen danach auf keinen Zustand: {rules}.'
+    },
+
+    newStateName: {
+      en: 'state',
+      de: 'state'
+    },
+
+    newRuleName: {
+      en: 'rule',
+      de: 'rule'
+    },
+
+    copyName: {
+      vars: ['name'],
+      en: '{name} copy',
+      de: '{name} Kopie'
+    },
+  },
+
+  props: {
+    expandAll: {
+      en: 'Expand all sections',
+      de: 'Alle Abschnitte aufklappen'
+    },
+
+    collapseAll: {
+      en: 'Collapse all sections',
+      de: 'Alle Abschnitte zuklappen'
+    },
+
+    nothingSelected: {
+      en: 'Select a state or a rule on the left.',
+      de: 'Links einen Zustand oder eine Regel auswählen.'
+    },
+
+    ruleName: {
+      en: 'Rule name',
+      de: 'Name der Regel'
+    },
+
+    stateName: {
+      en: 'State name',
+      de: 'Name des Zustands'
+    },
+
+    nameEmpty: {
+      en: 'The name must not be empty.',
+      de: 'Der Name darf nicht leer sein.'
+    },
+
+    nameTaken: {
+      en: 'This name is already used here.',
+      de: 'Dieser Name wird hier schon verwendet.'
+    },
+
+    ruleOf: {
+      vars: ['index', 'count'],
+      en: 'rule {index} of {count}',
+      de: 'Regel {index} von {count}'
+    },
+
+    stateInfo: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} rule · the first match wins', other: '{count} rules · the first match wins' },
+      de: { one: '{count} Regel · der erste Treffer gewinnt', other: '{count} Regeln · der erste Treffer gewinnt' }
+    },
+
+    general: {
+      en: 'General',
+      de: 'Allgemein'
+    },
+
+    ruleType: {
+      en: 'Rule type',
+      de: 'Regeltyp'
+    },
+
+    caseInsensitive: {
+      en: 'Case insensitive',
+      de: 'Groß-/Kleinschreibung ignorieren'
+    },
+
+    pattern: {
+      en: 'Pattern',
+      de: 'Muster'
+    },
+
+    patternType: {
+      en: 'Pattern type',
+      de: 'Mustertyp'
+    },
+
+    patternRegex: {
+      en: 'Regex',
+      de: 'Regex'
+    },
+
+    patternKeywords: {
+      en: 'Keywords',
+      de: 'Keywords'
+    },
+
+    patternWord: {
+      en: 'Word',
+      de: 'Wort'
+    },
+
+    regex: {
+      en: 'Regex',
+      de: 'Regex'
+    },
+
+    regexEmpty: {
+      en: 'empty',
+      de: 'leer'
+    },
+
+    regexValid: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: 'valid · {count} capture group', other: 'valid · {count} capture groups' },
+      de: { one: 'gültig · {count} Capture-Gruppe', other: 'gültig · {count} Capture-Gruppen' }
+    },
+
+    word: {
+      en: 'Word',
+      de: 'Wort'
+    },
+
+    wordHint: {
+      en: 'Matches the word as a whole word (not inside other words).',
+      de: 'Trifft das Wort als ganzes Wort (nicht innerhalb anderer Wörter).'
+    },
+
+    keywords: {
+      en: 'Keywords',
+      de: 'Keywords'
+    },
+
+    keywordCount: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} word', other: '{count} words' },
+      de: { one: '{count} Wort', other: '{count} Wörter' }
+    },
+
+    keywordsShown: {
+      vars: ['shown', 'count'],
+      en: '{shown} of {count}',
+      de: '{shown} von {count}'
+    },
+
+    keywordsSearch: {
+      en: 'Search keywords…',
+      de: 'Keywords suchen…'
+    },
+
+    keywordsAdd: {
+      en: 'Add keywords (separated by spaces)…',
+      de: 'Keywords hinzufügen (durch Leerzeichen getrennt)…'
+    },
+
+    keywordsEditText: {
+      en: 'Edit as text…',
+      de: 'Als Text bearbeiten…'
+    },
+
+    keywordsEmpty: {
+      en: 'No keywords yet.',
+      de: 'Noch keine Keywords.'
+    },
+
+    keywordsNoMatch: {
+      en: 'No matching keywords.',
+      de: 'Keine passenden Keywords.'
+    },
+
+    removeKeyword: {
+      en: 'Remove keyword',
+      de: 'Keyword entfernen'
+    },
+
+    add: {
+      en: 'Add',
+      de: 'Hinzufügen'
+    },
+
+    symbolTag: {
+      en: 'symbol',
+      de: 'Symbol'
+    },
+
+    action: {
+      en: 'Action',
+      de: 'Aktion'
+    },
+
+    tokenType: {
+      en: 'Token type',
+      de: 'Token-Typ'
+    },
+
+    wholeMatch: {
+      en: 'whole match',
+      de: 'ganzer Treffer'
+    },
+
+    tokenTypeWithCaptures: {
+      en: 'Used for the text that no capture group covers.',
+      de: 'Gilt für den Text, den keine Capture-Gruppe abdeckt.'
+    },
+
+    captures: {
+      en: 'Capture groups',
+      de: 'Capture-Gruppen'
+    },
+
+    capturesShort: {
+      en: 'captures',
+      de: 'Captures'
+    },
+
+    groupsInPattern: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} group in the pattern', other: '{count} groups in the pattern' },
+      de: { one: '{count} Gruppe im Muster', other: '{count} Gruppen im Muster' }
+    },
+
+    addCapture: {
+      vars: ['group'],
+      en: 'Capture group #{group}',
+      de: 'Capture-Gruppe #{group}'
+    },
+
+    removeCapture: {
+      en: 'Remove capture group',
+      de: 'Capture-Gruppe entfernen'
+    },
+
+    groupMissing: {
+      en: 'not in the pattern',
+      de: 'nicht im Muster'
+    },
+
+    registerMatch: {
+      en: 'Register the match as symbol',
+      de: 'Treffer als Symbol registrieren'
+    },
+
+    registerCapture: {
+      en: 'Register as symbol',
+      de: 'Als Symbol registrieren'
+    },
+
+    scopeGlobal: {
+      en: 'global',
+      de: 'global'
+    },
+
+    scopeState: {
+      en: 'state',
+      de: 'Zustand'
+    },
+
+    transition: {
+      en: 'Transition',
+      de: 'Übergang'
+    },
+
+    transitionNone: {
+      en: 'none',
+      de: 'keiner'
+    },
+
+    transitionPush: {
+      en: 'push',
+      de: 'push'
+    },
+
+    transitionPop: {
+      en: 'pop',
+      de: 'pop'
+    },
+
+    transitionSet: {
+      en: 'set',
+      de: 'set'
+    },
+
+    transitionHint: {
+      none: {
+        en: 'The state stays the same.',
+        de: 'Der Zustand bleibt gleich.'
+      },
+
+      push: {
+        en: 'Enters the state; the current one comes back with the next pop.',
+        de: 'Wechselt in den Zustand; der aktuelle kommt mit dem nächsten pop zurück.'
+      },
+
+      pop: {
+        en: 'Leaves the current state and goes back to the one below.',
+        de: 'Verlässt den aktuellen Zustand und geht zum darunterliegenden zurück.'
+      },
+
+      set: {
+        en: 'Replaces the current state without changing the stack.',
+        de: 'Ersetzt den aktuellen Zustand, ohne den Stack zu ändern.'
+      },
+    },
+
+    popCount: {
+      en: 'Levels',
+      de: 'Ebenen'
+    },
+
+    beginEnd: {
+      en: 'Begin / End',
+      de: 'Begin / End'
+    },
+
+    begin: {
+      en: 'Begin regex',
+      de: 'Begin-Regex'
+    },
+
+    end: {
+      en: 'End regex',
+      de: 'End-Regex'
+    },
+
+    endReplacedByDynamic: {
+      en: 'Not used while the dynamic end is on.',
+      de: 'Wird nicht verwendet, solange das dynamische Ende an ist.'
+    },
+
+    dynamicEnd: {
+      en: 'Dynamic end',
+      de: 'Dynamisches Ende'
+    },
+
+    dynamicEndTemplate: {
+      en: 'Capture group and end template',
+      de: 'Capture-Gruppe und End-Vorlage'
+    },
+
+    dynamicEndHint: {
+      en: 'Builds the end from a capture group of the begin regex, ${0} is its text (e.g. raw strings).',
+      de: 'Baut das Ende aus einer Capture-Gruppe der Begin-Regex, ${0} ist deren Text (z. B. Raw-Strings).'
+    },
+
+    innerState: {
+      en: 'Inner state',
+      de: 'Innerer Zustand'
+    },
+
+    innerStateHint: {
+      en: 'Active between begin and end.',
+      de: 'Aktiv zwischen Begin und End.'
+    },
+
+    contentTokenType: {
+      en: 'Content token type',
+      de: 'Token-Typ des Inhalts'
+    },
+
+    beginAction: {
+      en: 'Begin action',
+      de: 'Begin-Aktion'
+    },
+
+    endAction: {
+      en: 'End action',
+      de: 'End-Aktion'
+    },
+
+    include: {
+      en: 'Include',
+      de: 'Include'
+    },
+
+    includeState: {
+      en: 'Include the rules of state',
+      de: 'Regeln dieses Zustands einbinden'
+    },
+
+    includeHint: {
+      vars: ['name'],
+      en: 'All rules of {name} are tried here, in their order.',
+      de: 'Alle Regeln von {name} werden hier in ihrer Reihenfolge versucht.'
+    },
+
+    context: {
+      en: 'Context guard',
+      de: 'Kontext-Bedingung'
+    },
+
+    onlyAfter: {
+      en: 'Only after token type',
+      de: 'Nur nach Token-Typ'
+    },
+
+    neverAfter: {
+      en: 'Never after token type',
+      de: 'Nie nach Token-Typ'
+    },
+
+    contextHint: {
+      en: 'Checks the type of the token right before, e.g. regex literals only after an operator.',
+      de: 'Prüft den Typ des Tokens direkt davor, z. B. Regex-Literale nur nach einem Operator.'
+    },
+
+    addType: {
+      en: 'Add…',
+      de: 'Hinzufügen…'
+    },
+
+    removeType: {
+      vars: ['type'],
+      en: 'Remove {type}',
+      de: '{type} entfernen'
+    },
+
+    typeCount: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} type', other: '{count} types' },
+      de: { one: '{count} Typ', other: '{count} Typen' }
+    },
+
+    on: {
+      en: 'on',
+      de: 'an'
+    },
+
+    off: {
+      en: 'off',
+      de: 'aus'
+    },
+
+    lookahead: {
+      en: 'Balanced lookahead',
+      de: 'Balanced Lookahead'
+    },
+
+    lookaheadEnabled: {
+      en: 'Only when balanced brackets follow',
+      de: 'Nur wenn ausgeglichene Klammern folgen'
+    },
+
+    lookaheadHint: {
+      en: 'After the pattern an open delimiter must follow, its matching close delimiter (also nested) and then "after".',
+      de: 'Nach dem Muster muss ein öffnendes Zeichen folgen, das passende schließende (auch verschachtelt) und danach „After“.'
+    },
+
+    open: {
+      en: 'Open',
+      de: 'Öffnend'
+    },
+
+    close: {
+      en: 'Close',
+      de: 'Schließend'
+    },
+
+    after: {
+      en: 'After (regex)',
+      de: 'After (Regex)'
+    },
+
+    skipBefore: {
+      en: 'Skip whitespace before open',
+      de: 'Leerraum vor dem öffnenden Zeichen überspringen'
+    },
+
+    skipAfter: {
+      en: 'Skip whitespace after close',
+      de: 'Leerraum nach dem schließenden Zeichen überspringen'
+    },
+
+    onUnmatched: {
+      en: 'When no rule matches',
+      de: 'Wenn keine Regel passt'
+    },
+
+    unmatchedOther: {
+      en: 'Emit as "other"',
+      de: 'Als „other“ ausgeben'
+    },
+
+    unmatchedSkip: {
+      en: 'Skip',
+      de: 'Überspringen'
+    },
+
+    onUnmatchedHint: {
+      en: 'Inside a begin / end rule the content token type is used instead.',
+      de: 'Innerhalb einer Begin/End-Regel wird stattdessen der Token-Typ des Inhalts verwendet.'
+    },
+
+    makeRoot: {
+      en: 'Make root state',
+      de: 'Zum Start-Zustand machen'
+    },
+
+    enteredFrom: {
+      en: 'Entered from',
+      de: 'Erreicht von'
+    },
+
+    leadsTo: {
+      en: 'Leads to',
+      de: 'Führt zu'
+    },
+
+    rules: {
+      en: 'Rules',
+      de: 'Regeln'
+    },
+
+    how: {
+      inner: {
+        en: 'inner state',
+        de: 'innerer Zustand'
+      },
+
+      include: {
+        en: 'include',
+        de: 'include'
+      },
+
+      push: {
+        en: 'push',
+        de: 'push'
+      },
+
+      set: {
+        en: 'set',
+        de: 'set'
+      },
+    },
+
+    rootStart: {
+      en: 'The lexer starts in this state.',
+      de: 'Der Lexer startet in diesem Zustand.'
+    },
+
+    notEntered: {
+      en: 'No rule leads into this state.',
+      de: 'Keine Regel führt in diesen Zustand.'
+    },
+
+    noTransitions: {
+      en: 'No rule leads to another state.',
+      de: 'Keine Regel führt in einen anderen Zustand.'
+    },
+
+    noRules: {
+      en: 'No rules: everything becomes content.',
+      de: 'Keine Regeln: alles wird zu Inhalt.'
+    },
+  },
+
+  keywordText: {
+    title: {
+      en: 'Edit keywords as text',
+      de: 'Keywords als Text bearbeiten'
+    },
+
+    apply: {
+      en: 'Apply',
+      de: 'Übernehmen'
+    },
+
+    separator: {
+      en: 'Separator',
+      de: 'Trennzeichen'
+    },
+
+    separatorHint: {
+      en: '\\n is a line break, \\t a tab, everything else is used as typed (e.g. ", " or "|"). Changing it rewrites the text.',
+      de: '\\n ist ein Zeilenumbruch, \\t ein Tab, alles andere gilt wie eingegeben (z. B. ", " oder "|"). Eine Änderung schreibt den Text um.'
+    },
+
+    count: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} word', other: '{count} words' },
+      de: { one: '{count} Wort', other: '{count} Wörter' }
+    },
+
+    countWithDuplicates: {
+      vars: ['count', 'duplicates'],
+      plural: 'count',
+      en: { one: '{count} word ({duplicates} duplicates are removed)', other: '{count} words ({duplicates} duplicates are removed)' },
+      de: { one: '{count} Wort ({duplicates} Duplikate werden entfernt)', other: '{count} Wörter ({duplicates} Duplikate werden entfernt)' }
+    },
+
+    noSeparator: {
+      en: 'Enter a separator first.',
+      de: 'Zuerst ein Trennzeichen eingeben.'
+    },
+
+    duplicatesRemoved: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} duplicate removed', other: '{count} duplicates removed' },
+      de: { one: '{count} Duplikat entfernt', other: '{count} Duplikate entfernt' }
     },
   },
 

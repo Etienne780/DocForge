@@ -100,6 +100,7 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | `historySize` | `number` | `100` | `state` | Max undo steps of the open project (10-500, `NUMBER_RANGES`), see Undo / Redo in §5 |
 | `defaultTabSize` | `number` | `2` | `state` | `settings.tabSize` of new projects (1-16, `TAB_SIZE_RANGE`), Preferences -> Editor |
 | `uiLanguage` | `string` | `'auto'` | `state` | UI language: `'auto'` (system language, English if not supported) or an id of `UI_LANGUAGES` (`core/i18n/Languages.js`), see I18n in §6 |
+| `languageEditorPreviewStyles` | `object` | `{}` | `state` | Style of the language editor preview per project and language: `{ "<projectId>:<langId>": styleId }` (`getPreviewStyleId()` / `setPreviewStyleId()` in `views/languageEditor/components/helpers/LangEditorHelper.js`) |
 | `shortcutOverrides` | `object` | `{}` | `state` | User keys of the shortcuts: `{ "<context>:<name>": combo \| '' }` (`''` = no key), only the ones that differ from the registered combo. Applied by `shortcutManager.setOverrides()` in `InitHotkeys.js`, saved on every change |
 | `recentProjects` | `Array` | `[]` | `recentProjects` | See [RecentProject](#recentproject) |
 | `projectPresets` | `Array` | `[]` | `projectPresets` | See [Project Preset](#project-preset-in-stateprojectpresets) |
@@ -238,6 +239,10 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `editor:find:replace-all` | - | `Find:replaceAll` (only while open) | `DocFindWidget` (opens the replace preview) |
 | `editor:search:results` | `{ error, groups, total, options } \| null` (null = closed) | `DocFindWidget` (after every search) | `DocSidebarRight` (search tab) |
 | `editor:search:show` | - | `DocFindWidget` (tab / all tabs scope) | `DocSidebarRight` (switches to the search tab) |
+| `languageEditor:select` | `{ stateId, ruleId }` (`ruleId` null = the state) | language editor parts (tree, properties) | `LanguageEditorView` (keeps the selection) |
+| `languageEditor:selected` | `{ stateId, ruleId }` | `LanguageEditorView` (after a select, an undo or a delete) | `LangSidebarLeft`, `LangSidebarRight` |
+| `languageEditor:focusName` | - | tree (new state / rule, "Rename", F2) | `LangSidebarRight` (focuses the name input) |
+| `languageEditor:previewStyle` | `{ styleId }` | `LangHeader` (preview style changed) | preview (phase 3) |
 | `links:open-editor` | `{ linkId?, anchorAt?, slug? }` | editor toolbar (`{#}`) | `DocSidebarRight` (link modal) |
 | `zoom:changed` | `factor` | `ElectronBridge` | `InitEvents` |
 | `window:fullscreen-changed` | `isFullScreen` | `ElectronBridge` | `Titlebar` (hides the window controls) |
@@ -1031,6 +1036,24 @@ Used in: link modal (target), "Move to tab" and the create entry dialog (`NodeTy
 `collectProjectEntries(project)` (same module) returns every entry in tree order with `tabId`, `tabName`,
 `path` (parent names) and `depth`.
 
+### SearchSelect (`@common/SearchSelect.js`)
+
+Generic select with a search field, same look and behavior as EntryPicker (`.entry-picker__*` styles, panel in
+`document.body`, keyboard). Options can be grouped; with `create` a typed name that is no option yet can be picked.
+
+```js
+const select = new SearchSelect(container, {
+  getOptions: () => [{ value, label, hint?, group? }],   // value may be null (e.g. "none")
+  placeholder: 'Choose…',
+  create: { validate: name => errorText | null, label: name => 'Create …' },  // optional
+  onChange: value => {},
+});
+select.setValue(value) / select.getValue() / select.refresh() / select.setDisabled(bool) / select.destroy()
+select.button  // the button element
+```
+
+Used in the language editor (preview style, token types, states).
+
 ### QuickOpen / command bar (`@common/QuickOpen.js`)
 
 App-wide command bar near the top of the window, created once by `initCommands()` (`init/InitCommands.js`,
@@ -1363,8 +1386,18 @@ getPreviewExample(def) / getPreviewExampleCode(def)  // example of previewExampl
 
 findSyntaxState(def, stateId) / findRootSyntaxState(def) / findSyntaxStateByName(def, name)
 addSyntaxState(project, defId, name) / removeSyntaxState(project, defId, stateId)
+// removeSyntaxState: not the root; references to the state (inner state, include, transition target) become null
+updateSyntaxState(project, defId, stateId, changes)
+getSyntaxStateReferences(def, stateId)       // [{ state, rule, field }] field: innerStateId | includeStateId | action | beginAction | endAction
+isSyntaxStateNameFree(def, name, exceptStateId?) / isSyntaxRuleNameFree(state, name, exceptRuleId?)
+// state names (per language) and rule names (per state) are unique: imported styles match them by name
+getFreeSyntaxName(base, names)               // 'base', 'base 2', … (case insensitive)
+isValidTokenTypeName(name)                   // custom token types: /^[a-z][a-z0-9-]*$/ (CUSTOM_TOKEN_TYPE_REGEX), used in CSS class names
+getCustomTokenTypes(def)                     // token types of the language that are not in TokenType, sorted
 findSyntaxStateRule(state, ruleId)
 addSyntaxStateRule(project, defId, stateId, name) / removeSyntaxStateRule(...) / updateSyntaxStateRule(..., changes)
+moveSyntaxStateRule(project, defId, fromStateId, ruleId, toStateId, toIndex)  // also into another state (free name there)
+duplicateSyntaxStateRule(project, defId, stateId, ruleId, nameFactory?)        // copy right after it, returns the copy
 
 findHighlightStyle(project, styleId) / isHighlightStylesBuiltIn(styleId)
 getHighlightStylesForLang(project, langId)     // [...project styles, ...presets]
@@ -1377,6 +1410,24 @@ buildHighlightStyleRefs(style, lang)           // { langName, states: {[stateId]
 matchHighlightStyleToLang(style, lang, refs?)  // { style (copy, ids remapped onto lang), total, missing }
 openSyntaxDefinitionEditor(project, lang)     // emits navigate:languageEditor { langId }
 ```
+
+### Language Editor (`views/languageEditor`)
+
+Edits one custom language of the open project (built-in languages are copied first). `LanguageEditorView` keeps
+the selection (`{ stateId, ruleId }`, ruleId null = the state) and passes `{ langId, getSelection }` to its parts;
+they talk through the `languageEditor:*` events (§4) and always look the language up again
+(`getEditedLanguage(langId)`), since undo reconciles the objects. Every change goes through the mutators above
+(one undo step per change; text inputs commit on blur / Enter).
+
+| Part | Contents |
+|---|---|
+| `LangHeader` | name (inline), settings modal (name, aliases with built-in overlap warning, symbol hoisting), preview style (`SearchSelect`, stored per project + language in `state.languageEditorPreviewStyles`), button to the style editor |
+| `LangSidebarLeft` | tree of states (root first) and rules: filter, add / rename / duplicate / delete, context menus, move up / down / to state, drag & drop (`DragDropHelper` nestable), make root, delete a state with a confirmation that lists the rules pointing to it |
+| `LangSidebarRight` | properties of the selected rule (type, pattern incl. keyword list + text modal with custom separator, actions with captures / register / transition, begin / end, include, context guard, balanced lookahead) or state (unmatched behavior, make root, entered from / leads to / rules) |
+| `LangPreviewArea` | preview and debugger (phase 3 / 4) |
+
+Helpers: `components/helpers/LangEditorHelper.js` (events, preview style, rule badges, token type options,
+`checkRegex()`), `langSidebarRight/helpers/KeywordTextModal.js` (`splitKeywords()`).
 
 ### Built-in Language Presets
 

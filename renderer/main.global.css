@@ -863,6 +863,12 @@ pre {
   color: var(--text-muted);
 }
 
+/* stronger border, for a button that must stand out (combine with a variant, e.g. button--secondary) */
+.button--border-secondary,
+.button--border-secondary:disabled {
+  border-color: var(--border-color-secondary);
+}
+
 .button--dashed {
   border: 1px dashed var(--border-color);
 }

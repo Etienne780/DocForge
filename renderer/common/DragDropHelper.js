@@ -40,6 +40,7 @@
  *     handleSelector: '.tree-node-element',
  *     idAttribute:    'nodeId',              // reads data-node-id
  *     nestable: true,
+ *     getDropPositions: targetEl => ['before', 'after'],  // optional, default all three
  *     onReorder: (draggedId, targetId, position) => { ... },
  *   });
  */
@@ -51,6 +52,7 @@ export class DragDropHelper {
     placeHolderClass = '',
     nestable = false,
     nestZoneRatio = 0.25, // size of the top/bottom "before"/"after" bands, as a fraction of item height
+    getDropPositions = null, // nestable: (targetEl) => allowed positions ('before' | 'into' | 'after'), [] = no drop
     onReorder,
   }) {
     this._container = containerEl;
@@ -60,6 +62,7 @@ export class DragDropHelper {
     this._placeHolderClass = placeHolderClass;
     this._nestable = nestable;
     this._nestZoneRatio = nestZoneRatio;
+    this._getDropPositions = getDropPositions;
     this._onReorder = onReorder;
 
     // Drag state
@@ -133,7 +136,9 @@ export class DragDropHelper {
       overflow: 'visible',
       pointerEvents: 'none',
     });
-    document.body.appendChild(this._dragClone);
+    // next to the list, not in document.body: the scoped CSS of the component (@scope) must apply to the copy.
+    // Not inside the list itself, so the item order of the list stays the same.
+    (this._container.parentElement ?? document.body).appendChild(this._dragClone);
     e.dataTransfer.setDragImage(this._dragClone, offset.x, offset.y);
 
     if (this._nestable)
@@ -236,11 +241,23 @@ export class DragDropHelper {
 
     const rect = target.getBoundingClientRect();
     const ratio = (e.clientY - rect.top) / rect.height;
+    const allowed = this._getDropPositions?.(target) ?? ['before', 'into', 'after'];
+    if (!allowed.length) {
+      this._clearDropIndicator();
+      return;
+    }
 
     let position;
-    if (ratio < this._nestZoneRatio) {
+    if (!allowed.includes('before') && !allowed.includes('after')) {
+      position = 'into';
+    } else if (!allowed.includes('into')) {
+      // only before / after: the item is split in two halves
+      position = ratio < 0.5 ? 'before' : 'after';
+      if (!allowed.includes(position))
+        position = allowed[0];
+    } else if (ratio < this._nestZoneRatio && allowed.includes('before')) {
       position = 'before';
-    } else if (ratio > 1 - this._nestZoneRatio) {
+    } else if (ratio > 1 - this._nestZoneRatio && allowed.includes('after')) {
       position = 'after';
     } else {
       position = 'into';

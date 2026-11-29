@@ -1,8 +1,98 @@
-.language-editor__header {
+.lang-header {
   display: flex;
   flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-m);
   height: 100%;
   width: 100%;
   overflow: hidden;
+}
+
+.lang-header__name {
+  display: flex;
   align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.lang-header__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--input-radius);
+  color: var(--accent-color);
+  background: var(--accent-bg-darker);
+  border: 1px solid var(--accent-bg);
+}
+
+.lang-header__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.lang-header__name-input {
+  width: 180px;
+  min-width: 80px;
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  font-size: var(--font-size-l);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--input-radius);
+  outline: none;
+}
+
+.lang-header__name-input:hover {
+  border-color: var(--input-border);
+}
+
+.lang-header__name-input:focus {
+  border-color: var(--input-border-focus);
+  background: var(--input-bg);
+  box-shadow: 0 0 0 2px var(--input-focus-ring);
+}
+
+.lang-header__name-input.is-invalid {
+  border-color: var(--background-danger);
+}
+
+.lang-header__settings {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-shrink: 0;
+}
+
+.lang-header__button-icon {
+  display: inline-flex;
+}
+
+.lang-header__button-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.lang-header__spacer {
+  flex: 1;
+}
+
+.lang-header__field {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-shrink: 0;
+}
+
+.lang-header__label {
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.lang-header__style-select {
+  width: 170px;
 }

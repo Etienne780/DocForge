@@ -216,14 +216,30 @@ Last updated: 03.11.2026
 - Multiple themes per language
 - Ability to modify existing languages
 
-### PRIORITY 2 — Images & Assets
+### PRIORITY 2 — Tutorial
+- Step-by-step guide that shows what the app can do and how to do common tasks
+- Each step highlights a section of the app and shows a message next to it
+- Each step has a short header that names what it teaches
+- Interactive steps: after the info text the user does the action themselves (e.g. click a button, type something) so the steps are easier to remember
+- Footer with step count (e.g. `3 / 8`) and back / next buttons
+- Own tutorial per section, each with its own "seen" flag:
+  - Project hub
+  - Project (doc editor)
+  - Appearance manager
+  - Theme editor
+  - Language editor
+  - Style editor
+- Starts automatically the first time a section is opened
+- Can be started again at any time from the help menu in the title bar. This can be seen as a tipp at the end of the tutorial
+
+### PRIORITY 3 — Images & Assets
 - General image support in Markdown (`![alt](path)`), in the preview and the HTML export
 - `assets/` folder in folder projects, embedded data in `.dfproj` projects
 - Add images via drag & drop or paste, stored in the project's assets
 - Image properties via the `{...}` property system (width, alignment, caption)
 - Images are included in the HTML export
 
-### PRIORITY 3 — Diagrams
+### PRIORITY 4 — Diagrams
 - Code blocks with their own language (`diagram:<type>`) so they stay readable as text in other Markdown viewers
 - Settings via the `{...}` property system
 - `diagram:memory`: bar with colored sections (offset, length, group, text) and a legend
@@ -231,11 +247,11 @@ Last updated: 03.11.2026
 - `diagram:flow`: boxes, arrows, labels and groups, automatic layout, `direction=down|right`
 - Colors through theme entries
 
-### PRIORITY 4 — Export
+### PRIORITY 5 — Export
 - PDF export (page break per entry)
 - Multi-page static export (one HTML file per entry, e.g. for GitHub Pages)
 
-### PRIORITY 5 — Project Quality
+### PRIORITY 6 — Project Quality
 - Project check: empty entries, missing images, unused anchors
 - Statistics: words per entry / tab, last changed
 - Git status for folder projects (mark changed files)

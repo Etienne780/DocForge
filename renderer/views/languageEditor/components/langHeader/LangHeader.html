@@ -1,28 +1,25 @@
-<div class="language-editor__header">
-    
-  <!--icon + name-->
-  <div>
-    <div></div><!--icon-->
-    <div></div><!--Shows lang namen and is input field-->
+<div class="lang-header">
+
+  <div class="lang-header__name">
+    <span id="{{id:icon}}" class="lang-header__icon" aria-hidden="true"></span>
+    <input id="{{id:name-input}}" class="lang-header__name-input" type="text" spellcheck="false" autocomplete="off" aria-label="{{t:languageEditor.header.name}}">
   </div>
 
   <div class="horizontal-separator-secondary"></div>
 
-  <!--Aliases (shows max 2 if more btn to open modal that shows alle)-->
-  <div>
-    <span>{{t:languageEditor.header.aliases}}</span>
-    <div></div><!--aliases tag container-->
-    <div class="hidden"></div><!--... to display that not all aliases are shown-->
-    <button></button><!--add aliase btn-->
-    <button></button><!--hamburger btn to open the modal-->
-  </div>
+  <button id="{{id:settings-button}}" class="button button--secondary button--border-secondary lang-header__settings" title="{{t:languageEditor.header.settingsTitle}}">
+    <span id="{{id:settings-icon}}" class="lang-header__button-icon" aria-hidden="true"></span>
+    <span>{{t:languageEditor.header.settings}}</span>
+  </button>
 
   <div class="horizontal-separator-secondary"></div>
 
-  <div>
-    <span>{{t:languageEditor.header.previewStyle}}</span>
-    <div></div><!--style drop down (with search bar)-->
-    <button></button><!--open style editor-->
+  <div class="lang-header__spacer"></div>
+
+  <div class="lang-header__field" title="{{t:languageEditor.header.previewStyleTitle}}">
+    <span class="lang-header__label">{{t:languageEditor.header.previewStyle}}</span>
+    <div id="{{id:style-select}}" class="lang-header__style-select"></div>
+    <button id="{{id:style-editor-button}}" class="icon-button icon-button--small" title="{{t:languageEditor.header.openStyleEditor}}" aria-label="{{t:languageEditor.header.openStyleEditor}}"></button>
   </div>
 
 </div>

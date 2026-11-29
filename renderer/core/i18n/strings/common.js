@@ -144,6 +144,24 @@ export default {
     },
   },
 
+  searchSelect: {
+
+    placeholder: {
+      en: 'Choose…',
+      de: 'Auswählen…'
+    },
+
+    search: {
+      en: 'Search…',
+      de: 'Suchen…'
+    },
+
+    empty: {
+      en: 'No matches.',
+      de: 'Keine Treffer.'
+    },
+  },
+
   quickOpen: {
 
     placeholder: {

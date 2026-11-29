@@ -1,41 +1,12 @@
-<div class="language-editor__sidebar-right">
-    
-  <div class="language-editor__sidebar-right__header">
-    <span>{{t:languageEditor.sidebar.rule}}</span>
-    <!--dublicate and delete btn not necessary-->
+<div class="lang-sidebar-right">
 
-    <button></button><!--expandAll-->
-    <button></button><!--collapseAll-->
+  <div class="lang-sidebar-right__header">
+    <span id="{{id:kind}}" class="lang-sidebar-right__title">{{t:languageEditor.sidebar.rule}}</span>
+
+    <button id="{{id:expand-all}}" class="icon-button icon-button--small" title="{{t:languageEditor.props.expandAll}}" aria-label="{{t:languageEditor.props.expandAll}}"></button>
+    <button id="{{id:collapse-all}}" class="icon-button icon-button--small" title="{{t:languageEditor.props.collapseAll}}" aria-label="{{t:languageEditor.props.collapseAll}}"></button>
   </div>
 
-  <!--rule container-->
-  <div>
-    <!--rule header-->
-    <div>
-      <div></div><!--icon/symbol-->
-      <span></span><!--name-->
-      <span></span><!--path "'icon "\eef7"' root>rule 4 of 11"-->
-    </div>
-
-    <!--prop container-->
-    <div>
-      <!--general-->
-      <div>
-        <!--header-->
-        <div>
-          <button></button><!-- collapse-->
-          <span></span><!--name 'General'-->
-        </div>
-
-        <!--content-->
-        <div>
-        </div>
-      
-      </div>
-
-      <!--other props 'pattern, action, context guard, balanced lookahead'-->
-
-    </div>
-  </div>
+  <div id="{{id:content}}" class="lang-props"></div>
 
 </div>

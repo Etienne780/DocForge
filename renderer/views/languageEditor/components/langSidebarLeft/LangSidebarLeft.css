@@ -1,16 +1,257 @@
-.language-editor__sidebar-left {
+.lang-sidebar-left {
   display: flex;
   flex-direction: column;
   height: 100%;
   width: 100%;
   overflow: hidden;
+  padding-right: var(--resize-handle-size);
 }
 
-.language-editor__sidebar-left__header {
+.lang-sidebar-left__header {
   display: flex;
   flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  flex-shrink: 0;
   width: 100%;
   height: var(--toolbar-height);
+  padding: 0 var(--spacing-xs) 0 var(--spacing-s);
   background-color: var(--background-elevated);
   border-bottom: 1px solid var(--border-color);
+}
+
+.lang-sidebar-left__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.lang-sidebar-left__search {
+  flex-shrink: 0;
+  margin: var(--spacing-xs);
+}
+
+/* ── tree ─────────────────────────────────────────────────────── */
+
+.lang-tree {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-xxs) 0 var(--spacing-s);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.lang-tree__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  height: 28px;
+  padding: 0 var(--spacing-xs);
+  cursor: pointer;
+  user-select: none;
+  border-radius: var(--spacing-xxs);
+}
+
+.lang-tree__row:hover {
+  background: var(--background-overlay);
+}
+
+.lang-tree__row.is-selected {
+  background: var(--accent-bg-darker);
+}
+
+.lang-tree__row.is-selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent-color);
+}
+
+.lang-tree__row--state {
+  border-radius: 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* two states in a row (collapsed) share one line instead of a 2px one */
+.lang-tree__row--state + .lang-tree__row--state {
+  border-top: none;
+}
+
+.lang-tree__row--rule {
+  padding-left: calc(var(--spacing-xs) + var(--tree-indenting) + 6px);
+}
+
+.lang-tree__chevron,
+.lang-tree__state-icon,
+.lang-tree__grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.lang-tree__chevron {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--spacing-xxs);
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.lang-tree__chevron:hover {
+  color: var(--text-primary);
+  background: var(--background-surface);
+}
+
+.lang-tree__row.is-open .lang-tree__chevron {
+  transform: rotate(90deg);
+}
+
+.lang-tree__chevron svg,
+.lang-tree__state-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.lang-tree__grip {
+  position: absolute;
+  left: var(--spacing-xs);
+  width: 14px;
+  height: 20px;
+  opacity: 0;
+  cursor: grab;
+}
+
+.lang-tree__grip svg {
+  width: 12px;
+  height: 12px;
+}
+
+.lang-tree__row:hover .lang-tree__grip {
+  opacity: 0.7;
+}
+
+.lang-tree__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.lang-tree__row--state .lang-tree__name {
+  font-weight: var(--font-weight-medium);
+}
+
+.lang-tree__row--rule .lang-tree__name {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-s);
+}
+
+.lang-tree__root-tag {
+  flex-shrink: 0;
+  padding: 0 var(--spacing-xxs);
+  border-radius: 3px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.05em;
+  color: var(--accent-color);
+  background: var(--accent-bg);
+}
+
+.lang-tree__count {
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.lang-tree__actions {
+  display: none;
+  flex-shrink: 0;
+  gap: 0;
+}
+
+.lang-tree__row:hover .lang-tree__actions,
+.lang-tree__row:focus-within .lang-tree__actions {
+  display: flex;
+}
+
+.lang-tree__row:hover .lang-tree__count {
+  display: none;
+}
+
+.lang-tree__actions .icon-button svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* states and rules: only "⋯", with Shift held the quick actions instead (like the doc editor sidebar) */
+.lang-tree__actions .lang-tree__quick-action {
+  display: none;
+}
+
+.lang-sidebar-left--shift .lang-tree__row:hover .lang-tree__actions .lang-tree__quick-action {
+  display: inline-flex;
+}
+
+.lang-sidebar-left--shift .lang-tree__row:hover .lang-tree__actions .lang-tree__more {
+  display: none;
+}
+
+.lang-tree__actions .lang-tree__quick-action:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.lang-tree__add-rule {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  width: 100%;
+  height: 26px;
+  padding: 0 var(--spacing-xs) 0 calc(var(--spacing-xs) + var(--tree-indenting) + 6px);
+  background: none;
+  border: none;
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  cursor: pointer;
+  text-align: left;
+}
+
+.lang-tree__add-rule:hover {
+  color: var(--accent-color);
+}
+
+.lang-tree__add-rule svg {
+  width: 12px;
+  height: 12px;
+}
+
+.lang-tree__empty {
+  padding: var(--spacing-s);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+.lang-tree__match {
+  color: var(--accent-color);
 }

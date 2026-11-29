@@ -1,19 +1,18 @@
-<div class="language-editor__sidebar-left">
-    
-  <div class="language-editor__sidebar-left__header">
-    <span>{{t:languageEditor.sidebar.statesAndRules}}</span>
+<div class="lang-sidebar-left">
 
-    <button></button><!--Add entry-->
-    <button></button><!--expandAll-->
-    <button></button><!--collapseAll-->
+  <div class="lang-sidebar-left__header">
+    <span class="lang-sidebar-left__title">{{t:languageEditor.sidebar.statesAndRules}}</span>
+
+    <button id="{{id:add-state}}" class="icon-button icon-button--small" title="{{t:languageEditor.tree.addState}}" aria-label="{{t:languageEditor.tree.addState}}"></button>
+    <button id="{{id:expand-all}}" class="icon-button icon-button--small" title="{{t:languageEditor.tree.expandAll}}" aria-label="{{t:languageEditor.tree.expandAll}}"></button>
+    <button id="{{id:collapse-all}}" class="icon-button icon-button--small" title="{{t:languageEditor.tree.collapseAll}}" aria-label="{{t:languageEditor.tree.collapseAll}}"></button>
   </div>
 
-  <!--searchbar-->
-  <div>
+  <div class="search-wrapper lang-sidebar-left__search">
+    <span class="search-wrapper__icon" aria-hidden="true">⌕</span>
+    <input id="{{id:search}}" type="text" class="search-input" placeholder="{{t:languageEditor.tree.search}}" autocomplete="off" spellcheck="false" aria-label="{{t:languageEditor.tree.search}}">
   </div>
 
-  <!--container-->
-  <div>
-  </div>
+  <div id="{{id:tree}}" class="lang-tree" role="tree" aria-label="{{t:languageEditor.sidebar.statesAndRules}}"></div>
 
 </div>
