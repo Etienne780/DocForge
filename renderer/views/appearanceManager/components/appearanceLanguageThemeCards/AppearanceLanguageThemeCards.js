@@ -129,7 +129,8 @@ export default class AppearanceLanguageThemeCards extends Component {
     copy.states = JSON.parse(JSON.stringify(source.states));
     copy.rootStateId = source.rootStateId;
     copy.predefinedSymbols = [...source.predefinedSymbols];
-    copy.exampleCode = source.exampleCode;
+    copy.examples = JSON.parse(JSON.stringify(source.examples ?? []));
+    copy.previewExampleId = source.previewExampleId ?? null;
     // Styles live separately in project.languagesStyles and stay attached
     // to the original language — intentionally not copied here.
 

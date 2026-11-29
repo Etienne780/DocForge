@@ -1341,6 +1341,7 @@ createSyntaxStateTransition(type = 'push', targetStateId = null, popCount = 1)
 createBalancedLookahead(open, close, after, { skipWhitespaceBeforeOpen, skipWhitespaceAfterClose })
 createDynamicEnd(captureGroup, template)
 createPredefinedSymbol(name, tokenType)
+createSyntaxExample(name, code = '')   // { id: 'syntaxExample_…', name, code }
 createHighlightStyle(langId, name)
 createTokenStyle(tokenType, color, { bold, italic, underline, underlineStyle })
 createStateTokenStyle(stateId, tokenType, color, { bold, italic, underline })
@@ -1358,6 +1359,7 @@ getBuiltInLanguageOverlaps(name, aliases)     // [{ lang, matches }] built-ins s
 addSyntaxDefinition(project, def) / removeSyntaxDefinition(project, id) / updateSyntaxDefinition(project, id, changes)
 dublicateSyntaxDefinitionById(project, id, nameFactory?)
 syntaxDefinitionMatchesSearch(def, query)
+getPreviewExample(def) / getPreviewExampleCode(def)  // example of previewExampleId, else the first one (null / '')
 
 findSyntaxState(def, stateId) / findRootSyntaxState(def) / findSyntaxStateByName(def, name)
 addSyntaxState(project, defId, name) / removeSyntaxState(project, defId, stateId)
@@ -2043,7 +2045,8 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
   aliases:           ['cpp', 'c++'],   // used to match code fence language names
   builtIn:           false,
   createdAt, lastOpenedAt,
-  exampleCode:       '',
+  examples:          [ { id: 'syntaxExample_…', name: 'Basics', code: '…' } ],  // example codes, in display order
+  previewExampleId:  null,    // example shown on theme cards / previews, null = the first one (getPreviewExample)
   symbolHoisting:    false,   // true -> pre-scan so symbols are known before declaration
   rootStateId:       'syntaxState_…',
   states:            [ /* SyntaxState */ ],

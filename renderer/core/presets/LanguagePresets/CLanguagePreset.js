@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -504,7 +505,7 @@ export function createCLanguage() {
   });
 
   // Example code
-  def.exampleCode = `
+  def.examples = [createSyntaxExample('Example', `
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -574,7 +575,7 @@ double avogadro = 6.022e23, half = 0x1.8p-1;
 }
 
 int *ptr = nullptr;
-`;
+`)];
   return def;
 }
 

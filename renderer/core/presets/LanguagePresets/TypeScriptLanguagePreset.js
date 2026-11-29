@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -553,7 +554,7 @@ export function createTypeScriptLanguage() {
   });
 
   // Example code
-  def.exampleCode = `// TypeScript example
+  def.examples = [createSyntaxExample('Example', `// TypeScript example
 interface Person {
   name: string;
   age: number;
@@ -653,7 +654,7 @@ class Cache<in out K, V> {
 }
 
 const routes = ["home", "about"] as const;
-`;
+`)];
   return def;
 }
 

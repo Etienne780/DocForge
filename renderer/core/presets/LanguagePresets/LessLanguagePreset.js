@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -457,7 +458,7 @@ export function createLessLanguage() {
   });
 
   // Example code
-  def.exampleCode = `// Less example
+  def.examples = [createSyntaxExample('Example', `// Less example
 // This is a comment
 
 // Variables
@@ -613,7 +614,7 @@ each(@each, {
 }
 @name: primary;
 .dynamic { color: @@name; }
-`;
+`)];
   return def;
 }
 

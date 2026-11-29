@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -453,7 +454,7 @@ export function createLuaLanguage() {
   });
 
   // Example code
-  def.exampleCode = `-- Lua example
+  def.examples = [createSyntaxExample('Example', `-- Lua example
 -- This is a comment
 
 --[[
@@ -559,7 +560,7 @@ end
 
 -- Return statement
 return true
-`;
+`)];
   return def;
 }
 

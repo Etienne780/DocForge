@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -252,7 +253,7 @@ export function createXMLLanguage() {
     r.innerStateId = tagInside.id;
   });
 
-  def.exampleCode = `<?xml version="1.0" encoding="UTF-8"?>
+  def.examples = [createSyntaxExample('Example', `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE catalog [
   <!ELEMENT catalog (book+)>
   <!ATTLIST book available (true|false) #IMPLIED>
@@ -268,7 +269,7 @@ export function createXMLLanguage() {
     <publisher>&publisher;</publisher>
   </book>
 </catalog>
-`;
+`)];
   return def;
 }
 

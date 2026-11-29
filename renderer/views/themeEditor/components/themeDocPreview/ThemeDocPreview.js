@@ -2,7 +2,7 @@ import { Component } from '@core/Component.js';
 import { eventBus } from '@core/EventBus.js'; 
 import { createThemeShowcaseProject } from '@core/presets/ProjectPresets.js';
 import { getOpenProject, createProject, createNode } from '@data/ProjectManager.js';
-import { findSyntaxDefinition } from '@data/SyntaxDefinitionManager.js';
+import { findSyntaxDefinition, getPreviewExampleCode } from '@data/SyntaxDefinitionManager.js';
 import { setIframeContent, debounce } from '@common/Common.js';
 import { buildDocument, revokeThemeCache, createTabId, getThemeColorVar } from '@core/htmlBuilder/HtmlBuilder.js';
 import { selectTab } from '@common/UIUtils.js';
@@ -166,7 +166,7 @@ export default class ThemeDocPreview extends Component {
     const fenceLang = [...(lang.aliases ?? []), lang.name].find(n => /^[\w#+.-]+$/.test(n)) ?? '';
     // only strip surrounding newlines: spaces/tabs are the code itself in
     // languages like Whitespace
-    const code = lang.exampleCode?.replace(/^\n+|\n+$/g, '') || t('themeEditor.preview.noExample');
+    const code = getPreviewExampleCode(lang).replace(/^\n+|\n+$/g, '') || t('themeEditor.preview.noExample');
     const longestTicks = Math.max(0, ...(code.match(/`+/g) ?? []).map(t => t.length));
     const fence = '`'.repeat(Math.max(3, longestTicks + 1));
 

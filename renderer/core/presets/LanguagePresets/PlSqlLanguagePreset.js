@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -454,7 +455,7 @@ export function createPlSqlLanguage() {
   });
 
   // Example code
-  def.exampleCode = `-- PL/SQL example
+  def.examples = [createSyntaxExample('Example', `-- PL/SQL example
 -- Oracle PL/SQL procedural language
 
 CREATE OR REPLACE PACKAGE employee_pkg IS
@@ -565,7 +566,7 @@ BEGIN
         EXIT outer_loop WHEN i > 5;
     END LOOP outer_loop;
 END;
-/`;
+/`)];
   return def;
 }
 

@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -409,7 +410,7 @@ export function createSqlLanguage() {
   });
 
   // Example code
-  def.exampleCode = `-- SQL example with common features
+  def.examples = [createSyntaxExample('Example', `-- SQL example with common features
 /*
   Multi-line comment
 */
@@ -586,7 +587,7 @@ CREATE TABLE events (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     note TEXT DEFAULT E'line\\nbreak'
 );
-`;
+`)];
   return def;
 }
 

@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -506,7 +507,7 @@ export function createOtnLanguage() {
     r.includeStateId = shared.id;
   });
 
-  def.exampleCode = `// OTN does not support comments natively - these are for explanation only.
+  def.examples = [createSyntaxExample('Example', `// OTN does not support comments natively - these are for explanation only.
 
 @version: 2;
 @defType: int = 0, float = 1, String = 2, Weapon = 3;
@@ -559,7 +560,7 @@ export function createOtnLanguage() {
 Standalone[1] {
   int/value
 };
-42;`;
+42;`)];
 
   return def;
 }

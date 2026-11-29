@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -285,7 +286,7 @@ export function createIniLanguage() {
   });
 
   // Example code
-  def.exampleCode = `# INI file example
+  def.examples = [createSyntaxExample('Example', `# INI file example
 ; This is also a comment
 
 [General]
@@ -339,7 +340,7 @@ log_file = %(home_dir)s/app.log ; inline comment
 plugins[] = auth
 command = run --all \\
   --verbose
-`;
+`)];
   return def;
 }
 

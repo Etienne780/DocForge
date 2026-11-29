@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -454,7 +455,7 @@ export function createCSSLanguage() {
   });
 
   // ── Example code ──────────────────────────────────────────────────────────
-  def.exampleCode = `
+  def.examples = [createSyntaxExample('Example', `
 :root {
   --main-color: #22d4a8;
   --bg: #f0f0f0;
@@ -503,7 +504,7 @@ a:hover::after {
 @media (width >= 600px) and (prefers-color-scheme: dark) {
   :root { --bg: #111; }
 }
-`;
+`)];
   return def;
 }
 

@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -721,7 +722,7 @@ export function createCPPLanguage() {
   });
 
   // ── Example code for the editor preview ──────────────────────────────
-  def.exampleCode = `
+  def.examples = [createSyntaxExample('Example', `
 #include <iostream>
 #include <vector>
 #include <memory>
@@ -797,7 +798,7 @@ int main() {
 
   return 0;
 }
-`;
+`)];
   return def;
 }
 

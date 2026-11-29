@@ -1,6 +1,6 @@
 import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js';
 import { getThemeValue } from '@data/DocThemeManager.js';
-import { getHighlightStylesForLang, getBuiltInLanguageOverlaps } from '@data/SyntaxDefinitionManager.js';
+import { getHighlightStylesForLang, getBuiltInLanguageOverlaps, getPreviewExampleCode } from '@data/SyntaxDefinitionManager.js';
 import { darkenColor, escapeHTML, getMatchScore, sortBy, SORT_ACTION_MAP } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -124,7 +124,7 @@ export async function buildLanguageCardBody(project, lang) {
   const VISIBLE_LINES = 3;
   // only strip surrounding newlines: spaces/tabs are the code itself in
   // languages like Whitespace
-  const fullCode = lang.exampleCode?.replace(/^\n+|\n+$/g, '') || t('common.themeCard.noExample');
+  const fullCode = getPreviewExampleCode(lang).replace(/^\n+|\n+$/g, '') || t('common.themeCard.noExample');
   const code = fullCode.split('\n').slice(0, VISIBLE_LINES).join('\n');
   let codeHTML = `<pre><code>${escapeHTML(code)}</code></pre>`;
 

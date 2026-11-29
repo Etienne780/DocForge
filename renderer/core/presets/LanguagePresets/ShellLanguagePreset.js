@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -538,7 +539,7 @@ export function createShellLanguage() {
   });
 
   // Example code
-  def.exampleCode = `#!/bin/bash
+  def.examples = [createSyntaxExample('Example', `#!/bin/bash
 # This is a comment
 echo "Hello, World!"
 
@@ -622,7 +623,7 @@ RAW
 
 # Exit
 exit 0
-`;
+`)];
   return def;
 }
 

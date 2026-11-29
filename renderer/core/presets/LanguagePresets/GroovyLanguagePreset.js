@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -562,7 +563,7 @@ export function createGroovyLanguage() {
   });
 
   // Example code
-  def.exampleCode = `#!/usr/bin/env groovy
+  def.examples = [createSyntaxExample('Example', `#!/usr/bin/env groovy
 // This is a comment
 
 // Variables and types
@@ -734,7 +735,7 @@ println "Script executed at \${new Date()}"
 
 // Return value
 return 0
-`;
+`)];
   return def;
 }
 

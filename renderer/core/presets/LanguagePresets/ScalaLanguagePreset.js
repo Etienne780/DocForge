@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -521,7 +522,7 @@ export function createScalaLanguage() {
   });
 
   // Example code
-  def.exampleCode = `/**
+  def.examples = [createSyntaxExample('Example', `/**
  * Scala example demonstrating various language features
  */
 package com.example
@@ -708,7 +709,7 @@ transparent inline def answer: Int = 42
   val ratio = 2.5e-3
   if big > 0 then println(s"big = \${big * ratio}") else println("small")
 end hello
-`;
+`)];
   return def;
 }
 

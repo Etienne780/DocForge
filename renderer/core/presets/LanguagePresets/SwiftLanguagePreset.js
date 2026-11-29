@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -523,7 +524,7 @@ export function createSwiftLanguage() {
   });
 
   // Example code
-  def.exampleCode = `//
+  def.examples = [createSyntaxExample('Example', `//
 //  Person.swift
 //  A Swift example demonstrating language features
 //
@@ -833,7 +834,7 @@ func process(_ token: consuming Token, label: borrowing String) async throws(Par
 
 #Preview {
     ContentView()
-}`;
+}`)];
   return def;
 }
 

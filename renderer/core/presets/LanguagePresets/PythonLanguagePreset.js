@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -512,7 +513,7 @@ export function createPythonLanguage() {
   });
 
   // Example code
-  def.exampleCode = `#!/usr/bin/env python3
+  def.examples = [createSyntaxExample('Example', `#!/usr/bin/env python3
 # This is a comment
 """Docstring at module level."""
 
@@ -600,7 +601,7 @@ def handle(command: dict) -> str:
 
 if (count := len(argv)) > 1_000:
     pattern = rb"\\d+\\.\\d*"
-`;
+`)];
   return def;
 }
 

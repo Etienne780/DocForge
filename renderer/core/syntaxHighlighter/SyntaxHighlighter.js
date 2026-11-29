@@ -7,6 +7,7 @@ import {
   findSyntaxDefinitionByName,
   getHighlightStylesForLang,
   findHighlightStyle,
+  getPreviewExampleCode,
 } from '@data/SyntaxDefinitionManager.js';
 import { debounce, normalizeLineEndings } from '@common/Common.js';
 
@@ -151,7 +152,7 @@ export class SyntaxHighlighter {
   }
 
   /**
-   * Highlights the example code of a syntax definition (by alias) into a DOM element.
+   * Highlights the preview example (getPreviewExample) of a syntax definition (by alias) into a DOM element.
    * @param {Object} options
    * @param {HTMLElement} options.outputElement - Target element.
    * @param {string} options.alias - Syntax definition alias.
@@ -160,14 +161,15 @@ export class SyntaxHighlighter {
    */
   highlightExampleToElement({ outputElement, alias, styleId }) {
     const def = findSyntaxDefinitionByName(alias);
-    if (!def || !def.exampleCode)
+    const code = getPreviewExampleCode(def);
+    if (!def || !code)
       return () => {};
 
     return this.highlightTextToElement({
       outputElement,
       langId: def.id,
       styleId,
-      text: def.exampleCode
+      text: code
     });
   }
 
@@ -230,13 +232,14 @@ export class SyntaxHighlighter {
       return null;
 
     const def = findSyntaxDefinitionByName(alias);
-    if (!def || !def.exampleCode)
+    const code = getPreviewExampleCode(def);
+    if (!def || !code)
       return null;
 
     return this.highlightTextByDef({
       syntaxDefinition: def,
       styleId,
-      text: def.exampleCode,
+      text: code,
       onChunk
     });
   }
@@ -254,13 +257,14 @@ export class SyntaxHighlighter {
       return null;
 
     const def = findSyntaxDefinition(syntaxDefinitionId);
-    if (!def || !def.exampleCode)
+    const code = getPreviewExampleCode(def);
+    if (!def || !code)
       return null;
 
     return this.highlightTextByDef({
       syntaxDefinition: def,
       styleId,
-      text: def.exampleCode,
+      text: code,
       onChunk
     });
   }

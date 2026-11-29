@@ -46,6 +46,10 @@ export function generateHighlightStyleId() {
   return 'highlightStyle_' + generateId();
 }
 
+export function generateSyntaxExampleId() {
+  return 'syntaxExample_' + generateId();
+}
+
 // ─── Factory Functions ─────────────────────────────────────────────────────
 
 /**
@@ -78,12 +82,47 @@ export function createSyntaxDefinition(name) {
     builtIn:           false,
     createdAt:         Date.now(),
     lastOpenedAt:      Date.now(),
-    exampleCode:       '',
+    examples:          [],          // SyntaxExample[] - example codes (preview, editor, theme cards)
+    previewExampleId:  null,        // id of the example shown on cards / previews, null = first one
     symbolHoisting:    false,       // bool - see JSDoc above
     rootStateId:       rootState.id,
     states:            [rootState], // SyntaxState[]
     predefinedSymbols: [],          // PredefinedSymbol[] - always-known symbols
   };
+}
+
+/**
+ * SyntaxExample - one example code of a language.
+ * @param {string} name
+ * @param {string} [code]
+ * @returns {{ id: string, name: string, code: string }}
+ */
+export function createSyntaxExample(name, code = '') {
+  return {
+    id:   generateSyntaxExampleId(),
+    name,
+    code,
+  };
+}
+
+/**
+ * The example shown on theme cards / previews: the one of previewExampleId,
+ * else the first one.
+ * @param {Object} def - SyntaxDefinition
+ * @returns {{ id: string, name: string, code: string } | null}
+ */
+export function getPreviewExample(def) {
+  const examples = def?.examples ?? [];
+  return examples.find(example => example.id === def.previewExampleId) ?? examples[0] ?? null;
+}
+
+/**
+ * Code of the preview example (see getPreviewExample), '' if there is none.
+ * @param {Object} def - SyntaxDefinition
+ * @returns {string}
+ */
+export function getPreviewExampleCode(def) {
+  return getPreviewExample(def)?.code ?? '';
 }
 
 /**

@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -241,7 +242,7 @@ export function createGraphQLLanguage() {
   });
 
   // Example code
-  def.exampleCode = `# GraphQL schema example
+  def.examples = [createSyntaxExample('Example', `# GraphQL schema example
 # This is a comment
 
 """
@@ -347,7 +348,7 @@ fragment UserFields on User {
     title
   }
 }
-`;
+`)];
   return def;
 }
 

@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -655,7 +656,7 @@ export function createRubyLanguage() {
   });
 
   // Example code
-  def.exampleCode = `#!/usr/bin/env ruby
+  def.examples = [createSyntaxExample('Example', `#!/usr/bin/env ruby
 # This is a comment
 =begin
   Multi-line comment
@@ -857,7 +858,7 @@ city = user&.address&.city || "unknown"
 query = <<~SQL
   SELECT * FROM users WHERE id = #{id}
 SQL
-`;
+`)];
   return def;
 }
 

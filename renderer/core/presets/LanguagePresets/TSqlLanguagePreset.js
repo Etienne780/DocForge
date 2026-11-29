@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -457,7 +458,7 @@ export function createTSqlLanguage() {
   });
 
   // Example code
-  def.exampleCode = `-- T-SQL example
+  def.examples = [createSyntaxExample('Example', `-- T-SQL example
 -- Microsoft SQL Server Transact-SQL
 
 USE master;
@@ -597,7 +598,7 @@ USE master;
 GO
 
 DROP DATABASE SampleDB;
-GO`;
+GO`)];
   return def;
 }
 

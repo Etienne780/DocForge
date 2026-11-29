@@ -203,7 +203,8 @@ IDs when it imports a project anyway.
     "builtIn": false,
     "createdAt": 1710000000000,
     "lastOpenedAt": 1710000000000,
-    "exampleCode": "",
+    "examples": [ { "id": "syntaxExample_…", "name": "Basics", "code": "…" } ],
+    "previewExampleId": null,          // example shown on theme cards, null = the first one
     "symbolHoisting": false,
     "rootStateId": "syntaxState_…",
     "states": [ /* SyntaxState */ ],
@@ -451,7 +452,7 @@ their defaults on load. Since 2.3.0 an exported theme can carry `languages` (see
 |---|---|---|
 | 0 | 1.0.0 | No envelope |
 | 1 | 2.0.0 | Envelope, data unchanged |
-| 2 | 3.0.0 | Every entry of `styles` has its own `languageStyle` envelope (entries without one are read as style schema 1) |
+| 2 | 3.0.0 | `exampleCode` became the list `examples` (`[{ id, name, code }]`, a non-empty `exampleCode` becomes the example "Example") plus `previewExampleId`. Every entry of `styles` has its own `languageStyle` envelope (entries without one are read as style schema 1) |
 
 Since 2.3.0 an exported language can carry `styles` (see 3.3).
 

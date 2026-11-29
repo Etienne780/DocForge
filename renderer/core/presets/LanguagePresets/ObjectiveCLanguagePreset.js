@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -659,7 +660,7 @@ export function createObjectiveCLanguage() {
   });
 
   // Example code
-  def.exampleCode = `//  Person.h
+  def.examples = [createSyntaxExample('Example', `//  Person.h
 //  Objective-C example
 //
 
@@ -837,7 +838,7 @@ static void Demo(Person * _Nonnull person) {
     NSArray<NSNumber *> *values = @[@0b1010, @(hits), @YES, @-1.5];
     NSDictionary<NSString *, id> *info = @{@"name": weakPerson.name ?: @"?"};
     char separator = '\\n';
-}`;
+}`)];
   return def;
 }
 

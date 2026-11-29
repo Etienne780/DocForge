@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -268,7 +269,7 @@ export function createTomlLanguage() {
   });
 
   // Example code
-  def.exampleCode = `# TOML example file
+  def.examples = [createSyntaxExample('Example', `# TOML example file
 # This is a comment
 
 # Basic key-value pairs
@@ -347,7 +348,7 @@ alarm = 07:32:00
 local = 1979-05-27 07:32:00
 planck = 6.626e-34
 infinity = +inf
-not_a_number = nan`;
+not_a_number = nan`)];
   return def;
 }
 

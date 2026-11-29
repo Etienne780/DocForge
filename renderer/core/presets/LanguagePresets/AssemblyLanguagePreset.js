@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -51,7 +52,7 @@ export function createAssemblyLanguage() {
   def.aliases = ['asm', 'nasm', 'gas', 'masm', 'fasm', 'att', 'arm', 'aarch64', 'riscv', 'x86', 'x86_64'];
   def.builtIn = true;
   def.symbolHoisting = true;
-  def.exampleCode = EXAMPLE_CODE;
+  def.examples = [createSyntaxExample('Example', EXAMPLE_CODE)];
 
   const root        = findRootSyntaxState(def);
   root.onUnmatched  = OnUnmatched.CHARACTER;
