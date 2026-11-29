@@ -1,6 +1,6 @@
 /* ============================================================
    ThemeEditorContent.global.css - shared styles of the four settings tabs of the doc theme editor
-   (views/themeEditor/components/sidebarLeft/components/content*): sections, rows, sub items.
+   (views/themeEditor/components/themeSidebarLeft/components/themeContent*): sections, rows, sub items.
    Shared by several components, so not in a scoped component CSS.
    ============================================================ */
 

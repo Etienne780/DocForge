@@ -1,5 +1,5 @@
 /**
- * Texts of find / replace in the doc editor (FindWidget, ReplacePreviewModal).
+ * Texts of find / replace in the doc editor (DocFindWidget, ReplacePreviewModal).
  * Format: see core/i18n/I18n.js
  */
 export default {

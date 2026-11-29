@@ -24,7 +24,7 @@
  *   descendants, is rejected at the DOM level (via `dragEl.contains(target)`)
  *   so the drop is never even offered. The caller should still re-check
  *   this at the data level (ids don't always map 1:1 to a single DOM
- *   subtree) — see SidebarLeft._isDescendant.
+ *   subtree) — see DocSidebarLeft._isDescendant.
  *
  * @example flat
  *   const dnd = new DragDropHelper(listEl, {

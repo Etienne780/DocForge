@@ -391,7 +391,7 @@ export class PreferencesView extends BaseView {
     this._playFlashPreview();
   }
 
-  /** Same pulse as DocThemePreview: the color mixed with white, animated in a loop. */
+  /** Same pulse as ThemeDocPreview: the color mixed with white, animated in a loop. */
   _playFlashPreview() {
     const preview = this._flashPreview;
     if (!preview?.sample.isConnected)

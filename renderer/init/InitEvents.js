@@ -16,7 +16,7 @@ export function registerGlobalEvents() {
 
 function _registerStateEvents() {
   eventBus.on('session:change:activeProjectId', () => {
-    document.querySelector('.editor-area-preview-pane')?.removeAttribute('style');
+    document.querySelector('.doc-editor-area-preview-pane')?.removeAttribute('style');
   });
 
   // new UI language: build the title bar, the navbar and the shown view again

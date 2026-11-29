@@ -1,5 +1,5 @@
 /**
- * Texts of the doc editor view and its editor area (views/docEditor, editorArea).
+ * Texts of the doc editor view and its editor area (views/docEditor, docEditorArea).
  * Format: see core/i18n/I18n.js
  */
 export default {

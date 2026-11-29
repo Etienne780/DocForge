@@ -26,7 +26,7 @@ const DEFAULT_SESSION = {
   languageStylePresets: [],
   projectHubSearchQuery: '',
   linksSearchQuery: '',
-  // doc editor find / replace (FindWidget), always replaced as a whole object
+  // doc editor find / replace (DocFindWidget), always replaced as a whole object
   editorSearch: {
     query: '',
     replace: '',

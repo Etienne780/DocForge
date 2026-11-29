@@ -144,7 +144,7 @@ session.reset()               // resets to default
 | `languagePresets` | `Array` | `[]` | Built-in [SyntaxDefinitions](#syntaxdefinition) |
 | `languageStylePresets` | `Array` | `[]` | Built-in [HighlightStyles](#highlightstyle) |
 | `projectHubSearchQuery` | `string` | `''` | Search string on the Project Hub |
-| `editorSearch` | `Object` | `{ query: '', replace: '', matchCase, wholeWord, useRegex, preserveCase: false, scope: 'entry', savedScope: 'entry' }` | Find / replace options of the doc editor (`FindWidget`), always set as a new object. `scope`: `'selection'` \| `'entry'` \| `'tab'` \| `'all'` of the open search, `savedScope`: last scope chosen in the dropdown (used by `Find` / `Replace`) |
+| `editorSearch` | `Object` | `{ query: '', replace: '', matchCase, wholeWord, useRegex, preserveCase: false, scope: 'entry', savedScope: 'entry' }` | Find / replace options of the doc editor (`DocFindWidget`), always set as a new object. `scope`: `'selection'` \| `'entry'` \| `'tab'` \| `'all'` of the open search, `savedScope`: last scope chosen in the dropdown (used by `Find` / `Replace`) |
 | `isEditorSearchOpen` | `bool` | `false` | The find box of the doc editor is open (the option shortcuts only act then) |
 | `linksSearchQuery` | `string` | `''` | Search string of the Links tab in the doc editor right sidebar (free text over name + slug, optional `name:` / `slug:` prefixes) |
 | `activeView` | `string\|null` | `null` | `viewId` of the active view (set by `ViewManager`) |
@@ -213,45 +213,45 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 
 | Event | Payload | Emitted by | Received by |
 |---|---|---|---|
-| `editor:content-changed` | `{ markdown }` | `EditorArea` | `SidebarRight` |
-| `editor:stats-updated` | `{ wordCount, charCount }` | `EditorArea` | `SidebarRight` || `editor:format` | `{ action }` (toolbar action, e.g. `'bold'`) | formatting shortcuts (`Format:<action>`, `InitHotkeys.js`, one per toolbar button; the button shows it via `data-shortcut-label`) | `EditorArea` (only while the input has focus) |
-| `editor:insert` | `{ text }` | links tab, link modal | `EditorArea` (inserts at the cursor) |
-| `editor:open-node` | `{ nodeId, anchor? }` (anchor = element id) | links tab | `EditorArea` (selects the entry in any tab) |
-| `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `SidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
-| `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `SidebarLeft` |
-| `tabManager:step` / `tabManager:move` | `{ direction: -1 \| 1 }` | `TabManager:previous` / `next` (Up / Down), `moveUp` / `moveDown` (Alt+Up / Down); context `tabManager` | doc editor `SidebarLeft` (step: the tab above / below becomes the active one; move: moves the active tab; both stop at the ends) |
-| `tabManager:delete` / `tabManager:rename` / `tabManager:done` | — | `TabManager:delete` (Delete), `deleteAlt` (Backspace), `rename` (F2), `done` (Enter); context `tabManager` | doc editor `SidebarLeft` (delete confirmation / rename dialog of the active tab, clicks Done) |
-| `tabManager:create` | — | `TabManager:create` (Ctrl+Shift+N); context `tabManager` | doc editor `SidebarLeft` (`_openTabCreation(false)`, like the + button) |
-| `editor:new-tab` | — | `Tab:new` (Ctrl+Shift+N, not while a modal is open), `tab-new` command | doc editor `SidebarLeft` (`_openTabCreation(true)`: create tab dialog, then the new tab opens; the tab manager's + keeps the current tab) |
-| `editor:tree-step` | `{ direction: -1 \| 1, all }` | `Navigate:treeUp` / `treeDown` (Alt+Up / Down, visible entries) and `Navigate:treeUpAll` / `treeDownAll` (Ctrl+Alt+Up / Down, also collapsed ones, expands them) | doc editor `SidebarLeft` (`findAdjacentTreeNode()` in `TreeHelper.js`) |
-| `editor:focus` | — | `Navigate:focusEditor` (Ctrl+0, not while a modal is open) | doc editor `EditorArea` (focuses the input with its last cursor / selection, scrolled into view; preview only mode switches to split first; nothing without an open entry) |
-| `editor:scroll-line` | `{ direction: -1 \| 1 }` | `Editor:scrollLineUp` / `scrollLineDown` (Ctrl+Up / Down, while the editor input has the focus or in preview only mode when no other text field / modal has it; otherwise the key stays free) | doc editor `EditorArea` (scrolls the input by one line, the cursor stays, the preview follows through the scroll sync; preview only mode: `docPreview.scrollByLines(direction)`, one line of the doc theme's body text) |
+| `editor:content-changed` | `{ markdown }` | `DocEditorArea` | `DocSidebarRight` |
+| `editor:stats-updated` | `{ wordCount, charCount }` | `DocEditorArea` | `DocSidebarRight` || `editor:format` | `{ action }` (toolbar action, e.g. `'bold'`) | formatting shortcuts (`Format:<action>`, `InitHotkeys.js`, one per toolbar button; the button shows it via `data-shortcut-label`) | `DocEditorArea` (only while the input has focus) |
+| `editor:insert` | `{ text }` | links tab, link modal | `DocEditorArea` (inserts at the cursor) |
+| `editor:open-node` | `{ nodeId, anchor? }` (anchor = element id) | links tab | `DocEditorArea` (selects the entry in any tab) |
+| `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `DocSidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
+| `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `DocSidebarLeft` |
+| `tabManager:step` / `tabManager:move` | `{ direction: -1 \| 1 }` | `TabManager:previous` / `next` (Up / Down), `moveUp` / `moveDown` (Alt+Up / Down); context `tabManager` | doc editor `DocSidebarLeft` (step: the tab above / below becomes the active one; move: moves the active tab; both stop at the ends) |
+| `tabManager:delete` / `tabManager:rename` / `tabManager:done` | — | `TabManager:delete` (Delete), `deleteAlt` (Backspace), `rename` (F2), `done` (Enter); context `tabManager` | doc editor `DocSidebarLeft` (delete confirmation / rename dialog of the active tab, clicks Done) |
+| `tabManager:create` | — | `TabManager:create` (Ctrl+Shift+N); context `tabManager` | doc editor `DocSidebarLeft` (`_openTabCreation(false)`, like the + button) |
+| `editor:new-tab` | — | `Tab:new` (Ctrl+Shift+N, not while a modal is open), `tab-new` command | doc editor `DocSidebarLeft` (`_openTabCreation(true)`: create tab dialog, then the new tab opens; the tab manager's + keeps the current tab) |
+| `editor:tree-step` | `{ direction: -1 \| 1, all }` | `Navigate:treeUp` / `treeDown` (Alt+Up / Down, visible entries) and `Navigate:treeUpAll` / `treeDownAll` (Ctrl+Alt+Up / Down, also collapsed ones, expands them) | doc editor `DocSidebarLeft` (`findAdjacentTreeNode()` in `TreeHelper.js`) |
+| `editor:focus` | — | `Navigate:focusEditor` (Ctrl+0, not while a modal is open) | doc editor `DocEditorArea` (focuses the input with its last cursor / selection, scrolled into view; preview only mode switches to split first; nothing without an open entry) |
+| `editor:scroll-line` | `{ direction: -1 \| 1 }` | `Editor:scrollLineUp` / `scrollLineDown` (Ctrl+Up / Down, while the editor input has the focus or in preview only mode when no other text field / modal has it; otherwise the key stays free) | doc editor `DocEditorArea` (scrolls the input by one line, the cursor stays, the preview follows through the scroll sync; preview only mode: `docPreview.scrollByLines(direction)`, one line of the doc theme's body text) |
 | `quickOpen:open` | `{ query? }` (start text, e.g. a mode prefix `#` / `@` / `>` / `:`) | `Navigate:quickOpen` (Ctrl+P), `Navigate:goToLine` (Ctrl+G, `:`), `quickOpenTabs`, `quickOpenEntries`, `Navigate:commands` (Ctrl+Shift+P), title bar search field; not while a modal is open | `initCommands()` (the app-wide `QuickOpen`, opens entries via `editor:open-node` or `navigate:docEditor` `{ open }`) |
-| `editor:new-entry` | - | `Entry:new` shortcut (Ctrl+N, not while a modal is open) | doc editor `SidebarLeft` (create dialog with the open entry as parent, top level of the tab without one) |
+| `editor:new-entry` | - | `Entry:new` shortcut (Ctrl+N, not while a modal is open) | doc editor `DocSidebarLeft` (create dialog with the open entry as parent, top level of the tab without one) |
 | `editor:history` | `{ direction: -1 \| 1 }` | `Navigate:back` / `Navigate:forward` shortcuts (Alt+Left / Alt+Right, not while a modal is open) | `DocEditorView` -> `navigateEntryHistory()` |
-| `editor:select-range` | `{ nodeId, start, end, focus? }` | `FindWidget`, search tab | `EditorArea` (opens the entry, selects the range, scrolls to it) |
-| `editor:replace-content` | `{ nodeId, content }` | `FindWidget` (replace all) | `EditorArea` (replaces the open entry like typing: undo history) |
-| `editor:edit-structure` | - | `Edit:structure` shortcut | `EditorArea` (property modal of the table / code block at the cursor) |
-| `editor:find:open` | `{ scope?, replace?, keepReplace? }` | `Find` / `Replace` (no scope: `savedScope`), `Find:<scope>` / `Replace:<scope>` shortcuts | `FindWidget` |
-| `editor:find:next` | `{ direction: 1 \| -1 }` | `FindNext` / `FindPrevious` | `FindWidget` (opens it when closed) |
-| `editor:find:toggle` | `{ option }` (`matchCase`, `wholeWord`, `useRegex`, `preserveCase`) | `Find:<option>` shortcuts (only while open) | `FindWidget` |
-| `editor:find:replace-all` | - | `Find:replaceAll` (only while open) | `FindWidget` (opens the replace preview) |
-| `editor:search:results` | `{ error, groups, total, options } \| null` (null = closed) | `FindWidget` (after every search) | `SidebarRight` (search tab) |
-| `editor:search:show` | - | `FindWidget` (tab / all tabs scope) | `SidebarRight` (switches to the search tab) |
-| `links:open-editor` | `{ linkId?, anchorAt?, slug? }` | editor toolbar (`{#}`) | `SidebarRight` (link modal) |
+| `editor:select-range` | `{ nodeId, start, end, focus? }` | `DocFindWidget`, search tab | `DocEditorArea` (opens the entry, selects the range, scrolls to it) |
+| `editor:replace-content` | `{ nodeId, content }` | `DocFindWidget` (replace all) | `DocEditorArea` (replaces the open entry like typing: undo history) |
+| `editor:edit-structure` | - | `Edit:structure` shortcut | `DocEditorArea` (property modal of the table / code block at the cursor) |
+| `editor:find:open` | `{ scope?, replace?, keepReplace? }` | `Find` / `Replace` (no scope: `savedScope`), `Find:<scope>` / `Replace:<scope>` shortcuts | `DocFindWidget` |
+| `editor:find:next` | `{ direction: 1 \| -1 }` | `FindNext` / `FindPrevious` | `DocFindWidget` (opens it when closed) |
+| `editor:find:toggle` | `{ option }` (`matchCase`, `wholeWord`, `useRegex`, `preserveCase`) | `Find:<option>` shortcuts (only while open) | `DocFindWidget` |
+| `editor:find:replace-all` | - | `Find:replaceAll` (only while open) | `DocFindWidget` (opens the replace preview) |
+| `editor:search:results` | `{ error, groups, total, options } \| null` (null = closed) | `DocFindWidget` (after every search) | `DocSidebarRight` (search tab) |
+| `editor:search:show` | - | `DocFindWidget` (tab / all tabs scope) | `DocSidebarRight` (switches to the search tab) |
+| `links:open-editor` | `{ linkId?, anchorAt?, slug? }` | editor toolbar (`{#}`) | `DocSidebarRight` (link modal) |
 | `zoom:changed` | `factor` | `ElectronBridge` | `InitEvents` |
 | `window:fullscreen-changed` | `isFullScreen` | `ElectronBridge` | `Titlebar` (hides the window controls) |
 | `toast:show` | `{ message, type = 'success', durationMS? }` | anywhere | `Toast` |
 | `modal:open` | `{ overlay }` | `openModal()` (`@core/ModalBuilder.js`) | `EditorAutocomplete` (closes its popover, it is in the top layer above modals) |
 | `syntaxDefinitionManager:removedStyle` | `{ langId, styleIds }` | `SyntaxDefinitionManager` | `SyntaxHighlighter` |
-| `themeEditor:update:display` | - | Theme editor sidebar | `DocThemePreview` |
-| `themeEditor:preview:language` | `{ langId \| null }` | `ContentMapping` | `DocThemePreview` (shows the language's example code in the showcase tab, `null` restores the showcase) |
-| `themeEditor:settings-tab` | `{ tab? , direction? }` (`tab`: `'appearance'` \| `'layout'` \| `'spacing'` \| `'mapping'`, else `direction` -1 / 1, wraps) | `ThemeEditor:tab*` shortcuts (`Ctrl+1`-`4`, `Ctrl+(Shift+)Tab`) | theme editor `SidebarLeft` (clicks the tab button) |
-| `themeEditor:preview-source` | `{ source? }` (`'showcase'` \| `'openProject'`, without it toggles) | `ThemeEditor:preview*` shortcuts (`Ctrl+Alt+P` toggle, `Ctrl+Alt+S` / `D`) | `DocThemePreview` (clicks the source tab) |
-| `themeEditor:preview:flash` | `{ key \| null }` | `ContentAppearance` (hover over a color) | `DocThemePreview` (the color's CSS variable slowly pulses a bit brighter via the animated `--df-flash-amount`, mixed with white, with black for light colors (`getFlashMixColor()` in `@common/ColorFlash.js`), strength / speed from `themePreviewHighlightAmount` / `themePreviewHighlightDuration`, `getThemeColorVar()`; `null` restores it) |
+| `themeEditor:update:display` | - | Theme editor sidebar | `ThemeDocPreview` |
+| `themeEditor:preview:language` | `{ langId \| null }` | `ThemeContentMapping` | `ThemeDocPreview` (shows the language's example code in the showcase tab, `null` restores the showcase) |
+| `themeEditor:settings-tab` | `{ tab? , direction? }` (`tab`: `'appearance'` \| `'layout'` \| `'spacing'` \| `'mapping'`, else `direction` -1 / 1, wraps) | `ThemeEditor:tab*` shortcuts (`Ctrl+1`-`4`, `Ctrl+(Shift+)Tab`) | theme editor `ThemeSidebarLeft` (clicks the tab button) |
+| `themeEditor:preview-source` | `{ source? }` (`'showcase'` \| `'openProject'`, without it toggles) | `ThemeEditor:preview*` shortcuts (`Ctrl+Alt+P` toggle, `Ctrl+Alt+S` / `D`) | `ThemeDocPreview` (clicks the source tab) |
+| `themeEditor:preview:flash` | `{ key \| null }` | `ThemeContentAppearance` (hover over a color) | `ThemeDocPreview` (the color's CSS variable slowly pulses a bit brighter via the animated `--df-flash-amount`, mixed with white, with black for light colors (`getFlashMixColor()` in `@common/ColorFlash.js`), strength / speed from `themePreviewHighlightAmount` / `themePreviewHighlightDuration`, `getThemeColorVar()`; `null` restores it) |
 | `appearanceManager:openModal:<section>` | `{ id, builtIn }` (`lang`, `styleList`) | Language cards | `AppearanceManagerView` |
 | `appTheme:applied` | - | `applyAppTheme()` (`@data/AppThemeManager.js`), once the colors of the active app theme are in effect | `PreferencesView` (flash preview reads the app colors) |
-| `appearanceManager:create` | `{ type }` (`'theme'` \| `'language'`) | `openAppearanceManager({ create })` (`@common/AppearanceNav.js`), directly or via `AppearanceManagerView` after mount | `DocThemeCards` / `LanguageThemeCards` (open their creation dialog) |
+| `appearanceManager:create` | `{ type }` (`'theme'` \| `'language'`) | `openAppearanceManager({ create })` (`@common/AppearanceNav.js`), directly or via `AppearanceManagerView` after mount | `AppearanceDocThemeCards` / `AppearanceLanguageThemeCards` (open their creation dialog) |
 | `backupManager:change` | - | `BackupManager` | `BackupManagerModal` |
 | `project:unsavedChange` | `{ project, unsaved }` (only when the flag flips) | `notifyProjectChange`, `markProjectSaved`, `setProjectVersion` | `Navbar`, `BackupManager` |
 | `appThemes:change` | - | `@data/AppThemeManager.js` (theme added, renamed, deleted, colors changed) | `PreferencesView` |
@@ -391,7 +391,7 @@ notifyProjectChange(project, mutateFn, extension = null, { trackChange = true, h
 // step of the open project (see Undo / Redo). Pass trackChange: false for changes the user
 // didn't make (rebuildLinkUsages, lastOpenedAt), they never count as unsaved and can't be undone.
 // history: { key } - changes with the same key in quick succession are one undo step
-// (EditorArea: 'content:<nodeId>' for typing).
+// (DocEditorArea: 'content:<nodeId>' for typing).
 setProjectVersion(project, version)          // used by undo / redo, emits project:unsavedChange
 
 // Unsaved changes: version !== savedVersion
@@ -405,7 +405,7 @@ setProjectTabSize(project, size)                              // settings.tabSiz
 // @common/Common.js: DEFAULT_TAB_SIZE (2), TAB_SIZE_RANGE ({ min: 1, max: 16 }), normalizeTabSize(value),
 // getProjectTabSize(project) -> settings.tabSize normalized, DEFAULT_TAB_SIZE without a project.
 // The tab size is used by: the Tab key in the doc editor (addTabIndenting(input, getTabSize), inserts spaces),
-// --editor-tab-size on the editor container (tab width of the textarea + highlight layer, EditorArea
+// --editor-tab-size on the editor container (tab width of the textarea + highlight layer, DocEditorArea
 // re-renders the preview on :settings), ctx.tabSize in MarkdownParser (indent=tab, tabs in tree blocks,
 // code-tab-N class on .code-block-wrapper -> --code-tab-size from buildBaseCSS(), also read by the worker css).
 ```
@@ -504,7 +504,7 @@ getUnknownLinkUsages(project)             // -> [{ slug, nodes }] used slugs wit
 createLink(project, { name, slug, target }) / removeLink(project, id)
 updateLink(project, id, { name?, slug?, target? }, { updateUsages })  // slug change can rewrite usages
 rebuildLinkUsages(project)                // all refs (DocEditorView mount + external changes)
-updateLinkUsagesForNode(project, nodeId)  // after an edit (EditorArea)
+updateLinkUsagesForNode(project, nodeId)  // after an edit (DocEditorArea)
 getBacklinks(project, nodeId)             // -> [{ nodeId, name, tabName, links }] entries using a link to nodeId ("Linked from" in the contents tab)
 removeNodeIdsFromLinkRefs(project, ids)   // inside node/tab deletion (removeNodeById / removeTabById)
 ```
@@ -746,7 +746,7 @@ in a separate map: they never react, `getAll()` / `getAllByContext()` include th
 the base title. In one context a key can only have one shortcut (the map key is `context:combo`).
 
 The context is usually the view (`setContext()` in `mount()`). Exception: the doc editor's tab manager modal
-sets the context `tabManager` while it is open (`SidebarLeft._openTabManagerModal()`, restored by
+sets the context `tabManager` while it is open (`DocSidebarLeft._openTabManagerModal()`, restored by
 `onModalClose()`), so its keys (Up / Down, Alt+Up / Down, Delete / Backspace, F2, Enter, Ctrl+Shift+N) don't collide with the
 doc editor ones. They only react while it is the only open modal. Its list (`.tab-manager-list`, `tabindex=-1`)
 takes the focus on open and after the rename / delete / create dialogs close (`_focusTabManager()`), so the editor
@@ -778,7 +778,7 @@ Shortcut context `preferences`.
   saved right away; the reset button (only shown when the value differs) sets `getStateDefault(key)`
   (`State.js`). Numbers use `NUMBER_RANGES`. Changes made elsewhere update the rows (`state:change`).
 - Theme editor: below the settings a small sample (`_renderFlashPreview()`): the clicked color (background first)
-  keeps pulsing with the current strength / speed while the values change (like `DocThemePreview`, animated
+  keeps pulsing with the current strength / speed while the values change (like `ThemeDocPreview`, animated
   `--pref-flash-amount`), hovering another color pulses that one for a moment. It is rebuilt when the app theme or mode changes.
 - App theme: theme select (built-in / custom), Edit (built-in: "Show") colors, Duplicate, Rename,
   Delete, Import, Export; see App themes below.
@@ -1041,7 +1041,7 @@ line. Outside of `PROJECT_VIEWS` (`getProject()` returns null) every mode shows 
 - Go to line (`:`, `Navigate:goToLine` Ctrl+G and the `search-line` command, doc editor only): `42` or
   `42:5` / `42,5` (line, column; `parseLineQuery()`), source lines (a wrapped line counts once), clamped to the
   entry. One row "Go to line …"; empty / invalid text shows an info line (current position, line range).
-  The target comes from `getLineTarget()` -> `getGoToLineTarget()` of `@common/GoToLine.js`, set by `EditorArea`
+  The target comes from `getLineTarget()` -> `getGoToLineTarget()` of `@common/GoToLine.js`, set by `DocEditorArea`
   while it exists: `preview(line)` highlights the line (`highlighter.setTargetLine()`) and scrolls to it
   without moving the cursor, Enter -> `commit(line, column)` focuses the input with the cursor there, every
   other way of closing (or leaving the mode) -> `cancel()` restores the scroll position.
@@ -1118,6 +1118,20 @@ this.instanceId / this.container / this.props
 **Lifecycle:** `onLoad()`, `onUpdate(newProps)`, `onDestroy()`.
 
 **ComponentLoader:** `await componentLoader.load(componentPath, container, props)`, `destroy(instanceId)`, `getInstance(instanceId)`.
+
+**Naming of view components:** every component under `views/<view>/components/` (also nested ones) starts with the
+prefix of its view, so names stay unique across views: folder `<prefix><Name>/`, files and default-exported class
+`<Prefix><Name>`, root CSS class `<prefix>-<name>` (kebab case, own BEM sub classes start with it). Classes shared
+by several components (e.g. `theme-cards_*`, `theme-editor_sidebarLeft-element`) keep their name.
+
+| View | Prefix | Example |
+|------|--------|---------|
+| `docEditor` | `Doc` | `docSidebarLeft/DocSidebarLeft`, `.doc-sidebar-left` |
+| `themeEditor` | `Theme` | `themeDocPreview/ThemeDocPreview`, `.theme-doc-preview` |
+| `languageEditor` | `Lang` | `langHeader/LangHeader` |
+| `languageStyleEditor` | `LangStyle` | `langStyleHeader/LangStyleHeader` |
+| `projectHub` | `Hub` | `hubToolbar/HubToolbar`, `.hub-toolbar` |
+| `appearanceManager` | `Appearance` | `appearanceDocThemeCards/AppearanceDocThemeCards` |
 
 **Template syntax:** `{{id:name}}` (instance-prefixed id), `{{instanceId}}` and `{{t:key}}` (escaped UI text, also inside
 attributes, see I18n in §6). View templates (`BaseView`) only get `{{t:key}}`.
@@ -1255,7 +1269,7 @@ setLanguageStyleId(project, theme, langId, styleId)
 // writes theme.settings.langStyleIds[langId] = { id: styleId, isBuiltIn }
 resetLanguageStyleIds(project, theme)
 // clears theme.settings.langStyleIds, every language falls back to its first style
-// UI: theme editor tab "Languages" (themeEditor/.../contentMapping/ContentMapping)
+// UI: theme editor tab "Languages" (themeEditor/.../themeContentMapping/ThemeContentMapping)
 ```
 
 ### Theme Schema
@@ -1380,7 +1394,7 @@ use `Light+`). Languages without a match fall back to their first style.
 
 ## 12. Editor Helpers
 
-`views/docEditor/components/editorArea/helpers/ToolbarHelper.js`
+`views/docEditor/components/docEditorArea/helpers/ToolbarHelper.js`
 
 ```js
 insertLinePrefix(textarea, prefix, onChange)
@@ -1425,7 +1439,7 @@ the project undo shortcuts.
 - Typing is one step until a pause of 1 s, a switch between writing and deleting, a line break, a
   click or a cursor jump. A step stores the text and the selection before it.
 - Changes from code (toolbar, structure edit, autocomplete, replace) are their own step:
-  `sync()` runs at the start of `EditorArea._renderPreview()`, where every content change ends.
+  `sync()` runs at the start of `DocEditorArea._renderPreview()`, where every content change ends.
 - `load(nodeId, value)` in `_loadActiveNode()`: keeps the history of the entry if its text is unchanged,
   otherwise starts a new one (content changed from outside: project undo, replace in all entries, reload).
 - Undo / redo sets the text and selection, dispatches `input` (the editor saves the content, which is
@@ -1461,7 +1475,7 @@ Highlighter queries used by it: `getLineCount()`, `getLineIndexAt(position)`, `g
 
 `helpers/EditorHighlighter.js` + `helpers/EditorTokenizer.js`: the textarea stays the input (undo, selection,
 IME and the helpers above keep working) but its text is transparent. `.editor-highlight` lies behind it in
-`.editor-input-container` with the same font, padding and wrapping (shared rule in `EditorArea.css`), sized to
+`.editor-input-container` with the same font, padding and wrapping (shared rule in `DocEditorArea.css`), sized to
 the textarea's client area and moved with its scroll position. One `.editor-highlight__line` per source line.
 
 ```js
@@ -1474,12 +1488,12 @@ findUnclosedLines(lines, getStartState, getEndState) -> Set<lineIndex>   // open
 // multi-line { block ended by a blank line or the end, ::: Title without :::. The highlighter re-renders those lines with
 // unclosed: true after every update (_markUnclosed), the opening marker then gets ehl-ref-broken (like broken links)
 // and data-tooltip="Missing end "...""; tokens with data-tooltip set the textarea title while the mouse is over them.
-// getRefError: EditorArea returns "Unknown link ..." / "Broken link: <getLinkStatus reason>", the link gets ehl-ref-broken + that tooltip
+// getRefError: DocEditorArea returns "Unknown link ..." / "Broken link: <getLinkStatus reason>", the link gets ehl-ref-broken + that tooltip
 ```
 
 `update()` compares the lines with the last ones (unchanged start and end), tokenizes the changed lines and
 continues with the following lines only while their start state differs (`{ fence, comment, props }`: open
-code fence, `<!--` comment, multi-line `{ }` property block). In `EditorArea` every change goes through
+code fence, `<!--` comment, multi-line `{ }` property block). In `DocEditorArea` every change goes through
 `_renderPreview()`, which calls `update()`.
 Footnotes: `update()` collects the defined labels (`getFootnoteLabels()`); when the set changes, every line is
 tokenized again, so `[^label]` without a definition is `ref-broken`, otherwise `ref` (definition prefix too).
@@ -1495,7 +1509,7 @@ blocks of `main.global.css`, the active app theme overrides them on `<html>` (gr
 
 ### Find & Replace
 
-`components/findWidget/FindWidget` (component in `.editor-find-slot`, top right of the split pane, so a narrow editor
+`components/docFindWidget/DocFindWidget` (component in `.editor-find-slot`, top right of the split pane, so a narrow editor
 doesn't clip it; props `{ textarea, highlighter, getProject }`):
 find / replace box like in VS. Options in `session.editorSearch`: match case, whole word, regex (`$1`, `$<name>`, `$&`,
 `$$` in the replacement), preserve case. Scope ("Look in"): selection, this entry, this tab, all tabs.
@@ -1514,7 +1528,7 @@ find / replace box like in VS. Options in `session.editorSearch`: match case, wh
   matches can be unchecked. Tabs and entries are collapsible, at the start only the first tab and its first entry are
   open. The footer arrows and `FindNext` / `FindPrevious` step through the matches (the entry of the new match opens,
   the previous one closes), `Space` checks / unchecks the current match. While it is open, `isReplacePreviewOpen()`
-  is true and the `FindWidget` ignores `editor:find:next`. Applying: the open entry via `editor:replace-content`, the others in one
+  is true and the `DocFindWidget` ignores `editor:find:next`. Applying: the open entry via `editor:replace-content`, the others in one
   `notifyOpenProjectChange(..., 'tabs:nodes')`, then `rebuildLinkUsages()`. Other entries can't be undone (no undo
   system yet), they stay unsaved changes.
 - Every search publishes `editor:search:results`; the "Search" tab of the right sidebar lists them by tab and entry
@@ -1645,11 +1659,11 @@ getEditorColorVar(id)                  // '--editor-color-<id>'
 ## 13. Tree, Tabs & DragDrop
 
 ```js
-// views/docEditor/components/sidebarLeft/helpers/TreeHelper.js
+// views/docEditor/components/docSidebarLeft/helpers/TreeHelper.js
 renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, componentInstanceId })
 setupDragAndDrop(container, onReorder)
 
-// views/docEditor/components/sidebarLeft/helpers/TabManagerHelper.js
+// views/docEditor/components/docSidebarLeft/helpers/TabManagerHelper.js
 const tabManager = new TabManager(containerEl, { onRenameTab, onDeleteTab });
 tabManager.render() / tabManager.destroy()
 
@@ -1944,7 +1958,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
     savedVersion:   0,     // version at the last save -> hasUnsavedChanges()
     history:        null,  // { undo, redo, open, chars } undo steps, @data/ProjectHistory.js
     recoveryChecked: false, // DocEditorView already offered the crash backup
-    entryScroll:    Map,   // set by EditorArea: { [nodeId]: { editor, preview } } scroll positions (rememberEntryScroll)
+    entryScroll:    Map,   // set by DocEditorArea: { [nodeId]: { editor, preview } } scroll positions (rememberEntryScroll)
     entryHistory:   { entries, index, navigating },  // set by @data/EntryHistory.js
     // desktop folder-project bookkeeping, consumed by the next save:
     deletedTabIds:  {},  // { [tabId]: folderName }

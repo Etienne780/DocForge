@@ -12,7 +12,7 @@ import { t } from '@core/i18n/I18n.js';
 
 // Handles opening/saving projects as a live file or folder on disk.
 // This is a desktop-only concept: on web there is no persistent file reference -
-// importing a project on web is a one-time read (see ImportHelper.js / Toolbar.js) and the
+// importing a project on web is a one-time read (see ImportHelper.js / HubToolbar.js) and the
 // full project snapshot is what gets stored in `recentProjects`, not a reference to a file.
 
 const documentIO = isPlatformWeb()

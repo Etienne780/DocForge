@@ -91,9 +91,9 @@ a {
   --app-min-width: 325px;
 
   --panel-main-header-height: 60px;
-  --panel-header-height: 46px;/* SidebarLeft header, SidebarRight header, breadcrumb */
-  --toolbar-height: 38px;     /* EditorArea toolbar */
-  --footer-height: 38px;      /* SidebarRight footer */
+  --panel-header-height: 46px;/* DocSidebarLeft header, DocSidebarRight header, breadcrumb */
+  --toolbar-height: 38px;     /* DocEditorArea toolbar */
+  --footer-height: 38px;      /* DocSidebarRight footer */
   --tree-indenting: 16px;
   --list-element-height: 32px;
   /* distance of dropdowns and select pickers to the window edge (also read by MenuManager) */

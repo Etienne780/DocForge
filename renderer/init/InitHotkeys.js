@@ -251,7 +251,7 @@ export function registerKeyboardShortcuts() {
 }
 
   // ─── tabManager ──────────────────────────────────────────────────────────────
-  // Own context while the tab manager modal is open (SidebarLeft sets it, restores it on close).
+  // Own context while the tab manager modal is open (DocSidebarLeft sets it, restores it on close).
   // Only while it is the only open modal (not with the rename / delete / create dialogs on top);
   // the tab manager list holds the focus, so no text field behind it gets the keys.
   const tabManagerShortcuts = [
@@ -365,7 +365,7 @@ export function registerKeyboardShortcuts() {
     description: desc('Edit:structure'),
   });
 
-  // Find / replace in the editor (FindWidget). Find / Replace use the last scope chosen in the dropdown,
+  // Find / replace in the editor (DocFindWidget). Find / Replace use the last scope chosen in the dropdown,
   // the others open with their scope only for this search. One shortcut per scope, so each can get its own combo.
   const findShortcuts = [
     ['ctrl+f',           'Find',              {}],

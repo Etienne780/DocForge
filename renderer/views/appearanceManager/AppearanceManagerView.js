@@ -38,8 +38,8 @@ export class AppearanceManagerView extends BaseView {
     const viewPrefix = `${this._getViewPath()}/components`;
 
     const instances = await Promise.all([
-      componentLoader.load(`${viewPrefix}/docThemeCards/DocThemeCards`, this.slot('docThemeCards'), { project: this._project }),
-      componentLoader.load(`${viewPrefix}/languageThemeCards/LanguageThemeCards`, this.slot('languageThemeCards'), { project: this._project }),
+      componentLoader.load(`${viewPrefix}/appearanceDocThemeCards/AppearanceDocThemeCards`, this.slot('docThemeCards'), { project: this._project }),
+      componentLoader.load(`${viewPrefix}/appearanceLanguageThemeCards/AppearanceLanguageThemeCards`, this.slot('languageThemeCards'), { project: this._project }),
       componentLoader.load('SortingActions', this.slot('themeSortContainer'), { target: 'appereanceSortAction', type: 'state' }),
     ]);
 

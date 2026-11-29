@@ -29,8 +29,8 @@ export class ThemeEditorView extends BaseView {
     // viewPrefix = 'views/docThemeEditor/components'
     
     const instances = await Promise.all([
-      componentLoader.load(`${viewPrefix}/sidebarLeft/SidebarLeft`, this.slot('sidebar-left'), { theme: this._activeTheme }),
-      componentLoader.load(`${viewPrefix}/docThemePreview/DocThemePreview`, this.slot('preview'), { theme: this._activeTheme }),
+      componentLoader.load(`${viewPrefix}/themeSidebarLeft/ThemeSidebarLeft`, this.slot('sidebar-left'), { theme: this._activeTheme }),
+      componentLoader.load(`${viewPrefix}/themeDocPreview/ThemeDocPreview`, this.slot('preview'), { theme: this._activeTheme }),
     ]);
 
     this._instanceIds = instances.map(i => i.instanceId); 

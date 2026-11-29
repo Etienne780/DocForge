@@ -1,5 +1,11 @@
 # DocForge — Changelog
 
+## Version 3.0.0 — XXXX-XX-XX
+
+### Technical Changes
+- View components renamed with the prefix of their view (`DocSidebarLeft`, `ThemeDocPreview`, `HubToolbar`, ...), folders, files, classes and root CSS classes
+- Added the empty component files of the language style editor (`LangStyleHeader`, `LangStyleSidebarLeft`, `LangStyleEditorArea`, `LangStyleSidebarRight`)
+
 ## Version 2.5.0 — 2026-11-28
 
 ### User Features

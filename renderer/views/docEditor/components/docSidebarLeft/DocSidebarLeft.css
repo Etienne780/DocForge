@@ -1,0 +1,248 @@
+.doc-sidebar-left {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding-right: var(--resize-handle-size);
+  padding-bottom: var(--spacing-xxs);
+}
+
+/* ── Header: project selector row ───────────────────────────── */
+
+.doc-sidebar-left__header {
+  height: var(--panel-header-height);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 8px 6px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+  font-size: var(--font-size-xs);
+  font-family: 'JetBrains Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.doc-sidebar-left-toolbar {
+  display: flex;
+  width: 100%;
+  height: fit-content;
+  padding: var(--spacing-xxs);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.doc-sidebar-left-toolbar__actions {
+  display: flex;
+  flex-direction: row;
+  margin-left: auto;
+}
+
+/* ── Tree Nodes ─────────────────────────────────────────────── */
+
+.project-manager-tree-container {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--spacing-xxs) 0;
+}
+
+.project-manager-tree-node {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--list-element-height);
+  cursor: pointer;
+  user-select: none;
+  border-radius: var(--spacing-xxs);
+  margin: 0px var(--spacing-xxs);
+  position: relative;
+  transition: background 0.1s;
+}
+.project-manager-tree-node:hover {
+  background: var(--background-raised);
+}
+.project-manager-tree-node--active {
+  background: var(--accent-bg) !important;
+  color: var(--accent-color);
+}
+.project-manager-tree-node--root > .project-manager-tree-node__label {
+  font-weight: 600;
+}
+
+.project-manager-tree-node.drag-over-before::before,
+.project-manager-tree-node.drag-over-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent-color);
+}
+
+.project-manager-tree-node.drag-over-before::before {
+  top: 0;
+}
+
+.project-manager-tree-node.drag-over-after::after {
+  bottom: 0;
+}
+
+.project-manager-tree-node.drag-over-into {
+  border: 2px solid var(--accent-color);
+}
+
+.project-manager-tree-node-element {
+  color: var(--text-primary);
+  padding-left: var(--indent, 8px);
+}
+
+.project-manager-tree-node-placeholder {
+  margin-left: var(--spacing-xxs);
+  max-width: calc(100% - var(--spacing-xs)) !important;
+  border-radius: var(--spacing-xxs);
+  color: var(--text-primary);
+}
+
+.project-manager-tree-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding-bottom: 3px;
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  border-radius: 3px;
+  flex-shrink: 0;
+  transition: transform 0.15s, color 0.12s;
+}
+.project-manager-tree-toggle:hover {
+  color: var(--text-primary);
+  background: var(--border-color);
+}
+.project-manager-tree-node--active .project-manager-tree-toggle:hover {
+  background: var(--accent-bg-lighter) !important;
+}
+.project-manager-tree-toggle.open {
+  transform: rotate(90deg);
+}
+.project-manager-tree-toggle.leaf {
+  color: var(--border-color);
+  pointer-events: none;
+}
+
+.project-manager-tree-node__label {
+  flex: 1;
+  font-size: var(--font-size-s);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0; 
+}
+
+.project-manager-tree-node__actions {
+  position: absolute;
+  right: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  flex-shrink: 0;
+  padding-right: var(--spacing-xs);
+  border-radius: 0px var(--spacing-xxs) var(--spacing-xxs) 0px;
+  opacity: 0.0;
+}
+.project-manager-tree-node:hover .project-manager-tree-node__actions {
+  opacity: 1.0;
+  background: var(--background-raised);
+  box-shadow: -9px 0px 4px -4px var(--background-raised);
+}
+
+.project-manager-tree-node:has(.project-manager-tree-node__more.open) .project-manager-tree-node__actions {
+  opacity: 1.0;
+  background: var(--background-raised);
+  box-shadow: -9px 0px 4px -4px var(--background-raised);
+}
+
+.project-manager-tree-node__actions .project-manager-tree-node__quick-action {
+  display: none;
+}
+.doc-sidebar-left--shift:hover .project-manager-tree-node__quick-action {
+  display: inline-flex;
+}
+.doc-sidebar-left--shift:hover .project-manager-tree-node__more {
+  display: none;
+}
+
+.project-manager-tree-node--active .project-manager-tree-node__actions {
+  background: var(--accent-bg) !important;
+  box-shadow: -9px 0px 4px -4px var(--accent-bg) !important;
+}
+
+.project-manager-tree-node--active .action-button {
+  background: var(--accent-bg) !important;
+}
+
+.project-manager-tree-node__actions .icon-button {
+  width: 20px;
+  height: 20px;
+  font-size: var(--font-size-s);
+  border-radius: 3px;
+}
+.project-manager-tree-node__actions .icon-button--delete {
+  color: #e05050;
+}
+.project-manager-tree-node__actions .icon-button--delete:hover {
+  background: rgba(224, 80, 80, 0.15);
+}
+
+.project-manager-tree-empty {
+  padding: var(--spacing-m) var(--spacing-s);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.project-manager-tree-node-element { padding-left: 8px; }
+
+.project-manager-tree-node--depth-1  { padding-left: calc(8px + var(--tree-indenting)); }
+.project-manager-tree-node--depth-2  { padding-left: calc(8px + var(--tree-indenting) * 2); }
+.project-manager-tree-node--depth-3  { padding-left: calc(8px + var(--tree-indenting) * 3); }
+.project-manager-tree-node--depth-4  { padding-left: calc(8px + var(--tree-indenting) * 4); }
+.project-manager-tree-node--depth-5  { padding-left: calc(8px + var(--tree-indenting) * 5); }
+.project-manager-tree-node--depth-6  { padding-left: calc(8px + var(--tree-indenting) * 6); }
+.project-manager-tree-node--depth-7  { padding-left: calc(8px + var(--tree-indenting) * 7); }
+.project-manager-tree-node--depth-8  { padding-left: calc(8px + var(--tree-indenting) * 8); }
+.project-manager-tree-node--depth-9  { padding-left: calc(8px + var(--tree-indenting) * 9); }
+.project-manager-tree-node--depth-10 { padding-left: calc(8px + var(--tree-indenting) * 10); }
+
+/* ── Node types ──────────────────────────────────────────────── */
+
+.action-button--icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.project-manager-tree-node__type {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  margin-right: var(--spacing-xxs);
+  color: var(--text-muted);
+}
+.project-manager-tree-node__type svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* entries shown as a section of a merged parent page */
+.project-manager-tree-node--section .project-manager-tree-node__label {
+  font-style: italic;
+  opacity: 0.8;
+}

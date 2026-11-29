@@ -1,6 +1,6 @@
 /**
  * Texts of the structure edit modal (properties of tables, code blocks, trees, [toc], lists and sections)
- * and of the table grid editor (views/docEditor/components/editorArea/helpers).
+ * and of the table grid editor (views/docEditor/components/docEditorArea/helpers).
  * Format: see core/i18n/I18n.js
  */
 export default {
