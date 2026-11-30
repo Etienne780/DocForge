@@ -7,14 +7,17 @@
       <button type="button" class="lang-preview__tab" data-tab="symbols" role="tab">{{t:languageEditor.preview.tabSymbols}}</button>
     </div>
 
-    <!--switch live and debug (Phase 4)-->
-    <div class="lang-preview__mode"></div>
+    <!--switch live and debug-->
+    <div class="lang-preview__mode" role="group">
+      <button type="button" id="{{id:mode-live}}" class="lang-preview__mode-button is-active" data-mode="live" title="{{t:languageEditor.debug.modeLiveTitle}}"></button>
+      <button type="button" id="{{id:mode-debug}}" class="lang-preview__mode-button" data-mode="debug" title="{{t:languageEditor.debug.modeDebugTitle}}"></button>
+    </div>
   </div>
 
   <!--preview-->
   <div class="lang-preview__panel" data-panel="preview">
-    <!--preview header-->
-    <div class="lang-preview__toolbar">
+    <!--preview header (live only)-->
+    <div class="lang-preview__toolbar lang-preview__live-only">
       <!--code example drop down-->
       <div id="{{id:examples}}" class="lang-preview__examples"></div>
 
@@ -28,6 +31,9 @@
       </div>
     </div>
 
+    <!--debug bar (debug only), filled by DebugPanel.js-->
+    <div id="{{id:debug-bar}}" class="lang-debug__bar lang-preview__debug-only"></div>
+
     <!--text container-->
     <div class="lang-preview__body">
       <div id="{{id:scroll}}" class="lang-preview__scroll">
@@ -37,12 +43,16 @@
           <textarea id="{{id:input}}" class="lang-preview__input" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="{{t:languageEditor.preview.inputLabel}}"></textarea>
         </div>
       </div>
-      <div id="{{id:colors-drawer}}" class="lang-preview__drawer hidden"></div><!--colors sidebar-->
+      <div id="{{id:colors-drawer}}" class="lang-preview__drawer lang-preview__live-only hidden"></div><!--colors sidebar-->
     </div>
+
+    <!--debug details (debug only): rules tried, result, state stack; filled by DebugPanel.js-->
+    <div id="{{id:debug-details}}" class="lang-debug__details lang-preview__debug-only"></div>
 
     <!--footer-->
     <div class="lang-preview__statusbar">
-      <span id="{{id:status-tokens}}"></span>
+      <span id="{{id:status-tokens}}" class="lang-preview__live-only"></span>
+      <span id="{{id:status-debug}}" class="lang-debug__status lang-preview__debug-only">{{t:languageEditor.debug.status}}</span>
       <span class="lang-preview__grow"></span>
       <span id="{{id:status-position}}"></span>
       <span id="{{id:status-language}}"></span>

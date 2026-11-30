@@ -209,6 +209,11 @@ export default {
       en: 'Tabs & preview',
       de: 'Tabs & Vorschau'
     },
+
+    LanguageEditor: {
+      en: 'Debugger',
+      de: 'Debugger'
+    },
   },
 
   keys: {
@@ -484,6 +489,26 @@ export default {
     'Tab:previous': {
       en: 'Previous tab',
       de: 'Vorheriger Tab'
+    },
+
+    'LanguageEditor:debugStep': {
+      en: 'Debugger: next step',
+      de: 'Debugger: nächster Schritt'
+    },
+
+    'LanguageEditor:debugBack': {
+      en: 'Debugger: step back',
+      de: 'Debugger: Schritt zurück'
+    },
+
+    'LanguageEditor:debugRunToRule': {
+      en: 'Debugger: run to the next match of the selected rule',
+      de: 'Debugger: bis zum nächsten Treffer der gewählten Regel'
+    },
+
+    'LanguageEditor:debugRestart': {
+      en: 'Debugger: restart',
+      de: 'Debugger: neu starten'
     },
 
     'ThemeEditor:tabNext': {

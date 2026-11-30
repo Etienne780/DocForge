@@ -32,7 +32,7 @@ const CONTEXT_ORDER = [
  * The family of a shortcut is the part of its name before ':' (FAMILY_ALIASES joins related ones),
  * names without ':' are 'general'.
  */
-const FAMILY_ORDER = ['general', 'Edit', 'Format', 'Find', 'View', 'Navigate', 'Entry', 'Tab', 'ThemeEditor'];
+const FAMILY_ORDER = ['general', 'Edit', 'Format', 'Find', 'View', 'Navigate', 'Entry', 'Tab', 'ThemeEditor', 'LanguageEditor'];
 // TabManager: own context, its shortcuts need no sub title
 const FAMILY_ALIASES = { Replace: 'Find', FindNext: 'Find', FindPrevious: 'Find', Editor: 'View', TabManager: 'general' };
 

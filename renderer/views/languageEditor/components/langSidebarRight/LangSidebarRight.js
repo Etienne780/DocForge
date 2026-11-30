@@ -33,6 +33,7 @@ import {
   getStackIcon,
   getPlusIcon,
   getXIcon,
+  getTrackNextIcon,
 } from '@ui/Icon.js';
 import {
   LANG_EDITOR_EVENTS,
@@ -97,6 +98,19 @@ export default class LangSidebarRight extends Component {
       this._render({ resetScroll: changed });
     });
     this.subscribe(LANG_EDITOR_EVENTS.focusName, () => this._focusName());
+    // debugger: matches of the selected rule + "next", only while debugging
+    this._debugging = false;
+    this._ruleHits = {};
+    this.subscribe(LANG_EDITOR_EVENTS.debug, ({ active }) => {
+      if (this._debugging === active)
+        return;
+      this._debugging = active;
+      this._renderDebugStrip();
+    });
+    this.subscribe(LANG_EDITOR_EVENTS.previewStats, ({ ruleHits }) => {
+      this._ruleHits = ruleHits ?? {};
+      this._renderDebugStrip();
+    });
     this.subscribe('session:change:openProject:languages', () => this._scheduleRender());
     this.subscribe('session:change:openProject', () => this._scheduleRender());
 
@@ -179,6 +193,7 @@ export default class LangSidebarRight extends Component {
       content.innerHTML = rule ? this._ruleHTML(lang, state, rule) : this._stateHTML(lang, state);
 
     this._mountControls(content);
+    this._renderDebugStrip();
 
     content.scrollTop = scrollTop;
     const keywordList = content.querySelector('.lang-keywords__list');
@@ -194,6 +209,30 @@ export default class LangSidebarRight extends Component {
         }
       }
     }
+  }
+
+  /** Debugger on and a rule selected: its matches in the example and a button to the next one. */
+  _renderDebugStrip() {
+    const strip = this.element('content')?.querySelector('[data-debug-strip]');
+    if (!strip)
+      return;
+    const { rule } = this._current();
+    const show = this._debugging && !!rule && rule.type !== RuleType.INCLUDE;
+    strip.classList.toggle('hidden', !show);
+    if (!show) {
+      strip.innerHTML = '';
+      return;
+    }
+
+    const count = this._ruleHits[rule.id] ?? 0;
+    const next = escapeHTML(t('languageEditor.debug.next'));
+    const title = escapeHTML(t('languageEditor.debug.runToRule'));
+    strip.innerHTML = `
+      <span class="lang-props__debug-text">${escapeHTML(t('languageEditor.preview.hits', { count }))}</span>
+      <button type="button" class="button button--secondary lang-props__debug-next" ${count ? '' : 'disabled'}
+        data-shortcut-label="LanguageEditor:debugRunToRule" data-shortcut-context="languageEditor" data-shortcut-target="title" data-shortcut-title="${title}"
+        title="${title}">${next}${getTrackNextIcon()}</button>`;
+    strip.querySelector('button').addEventListener('click', () => eventBus.emit(LANG_EDITOR_EVENTS.debugRunToRule, {}));
   }
 
   _destroySelects() {
@@ -417,6 +456,7 @@ export default class LangSidebarRight extends Component {
           ${rootTag ? `<span class="lang-props__root-tag">${escapeHTML(t('languageEditor.tree.root'))}</span>` : ''}
         </div>
         ${path ? `<div class="lang-props__path">${path}</div>` : ''}
+        ${kind === 'rule' ? '<div class="lang-props__debug-strip hidden" data-debug-strip></div>' : ''}
       </div>`;
   }
 

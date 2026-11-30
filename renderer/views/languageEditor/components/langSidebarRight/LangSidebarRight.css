@@ -100,6 +100,38 @@
   color: var(--text-muted);
 }
 
+/* debugger: matches of the rule in the example + next */
+.lang-props__debug-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xs);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-radius: var(--spacing-xs);
+  font-size: var(--font-size-s);
+  background: color-mix(in srgb, var(--text-warning) 14%, transparent);
+}
+
+.lang-props__debug-strip.hidden {
+  display: none;
+}
+
+.lang-props__debug-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.lang-props__debug-next {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+}
+
+.lang-props__debug-next svg {
+  width: 13px;
+  height: 13px;
+}
+
 .lang-props__path-icon {
   display: inline-flex;
   flex-shrink: 0;

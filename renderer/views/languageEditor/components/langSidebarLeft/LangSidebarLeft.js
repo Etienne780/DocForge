@@ -120,6 +120,11 @@ export default class LangSidebarLeft extends Component {
     this.subscribe('session:change:openProject:languages', () => this._render());
     this.subscribe('session:change:openProject', () => this._render());
     this.subscribe(LANG_EDITOR_EVENTS.previewStats, ({ ruleHits }) => this._updateHits(ruleHits));
+    // debugger: the rule of the current step is marked
+    this.subscribe(LANG_EDITOR_EVENTS.debug, ({ active, ruleId }) => {
+      this._debugRuleId = active ? ruleId ?? null : null;
+      this._markDebugRule();
+    });
     // F2 (Edit:rename, InitHotkeys.js): the selected state / rule
     this.subscribe('rename:request', ({ context } = {}) => {
       const { stateId, ruleId } = this._selection ?? {};
@@ -187,6 +192,7 @@ export default class LangSidebarLeft extends Component {
     const focusedRowId = tree.contains(active) ? active.closest('.lang-tree__row')?.dataset.rowId ?? null : null;
 
     tree.innerHTML = html || `<div class="lang-tree__empty">${tx(query ? 'noMatches' : 'empty')}</div>`;
+    this._markDebugRule();
 
     if (focusedRowId) {
       const target = tree.querySelector(`.lang-tree__row[data-row-id="${CSS.escape(focusedRowId)}"]`)
@@ -252,6 +258,18 @@ export default class LangSidebarLeft extends Component {
       return '';
     const count = this._ruleHits[rule.id] ?? 0;
     return `<span class="lang-tree__count lang-tree__hits${count ? '' : ' is-zero'}" data-hits-rule="${escapeHTML(rule.id)}" title="${escapeHTML(t('languageEditor.preview.hits', { count }))}">${count}</span>`;
+  }
+
+  /** Marks the row of the rule of the current debugger step (without building the tree again). */
+  _markDebugRule() {
+    const tree = this.element('tree');
+    if (!tree)
+      return;
+    tree.querySelectorAll('.lang-tree__row.is-debug-now').forEach(row => row.classList.remove('is-debug-now'));
+    if (!this._debugRuleId)
+      return;
+    tree.querySelectorAll(`.lang-tree__row[data-rule-id="${CSS.escape(this._debugRuleId)}"]`)
+      .forEach(row => row.classList.add('is-debug-now'));
   }
 
   /** New counts without building the tree again (they change while typing in the preview). */

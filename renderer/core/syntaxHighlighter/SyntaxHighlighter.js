@@ -334,7 +334,7 @@ export class SyntaxHighlighter {
    * @param {(chunk: Object) => void} options.onChunk - Callback invoked for each highlight chunk.
    * @returns {() => void} Function that cancels the highlighting job.
    */
-  highlightTextByDef({ project, syntaxDefinition, styleId, text, annotate = false, onChunk }) {
+  highlightTextByDef({ project, syntaxDefinition, styleId, text, annotate = false, debug = false, onChunk }) {
     const style = findHighlightStyle(project, styleId)
       ?? getHighlightStylesForLang(project, syntaxDefinition.id)[0]
       ?? null;
@@ -344,6 +344,7 @@ export class SyntaxHighlighter {
       style,
       text: normalizeLineEndings(text),
       annotate,
+      debug,
       onChunk,
     });
   }
@@ -353,15 +354,18 @@ export class SyntaxHighlighter {
    * registered globally like for the other calls. With `annotate` every span carries
    * data-t (token type), data-r (rule id), data-s (state id) and data-k (state stack ids,
    * '>' separated), and the result has the stats of the run (language editor preview).
+   * With `debug` the result also has the run step by step (language editor debugger, see
+   * DebugStep in SyntaxHighlightWorker.js); only then the worker records it.
    * @param {Object} options
    * @param {Object} options.project
    * @param {Object} options.syntaxDefinition
    * @param {string|null} options.styleId
    * @param {string} options.text
    * @param {boolean} [options.annotate]
-   * @returns {Promise<{ html: string, stats: { ruleHits: Object<string, number>, typeCounts: Object<string, number>, symbols: Array<{ name: string, tokenType: string, scope: string, ruleId: string|null }>, tokenCount: number }|null }>}
+   * @param {boolean} [options.debug]
+   * @returns {Promise<{ html: string, stats: { ruleHits: Object<string, number>, typeCounts: Object<string, number>, symbols: Array<{ name: string, tokenType: string, scope: string, ruleId: string|null }>, tokenCount: number }|null, debug: { steps: Object[], truncated: boolean, symbols: Array<{ name: string, type: string, source: 'predefined'|'hoisted' }> }|null }>}
    */
-  highlightDefAsHTML({ project, syntaxDefinition, styleId, text, annotate = false }) {
+  highlightDefAsHTML({ project, syntaxDefinition, styleId, text, annotate = false, debug = false }) {
     return new Promise((resolve, reject) => {
       const container = document.createElement('div');
       this.highlightTextByDef({
@@ -370,6 +374,7 @@ export class SyntaxHighlighter {
         styleId,
         text,
         annotate,
+        debug,
         onChunk: chunk => {
           if (!chunk.ok) {
             reject(new Error(chunk.error));
@@ -377,7 +382,7 @@ export class SyntaxHighlighter {
           }
           this._onChunk(chunk, container);
           if (chunk.done)
-            resolve({ html: container.innerHTML, stats: chunk.stats ?? null });
+            resolve({ html: container.innerHTML, stats: chunk.stats ?? null, debug: chunk.debug ?? null });
         },
       });
     });

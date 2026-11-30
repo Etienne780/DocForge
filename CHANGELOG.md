@@ -7,6 +7,8 @@
 - When you close a project with changes in the text and in a doc theme, language or style, you can now choose which of them to save
 - The doc theme, language and style editors now have a back button that returns to where you came from
 - The info window now also shows the newest DocForge version once the app found an update, so you can see that a newer version is out
+- Debugger in the language editor: go through the highlighting of the example step by step and see which rules were tried, what they produced and how the state stack changes
+- Shortcuts for the debugger of the language editor: `F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule and `Shift+F5` restart
 
 ### Changes
 - Language names and aliases can no longer contain spaces, since they are used as code block tags; spaces in existing languages become `-`
@@ -31,6 +33,8 @@
 - View components renamed with the prefix of their view (`DocSidebarLeft`, `ThemeDocPreview`, `HubToolbar`, ...), folders, files, classes and root CSS classes
 - Added the empty component files of the language style editor (`LangStyleHeader`, `LangStyleSidebarLeft`, `LangStylePreviewArea`, `LangStyleSidebarRight`)
 - Syntax highlighter worker: regexes cached by source + flags instead of rule id, invalid regexes never match, endless empty matches are stopped, annotate mode with rule / state data and stats (`highlightDefAsHTML()`); the CSS of a style is replaced when it changed
+- Syntax highlighter worker: debug mode `highlightDefAsHTML({ debug: true })` records the run step by step (`DebugStep`: rules tried, tokens, captures, symbols, transition, state stack), only built when asked for
+- Language editor events `languageEditor:debug`, `languageEditor:debugRunToRule` and `languageEditor:debug-step`; shortcuts `LanguageEditor:debugStep` / `debugBack` / `debugRunToRule` / `debugRestart`
 
 ## Version 2.5.0 — 2026-11-28
 

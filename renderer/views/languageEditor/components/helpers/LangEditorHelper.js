@@ -23,13 +23,17 @@ import { eventBus } from '@core/EventBus.js';
  * - focusName:    {}                   the properties panel focuses its name input (the tree renames inline)
  * - previewStyle: { styleId }          the preview style changed (header, colors drawer copy)
  * - previewStats: { ruleHits }         matches per rule id in the preview example (tree counts)
+ * - debug:        { active, ruleId }   debugger of the preview: on / off and the rule of the current step
+ * - debugRunToRule: {}                 run the debugger to the next match of the selected rule (properties panel)
  */
 export const LANG_EDITOR_EVENTS = Object.freeze({
-  select:       'languageEditor:select',
-  selected:     'languageEditor:selected',
-  focusName:    'languageEditor:focusName',
-  previewStyle: 'languageEditor:previewStyle',
-  previewStats: 'languageEditor:previewStats',
+  select:         'languageEditor:select',
+  selected:       'languageEditor:selected',
+  focusName:      'languageEditor:focusName',
+  previewStyle:   'languageEditor:previewStyle',
+  previewStats:   'languageEditor:previewStats',
+  debug:          'languageEditor:debug',
+  debugRunToRule: 'languageEditor:debugRunToRule',
 });
 
 /**

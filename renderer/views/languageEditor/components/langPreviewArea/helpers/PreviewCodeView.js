@@ -8,6 +8,9 @@ import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js'
  * both are as large as the text, the outer element scrolls. Highlighted spans carry the data of
  * the annotate mode of the highlighter (data-t type, data-r rule, data-s state, data-k stack),
  * which the tooltip and Ctrl+Click read through a hit test below the textarea.
+ *
+ * Debug mode (setDebug): the textarea is off, the lines come from the debugger (renderDebug),
+ * a click on a token goes to its step.
  */
 export class PreviewCodeView {
   /**
@@ -19,8 +22,9 @@ export class PreviewCodeView {
    * @param {(token: DOMStringMap) => string} options.describeToken - tooltip HTML of a token span
    * @param {(token: DOMStringMap) => void} options.onCtrlClick
    * @param {() => void} options.onCaret - caret / selection moved
+   * @param {(stepIndex: number) => void} [options.onStepClick] - debug mode: a token was clicked
    */
-  constructor({ scroll, gutter, lines, input, describeToken, onCtrlClick, onCaret }) {
+  constructor({ scroll, gutter, lines, input, describeToken, onCtrlClick, onCaret, onStepClick }) {
     this._scroll = scroll;
     this._gutter = gutter;
     this._lines = lines;
@@ -28,7 +32,11 @@ export class PreviewCodeView {
     this._describeToken = describeToken;
     this._onCtrlClick = onCtrlClick;
     this._onCaret = onCaret;
+    this._onStepClick = onStepClick ?? (() => {});
 
+    this._debug = false;
+    this._debugLine = 0;
+    this._lastDebug = null;
     this._wrap = false;
     this._whitespace = false;
     this._selectedRuleId = null;
@@ -61,6 +69,13 @@ export class PreviewCodeView {
       this._updateActiveLine();
       this._onCaret();
     };
+    this._onLinesClick = event => {
+      if (!this._debug)
+        return;
+      const step = event.target.closest?.('[data-step]');
+      if (step)
+        this._onStepClick(Number(step.dataset.step));
+    };
 
     input.addEventListener('mousemove', this._onMouseMove);
     input.addEventListener('mouseleave', this._onMouseLeave);
@@ -70,6 +85,7 @@ export class PreviewCodeView {
     input.addEventListener('focus', this._onSelection);
     input.addEventListener('input', this._onSelection);
     scroll.addEventListener('scroll', this._onMouseLeave);
+    lines.addEventListener('click', this._onLinesClick);
 
     // wrapped lines change their height with the width: numbers follow
     this._resizeObserver = new ResizeObserver(() => {
@@ -92,6 +108,7 @@ export class PreviewCodeView {
     input.removeEventListener('focus', this._onSelection);
     input.removeEventListener('input', this._onSelection);
     this._scroll.removeEventListener('scroll', this._onMouseLeave);
+    this._lines.removeEventListener('click', this._onLinesClick);
   }
 
   // ─── Public ───────────────────────────────────────────────────────────────
@@ -110,7 +127,38 @@ export class PreviewCodeView {
       return;
     this._whitespace = show;
     // the markers are part of the rendered lines
-    this.render(this._lastHtml, this._input.value);
+    if (this._debug && this._lastDebug)
+      this.renderDebug(this._lastDebug.lines, this._lastDebug.activeLine);
+    else
+      this.render(this._lastHtml, this._input.value);
+  }
+
+  /**
+   * Debug mode on / off: the textarea is hidden (the text can't be edited), no tooltip.
+   * Off draws the last live highlight again.
+   * @param {boolean} debug
+   */
+  setDebug(debug) {
+    if (this._debug === debug)
+      return;
+    this._debug = debug;
+    this._lastDebug = null;
+    this._hideTooltip();
+    this._scroll.classList.toggle('is-debugging', debug);
+    if (!debug)
+      this.render(this._lastHtml, this._input.value);
+  }
+
+  /**
+   * Debug mode: shows lines built by the debugger, the line of the current step is the active one.
+   * @param {string[]} lineHtml - HTML per line
+   * @param {number} activeLine - 0-based
+   */
+  renderDebug(lineHtml, activeLine) {
+    this._lastDebug = { lines: lineHtml, activeLine };
+    this._debugLine = activeLine;
+    this._renderLines(lineHtml, lineHtml.length);
+    this._lines.querySelector('.lang-debug__current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   /** Underlines the tokens of a rule (the selected one in the tree). */
@@ -148,11 +196,16 @@ export class PreviewCodeView {
    */
   render(html, text) {
     this._lastHtml = html;
+    if (this._debug)
+      return; // the debugger draws the lines
     const count = text.split('\n').length;
     const lineHtml = html != null
       ? syntaxHighlighter.splitHighlightedHtmlIntoLines(html)
       : text.split('\n').map(line => escapeHTML(line));
+    this._renderLines(lineHtml, count);
+  }
 
+  _renderLines(lineHtml, count) {
     const parts = [];
     for (let i = 0; i < count; i++)
       parts.push(`<div class="lang-preview__line">${lineHtml[i] ?? ''}</div>`);
@@ -204,8 +257,7 @@ export class PreviewCodeView {
   }
 
   _updateActiveLine() {
-    const { line } = this.getCaretPosition();
-    const index = line - 1;
+    const index = this._debug ? this._debugLine : this.getCaretPosition().line - 1;
     if (index === this._activeLine)
       return;
     this._gutter.children[this._activeLine]?.classList.remove('is-active');
@@ -262,6 +314,8 @@ export class PreviewCodeView {
   }
 
   _showTooltip(clientX, clientY) {
+    if (this._debug)
+      return;
     const token = this._tokenAt(clientX, clientY);
     if (!token || token.dataset.t === 'linebreak') {
       this._hideTooltip();

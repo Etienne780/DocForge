@@ -499,3 +499,57 @@ export function getFileTextIcon() {
   <path d="M9 17h6"/>
 </svg>`;
 }
+
+/** bug, the debugger of the language editor */
+export function getBugIcon() {
+  return `${_svgOpen}
+  <path d="M9 9V8a3 3 0 0 1 6 0v1"/>
+  <path d="M8 9h8a1 1 0 0 1 1 1v3a5 5 0 0 1-10 0v-3a1 1 0 0 1 1-1z"/>
+  <path d="M12 18v-6"/>
+  <path d="M3 13h4"/>
+  <path d="M17 13h4"/>
+  <path d="M4 7l3 2.5"/>
+  <path d="M20 7l-3 2.5"/>
+  <path d="M4 19l3-2"/>
+  <path d="M20 19l-3-2"/>
+</svg>`;
+}
+
+/** chevron to the left, "step back" */
+export function getChevronLeftIcon() {
+  return `${_svgOpen}
+  <path d="M15 6l-6 6 6 6"/>
+</svg>`;
+}
+
+/** bar + triangle to the left, "to the start" */
+export function getSkipBackIcon() {
+  return `${_svgOpen}
+  <path d="M19 5L9 12l10 7z"/>
+  <path d="M5 5v14"/>
+</svg>`;
+}
+
+/** triangle + bar to the right, "to the end" */
+export function getSkipForwardIcon() {
+  return `${_svgOpen}
+  <path d="M5 5l10 7-10 7z"/>
+  <path d="M19 5v14"/>
+</svg>`;
+}
+
+/** two triangles + bar, "run to the next match" */
+export function getTrackNextIcon() {
+  return `${_svgOpen}
+  <path d="M3 6l7 6-7 6z"/>
+  <path d="M11 6l7 6-7 6z"/>
+  <path d="M21 6v12"/>
+</svg>`;
+}
+
+/** square, "stop" */
+export function getStopIcon() {
+  return `${_svgOpen}
+  <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+</svg>`;
+}

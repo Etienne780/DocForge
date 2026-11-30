@@ -86,6 +86,15 @@
   background: var(--accent-color);
 }
 
+/* debugger: the rule of the current step */
+.lang-tree__row.is-debug-now {
+  background: color-mix(in srgb, var(--text-warning) 14%, transparent);
+}
+
+.lang-tree__row.is-debug-now .lang-tree__name {
+  color: var(--text-warning);
+}
+
 .lang-tree__row--state {
   border-radius: 0;
   border-top: 1px solid var(--border-color);

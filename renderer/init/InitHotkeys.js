@@ -308,6 +308,22 @@ export function registerKeyboardShortcuts() {
     }, { context: 'themeEditor', name, description: desc(name) });
   }
 
+  // ─── languageEditor ──────────────────────────────────────────────────────────
+  // Debugger of the preview (LangPreviewArea): only while the debug mode is on, else the key is free
+  const languageDebugShortcuts = [
+    ['f10',       'LanguageEditor:debugStep',      'next'],
+    ['shift+f10', 'LanguageEditor:debugBack',      'back'],
+    ['f5',        'LanguageEditor:debugRunToRule', 'run'],
+    ['shift+f5',  'LanguageEditor:debugRestart',   'first'],
+  ];
+  for (const [combo, name, action] of languageDebugShortcuts) {
+    shortcutManager.register(combo, () => {
+      if (document.querySelector('.modal-overlay--open') || !document.querySelector('.language-editor__preview-area.is-debugging'))
+        return false;
+      eventBus.emit('languageEditor:debug-step', { action });
+    }, { context: 'languageEditor', name, description: desc(name) });
+  }
+
   // Alt+Left / Alt+Right - Back / forward between the opened entries (not while a modal is open)
   const entryHistoryShortcuts = [
     ['alt+arrowleft',  'Navigate:back',    -1],

@@ -975,6 +975,290 @@ export default {
     },
   },
 
+  debug: {
+    modeLive: {
+      en: 'Live',
+      de: 'Live'
+    },
+
+    modeDebug: {
+      en: 'Debug',
+      de: 'Debug'
+    },
+
+    modeLiveTitle: {
+      en: 'Live preview: type to test the language',
+      de: 'Live-Vorschau: tippen, um die Sprache zu testen'
+    },
+
+    modeDebugTitle: {
+      en: 'Debugger: go through the rules step by step',
+      de: 'Debugger: die Regeln Schritt für Schritt durchgehen'
+    },
+
+    restart: {
+      en: 'Restart',
+      de: 'Neu starten'
+    },
+
+    back: {
+      en: 'Step back',
+      de: 'Schritt zurück'
+    },
+
+    step: {
+      en: 'Step',
+      de: 'Schritt'
+    },
+
+    runToRule: {
+      en: 'Run to the next match of the selected rule',
+      de: 'Bis zum nächsten Treffer der gewählten Regel'
+    },
+
+    toEnd: {
+      en: 'To the end',
+      de: 'Zum Ende'
+    },
+
+    stop: {
+      en: 'Leave debug mode',
+      de: 'Debug-Modus verlassen'
+    },
+
+    stepCount: {
+      vars: ['current', 'total'],
+      en: 'step {current} / {total}',
+      de: 'Schritt {current} / {total}'
+    },
+
+    stepSlider: {
+      en: 'Step of the debug run',
+      de: 'Schritt des Debug-Laufs'
+    },
+
+    mark: {
+      en: 'Mark:',
+      de: 'Markiert:'
+    },
+
+    markNone: {
+      en: 'select a rule',
+      de: 'Regel auswählen'
+    },
+
+    markTitle: {
+      en: 'The marks on the timeline are the matches of the rule selected on the left',
+      de: 'Die Markierungen auf der Zeitleiste sind die Treffer der links gewählten Regel'
+    },
+
+    status: {
+      en: 'Debug run · switch to Live to edit the text',
+      de: 'Debug-Lauf · zum Bearbeiten des Textes auf Live wechseln'
+    },
+
+    truncated: {
+      vars: ['max'],
+      en: 'Only the first {max} steps are recorded',
+      de: 'Nur die ersten {max} Schritte werden aufgezeichnet'
+    },
+
+    empty: {
+      en: 'Nothing to go through: the example has no text',
+      de: 'Nichts zum Durchgehen: Das Beispiel hat keinen Text'
+    },
+
+    failed: {
+      en: 'The debug run failed',
+      de: 'Der Debug-Lauf ist fehlgeschlagen'
+    },
+
+    triedIn: {
+      en: 'Rules tried in',
+      de: 'Versuchte Regeln in'
+    },
+
+    result: {
+      en: 'Result',
+      de: 'Ergebnis'
+    },
+
+    stack: {
+      en: 'State stack',
+      de: 'State-Stack'
+    },
+
+    stackTitle: {
+      en: 'After this step, the top is the current state',
+      de: 'Nach diesem Schritt, oben ist der aktuelle State'
+    },
+
+    resultMatch: {
+      vars: ['text'],
+      en: 'matched “{text}”',
+      de: 'passt auf „{text}“'
+    },
+
+    resultEmptyMatch: {
+      en: 'matched (empty)',
+      de: 'passt (leer)'
+    },
+
+    resultNoMatch: {
+      en: 'no match',
+      de: 'kein Treffer'
+    },
+
+    resultGuard: {
+      vars: ['type'],
+      en: 'context guard (after {type})',
+      de: 'Context Guard (nach {type})'
+    },
+
+    resultLookahead: {
+      en: 'balanced lookahead not met',
+      de: 'Balanced Lookahead nicht erfüllt'
+    },
+
+    resultInclude: {
+      vars: ['state'],
+      en: 'tries the rules of {state}',
+      de: 'versucht die Regeln von {state}'
+    },
+
+    resultMissing: {
+      en: 'included state is missing',
+      de: 'eingebundener State fehlt'
+    },
+
+    resultNotTried: {
+      en: 'not tried',
+      de: 'nicht versucht'
+    },
+
+    endPattern: {
+      en: 'end pattern',
+      de: 'End-Pattern'
+    },
+
+    noRule: {
+      en: 'no rule matched',
+      de: 'keine Regel passt'
+    },
+
+    contentToken: {
+      vars: ['type'],
+      en: '→ content token ({type})',
+      de: '→ Content-Token ({type})'
+    },
+
+    content: {
+      en: 'content',
+      de: 'Content'
+    },
+
+    phaseBegin: {
+      en: 'begin',
+      de: 'Begin'
+    },
+
+    phaseEnd: {
+      en: 'end',
+      de: 'End'
+    },
+
+    noTokens: {
+      en: 'no tokens',
+      de: 'keine Tokens'
+    },
+
+    keyRange: {
+      en: 'Position',
+      de: 'Position'
+    },
+
+    rangeValue: {
+      vars: ['line', 'from', 'to'],
+      en: 'Ln {line}, Col {from}–{to}',
+      de: 'Z. {line}, Sp. {from}–{to}'
+    },
+
+    keyRule: {
+      en: 'Rule',
+      de: 'Regel'
+    },
+
+    keyVia: {
+      en: 'Via',
+      de: 'Über'
+    },
+
+    keyRegion: {
+      en: 'Region',
+      de: 'Bereich'
+    },
+
+    keyCaptures: {
+      en: 'Captures',
+      de: 'Captures'
+    },
+
+    keyRegister: {
+      en: 'Registers',
+      de: 'Registriert'
+    },
+
+    keyLookup: {
+      en: 'Symbol',
+      de: 'Symbol'
+    },
+
+    keyTransition: {
+      en: 'Transition',
+      de: 'Transition'
+    },
+
+    atLineEnd: {
+      en: 'at the end of the line',
+      de: 'am Zeilenende'
+    },
+
+    registerValue: {
+      vars: ['name', 'type', 'scope'],
+      en: '+ {name} as {type} ({scope})',
+      de: '+ {name} als {type} ({scope})'
+    },
+
+    lookupValue: {
+      vars: ['name', 'type'],
+      en: '{name} → {type} (lookup)',
+      de: '{name} → {type} (Lookup)'
+    },
+
+    transitionPush: {
+      vars: ['states'],
+      en: 'push {states}',
+      de: 'push {states}'
+    },
+
+    transitionPop: {
+      vars: ['count', 'state'],
+      en: 'pop {count} → {state}',
+      de: 'pop {count} → {state}'
+    },
+
+    transitionSet: {
+      vars: ['state'],
+      en: 'set {state}',
+      de: 'set {state}'
+    },
+
+    next: {
+      en: 'Next',
+      de: 'Nächster'
+    },
+  },
+
   examples: {
     header: {
       en: 'Examples · saved with the language',
