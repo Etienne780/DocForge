@@ -143,6 +143,30 @@
   min-width: 0; 
 }
 
+/* inline rename (_startRenameNode) */
+.project-manager-tree-node__rename {
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  padding: 0 var(--spacing-xxs);
+  font: inherit;
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border-focus);
+  border-radius: var(--input-radius);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--input-focus-ring);
+}
+
+.project-manager-tree-node__rename.is-invalid {
+  border-color: var(--background-danger);
+}
+
+.project-manager-tree-node.is-renaming .project-manager-tree-node__actions {
+  display: none !important;
+}
+
 .project-manager-tree-node__actions {
   position: absolute;
   right: 0;

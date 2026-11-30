@@ -104,6 +104,21 @@ export function registerKeyboardShortcuts() {
     }, { context: 'global', name, description: desc(name) });
   }
 
+  // F2 - Rename what is selected in the current view (rename:request with the shortcut context):
+  // the open entry in the doc editor, the open tab in the tab manager, the selected state / rule
+  // in the language editor. Not while a text field has the focus (the editor input is fine) or a
+  // modal is open (the tab manager itself excepted).
+  shortcutManager.register('f2', () => {
+    const element = document.activeElement;
+    if (element?.tagName === 'INPUT' && TEXT_INPUT_TYPES.includes((element.type || 'text').toLowerCase()))
+      return false;
+    const context = shortcutManager.getContext();
+    const openModals = document.querySelectorAll('.modal-overlay--open').length;
+    if (openModals > (context === 'tabManager' ? 1 : 0))
+      return false;
+    eventBus.emit('rename:request', { context });
+  }, { context: 'global', name: 'Edit:rename', description: desc('Edit:rename') });
+
   // ─── projectHub ──────────────────────────────────────────────────────────────
   // Ctrl+S - Save projects
   shortcutManager.register('ctrl+s', () => eventBus.emit('save:request:recentProjects'), {
@@ -261,7 +276,6 @@ export function registerKeyboardShortcuts() {
     ['alt+arrowdown',  'TabManager:moveDown',  'tabManager:move', { direction: 1 }],
     ['delete',         'TabManager:delete',    'tabManager:delete', {}],
     ['backspace',      'TabManager:deleteAlt', 'tabManager:delete', {}],
-    ['f2',             'TabManager:rename',    'tabManager:rename', {}],
     ['enter',          'TabManager:done',      'tabManager:done', {}],
     ['ctrl+shift+n',   'TabManager:create',    'tabManager:create', {}],
   ];

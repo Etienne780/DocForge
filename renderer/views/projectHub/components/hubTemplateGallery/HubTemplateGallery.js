@@ -10,7 +10,8 @@ import {
   removeProjectPreset,
 } from '@data/ProjectManager.js';
 import { escapeHTML } from '@common/Common.js';
-import { buildRenameModal, buildConfirmationDeleteModal } from '@common/BaseModals.js';
+import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
+import { startInlineRename } from '@common/InlineRename.js';
 import { createActionMenu } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
 import { t } from '@core/i18n/I18n.js';
@@ -30,25 +31,10 @@ export default class HubTemplateGallery extends Component {
   }
 
   onDestroy() {
-    this._renameModal?.remove();
     this._deleteModal?.remove();
   }
 
   _buildModals() {
-    this._renameModal = buildRenameModal(this.elementId('rename-modal'), {
-      inputId: this.elementId('rename-input'),
-      title: t('hub.templates.renameTitle'),
-      placeholder: t('hub.templates.namePlaceholder'),
-      onPrimary: () => {
-        const value = this._renameModal.querySelector('[data-role="rename-input"]').value.trim();
-        if (!value)
-          return;
-
-        closeModal(this._renameModal);
-        renameProjectPreset(this._activePresetId, value);
-      },
-    });
-
     this._deleteModal = buildConfirmationDeleteModal(this.elementId('delete-modal'), {
       title: t('hub.templates.deleteTitle'),
       onConfirm: () => {
@@ -60,6 +46,10 @@ export default class HubTemplateGallery extends Component {
   }
 
   _renderPresets() {
+    // the inline rename input would be lost: its end renders
+    if (this._renaming)
+      return;
+
     const container = this.element('gallery-container');
 
     const presets = getAllProjectPresets();
@@ -120,7 +110,7 @@ export default class HubTemplateGallery extends Component {
       const actionsContainer = card.querySelector('.template-card__actions');
       if (actionsContainer) {
         const actions = [
-          { name: t('hub.templates.rename'), action: () => this._openRenameModal(preset) },
+          { name: t('hub.templates.rename'), action: () => this._startRename(preset) },
           { name: t('hub.templates.delete'), danger: true, action: () => this._openDeleteModal(preset) },
         ];
         actionsContainer.append(createActionMenu(actions));
@@ -140,15 +130,25 @@ export default class HubTemplateGallery extends Component {
     });
   }
 
-  _openRenameModal(preset) {
-    if (!preset)
+  /** Renames a template right in its card (Enter / blur saves, Escape cancels). */
+  _startRename(preset) {
+    const card = preset && this.element('gallery-container')
+      ?.querySelector(`.template-card[data-preset-id="${CSS.escape(preset.id)}"]`);
+    const nameEl = card?.querySelector('.template-card__name');
+    if (!nameEl)
       return;
 
-    this._activePresetId = preset.id;
-    const input = this._renameModal.querySelector('[data-role="rename-input"]');
-    input.value = preset.name;
-    openModal(this._renameModal);
-    setTimeout(() => { input.focus(); input.select(); }, 80);
+    this._renaming?.finish(false);
+    this._renaming = startInlineRename(nameEl, {
+      row: card,
+      value: preset.name,
+      ariaLabel: t('hub.templates.renameTitle'),
+      onSave: name => renameProjectPreset(preset.id, name),
+      onEnd: () => {
+        this._renaming = null;
+        this._renderPresets();
+      },
+    });
   }
 
   _openDeleteModal(preset) {

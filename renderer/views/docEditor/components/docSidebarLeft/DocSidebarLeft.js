@@ -6,7 +6,7 @@ import { session } from '@core/SessionState.js'
 import { eventBus } from '@core/EventBus.js';
 import { inputManager } from '@core/InputManager.js';
 import { ResizeController } from '@core/ResizeController.js';
-import { buildRenameModal, buildConfirmationDeleteModal } from '@common/BaseModals.js';
+import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { escapeHTML, debounce } from '@common/Common.js'
 import { getCreateNodeIcon, getExpandAllIcon, getCollapseAllIcon } from '@ui/Icon.js';
 import { openMenu, toggleMenu } from '@common/MenuManager.js';
@@ -102,6 +102,18 @@ export default class DocSidebarLeft extends Component {
       const activeNodeId = session.get('activeNodeId');
       this._createNode({ parentId: activeNodeId && findNode(activeNodeId) ? activeNodeId : null });
     });
+    // F2 (Edit:rename): the open entry, or the open tab while the tab manager is open
+    this.subscribe('rename:request', ({ context } = {}) => {
+      if (context === 'tabManager') {
+        const tabId = session.get('activeTabId');
+        if (tabId)
+          this._tabManager?.startRename(tabId);
+      } else if (context === 'docEditor') {
+        const nodeId = session.get('activeNodeId');
+        if (nodeId && findNode(nodeId))
+          this._startRenameNode(nodeId);
+      }
+    });
   }
 
   onDestroy() {
@@ -113,7 +125,7 @@ export default class DocSidebarLeft extends Component {
     document.removeEventListener('keyup', this._onShiftKey);
     window.removeEventListener('blur', this._onShiftReset);
     this._movePicker?.destroy();
-    [this._renameModal, this._deleteModal, this._tabManagerModal, this._tabCreationModal, this._moveModal]
+    [this._deleteModal, this._tabManagerModal, this._tabCreationModal, this._moveModal]
       .forEach(m => m?.remove());
   }
 
@@ -168,7 +180,7 @@ export default class DocSidebarLeft extends Component {
     );
 
     treeContainer.addEventListener('click', event => {
-      if (event.detail >= 2)
+      if (event.detail >= 2 || event.target.closest('.project-manager-tree-node__rename'))
         return;
 
       const target = event.target.closest('[data-action]');
@@ -184,7 +196,7 @@ export default class DocSidebarLeft extends Component {
         case 'select': handleSelectNode(nodeId); break;
         case 'toggle': this._toggleNode(nodeId); break;
         case 'add-child': this._createNode({ parentId: nodeId }); break;
-        case 'rename': this._openRenameNodeModal(nodeId); break;
+        case 'rename': this._startRenameNode(nodeId); break;
         case 'type': this._openNodeTypeModal(nodeId); break;
         case 'delete': this._confirmDeleteNode(nodeId); break;
         case 'more': toggleMenu(target, () => this._nodeMenuItems(nodeId), 'end', 'dropdown--compact'); break;
@@ -197,6 +209,9 @@ export default class DocSidebarLeft extends Component {
         return;
 
       event.preventDefault();
+      // no menu while a name is edited
+      if (nodeEl.classList.contains('is-renaming'))
+        return;
       openMenu(this._nodeMenuItems(nodeEl.dataset.nodeId), { x: event.clientX, y: event.clientY }, { className: 'dropdown--compact' });
     });
 
@@ -213,6 +228,9 @@ export default class DocSidebarLeft extends Component {
 
     treeContainer.addEventListener('dblclick', event => {
       handleSelectNode.cancel();
+      // double click in the rename input selects a word, no toggle
+      if (event.target.closest('.project-manager-tree-node__rename'))
+        return;
       // Do not toggle when double-clicking an action button that is not select.
       const actionTarget = event.target.closest('[data-action]');
       if (!actionTarget)
@@ -233,7 +251,7 @@ export default class DocSidebarLeft extends Component {
       { name: t('sidebar.menu.addChild'), action: () => this._createNode({ parentId: nodeId }) },
       { name: t('sidebar.menu.changeType'), action: () => this._openNodeTypeModal(nodeId) },
       { name: t('sidebar.menu.moveToTab'), action: () => this._openMoveNodeModal(nodeId) },
-      { name: t('sidebar.menu.rename'), action: () => this._openRenameNodeModal(nodeId) },
+      { name: t('sidebar.menu.rename'), action: () => this._startRenameNode(nodeId) },
       { name: t('sidebar.menu.delete'), danger: true, action: () => this._confirmDeleteNode(nodeId) },
     ];
   }
@@ -253,6 +271,10 @@ export default class DocSidebarLeft extends Component {
   // ─── Tree ─────────────────────────────────────────────────────────────────
 
   _refreshTree() {
+    // the inline rename input would be lost: _finishRenameNode refreshes
+    if (this._renaming)
+      return;
+
     const treeContainer = this.element('tree-container');
     let tab = getActiveTab();
 
@@ -584,24 +606,6 @@ export default class DocSidebarLeft extends Component {
       getProject: () => this._activeProject,
     });
 
-    // Shared rename modal (used for tabs and nodes)
-    this._renameModal = buildRenameModal(this.elementId('rename-modal'), {
-      inputId: this.elementId('rename-input'),
-      title: t('sidebar.renameTitle'),
-      placeholder: t('sidebar.newName'),
-      zIndex: '1001',
-      onPrimary: () => {
-        const input = this._renameModal.querySelector('[data-role="rename-input"]');
-        const value = input.value.trim();
-        if (!value)
-          return;
-
-        closeModal(this._renameModal);
-        this._renameCallback?.(value);
-        this._renameCallback = null;
-      },
-    });
-
     // Shared delete modal (used for tabs and nodes)
     this._deleteModal = buildConfirmationDeleteModal(this.elementId('delete-modal'), {
       title: t('sidebar.deleteTitle'),
@@ -695,7 +699,7 @@ export default class DocSidebarLeft extends Component {
     const contentEl = document.getElementById(contentId);
     if (contentEl) {
       this._tabManager = new TabManager(contentEl, {
-        onRenameTab: (tabId) => this._openRenameTabModal(tabId),
+        onRenameTab: (tabId, name) => this._renameTab(tabId, name),
         onDeleteTab: (tabId) => this._confirmDeleteTab(tabId),
       });
     }
@@ -705,7 +709,7 @@ export default class DocSidebarLeft extends Component {
     // and the inputs of closed dialogs (only hidden) would otherwise get the keys.
     this._tabManagerContent = contentEl;
     contentEl?.setAttribute('tabindex', '-1');
-    for (const dialog of [this._renameModal, this._deleteModal, this._tabCreationModal]) {
+    for (const dialog of [this._deleteModal, this._tabCreationModal]) {
       onModalClose(dialog, () => {
         if (isModalOpen(this._tabManagerModal))
           this._focusTabManager();
@@ -721,11 +725,6 @@ export default class DocSidebarLeft extends Component {
       const tabId = session.get('activeTabId');
       if (tabId)
         this._confirmDeleteTab(tabId);
-    });
-    this.subscribe('tabManager:rename', () => {
-      const tabId = session.get('activeTabId');
-      if (tabId)
-        this._openRenameTabModal(tabId);
     });
     // like the + button: the tab manager stays open with the current tab
     this.subscribe('tabManager:create', () => this._openTabCreation(false));
@@ -785,23 +784,6 @@ export default class DocSidebarLeft extends Component {
     this._refreshTabSelector();
   }
 
-  _openRenameModal(modalTitle, defaultValue, callback) {
-    const titleEl = this._renameModal.querySelector('.modal__title');
-    const inputEl = this.globalElement('rename-input', this._renameModal);
-
-    if (titleEl)
-      titleEl.textContent = modalTitle;
-    if (inputEl) {
-      inputEl.value = defaultValue ?? '';
-      inputEl.focus();
-      inputEl.select();
-    }
-    this._renameCallback = callback;
-
-    openModal(this._renameModal);
-    setTimeout(() => { inputEl?.focus(); inputEl?.select(); }, 80);
-  }
-
   _openDeleteConfirmationModal(title, message, callback) {
     const titleEl = this._deleteModal.querySelector('.modal__title');
     if (titleEl)
@@ -855,48 +837,112 @@ export default class DocSidebarLeft extends Component {
     session.set('activeNodeId', null);
   }
 
-  _openRenameNodeModal(nodeID) {
-    const node = findNode(nodeID);
+  // ─── Inline rename ────────────────────────────────────────────────────────
+
+  /**
+   * Turns the name of an entry into an input: Enter / blur saves, Escape cancels.
+   * The entry is opened first; its actions and the right click menu are off while renaming.
+   * @param {string} nodeId
+   */
+  _startRenameNode(nodeId) {
+    if (this._renaming)
+      this._finishRenameNode(false);
+
+    const node = findNode(nodeId);
     if (!node) {
       eventBus.emit('toast:show', { message: t('sidebar.renameNodeFailed'), type: 'error' });
       return;
     }
 
-    this._openRenameModal(t('sidebar.renameEntry'), node.name, newName => {
+    // a hidden parent would leave no row to rename in
+    const tab = getActiveTab();
+    const parentIds = this._getAncestorIds(tab?.nodes ?? [], nodeId) ?? [];
+    if (parentIds.some(id => session.get('collapsedNodes')?.[id]))
+      this._setCollapsedNodes(parentIds, false);
+    if (session.get('activeNodeId') !== nodeId)
+      this._selectNode(nodeId);
+
+    const row = this.element('tree-container')
+      ?.querySelector(`.project-manager-tree-node[data-node-id="${CSS.escape(nodeId)}"]`);
+    const label = row?.querySelector('.project-manager-tree-node__label');
+    if (!label)
+      return;
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'project-manager-tree-node__rename';
+    input.value = node.name;
+    input.spellcheck = false;
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', t('sidebar.renameEntry'));
+
+    row.classList.add('is-renaming');
+    row.draggable = false;
+    label.replaceWith(input);
+    this._renaming = { nodeId, oldName: node.name, input };
+
+    input.addEventListener('input', () => input.classList.toggle('is-invalid', !input.value.trim()));
+    input.addEventListener('keydown', event => {
+      event.stopPropagation(); // not the editor shortcuts
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        this._finishRenameNode(true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        this._finishRenameNode(false);
+      }
+    });
+    // clicking somewhere else saves
+    input.addEventListener('blur', () => this._finishRenameNode(true));
+
+    input.focus();
+    input.select();
+  }
+
+  /** @param {boolean} save - false (Escape) keeps the old name; an empty name keeps it too */
+  _finishRenameNode(save) {
+    const renaming = this._renaming;
+    if (!renaming)
+      return;
+    this._renaming = null; // before the change, so its refresh is not held back
+
+    const { nodeId, oldName, input } = renaming;
+    const name = input.value.trim();
+
+    if (save && name && name !== oldName) {
       notifyOpenProjectChange((project) => {
         const tab = getActiveTab();
         if (!tab)
           return;
 
-        const ok = renameNodeById(nodeID, tab.nodes, project, tab.folderName ?? tab.name, newName);
-        if (!ok) {
+        const ok = renameNodeById(nodeId, tab.nodes, project, tab.folderName ?? tab.name, name);
+        if (!ok)
           eventBus.emit('toast:show', { message: t('sidebar.renameEntryFailed'), type: 'error' });
-          return;
-        }
-
-        eventBus.emit('toast:show', { message: t('sidebar.entryRenamed'), type: 'success' });
       }, 'tabs:nodes:name');
-    });
-  }
-
-  _openRenameTabModal(tabID) {
-    const tab = findTab(tabID);
-    if (!tab) {
-      eventBus.emit('toast:show', { message: t('sidebar.renameTabFailed'), type: 'error' });
-      return;
     }
 
-    this._openRenameModal(t('sidebar.renameTab'), tab.name, newName => {
-      notifyOpenProjectChange((project) => {
-        const ok = renameTabById(tabID, project, newName);
-        if (!ok) {
-          eventBus.emit('toast:show', { message: t('sidebar.renameTabFailed'), type: 'error' });
-          return;
-        }
+    // the row with its name instead of the input (and anything held back meanwhile)
+    this._refreshTree();
+  }
 
-        eventBus.emit('toast:show', { message: t('sidebar.tabRenamed'), type: 'success' });
-      }, 'tabs:name');
-    });
+  /** Ids of the parents of `nodeId` (outermost first), null if it is not in `nodes`. */
+  _getAncestorIds(nodes, nodeId, parents = []) {
+    for (const node of nodes) {
+      if (node.id === nodeId)
+        return parents;
+      const found = this._getAncestorIds(node.children ?? [], nodeId, [...parents, node.id]);
+      if (found)
+        return found;
+    }
+    return null;
+  }
+
+  /** Saves the name of the inline rename in the tab manager. */
+  _renameTab(tabId, name) {
+    notifyOpenProjectChange((project) => {
+      if (!renameTabById(tabId, project, name))
+        eventBus.emit('toast:show', { message: t('sidebar.renameTabFailed'), type: 'error' });
+    }, 'tabs:name');
   }
 
   _confirmDeleteNode(nodeId) {

@@ -118,6 +118,12 @@ export default class LangSidebarLeft extends Component {
     });
     this.subscribe('session:change:openProject:languages', () => this._render());
     this.subscribe('session:change:openProject', () => this._render());
+    // F2 (Edit:rename, InitHotkeys.js): the selected state / rule
+    this.subscribe('rename:request', ({ context } = {}) => {
+      const { stateId, ruleId } = this._selection ?? {};
+      if (context === 'languageEditor' && stateId)
+        this._startRename(stateId, ruleId ?? null);
+    });
 
     this._render();
   }
@@ -363,10 +369,6 @@ export default class LangSidebarLeft extends Component {
           event.preventDefault();
           this._deleteRule(stateId, ruleId);
         }
-        break;
-      case 'F2':
-        event.preventDefault();
-        this._startRename(stateId, ruleId ?? null);
         break;
     }
   }

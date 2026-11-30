@@ -9,7 +9,7 @@ export class TabManager {
   /**
    * @param {HTMLElement} containerEl
    * @param {object}      callbacks
-   * @param {Function}    callbacks.onRenameTab  (tabId: string) => void
+   * @param {Function}    callbacks.onRenameTab  (tabId: string, name: string) => void, after the inline rename
    * @param {Function}    callbacks.onDeleteTab  (tabId: string) => void
    */
   constructor(containerEl, { onRenameTab, onDeleteTab } = {}) {
@@ -25,6 +25,10 @@ export class TabManager {
   // ─── Public ───────────────────────────────────────────────────────────────
 
   render() {
+    // the inline rename input would be lost: _finishRename renders
+    if (this._renaming)
+      return;
+
     const project = getOpenProject();
     const activeTabID = session.get('activeTabId');
 
@@ -82,6 +86,77 @@ export class TabManager {
     });
   }
 
+  /**
+   * Turns the name of a tab into an input: Enter / blur saves (onRenameTab(tabId, name)),
+   * Escape cancels. The tab is opened first, its actions are hidden while renaming.
+   * @param {string} tabId
+   */
+  startRename(tabId) {
+    if (this._renaming)
+      this._finishRename(false);
+
+    if (session.get('activeTabId') !== tabId) {
+      session.set('activeTabId', tabId);
+      session.set('activeNodeId', null);
+      this.render();
+    }
+
+    const row = this._container.querySelector(`.project-manager-tab-element[data-tab-id="${CSS.escape(tabId)}"]`);
+    const nameEl = row?.querySelector('.project-manager-tab-element__name');
+    if (!nameEl)
+      return;
+
+    const oldName = nameEl.textContent;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'project-manager-tab-element__rename';
+    input.value = oldName;
+    input.spellcheck = false;
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', t('sidebar.renameTab'));
+
+    row.classList.add('is-renaming');
+    row.draggable = false;
+    nameEl.replaceWith(input);
+    this._renaming = { tabId, oldName, input };
+
+    input.addEventListener('input', () => input.classList.toggle('is-invalid', !input.value.trim()));
+    input.addEventListener('click', event => event.stopPropagation()); // no tab select
+    input.addEventListener('keydown', event => {
+      event.stopPropagation(); // not the tab manager keys (arrows, Delete, Enter)
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        this._finishRename(true, true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        this._finishRename(false, true);
+      }
+    });
+    input.addEventListener('blur', () => this._finishRename(true, false));
+
+    input.focus();
+    input.select();
+  }
+
+  /**
+   * @param {boolean} save - false (Escape) keeps the old name; an empty name keeps it too
+   * @param {boolean} refocus - the list gets the focus back (its keys work again)
+   */
+  _finishRename(save, refocus) {
+    const renaming = this._renaming;
+    if (!renaming)
+      return;
+    this._renaming = null;
+
+    const name = renaming.input.value.trim();
+    if (save && name && name !== renaming.oldName)
+      this._onRenameTab?.(renaming.tabId, name);
+
+    this.render();
+    if (refocus)
+      this._container.focus({ preventScroll: true });
+  }
+
   destroy() {
     this._dnd?.destroy();
     this._container.removeEventListener('click', this._onClick);  }
@@ -93,8 +168,8 @@ export class TabManager {
     if (actionBtn) {
       e.stopPropagation();
       const { action, tabId } = actionBtn.dataset;
-      if (action === 'rename') 
-        this._onRenameTab?.(tabId);
+      if (action === 'rename')
+        this.startRename(tabId);
       if (action === 'delete') 
         this._onDeleteTab?.(tabId);
       return;

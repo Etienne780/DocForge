@@ -19,7 +19,9 @@ import {
   trashRecentProjectSource
 } from '@data/ProjectManager.js';
 import { escapeHTML, formatTimeString, isNameValid } from '@common/Common.js'
-import { buildConfirmationDeleteModal, buildRenameModal } from '@common/BaseModals.js';
+import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
+import { startInlineRename } from '@common/InlineRename.js';
+import { getValidationError } from '@common/Validations.js';
 import { renameRecentProject } from '@common/ProjectPersistence.js';
 import { createActionMenu, setCheckBox, isCheckedBoxActive } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
@@ -29,7 +31,6 @@ export default class HubRecentProjects extends Component {
 
   async onLoad() {
     this._buildProjectDeleteModal();
-    this._buildRenameModal();
     this._renderProjects();
     
     const refresh = () => {
@@ -42,40 +43,33 @@ export default class HubRecentProjects extends Component {
 
   onDestroy() {
     this._deleteProjectModal.remove();
-    this._renameModal.remove();
   }
 
-  _buildRenameModal() {
-    this._renameModal = buildRenameModal(this.elementId('rename-modal'), {
-      inputId: this.elementId('rename-input'),
-      title: t('hub.recent.renameTitle'),
-      placeholder: t('hub.recent.namePlaceholder'),
-      validationType: 'PROJECT',
-      onPrimary: async () => {
-        const value = this._renameModal.querySelector('[data-role="rename-input"]').value.trim();
-        if (!isNameValid(value, 'PROJECT'))
-          return;
-
-        closeModal(this._renameModal);
-        const ok = await renameRecentProject(this._renameProjectId, value);
-        eventBus.emit('toast:show', ok
-          ? { message: t('hub.recent.renamed'), type: 'success' }
-          : { message: t('hub.recent.renameFailed'), type: 'error' });
-      },
-    });
-  }
-
-  _openRenameModal(projectId) {
+  /** Renames a recent project right in its card (Enter / blur saves, Escape cancels). */
+  _startRename(projectId) {
     const entry = findRecentProject(projectId);
-    if (!entry)
+    const card = this.element('recent-container')
+      ?.querySelector(`.recent-card[data-project-id="${CSS.escape(projectId)}"]`);
+    const nameEl = card?.querySelector('.recent-card__name');
+    if (!entry || !nameEl)
       return;
 
-    this._renameProjectId = projectId;
-    const input = this._renameModal.querySelector('[data-role="rename-input"]');
-    input.value = entry.name ?? '';
-    input.dispatchEvent(new Event('input'));
-    openModal(this._renameModal);
-    setTimeout(() => { input.focus(); input.select(); }, 80);
+    this._renaming?.finish(false);
+    this._renaming = startInlineRename(nameEl, {
+      row: card,
+      value: entry.name ?? '',
+      ariaLabel: t('hub.recent.renameTitle'),
+      isValid: name => isNameValid(name, 'PROJECT'),
+      invalidMessage: getValidationError('PROJECT', 'NAME_MIN_LENGTH'),
+      onSave: async name => {
+        if (!(await renameRecentProject(projectId, name)))
+          eventBus.emit('toast:show', { message: t('hub.recent.renameFailed'), type: 'error' });
+      },
+      onEnd: () => {
+        this._renaming = null;
+        this._renderProjects();
+      },
+    });
   }
 
   _buildProjectDeleteModal() {
@@ -101,6 +95,10 @@ export default class HubRecentProjects extends Component {
   }
 
   _renderProjects() {
+    // the inline rename input would be lost: its end renders
+    if (this._renaming)
+      return;
+
     const container = this.element('recent-container');
     if (!container)
       return;
@@ -194,7 +192,7 @@ export default class HubRecentProjects extends Component {
       const projectId = card.dataset.projectId;
       const items = [
         { name: t('hub.recent.open'), action: () => openRecentProject(projectId) },
-        { name: t('hub.recent.rename'), action: () => this._openRenameModal(projectId) },
+        { name: t('hub.recent.rename'), action: () => this._startRename(projectId) },
       ];
 
       if (!isPlatformWeb()) {

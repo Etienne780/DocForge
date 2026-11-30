@@ -48,6 +48,32 @@
   user-select: none;
 }
 
+/* inline rename in the tab manager (TabManager.startRename) */
+.project-manager-tab-element__rename {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  margin-right: var(--spacing-xs);
+  padding: 0 var(--spacing-xxs);
+  font: inherit;
+  font-size: var(--font-size-s);
+  font-weight: 500;
+  color: var(--text-primary);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border-focus);
+  border-radius: var(--input-radius);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--input-focus-ring);
+}
+
+.project-manager-tab-element__rename.is-invalid {
+  border-color: var(--background-danger);
+}
+
+.project-manager-tab-element.is-renaming .project-manager-tab-element__actions {
+  display: none !important;
+}
+
 .project-manager-tab-element__name.span {
   user-select: none;
   max-width: 50%;

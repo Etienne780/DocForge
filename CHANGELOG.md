@@ -9,6 +9,8 @@
 - The info window now also shows the newest DocForge version once the app found an update, so you can see that a newer version is out
 
 ### Changes
+- Entries in the doc editor sidebar, tabs in the tab manager and recent projects and templates in the hub are now renamed right in place instead of in a dialog, `Escape` cancels
+- `F2` is now one rename shortcut for the whole app: it renames the open entry in the doc editor, the open tab in the tab manager and the selected state or rule in the language editor
 - Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
 
 ### Fixes

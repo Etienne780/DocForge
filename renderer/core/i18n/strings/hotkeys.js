@@ -346,6 +346,11 @@ export default {
       de: 'Die zuletzt rückgängig gemachte Änderung wiederholen'
     },
 
+    'Edit:rename': {
+      en: 'Rename the selected item (entry, tab in the tab manager, state or rule in the language editor)',
+      de: 'Das Ausgewählte umbenennen (Eintrag, Tab im Tab-Manager, Zustand oder Regel im Spracheditor)'
+    },
+
     SaveRecentProjects: {
       en: 'Save recent projects',
       de: 'Zuletzt geöffnete Projekte speichern'
@@ -624,11 +629,6 @@ export default {
     'TabManager:deleteAlt': {
       en: 'Delete the open tab, second key',
       de: 'Den offenen Tab löschen, zweite Taste'
-    },
-
-    'TabManager:rename': {
-      en: 'Rename the open tab',
-      de: 'Den offenen Tab umbenennen'
     },
 
     'TabManager:create': {

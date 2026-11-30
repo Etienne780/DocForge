@@ -180,16 +180,6 @@ export default {
     de: '\'{name}\' verschieben'
   },
 
-  renameTitle: {
-    en: 'Rename',
-    de: 'Umbenennen'
-  },
-
-  newName: {
-    en: 'New name...',
-    de: 'Neuer Name...'
-  },
-
   deleteTitle: {
     en: 'Delete',
     de: 'Löschen'
@@ -273,11 +263,6 @@ export default {
     de: 'Der Eintrag konnte nicht umbenannt werden.'
   },
 
-  entryRenamed: {
-    en: 'Entry renamed.',
-    de: 'Eintrag umbenannt.'
-  },
-
   renameTabFailed: {
     en: 'Failed to rename tab.',
     de: 'Der Tab konnte nicht umbenannt werden.'
@@ -286,11 +271,6 @@ export default {
   renameTab: {
     en: 'Rename tab',
     de: 'Tab umbenennen'
-  },
-
-  tabRenamed: {
-    en: 'Tab renamed.',
-    de: 'Tab umbenannt.'
   },
 
   deleteEntryTitle: {

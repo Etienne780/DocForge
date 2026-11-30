@@ -31,16 +31,6 @@ export default {
       de: 'Projekt umbenennen'
     },
 
-    namePlaceholder: {
-      en: 'Project name...',
-      de: 'Projektname...'
-    },
-
-    renamed: {
-      en: 'Project renamed.',
-      de: 'Projekt umbenannt.'
-    },
-
     renameFailed: {
       en: 'Failed to rename project.',
       de: 'Das Projekt konnte nicht umbenannt werden.'
@@ -138,11 +128,6 @@ export default {
     renameTitle: {
       en: 'Rename template',
       de: 'Vorlage umbenennen'
-    },
-
-    namePlaceholder: {
-      en: 'Template name...',
-      de: 'Name der Vorlage...'
     },
 
     deleteTitle: {

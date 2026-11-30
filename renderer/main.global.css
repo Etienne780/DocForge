@@ -1580,6 +1580,29 @@ pre {
   color: var(--text-muted);
 }
 
+/* inline rename input (@common/InlineRename.js), the row has .is-renaming meanwhile */
+.inline-rename {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 var(--spacing-xxs);
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border-focus);
+  border-radius: var(--input-radius);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--input-focus-ring);
+}
+
+.inline-rename.is-invalid {
+  border-color: var(--background-danger);
+}
+
+.is-renaming .action-menu {
+  display: none !important;
+}
+
 /* list of checkboxes below the confirm message (askChoiceWithChecks) */
 .modal__confirm-options {
   display: flex;

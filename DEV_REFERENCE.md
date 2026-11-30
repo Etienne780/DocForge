@@ -222,7 +222,8 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `DocSidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
 | `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `DocSidebarLeft` |
 | `tabManager:step` / `tabManager:move` | `{ direction: -1 \| 1 }` | `TabManager:previous` / `next` (Up / Down), `moveUp` / `moveDown` (Alt+Up / Down); context `tabManager` | doc editor `DocSidebarLeft` (step: the tab above / below becomes the active one; move: moves the active tab; both stop at the ends) |
-| `tabManager:delete` / `tabManager:rename` / `tabManager:done` | — | `TabManager:delete` (Delete), `deleteAlt` (Backspace), `rename` (F2), `done` (Enter); context `tabManager` | doc editor `DocSidebarLeft` (delete confirmation / rename dialog of the active tab, clicks Done) |
+| `tabManager:delete` / `tabManager:done` | — | `TabManager:delete` (Delete), `deleteAlt` (Backspace), `done` (Enter); context `tabManager` | doc editor `DocSidebarLeft` (delete confirmation of the active tab, clicks Done) |
+| `rename:request` | `{ context }` (shortcut context) | `Edit:rename` (F2, global; not while an `<input>` text field has the focus or a modal is open, the tab manager excepted) | doc editor `DocSidebarLeft` (`docEditor`: inline rename of the open entry, `tabManager`: `TabManager.startRename()` of the open tab), `LangSidebarLeft` (`languageEditor`: the selected state / rule) |
 | `tabManager:create` | — | `TabManager:create` (Ctrl+Shift+N); context `tabManager` | doc editor `DocSidebarLeft` (`_openTabCreation(false)`, like the + button) |
 | `editor:new-tab` | — | `Tab:new` (Ctrl+Shift+N, not while a modal is open), `tab-new` command | doc editor `DocSidebarLeft` (`_openTabCreation(true)`: create tab dialog, then the new tab opens; the tab manager's + keeps the current tab) |
 | `editor:tree-step` | `{ direction: -1 \| 1, all }` | `Navigate:treeUp` / `treeDown` (Alt+Up / Down, visible entries) and `Navigate:treeUpAll` / `treeDownAll` (Ctrl+Alt+Up / Down, also collapsed ones, expands them) | doc editor `DocSidebarLeft` (`findAdjacentTreeNode()` in `TreeHelper.js`) |
@@ -1053,6 +1054,15 @@ picker.setValue({ tabId, nodeId }) / picker.getValue() / picker.refresh() / pick
 Used in: link modal (target), "Move to tab" and the create entry dialog (`NodeTypeModal` `location`).
 `collectProjectEntries(project)` (same module) returns every entry in tree order with `tabId`, `tabName`,
 `path` (parent names) and `depth`.
+
+### InlineRename (`@common/InlineRename.js`)
+
+Renaming happens in place, not in a dialog. `startInlineRename(nameEl, { row, value, ariaLabel, isValid, invalidMessage, onSave, onEnd })`
+replaces `nameEl` with an `.inline-rename` input: Enter / blur saves (`onSave(name)` only for a valid, changed name),
+Escape cancels, `onEnd(saved)` after both. Meanwhile `row` has `.is-renaming` (hides `.action-menu`), is not draggable
+and opens no context menu; keys and clicks in the input don't reach the row or the shortcuts. Returns `{ finish(save) }`.
+Callers skip their re-render while a rename runs and render in `onEnd`. Used by the hub (recent projects, templates);
+the doc sidebar tree, the tab manager and the language editor tree have their own versions of the same behavior.
 
 ### SearchSelect (`@common/SearchSelect.js`)
 
