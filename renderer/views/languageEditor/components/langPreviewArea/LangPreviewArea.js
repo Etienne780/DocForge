@@ -29,6 +29,7 @@ import { PreviewCodeView } from './helpers/PreviewCodeView.js';
 import { ExampleMenu } from './helpers/ExampleMenu.js';
 import { ColorsDrawer } from './helpers/ColorsDrawer.js';
 import { SymbolsPanel } from './helpers/SymbolsPanel.js';
+import { EditorTextHistory } from '@views/docEditor/components/docEditorArea/helpers/EditorTextHistory.js';
 
 const tx = (key, vars) => escapeHTML(t(`languageEditor.preview.${key}`, vars));
 
@@ -68,6 +69,10 @@ export default class LangPreviewArea extends Component {
       onCtrlClick: data => this._selectRuleOfToken(data),
       onCaret: () => this._renderPosition(),
     });
+
+    // Ctrl+Z / Ctrl+Y like in the doc editor: an own text history per example (the browser one
+    // is lost when the text is set from code, e.g. switching the example)
+    this._textHistory = new EditorTextHistory(input, () => this._historyKey());
 
     this._exampleMenu = new ExampleMenu(this.element('examples'), {
       getLang: () => this._lang(),
@@ -123,6 +128,7 @@ export default class LangPreviewArea extends Component {
   onDestroy() {
     this._destroyed = true;
     this._unregisterLeaveCheck?.();
+    this._textHistory?.destroy();
     this._codeView?.destroy();
     this._exampleMenu?.destroy();
     this._drawer?.destroy();
@@ -237,11 +243,19 @@ export default class LangPreviewArea extends Component {
     return this.element('input').value !== this._savedText();
   }
 
+  /** Key of the text history: per language + example. */
+  _historyKey() {
+    return `${this._langId}:${this._exampleId ?? ''}`;
+  }
+
   /** Shows an example (its unsaved text if there is one). */
   _loadExample(exampleId) {
     this._exampleId = exampleId ?? null;
     const draft = _drafts.get(this._draftKey());
-    this._codeView.setText(draft ?? this._savedText());
+    const text = draft ?? this._savedText();
+    this._codeView.setText(text);
+    // keeps the history of the example if its text is unchanged
+    this._textHistory.load(this._historyKey(), text);
     this._updateDirty();
     this._renderPosition();
     this._requestHighlight();
@@ -275,6 +289,8 @@ export default class LangPreviewArea extends Component {
       } else {
         const example = addSyntaxExample(project, this._langId, t('languageEditor.examples.newName'), text);
         this._exampleId = example?.id ?? null;
+        // the text history goes on under the new example
+        this._textHistory.load(this._historyKey(), text);
       }
     });
     this._updateDirty();
