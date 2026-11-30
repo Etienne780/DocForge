@@ -1009,11 +1009,6 @@ export default {
       de: 'Neues Beispiel'
     },
 
-    saveAsNew: {
-      en: 'Save the current text as new example',
-      de: 'Aktuellen Text als neues Beispiel speichern'
-    },
-
     useAsCardPreview: {
       en: 'Use as card preview',
       de: 'Als Karten-Vorschau verwenden'

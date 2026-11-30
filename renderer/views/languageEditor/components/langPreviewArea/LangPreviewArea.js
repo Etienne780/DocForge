@@ -82,7 +82,6 @@ export default class LangPreviewArea extends Component {
       onDuplicate: id => this._duplicateExample(id),
       onDelete: id => this._deleteExample(id),
       onNew: () => this._newExample(),
-      onSaveAsNew: () => this._saveAsNewExample(),
       onUseAsCardPreview: () => setSyntaxPreviewExample(getOpenProject(), this._langId, this._exampleId),
     });
 
@@ -302,21 +301,6 @@ export default class LangPreviewArea extends Component {
     if (example)
       this._loadExample(example.id);
     this.element('input').focus();
-  }
-
-  /** The current text as a new example after the current one, which then is shown. */
-  _saveAsNewExample() {
-    const current = this._currentExample();
-    const text = this.element('input').value;
-    const name = current
-      ? t('languageEditor.examples.copyName', { name: current.name })
-      : t('languageEditor.examples.newName');
-    let example = null;
-    this._ownChange(() => {
-      example = addSyntaxExample(getOpenProject(), this._langId, name, text, current?.id ?? null);
-    });
-    if (example)
-      this._loadExample(example.id);
   }
 
   _duplicateExample(exampleId) {

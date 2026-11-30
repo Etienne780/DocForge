@@ -1,7 +1,7 @@
 import { escapeHTML } from '@common/Common.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { getPreviewExample } from '@data/SyntaxDefinitionManager.js';
-import { getFileTextIcon, getChevronRightIcon, getStarIcon, getEditIcon, getCopyIcon, getTrashIcon, getPlusIcon, getSaveDiskIcon } from '@ui/Icon.js';
+import { getFileTextIcon, getChevronRightIcon, getStarIcon, getEditIcon, getCopyIcon, getTrashIcon, getPlusIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`languageEditor.examples.${key}`, vars));
@@ -22,7 +22,6 @@ export class ExampleMenu {
    * @param {(id: string) => void} handlers.onDuplicate
    * @param {(id: string) => void} handlers.onDelete
    * @param {() => void} handlers.onNew
-   * @param {() => void} handlers.onSaveAsNew
    * @param {() => void} handlers.onUseAsCardPreview
    */
   constructor(container, handlers) {
@@ -120,7 +119,6 @@ export class ExampleMenu {
       ${rows}
       <div class="lang-preview__example-separator"></div>
       <button type="button" class="lang-preview__example-item" data-example-action="new">${getPlusIcon()}<span>${tx('new')}</span></button>
-      <button type="button" class="lang-preview__example-item" data-example-action="save-as-new">${getSaveDiskIcon()}<span>${tx('saveAsNew')}</span></button>
       <button type="button" class="lang-preview__example-item" data-example-action="card"${canCard ? '' : ' disabled'}>${getStarIcon()}<span>${tx('useAsCardPreview')}</span></button>`;
   }
 
@@ -138,7 +136,6 @@ export class ExampleMenu {
       case 'duplicate':   handlers.onDuplicate(id); return;
       case 'delete':      this.close(); handlers.onDelete(id); return;
       case 'new':         this.close(); handlers.onNew(); return;
-      case 'save-as-new': this.close(); handlers.onSaveAsNew(); return;
       case 'card':        handlers.onUseAsCardPreview(); return;
     }
 
