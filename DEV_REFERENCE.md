@@ -241,7 +241,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `editor:search:show` | - | `DocFindWidget` (tab / all tabs scope) | `DocSidebarRight` (switches to the search tab) |
 | `languageEditor:select` | `{ stateId, ruleId }` (`ruleId` null = the state) | language editor parts (tree, properties) | `LanguageEditorView` (keeps the selection) |
 | `languageEditor:selected` | `{ stateId, ruleId }` | `LanguageEditorView` (after a select, an undo or a delete) | `LangSidebarLeft`, `LangSidebarRight` |
-| `languageEditor:focusName` | - | tree (new state / rule, "Rename", F2) | `LangSidebarRight` (focuses the name input) |
+| `languageEditor:focusName` | - | not emitted at the moment (the tree renames inline) | `LangSidebarRight` (focuses the name input) |
 | `languageEditor:previewStyle` | `{ styleId }` | `LangHeader` (preview style changed) | preview (phase 3) |
 | `links:open-editor` | `{ linkId?, anchorAt?, slug? }` | editor toolbar (`{#}`) | `DocSidebarRight` (link modal) |
 | `zoom:changed` | `factor` | `ElectronBridge` | `InitEvents` |
@@ -1422,7 +1422,7 @@ they talk through the `languageEditor:*` events (§4) and always look the langua
 | Part | Contents |
 |---|---|
 | `LangHeader` | name (inline), settings modal (name, aliases with built-in overlap warning, symbol hoisting), preview style (`SearchSelect`, stored per project + language in `state.languageEditorPreviewStyles`), button to the style editor |
-| `LangSidebarLeft` | tree of states (root first) and rules: filter, add / rename / duplicate / delete, context menus, move up / down / to state, drag & drop (`DragDropHelper` nestable), make root, delete a state with a confirmation that lists the rules pointing to it |
+| `LangSidebarLeft` | tree of states (root first) and rules: filter, add / rename inline (F2, menu, Shift action, new entries; Enter / blur saves, Escape cancels) / duplicate / delete, "⋯" menu with Shift quick actions, context menus, move up / down / to state, drag & drop (`DragDropHelper` nestable), make root, delete a state with a confirmation that lists the rules pointing to it |
 | `LangSidebarRight` | properties of the selected rule (type, pattern incl. keyword list + text modal with custom separator, actions with captures / register / transition, begin / end, include, context guard, balanced lookahead) or state (unmatched behavior, make root, entered from / leads to / rules) |
 | `LangPreviewArea` | preview and debugger (phase 3 / 4) |
 

@@ -17,7 +17,7 @@ import {
  * Events between the parts of the language editor (all on the eventBus):
  * - select:       { stateId, ruleId }  ruleId null = the state itself; emitted by anyone, the view keeps it
  * - selected:     { stateId, ruleId }  the view tells the current selection (after select / undo / delete)
- * - focusName:    {}                   the properties panel focuses the name input (e.g. "Rename" in a menu)
+ * - focusName:    {}                   the properties panel focuses its name input (the tree renames inline)
  * - previewStyle: { styleId }          the preview style changed (header)
  */
 export const LANG_EDITOR_EVENTS = Object.freeze({

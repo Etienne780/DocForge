@@ -60,6 +60,8 @@ export default class LangSidebarRight extends Component {
     this._handlers = new Map();
     this._renderQueued = false;
     this._keywordQuery = '';
+    /** @type {Map<string, Object>} last pattern per pattern type, by rule id (see _convertPattern) */
+    this._patternStash = new Map();
 
     this._resize = new ResizeController(this.container, {
       initialSize: 320,
@@ -480,7 +482,11 @@ export default class LangSidebarRight extends Component {
       { value: PatternType.REGEX,    label: tr('patternRegex') },
       { value: PatternType.KEYWORDS, label: tr('patternKeywords') },
       { value: PatternType.WORD,     label: tr('patternWord') },
-    ], patternType, type => this._editRule(r => _convertPattern(r, type))));
+    ], patternType, type => {
+      if (!this._patternStash.has(rule.id))
+        this._patternStash.set(rule.id, {});
+      this._editRule(r => _convertPattern(r, type, this._patternStash.get(rule.id)));
+    }));
 
     let groups = 0;
     if (patternType === PatternType.KEYWORDS) {
@@ -876,20 +882,20 @@ function _ruleLinks(rule) {
   return links;
 }
 
-/** Keeps the pattern when the pattern type changes. */
-function _convertPattern(rule, type) {
-  const old = rule.pattern;
-  if (type === PatternType.KEYWORDS)
-    rule.pattern = Array.isArray(old) ? old : (typeof old === 'string' && old ? [old] : []);
-  else if (type === PatternType.WORD)
-    rule.pattern = Array.isArray(old) ? (old[0] ?? '') : (old ?? '');
-  else
-    rule.pattern = Array.isArray(old) ? old.map(_escapeRegex).join('|') : (old ?? '');
+/**
+ * Switches the pattern type. Every type has its own content: nothing is carried over,
+ * a type starts empty. `stash` holds the last pattern per type of this rule (editor
+ * session only), so switching back brings it back unchanged.
+ * @param {Object} rule - copy that gets changed
+ * @param {string} type
+ * @param {Object} stash - { [patternType]: pattern }
+ */
+function _convertPattern(rule, type, stash) {
+  stash[rule.patternType ?? PatternType.REGEX] = structuredClone(rule.pattern);
+  rule.pattern = stash[type] !== undefined
+    ? structuredClone(stash[type])
+    : (type === PatternType.KEYWORDS ? [] : '');
   rule.patternType = type;
-}
-
-function _escapeRegex(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function _nextFreeGroup(used) {

@@ -11,10 +11,9 @@
 
 .keyword-text__area {
   width: 100%;
-  height: 320px;
-  min-height: 120px;
+  height: 250px;
   padding: var(--spacing-xs) var(--input-padding-x);
-  resize: vertical;
+  resize: none;
   font-family: var(--font-family-mono);
   font-size: var(--font-size-s);
   line-height: var(--line-height-normal);

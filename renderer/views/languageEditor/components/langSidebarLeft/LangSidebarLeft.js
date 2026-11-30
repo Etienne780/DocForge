@@ -14,6 +14,10 @@ import {
   updateSyntaxDefinition,
   getSyntaxStateReferences,
   getFreeSyntaxName,
+  updateSyntaxState,
+  updateSyntaxStateRule,
+  isSyntaxStateNameFree,
+  isSyntaxRuleNameFree,
 } from '@data/SyntaxDefinitionManager.js';
 import { openMenu } from '@common/MenuManager.js';
 import { askChoice } from '@common/BaseModals.js';
@@ -79,7 +83,7 @@ export default class LangSidebarLeft extends Component {
     tree.addEventListener('click', event => this._onTreeClick(event));
     tree.addEventListener('dblclick', event => {
       const row = event.target.closest('.lang-tree__row--state');
-      if (row && !event.target.closest('button'))
+      if (row && !event.target.closest('button, input'))
         this._toggleState(row.dataset.stateId);
     });
     tree.addEventListener('contextmenu', event => this._onContextMenu(event));
@@ -142,6 +146,10 @@ export default class LangSidebarLeft extends Component {
     if (!lang || !tree)
       return;
 
+    // the inline rename input would be lost: _finishRename renders
+    if (this._renaming)
+      return;
+
     const query = this._query;
     let html = '';
 
@@ -165,7 +173,18 @@ export default class LangSidebarLeft extends Component {
       }
     }
 
+    // a row with the focus is replaced: give it to the new one (a click selects and re-renders,
+    // the keyboard keys like F2 must keep working on the clicked row)
+    const active = document.activeElement;
+    const focusedRowId = tree.contains(active) ? active.closest('.lang-tree__row')?.dataset.rowId ?? null : null;
+
     tree.innerHTML = html || `<div class="lang-tree__empty">${tx(query ? 'noMatches' : 'empty')}</div>`;
+
+    if (focusedRowId) {
+      const target = tree.querySelector(`.lang-tree__row[data-row-id="${CSS.escape(focusedRowId)}"]`)
+        ?? tree.querySelector('.lang-tree__row.is-selected');
+      target?.focus({ preventScroll: true });
+    }
   }
 
   /** root first, then in their order */
@@ -261,7 +280,7 @@ export default class LangSidebarLeft extends Component {
     }
 
     const row = event.target.closest('.lang-tree__row');
-    if (!row)
+    if (!row || event.target.closest('.lang-tree__rename'))
       return;
     const { stateId, ruleId } = row.dataset;
 
@@ -269,17 +288,11 @@ export default class LangSidebarLeft extends Component {
     switch (action) {
       case 'state-menu':     this._openStateMenu(stateId, { anchor: event.target.closest('button') }); return;
       case 'add-rule':       this._addRule(stateId); return;
-      case 'rename-state':
-        this._select(stateId);
-        eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
-        return;
+      case 'rename-state':   this._startRename(stateId); return;
       case 'make-root':      this._makeRoot(stateId); return;
       case 'delete-state':   this._deleteState(stateId); return;
       case 'rule-menu':      this._openRuleMenu(stateId, ruleId, { anchor: event.target.closest('button') }); return;
-      case 'rename-rule':
-        this._select(stateId, ruleId);
-        eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
-        return;
+      case 'rename-rule':    this._startRename(stateId, ruleId); return;
       case 'move-up': {
         const { index } = this._ruleIndex(stateId, ruleId);
         if (index > 0)
@@ -315,7 +328,7 @@ export default class LangSidebarLeft extends Component {
   /** Up / Down move the selection, Left / Right close / open a state, Delete removes a rule */
   _onKeyDown(event) {
     const row = event.target.closest('.lang-tree__row');
-    if (!row || event.target.closest('button'))
+    if (!row || event.target.closest('button, input'))
       return;
 
     const rows = [...this.element('tree').querySelectorAll('.lang-tree__row')];
@@ -353,9 +366,103 @@ export default class LangSidebarLeft extends Component {
         break;
       case 'F2':
         event.preventDefault();
-        eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
+        this._startRename(stateId, ruleId ?? null);
         break;
     }
+  }
+
+  // ─── Inline rename ────────────────────────────────────────────────────────
+
+  /**
+   * Turns the name of a row into an input: Enter / blur saves, Escape cancels.
+   * The row is selected first; its actions are hidden while renaming.
+   * @param {string} stateId
+   * @param {string|null} [ruleId]
+   */
+  _startRename(stateId, ruleId = null) {
+    if (this._renaming)
+      this._finishRename(false);
+
+    this._select(stateId, ruleId);
+    const lang = this._lang();
+    const state = findSyntaxState(lang, stateId);
+    const rule = ruleId ? state?.rules.find(r => r.id === ruleId) : null;
+    if (!state || (ruleId && !rule))
+      return;
+
+    const selector = ruleId
+      ? `.lang-tree__row--rule[data-rule-id="${CSS.escape(ruleId)}"]`
+      : `.lang-tree__row--state[data-state-id="${CSS.escape(stateId)}"]`;
+    const row = this.element('tree')?.querySelector(selector);
+    const nameEl = row?.querySelector('.lang-tree__name');
+    if (!nameEl)
+      return;
+
+    const oldName = rule ? rule.name : state.name;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'lang-tree__rename';
+    input.value = oldName;
+    input.spellcheck = false;
+    input.autocomplete = 'off';
+    input.setAttribute('aria-label', t(rule ? 'languageEditor.props.ruleName' : 'languageEditor.props.stateName'));
+
+    row.classList.add('is-renaming');
+    row.draggable = false;
+    nameEl.replaceWith(input);
+    this._renaming = { stateId, ruleId, oldName, input };
+
+    const isFree = name => rule ? isSyntaxRuleNameFree(state, name, rule.id) : isSyntaxStateNameFree(lang, name, state.id);
+    input.addEventListener('input', () => {
+      const name = input.value.trim();
+      input.classList.toggle('is-invalid', !name || !isFree(name));
+    });
+    input.addEventListener('keydown', event => {
+      event.stopPropagation(); // not the tree keys (arrows, Delete, F2)
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        this._finishRename(true, true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        this._finishRename(false, true);
+      }
+    });
+    // clicking somewhere else saves, the focus stays where the click went
+    input.addEventListener('blur', () => this._finishRename(true, false));
+
+    input.focus();
+    input.select();
+  }
+
+  /**
+   * @param {boolean} save - false (Escape) keeps the old name
+   * @param {boolean} refocus - focus the row again (Enter / Escape, not on blur)
+   */
+  _finishRename(save, refocus = false) {
+    const renaming = this._renaming;
+    if (!renaming)
+      return;
+    this._renaming = null; // before the change, so its render is not held back
+
+    const { stateId, ruleId, oldName, input } = renaming;
+    const name = input.value.trim();
+    const lang = this._lang();
+    const state = findSyntaxState(lang, stateId);
+
+    if (save && name !== oldName && state) {
+      const free = ruleId ? isSyntaxRuleNameFree(state, name, ruleId) : isSyntaxStateNameFree(lang, name, stateId);
+      if (!name || !free)
+        eventBus.emit('toast:show', { message: t(name ? 'languageEditor.props.nameTaken' : 'languageEditor.props.nameEmpty'), type: 'error' });
+      else if (ruleId)
+        updateSyntaxStateRule(getOpenProject(), lang.id, stateId, ruleId, { name });
+      else
+        updateSyntaxState(getOpenProject(), lang.id, stateId, { name });
+    }
+
+    // the row with its name instead of the input (and anything held back meanwhile)
+    this._render();
+    if (refocus)
+      this.element('tree')?.querySelector('.lang-tree__row.is-selected')?.focus();
   }
 
   // ─── Menus ────────────────────────────────────────────────────────────────
@@ -378,7 +485,7 @@ export default class LangSidebarLeft extends Component {
     this._select(stateId);
     openMenu([
       { name: t('languageEditor.tree.addRule'), action: () => this._addRule(stateId) },
-      { name: t('languageEditor.tree.rename'), action: () => eventBus.emit(LANG_EDITOR_EVENTS.focusName, {}) },
+      { name: t('languageEditor.tree.rename'), action: () => this._startRename(stateId) },
       { name: t('languageEditor.tree.makeRoot'), disabled: isRoot, action: () => this._makeRoot(stateId) },
       { divider: true },
       { name: t('languageEditor.tree.deleteState'), danger: true, disabled: isRoot,
@@ -394,7 +501,7 @@ export default class LangSidebarLeft extends Component {
     const place = this._menuPlace(position);
     this._select(stateId, ruleId);
     openMenu([
-      { name: t('languageEditor.tree.rename'), action: () => eventBus.emit(LANG_EDITOR_EVENTS.focusName, {}) },
+      { name: t('languageEditor.tree.rename'), action: () => this._startRename(stateId, ruleId) },
       { name: t('languageEditor.tree.duplicate'), action: () => this._duplicateRule(stateId, ruleId) },
       { divider: true },
       { name: t('languageEditor.tree.moveUp'), disabled: index <= 0, action: () => this._moveRule(stateId, ruleId, stateId, index - 1) },
@@ -420,8 +527,7 @@ export default class LangSidebarLeft extends Component {
     if (!created)
       return;
     this._openStates.add(created.id);
-    this._select(created.id);
-    eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
+    this._startRename(created.id);
   }
 
   _addRule(stateId) {
@@ -434,8 +540,7 @@ export default class LangSidebarLeft extends Component {
     if (!created)
       return;
     this._openStates.add(stateId);
-    this._select(stateId, created.id);
-    eventBus.emit(LANG_EDITOR_EVENTS.focusName, {});
+    this._startRename(stateId, created.id);
   }
 
   _duplicateRule(stateId, ruleId) {
