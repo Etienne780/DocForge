@@ -32,7 +32,11 @@
   flex-wrap: wrap;
   justify-content: flex-start;
   align-items: center;
-  height: 100%;
+}
+
+/* as high as a button (not 100%), so the container can wrap into more rows */
+.toolbar-container-left .horizontal-separator {
+  height: calc(var(--icon-button-size) - var(--spacing-xxs) * 2);
 }
 
 .toolbar-container-right {
