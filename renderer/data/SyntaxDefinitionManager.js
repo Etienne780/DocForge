@@ -486,7 +486,10 @@ export function dublicateSyntaxDefinitionById(project, id, nameFactory = null) {
   created = {
     ...created,
     ...copy,
-    name: newName
+    name: newName,
+    // a new language: not the times of the source (built-in ones have 0)
+    createdAt: created.createdAt,
+    lastOpenedAt: created.lastOpenedAt,
   };
 
   created.builtIn = false;

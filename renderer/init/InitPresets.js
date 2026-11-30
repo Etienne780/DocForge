@@ -20,9 +20,12 @@ export function registerDocThemesPresets() {
     })
     .map(theme => {
       _assignPresetLangStyles(theme, DOC_THEME_PRESET_LANG_STYLES[theme.id]);
+      // fixed times: built here on every start, "now" would sort them above every opened custom theme
       return Object.freeze({
         ...theme,
         builtIn: true,
+        createdAt: 0,
+        lastOpenedAt: 0,
       });
     });
 
@@ -65,7 +68,8 @@ export function registerLanguagePresets() {
     const idMap = _createStablePresetIds(def);
     _replaceIds(def, idMap);
 
-    languages.push(Object.freeze({ ...def, builtIn: true }));
+    // fixed times: built here on every start, "now" would sort them above every opened custom language
+    languages.push(Object.freeze({ ...def, builtIn: true, createdAt: 0, lastOpenedAt: 0 }));
 
     const defStyles = (createStyles(def) ?? []).map(s => _replaceIds(s, idMap));
     _assignStableStyleIds(def, defStyles);

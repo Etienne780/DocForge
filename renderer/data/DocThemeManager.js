@@ -614,7 +614,10 @@ export function dublicateDocThemeById(project, id, nameFactory = null) {
   created = {
     ...created,
     ...copy,
-    name: newName
+    name: newName,
+    // a new theme: not the times of the source (built-in ones have 0)
+    createdAt: created.createdAt,
+    lastOpenedAt: created.lastOpenedAt,
   };
 
   created.builtIn = false;

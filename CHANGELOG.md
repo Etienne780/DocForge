@@ -5,6 +5,9 @@
 ### Changes
 - Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
 
+### Fixes
+- Sorting the doc themes and languages in the appearance manager by last opened now shows your recently opened ones first instead of the built-in ones
+
 ### Technical Changes
 - Project schema changed: `PROJECT_SCHEMA_VERSION` 4 -> 5, `themes`, `languages` and `languagesStyles` are stored in their own envelope (`theme` / `language` / `highlightStyle`), `docforge.config.json` is a `project` envelope
 - Syntax definition schema changed: `SYNTAX_DEFINITION_SCHEMA_VERSION` 1 -> 2, `exampleCode` became the list `examples` (`{ id, name, code }`) plus `previewExampleId`, the `styles` of an exported `.dflang` are `languageStyle` envelopes
