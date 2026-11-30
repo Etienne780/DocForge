@@ -16,6 +16,11 @@ export default {
       de: 'Version:'
     },
 
+    newVersion: {
+      en: 'New version available:',
+      de: 'Neue Version verfügbar:'
+    },
+
     sourceCode: {
       en: 'Source Code:',
       de: 'Quellcode:'

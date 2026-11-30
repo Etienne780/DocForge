@@ -1305,6 +1305,18 @@ pre {
   color: var(--accent-color);
 }
 
+.form-tag--new {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+/* info modal: "2.5.0  New version available: 2.6.0" */
+.info-modal__version {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
 .form-tag--small {
   padding: var(--spacing-xxs) var(--spacing-xs);
   font-size: var(--font-size-xs);

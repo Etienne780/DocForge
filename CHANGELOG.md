@@ -6,6 +6,7 @@
 - Leaving the doc theme, language or style editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme, language or style, you can now choose which of them to save
 - The doc theme, language and style editors now have a back button that returns to where you came from
+- The info window now also shows the newest DocForge version once the app found an update, so you can see that a newer version is out
 
 ### Changes
 - Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead

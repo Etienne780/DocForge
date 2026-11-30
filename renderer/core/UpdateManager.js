@@ -23,6 +23,9 @@ class UpdateManager {
 
     u.onAvailable((info) => {
       this._pendingInfo = info;
+      // also when skipped: the info modal shows that a newer version exists
+      if (info.version)
+        state.set('latestKnownVersion', info.version);
 
       if (info.version && state.get('skippedUpdateVersion') === info.version) {
         this._set('idle');

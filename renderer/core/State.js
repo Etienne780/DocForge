@@ -37,6 +37,7 @@ import { UI_LANGUAGE_IDS, UI_LANGUAGE_AUTO } from '@core/i18n/Languages.js';
  * @property {number}   defaultTabSize - tab size (project.settings.tabSize) of new projects
  * @property {string}   uiLanguage - 'auto' (system language) or a language id of core/i18n/Languages.js
  * @property {Object}   languageEditorPreviewStyles - { "<projectId>:<langId>": styleId } style of the language editor preview
+ * @property {string|null} latestKnownVersion - newest app version the auto-updater reported (info modal shows it if newer than APP_VERSION)
 */
 const DEFAULT_STATE = {
   isFirstLaunch: true,
@@ -62,6 +63,7 @@ const DEFAULT_STATE = {
   appThemeId: 'docforge',
   uiLanguage: UI_LANGUAGE_AUTO,
   languageEditorPreviewStyles: {},
+  latestKnownVersion: null,
 };
 
 /**
@@ -69,6 +71,7 @@ const DEFAULT_STATE = {
  */
 const NULLABLE_TYPES = {
   skippedUpdateVersion: 'string',
+  latestKnownVersion: 'string',
 };
 
 /**
@@ -127,6 +130,8 @@ const PERSISTED_KEYS = [
   'shortcutOverrides',
   'appThemeId',
   'uiLanguage',
+  'languageEditorPreviewStyles',
+  'latestKnownVersion',
 ];
 
 /**

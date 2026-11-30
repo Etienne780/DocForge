@@ -204,6 +204,15 @@ export const HELP_DROP_DOWN_ITEMS = [
     developmentOnly: true,
     action: (view) => { state.set('isFirstLaunch', true); },
   },
+  {
+    name: tr('help.fakeNewVersion'),
+    description: tr('help.fakeNewVersionDescription'),
+    group: 'Dev',
+    platform: 'any',
+    developmentOnly: true,
+    // only shows the info modal as with a found update, latestKnownVersion stays as it is
+    action: (view) => { eventBus.emit('show:modal:info', { latestVersion: '9.9.9' }); },
+  },
 ];
 
 /**

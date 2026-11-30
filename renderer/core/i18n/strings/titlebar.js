@@ -277,5 +277,15 @@ export default {
       en: 'Resets to first launch',
       de: 'Setzt auf den ersten Start zurück'
     },
+
+    fakeNewVersion: {
+      en: 'Info with newer version',
+      de: 'Info mit neuerer Version'
+    },
+
+    fakeNewVersionDescription: {
+      en: 'Opens the info modal as if the updater found version 9.9.9',
+      de: 'Öffnet das Info-Fenster, als hätte der Updater Version 9.9.9 gefunden'
+    },
   },
 };
