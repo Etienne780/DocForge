@@ -1474,6 +1474,34 @@ export default {
       en: 'name',
       de: 'name'
     },
+
+    search: {
+      en: 'Search symbols',
+      de: 'Symbole suchen'
+    },
+
+    noMatches: {
+      en: 'No symbol matches the search.',
+      de: 'Kein Symbol passt zur Suche.'
+    },
+
+    sortBy: {
+      vars: ['column'],
+      en: 'Sort by {column}',
+      de: 'Nach {column} sortieren'
+    },
+
+    sortAsc: {
+      vars: ['column'],
+      en: 'Sorted by {column}, ascending (click: descending)',
+      de: 'Nach {column} sortiert, aufsteigend (Klick: absteigend)'
+    },
+
+    sortDesc: {
+      vars: ['column'],
+      en: 'Sorted by {column}, descending (click: original order)',
+      de: 'Nach {column} sortiert, absteigend (Klick: ursprüngliche Reihenfolge)'
+    },
   },
 
   keywordText: {

@@ -639,14 +639,24 @@ summary.lang-preview__drawer-section {
 
 /* ── Symbols ─────────────────────────────────────────────────── */
 
+/* scrolls over the whole width, the box with the cards is centered */
 .lang-preview__symbols {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--spacing-m) var(--spacing-l);
+  margin: var(--spacing-xs);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.lang-preview__symbols-box {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-m);
+  width: 100%;
   max-width: 880px;
-  padding: var(--spacing-m) var(--spacing-l);
-  overflow-y: auto;
-  min-height: 0;
 }
 
 .lang-preview__card {
@@ -720,6 +730,44 @@ summary.lang-preview__drawer-section {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   background: var(--background);
+}
+
+/* search of the predefined symbols */
+.lang-preview__symbol-search {
+  width: auto;
+  margin: var(--spacing-s);
+}
+
+.lang-preview__symbol-search .search-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* column head that sorts (ascending -> descending -> original order) */
+.lang-preview__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  justify-self: start;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+
+.lang-preview__sort:hover,
+.lang-preview__sort.is-active {
+  color: var(--text-primary);
+}
+
+.lang-preview__sort-icon {
+  display: inline-flex;
+}
+
+.lang-preview__sort-icon svg {
+  width: 12px;
+  height: 12px;
 }
 
 .lang-preview__mono {
