@@ -40,32 +40,6 @@ let _sessions = [];
 let _baseline = null;
 let _restUnsaved = false;
 
-/** @type {Set<() => Promise<boolean>>} */
-const _leaveChecks = new Set();
-
-/**
- * Registers a question before the shown view is left (e.g. unsaved example text of the
- * language editor preview, which is not in the project yet). The check resolves false to stay.
- * @param {() => Promise<boolean>} check
- * @returns {() => void} unregister (call it in onDestroy)
- */
-export function registerLeaveCheck(check) {
-  _leaveChecks.add(check);
-  return () => _leaveChecks.delete(check);
-}
-
-/**
- * Runs the registered leave checks one after the other.
- * @returns {Promise<boolean>} false if one of them wants to stay
- */
-export async function runLeaveChecks() {
-  for (const check of [..._leaveChecks]) {
-    if (!(await check()))
-      return false;
-  }
-  return true;
-}
-
 /**
  * Called by an editor view in mount() once its item exists. Starts a session with a snapshot,
  * or keeps the session if the editor is built again (undo, back from a stacked editor).

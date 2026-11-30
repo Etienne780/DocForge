@@ -276,11 +276,16 @@ function _buildLangModal(htmlId) {
       return;
     }
 
+    // only what changed: an unchanged write would still count as unsaved change of the project
+    const lang = findSyntaxDefinition(_activeLangId, _activeProject?.languages ?? []);
     const trimmed = nameInput.value.trim();
-    updateSyntaxDefinition(_activeProject, _activeLangId, {
-      ...(isNameValid(trimmed, 'LANGUAGE') && { name: trimmed }),
-      aliases: [..._aliases],
-    });
+    const changes = {};
+    if (lang && isNameValid(trimmed, 'LANGUAGE') && trimmed !== lang.name)
+      changes.name = trimmed;
+    if (lang && JSON.stringify(_aliases) !== JSON.stringify(lang.aliases ?? []))
+      changes.aliases = [..._aliases];
+    if (Object.keys(changes).length)
+      updateSyntaxDefinition(_activeProject, _activeLangId, changes);
     _resetLangData();
   };
 
@@ -385,7 +390,8 @@ function _buildStyleModal(htmlId) {
 
     const style = findHighlightStyle(_activeProject, _activeStyleId);
     const trimmed = nameInput.value.trim();
-    if (!style || !isNameValid(trimmed, 'LANGUAGE')) {
+    // unchanged: no write (it would count as unsaved change of the project)
+    if (!style || !isNameValid(trimmed, 'LANGUAGE') || trimmed === style.name) {
       _resetStyleData();
       return;
     }

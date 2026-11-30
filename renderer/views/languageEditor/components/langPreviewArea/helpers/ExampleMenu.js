@@ -17,7 +17,6 @@ export class ExampleMenu {
    * @param {Object} handlers
    * @param {() => Object|null} handlers.getLang
    * @param {() => string|null} handlers.getCurrentId
-   * @param {() => boolean} handlers.isDirty - the text differs from the current example
    * @param {(id: string) => void} handlers.onSelect
    * @param {(id: string, name: string) => void} handlers.onRename
    * @param {(id: string) => void} handlers.onDuplicate
@@ -34,7 +33,6 @@ export class ExampleMenu {
       <button type="button" class="lang-preview__example-button" aria-haspopup="menu">
         <span class="lang-preview__example-icon">${getFileTextIcon()}</span>
         <span class="lang-preview__example-name"></span>
-        <span class="lang-preview__example-dirty hidden" title="${escapeHTML(t('languageEditor.preview.modified'))}">●</span>
         <span class="lang-preview__example-chevron">${getChevronRightIcon()}</span>
       </button>
       <div class="lang-preview__example-menu hidden" role="menu"></div>`;
@@ -82,12 +80,11 @@ export class ExampleMenu {
     document.removeEventListener('keydown', this._onKey, true);
   }
 
-  /** Button (name, unsaved dot) and, if open, the list. */
+  /** Button (name) and, if open, the list. */
   render() {
     const lang = this._handlers.getLang();
     const current = lang?.examples?.find(e => e.id === this._handlers.getCurrentId());
     this._button.querySelector('.lang-preview__example-name').textContent = current?.name ?? t('languageEditor.examples.none');
-    this._button.querySelector('.lang-preview__example-dirty').classList.toggle('hidden', !this._handlers.isDirty());
     if (this.isOpen() && !this._renaming)
       this._renderMenu();
   }

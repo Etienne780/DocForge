@@ -760,6 +760,27 @@ export function updateSyntaxExample(project, defId, exampleId, changes) {
 }
 
 /**
+ * Code of an example while it is typed (language editor preview). Own extension
+ * 'languages:examples', so the listeners of openProject:languages (tree, properties) don't render
+ * on every key; typing in a row is one undo step.
+ * @param {Object} project
+ * @param {string} defId
+ * @param {string} exampleId
+ * @param {string} code
+ * @returns {boolean}
+ */
+export function updateSyntaxExampleCode(project, defId, exampleId, code) {
+  const example = findSyntaxDefinition(defId, project?.languages)?.examples?.find(e => e.id === exampleId);
+  if (!example || example.code === code)
+    return false;
+
+  notifyOpenProjectChange(p => {
+    findSyntaxDefinition(defId, p.languages).examples.find(e => e.id === exampleId).code = code;
+  }, 'languages:examples', { history: { key: `exampleCode:${exampleId}` } });
+  return true;
+}
+
+/**
  * Removes an example; if it was the card preview, the first example is used again.
  * @param {Object} project
  * @param {string} defId

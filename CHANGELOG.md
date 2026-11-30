@@ -16,6 +16,7 @@
 
 ### Fixes
 - Copying a language in the appearance manager now also copies its styles
+- Closing the window of a language or language style in the appearance manager without changes no longer marks the project as unsaved
 - The code preview on language cards without a style no longer indents the first line
 - Resetting values in the theme editor now also shows the reset values in the color pickers and other inputs
 - Sorting the doc themes and languages in the appearance manager by last opened now shows your recently opened ones first instead of the built-in ones

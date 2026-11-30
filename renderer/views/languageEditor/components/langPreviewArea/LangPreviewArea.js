@@ -5,13 +5,13 @@ import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js'
 import { t } from '@core/i18n/I18n.js';
 import { escapeHTML } from '@common/Common.js';
 import { askChoice } from '@common/BaseModals.js';
-import { registerLeaveCheck } from '@common/EditorLeaveGuard.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import {
   findHighlightStyle,
   getPreviewExample,
   addSyntaxExample,
   updateSyntaxExample,
+  updateSyntaxExampleCode,
   removeSyntaxExample,
   setSyntaxPreviewExample,
   duplicateHighlightStyle,
@@ -34,11 +34,10 @@ import { EditorTextHistory } from '@views/docEditor/components/docEditorArea/hel
 const tx = (key, vars) => escapeHTML(t(`languageEditor.preview.${key}`, vars));
 
 /**
- * Unsaved example text by "<projectId>:<langId>:<exampleId>": survives building the editor
- * again (e.g. undo jumps back into it), leaving it asks first.
- * @type {Map<string, string>}
+ * Shown example by "<projectId>:<langId>": an undo builds the editor again, the example stays.
+ * @type {Map<string, string|null>}
  */
-const _drafts = new Map();
+const _shownExamples = new Map();
 
 /** Example code as the textarea has it (\r\n becomes \n there). */
 const normalize = text => (text ?? '').replace(/\r\n?/g, '\n');
@@ -77,7 +76,6 @@ export default class LangPreviewArea extends Component {
     this._exampleMenu = new ExampleMenu(this.element('examples'), {
       getLang: () => this._lang(),
       getCurrentId: () => this._exampleId,
-      isDirty: () => this._isDirty(),
       onSelect: id => this._switchExample(id),
       onRename: (id, name) => updateSyntaxExample(getOpenProject(), this._langId, id, { name }),
       onDuplicate: id => this._duplicateExample(id),
@@ -118,16 +116,19 @@ export default class LangPreviewArea extends Component {
     });
     this.subscribe(LANG_EDITOR_EVENTS.selected, ({ ruleId }) => this._codeView.setSelectedRule(ruleId));
 
-    // unsaved example text: ask before the editor is left
-    this._unregisterLeaveCheck = registerLeaveCheck(() => this._confirmUnsavedText());
-
     this._codeView.setSelectedRule(this.props.getSelection?.()?.ruleId ?? null);
-    this._loadExample(getPreviewExample(this._lang())?.id ?? null);
+    const lang = this._lang();
+    const shownId = _shownExamples.get(this._shownKey());
+    const startId = lang?.examples?.some(e => e.id === shownId) ? shownId : getPreviewExample(lang)?.id ?? null;
+    this._loadExample(startId);
+  }
+
+  _shownKey() {
+    return `${getOpenProject()?.id ?? ''}:${this._langId}`;
   }
 
   onDestroy() {
     this._destroyed = true;
-    this._unregisterLeaveCheck?.();
     this._textHistory?.destroy();
     this._codeView?.destroy();
     this._exampleMenu?.destroy();
@@ -150,9 +151,6 @@ export default class LangPreviewArea extends Component {
     this.container.querySelectorAll('[data-tab]').forEach(tab => {
       tab.addEventListener('click', () => this._showTab(tab.dataset.tab));
     });
-
-    this.element('save').addEventListener('click', () => this._save());
-    this.element('revert').addEventListener('click', () => this._revert());
 
     const wrap = this.element('wrap');
     wrap.innerHTML = getWordWrapIcon();
@@ -184,20 +182,12 @@ export default class LangPreviewArea extends Component {
   _setupInput(input) {
     input.addEventListener('input', () => {
       this._codeView.syncSize();
-      this._storeDraft();
-      this._updateDirty();
+      this._storeText();
       this._requestHighlight();
     });
 
+    // Ctrl+S is the normal project save (the example is part of the language)
     input.addEventListener('keydown', event => {
-      const key = event.key.toLowerCase();
-      // Ctrl+S saves the example (not the project)
-      if (key === 's' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
-        event.preventDefault();
-        event.stopPropagation();
-        this._save();
-        return;
-      }
       // Tab inserts a tab (Shift+Tab leaves the input); execCommand keeps the native undo
       if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
@@ -227,10 +217,6 @@ export default class LangPreviewArea extends Component {
 
   // ─── Examples ─────────────────────────────────────────────────────────────
 
-  _draftKey(exampleId = this._exampleId) {
-    return `${getOpenProject()?.id ?? ''}:${this._langId}:${exampleId ?? ''}`;
-  }
-
   _currentExample() {
     return this._lang()?.examples?.find(example => example.id === this._exampleId) ?? null;
   }
@@ -239,67 +225,52 @@ export default class LangPreviewArea extends Component {
     return normalize(this._currentExample()?.code);
   }
 
-  _isDirty() {
-    return this.element('input').value !== this._savedText();
-  }
-
   /** Key of the text history: per language + example. */
   _historyKey() {
     return `${this._langId}:${this._exampleId ?? ''}`;
   }
 
-  /** Shows an example (its unsaved text if there is one). */
+  /** Shows an example. */
   _loadExample(exampleId) {
     this._exampleId = exampleId ?? null;
-    const draft = _drafts.get(this._draftKey());
-    const text = draft ?? this._savedText();
+    _shownExamples.set(this._shownKey(), this._exampleId);
+    const text = this._savedText();
     this._codeView.setText(text);
     // keeps the history of the example if its text is unchanged
     this._textHistory.load(this._historyKey(), text);
-    this._updateDirty();
+    this._exampleMenu.render();
     this._renderPosition();
     this._requestHighlight();
   }
 
-  _storeDraft() {
-    if (this._isDirty())
-      _drafts.set(this._draftKey(), this.element('input').value);
-    else
-      _drafts.delete(this._draftKey());
-  }
-
-  _updateDirty() {
-    const dirty = this._isDirty();
-    this.element('save').classList.toggle('hidden', !dirty);
-    this.element('revert').classList.toggle('hidden', !dirty);
-    this._exampleMenu.render();
-  }
-
-  /** Stores the text in the current example (a new one if the language has none). */
-  _save() {
+  /**
+   * The typed text goes into the example right away, like every other change of the language
+   * (saved with the project, asked for when the editor is left). Typing in a row is one undo step
+   * of the project. Without an example the first text creates one.
+   */
+  _storeText() {
     const project = getOpenProject();
     const text = this.element('input').value;
-    if (!this._isDirty())
+    if (text === this._savedText())
       return;
 
-    _drafts.delete(this._draftKey());
     this._ownChange(() => {
       if (this._currentExample()) {
-        updateSyntaxExample(project, this._langId, this._exampleId, { code: text });
+        updateSyntaxExampleCode(project, this._langId, this._exampleId, text);
       } else {
         const example = addSyntaxExample(project, this._langId, t('languageEditor.examples.newName'), text);
         this._exampleId = example?.id ?? null;
+        _shownExamples.set(this._shownKey(), this._exampleId);
         // the text history goes on under the new example
         this._textHistory.load(this._historyKey(), text);
       }
     });
-    this._updateDirty();
-    this._requestHighlight();
+    this._exampleMenu.render();
   }
 
   /**
    * Runs an own change of the examples: the language change it causes must not load another
-   * example / text meanwhile (e.g. saving into a new example, whose id is known only after it).
+   * example / text meanwhile (e.g. the first text creates an example, its id is known only after it).
    */
   _ownChange(change) {
     this._changing = true;
@@ -310,49 +281,11 @@ export default class LangPreviewArea extends Component {
     }
   }
 
-  _revert() {
-    _drafts.delete(this._draftKey());
-    this._loadExample(this._exampleId);
-  }
-
-  /**
-   * Asks what to do with unsaved text (another example, leaving the editor).
-   * @returns {Promise<boolean>} false to stay
-   */
-  async _confirmUnsavedText() {
-    if (this._destroyed || !this._isDirty())
-      return true;
-
-    const choice = await askChoice({
-      title: t('languageEditor.examples.unsavedTitle'),
-      message: t('languageEditor.examples.unsavedMessage', { name: this._currentExample()?.name ?? t('languageEditor.examples.newName') }),
-      choices: [
-        { id: 'discard', label: t('common.dontSave') },
-        { id: 'cancel',  label: t('common.cancel') },
-        { id: 'save',    label: t('common.save'), style: 'primary' },
-      ],
-    });
-
-    if (choice === 'save') {
-      this._save();
-      return true;
-    }
-    if (choice === 'discard') {
-      _drafts.delete(this._draftKey());
-      return true;
-    }
-    return false;
-  }
-
-  async _switchExample(exampleId) {
-    if (!(await this._confirmUnsavedText()))
-      return;
+  _switchExample(exampleId) {
     this._loadExample(exampleId);
   }
 
-  async _newExample() {
-    if (!(await this._confirmUnsavedText()))
-      return;
+  _newExample() {
     const lang = this._lang();
     const names = new Set((lang?.examples ?? []).map(e => e.name));
     const base = t('languageEditor.examples.newName');
@@ -365,7 +298,7 @@ export default class LangPreviewArea extends Component {
     this.element('input').focus();
   }
 
-  /** The text becomes a new example, the current one keeps its saved code. */
+  /** The current text as a new example after the current one, which then is shown. */
   _saveAsNewExample() {
     const current = this._currentExample();
     const text = this.element('input').value;
@@ -376,10 +309,8 @@ export default class LangPreviewArea extends Component {
     this._ownChange(() => {
       example = addSyntaxExample(getOpenProject(), this._langId, name, text, current?.id ?? null);
     });
-    if (!example)
-      return;
-    _drafts.delete(this._draftKey());
-    this._loadExample(example.id);
+    if (example)
+      this._loadExample(example.id);
   }
 
   _duplicateExample(exampleId) {
@@ -404,7 +335,6 @@ export default class LangPreviewArea extends Component {
     if (choice !== 'delete')
       return;
 
-    _drafts.delete(this._draftKey(exampleId));
     removeSyntaxExample(getOpenProject(), this._langId, exampleId);
     // the language change shows another example if it was the open one
   }
@@ -419,14 +349,13 @@ export default class LangPreviewArea extends Component {
       return; // gone: the view navigates away
 
     if (this._exampleId && !this._currentExample()) {
-      // deleted (or undo of its creation): the card example, its text is gone with it
-      _drafts.delete(this._draftKey());
+      // deleted (or undo of its creation): the card example
       this._loadExample(getPreviewExample(lang)?.id ?? null);
-    } else if (!_drafts.has(this._draftKey()) && this.element('input').value !== this._savedText()) {
-      // the saved code changed (e.g. undo of a save) and there is no own text: show it
+    } else if (this.element('input').value !== this._savedText()) {
+      // the code changed from outside (e.g. project undo): show it
       this._loadExample(this._exampleId);
     } else {
-      this._updateDirty();
+      this._exampleMenu.render();
       this._requestHighlight();
     }
 

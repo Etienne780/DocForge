@@ -911,31 +911,6 @@ export default {
       de: 'Beispielcode'
     },
 
-    save: {
-      en: 'Save',
-      de: 'Speichern'
-    },
-
-    saveTitle: {
-      en: 'Save the text into this example (Ctrl+S)',
-      de: 'Den Text in dieses Beispiel speichern (Strg+S)'
-    },
-
-    revert: {
-      en: 'Revert',
-      de: 'Verwerfen'
-    },
-
-    revertTitle: {
-      en: 'Discard the changes of the text',
-      de: 'Die Änderungen am Text verwerfen'
-    },
-
-    modified: {
-      en: 'Modified',
-      de: 'Geändert'
-    },
-
     // status bar
     tokens: {
       vars: ['count'],
@@ -1057,17 +1032,6 @@ export default {
       vars: ['name'],
       en: 'Delete the example "{name}"?',
       de: 'Das Beispiel „{name}“ löschen?'
-    },
-
-    unsavedTitle: {
-      en: 'Unsaved example text',
-      de: 'Ungespeicherter Beispieltext'
-    },
-
-    unsavedMessage: {
-      vars: ['name'],
-      en: 'Do you want to save the text into the example "{name}"?',
-      de: 'Möchtest du den Text in das Beispiel „{name}“ speichern?'
     },
   },
 

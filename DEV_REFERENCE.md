@@ -964,9 +964,6 @@ snapshot (`lastOpenedAt` ignored) asks Save (keep the changes) / Don't save (res
 tracked change) / Cancel. `getEditorBackRoute()` is the target of the navbar back button: the editor
 below in the stack, else the appearance manager. Showing a view that is no editor ends all sessions;
 `viewManager.show()` (undo reveal) skips the question. A successful project save takes new snapshots.
-`registerLeaveCheck(check)` adds a question for things that are not in the project yet (unsaved example text of the
-language editor preview): `runLeaveChecks()` runs them first on every navigation and in `confirmLeaveOpenProject()`;
-a check resolving false stays. Returns the unregister function (call it in onDestroy).
 
 Leaving the project while editors have changes (`hasEditorChanges()`) asks once, in the project dialog
 (`confirmLeaveProjectWithEditors()`, `askChoiceWithChecks()` in BaseModals): a checkbox for the other
@@ -1420,6 +1417,7 @@ dublicateSyntaxDefinitionById(project, id, nameFactory?)
 syntaxDefinitionMatchesSearch(def, query)
 getPreviewExample(def) / getPreviewExampleCode(def)  // example of previewExampleId, else the first one (null / '')
 addSyntaxExample(project, defId, name, code?, afterId?) / updateSyntaxExample(project, defId, exampleId, { name?, code? })
+updateSyntaxExampleCode(project, defId, exampleId, code)  // while typing: extension 'languages:examples', typing in a row = one undo step
 removeSyntaxExample(project, defId, exampleId)    // the card example (previewExampleId) falls back to the first one
 setSyntaxPreviewExample(project, defId, exampleId|null)
 
@@ -1466,7 +1464,7 @@ they talk through the `languageEditor:*` events (§4) and always look the langua
 | `LangHeader` | name (inline), settings modal (name, aliases with built-in overlap warning, symbol hoisting), preview style (`SearchSelect`, stored per project + language in `state.languageEditorPreviewStyles`), button to the style editor |
 | `LangSidebarLeft` | tree of states (root first) and rules: filter, add / rename inline (F2, menu, Shift action, new entries; Enter / blur saves, Escape cancels) / duplicate / delete, "⋯" menu with Shift quick actions, context menus, move up / down / to state, drag & drop (`DragDropHelper` nestable), make root, delete a state with a confirmation that lists the rules pointing to it |
 | `LangSidebarRight` | properties of the selected rule (type, pattern incl. keyword list + text modal with custom separator, actions with captures / register / transition, begin / end, include, context guard, balanced lookahead) or state (unmatched behavior, make root, entered from / leads to / rules) |
-| `LangPreviewArea` | Preview tab: the example code in a transparent textarea over the highlighted lines (`helpers/PreviewCodeView.js`: line numbers, word wrap, whitespace markers, tooltip with type / rule / state stack, Ctrl+Click selects the rule, tokens of the selected rule underlined), highlighted with the edited language (`highlightDefAsHTML` with `annotate`), status bar (tokens, Ln / Col, language). Example dropdown (`helpers/ExampleMenu.js`: pick, rename inline, duplicate, delete, new, save text as new, use as card preview). Typing only changes the preview: Save / Ctrl+S stores the text in the example, Revert drops it; Ctrl+Z / Ctrl+Y use the text history of the doc editor (`EditorTextHistory`, one per example); unsaved text is kept per example for a rebuild of the editor and asked for before switching the example or leaving (`registerLeaveCheck`). Colors drawer (`helpers/ColorsDrawer.js`): token styles of the preview style, used types first with their count, built-in styles read only with a copy button. Symbols tab (`helpers/SymbolsPanel.js`): predefined symbols (editable), symbols registered by the example (read only). Debugger: phase 4 |
+| `LangPreviewArea` | Preview tab: the example code in a transparent textarea over the highlighted lines (`helpers/PreviewCodeView.js`: line numbers, word wrap, whitespace markers, tooltip with type / rule / state stack, Ctrl+Click selects the rule, tokens of the selected rule underlined), highlighted with the edited language (`highlightDefAsHTML` with `annotate`), status bar (tokens, Ln / Col, language). Example dropdown (`helpers/ExampleMenu.js`: pick, rename inline, duplicate, delete, new, save text as new, use as card preview). The typed text goes into the example right away (`updateSyntaxExampleCode`, saved with the project, Ctrl+S is the project save, leaving the editor asks like for any language change); without an example the first text creates one. Ctrl+Z / Ctrl+Y in the text use the text history of the doc editor (`EditorTextHistory`, one per example). The shown example is kept per project + language for a rebuild of the editor (undo). Colors drawer (`helpers/ColorsDrawer.js`): token styles of the preview style, used types first with their count, built-in styles read only with a copy button. Symbols tab (`helpers/SymbolsPanel.js`): predefined symbols (editable), symbols registered by the example (read only). Debugger: phase 4 |
 
 Helpers: `components/helpers/LangEditorHelper.js` (events, preview style, rule badges, token type options,
 `checkRegex()`, `findRuleOwnerState()`), `langSidebarRight/helpers/KeywordTextModal.js` (`splitKeywords()`).
