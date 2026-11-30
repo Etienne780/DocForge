@@ -97,6 +97,7 @@
   color: var(--text-muted);
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
+  user-select: none;
   -webkit-app-region: no-drag;
 }
 
