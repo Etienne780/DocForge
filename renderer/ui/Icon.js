@@ -465,3 +465,37 @@ export function getFlagIcon() {
   <path d="M5 4h11l-2 4 2 4H5"/>
 </svg>`;
 }
+
+/** open box ␣, show whitespace */
+export function getWhitespaceIcon() {
+  return `${_svgOpen}
+  <path d="M4 10v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>
+</svg>`;
+}
+
+/** painter's palette, colors */
+export function getPaletteIcon() {
+  return `${_svgOpen}
+  <path d="M12 21a9 9 0 1 1 9-9c0 2.5-2 4-4 4h-2a2 2 0 0 0-1 3.7A1.5 1.5 0 0 1 12 21z"/>
+  <circle cx="7.5" cy="11" r="1"/>
+  <circle cx="10.5" cy="7" r="1"/>
+  <circle cx="15.5" cy="8" r="1"/>
+</svg>`;
+}
+
+/** five pointed star, e.g. "used as card preview" */
+export function getStarIcon() {
+  return `${_svgOpen}
+  <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>
+</svg>`;
+}
+
+/** page with lines, a text file / example */
+export function getFileTextIcon() {
+  return `${_svgOpen}
+  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>
+  <path d="M14 3v5h5"/>
+  <path d="M9 13h6"/>
+  <path d="M9 17h6"/>
+</svg>`;
+}

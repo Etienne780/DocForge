@@ -18,14 +18,26 @@ import {
  * - select:       { stateId, ruleId }  ruleId null = the state itself; emitted by anyone, the view keeps it
  * - selected:     { stateId, ruleId }  the view tells the current selection (after select / undo / delete)
  * - focusName:    {}                   the properties panel focuses its name input (the tree renames inline)
- * - previewStyle: { styleId }          the preview style changed (header)
+ * - previewStyle: { styleId }          the preview style changed (header, colors drawer copy)
+ * - previewStats: { ruleHits }         matches per rule id in the preview example (tree counts)
  */
 export const LANG_EDITOR_EVENTS = Object.freeze({
   select:       'languageEditor:select',
   selected:     'languageEditor:selected',
   focusName:    'languageEditor:focusName',
   previewStyle: 'languageEditor:previewStyle',
+  previewStats: 'languageEditor:previewStats',
 });
+
+/**
+ * The state a rule belongs to (a token's state can be another one through an include).
+ * @param {Object} lang
+ * @param {string} ruleId
+ * @returns {Object|null}
+ */
+export function findRuleOwnerState(lang, ruleId) {
+  return lang?.states?.find(state => state.rules.some(rule => rule.id === ruleId)) ?? null;
+}
 
 /**
  * The live language of the open project (always look it up again: undo replaces

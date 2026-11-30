@@ -12,7 +12,7 @@ import {
 import { SearchSelect } from '@common/SearchSelect.js';
 import { escapeHTML, isNameValid } from '@common/Common.js';
 import { getValidationError } from '@common/Validations.js';
-import { setCheckBox, isCheckedBoxActive } from '@common/UIUtils.js';
+import { setCheckBox, isCheckedBoxActive, bindNoWhitespaceInput } from '@common/UIUtils.js';
 import { getCodeIcon, getSettingsIcon, getExternalLinkIcon } from '@ui/Icon.js';
 import { LANG_EDITOR_EVENTS, getEditedLanguage, getPreviewStyleId, setPreviewStyleId } from '../helpers/LangEditorHelper.js';
 
@@ -36,6 +36,8 @@ export default class LangHeader extends Component {
 
     this.subscribe('session:change:openProject:languages', () => this._render());
     this.subscribe('session:change:openProject:languagesStyles', () => this._render());
+    // e.g. the colors drawer of the preview made a copy of a built-in style the preview style
+    this.subscribe(LANG_EDITOR_EVENTS.previewStyle, () => this._render());
     this.subscribe('session:change:openProject', () => this._render());
 
     this._render();
@@ -70,6 +72,7 @@ export default class LangHeader extends Component {
 
   _initName() {
     const input = this.element('name-input');
+    bindNoWhitespaceInput(input);
     input.addEventListener('input', () => {
       input.classList.toggle('is-invalid', !isNameValid(input.value.trim(), 'LANGUAGE'));
       input.title = input.classList.contains('is-invalid') ? getValidationError('LANGUAGE', 'NAME_MIN_LENGTH') : '';
@@ -168,6 +171,8 @@ export default class LangHeader extends Component {
 
     const nameInput = modal.querySelector('[data-settings-name]');
     const aliasInput = modal.querySelector('[data-settings-alias-input]');
+    bindNoWhitespaceInput(nameInput);
+    bindNoWhitespaceInput(aliasInput);
 
     nameInput.addEventListener('input', () => {
       modal.querySelector('[data-settings-name-error]').classList.toggle('hidden', isNameValid(nameInput.value.trim(), 'LANGUAGE'));

@@ -1,4 +1,4 @@
-import { createSyntaxDefinition, createSyntaxExample } from '@data/SyntaxDefinitionManager.js';
+import { createSyntaxDefinition, createSyntaxExample, toLanguageName, toLanguageAliases } from '@data/SyntaxDefinitionManager.js';
 
 // Name of the example made from the old `exampleCode`.
 const MIGRATED_EXAMPLE_NAME = 'Example';
@@ -31,6 +31,9 @@ export function migrateSyntaxDefinition(raw, storedVersion = 0) {
   return {
     ...defaultDef,
     ...def,
+    // repair on every load: names / aliases are code block tags, whitespace becomes '-'
+    name: toLanguageName(def.name ?? defaultDef.name) || defaultDef.name,
+    aliases: toLanguageAliases(def.aliases),
     states: Array.isArray(def.states) ? def.states : defaultDef.states,
     examples,
     previewExampleId: examples.some(example => example.id === def.previewExampleId) ? def.previewExampleId : null,

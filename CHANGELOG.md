@@ -9,11 +9,14 @@
 - The info window now also shows the newest DocForge version once the app found an update, so you can see that a newer version is out
 
 ### Changes
+- Language names and aliases can no longer contain spaces, since they are used as code block tags; spaces in existing languages become `-`
 - Entries in the doc editor sidebar, tabs in the tab manager and recent projects and templates in the hub are now renamed right in place instead of in a dialog, `Escape` cancels
 - `F2` is now one rename shortcut for the whole app: it renames the open entry in the doc editor, the open tab in the tab manager and the selected state or rule in the language editor
 - Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
 
 ### Fixes
+- Copying a language in the appearance manager now also copies its styles
+- The code preview on language cards without a style no longer indents the first line
 - Resetting values in the theme editor now also shows the reset values in the color pickers and other inputs
 - Sorting the doc themes and languages in the appearance manager by last opened now shows your recently opened ones first instead of the built-in ones
 
@@ -26,6 +29,7 @@
 - User files with a newer envelope (also nested) are rejected: `findNewerEnvelope()` / `assertFileNotNewer()` / `NewerFileVersionError` in `Envelope.js`
 - View components renamed with the prefix of their view (`DocSidebarLeft`, `ThemeDocPreview`, `HubToolbar`, ...), folders, files, classes and root CSS classes
 - Added the empty component files of the language style editor (`LangStyleHeader`, `LangStyleSidebarLeft`, `LangStylePreviewArea`, `LangStyleSidebarRight`)
+- Syntax highlighter worker: regexes cached by source + flags instead of rule id, invalid regexes never match, endless empty matches are stopped, annotate mode with rule / state data and stats (`highlightDefAsHTML()`); the CSS of a style is replaced when it changed
 
 ## Version 2.5.0 — 2026-11-28
 

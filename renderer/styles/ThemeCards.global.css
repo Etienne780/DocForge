@@ -156,8 +156,12 @@
   text-overflow: ellipsis;
 }
 
+/* plain code (language without a style): not the inline code look, its padding only indents the first line */
 .theme-cards_code code {
   font-family: inherit;
+  padding: 0;
+  background: none;
+  border-radius: 0;
 }
 
 /* ─── Theme Card group ──────────────────────────────────────────────────────── */

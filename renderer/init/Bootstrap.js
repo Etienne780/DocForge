@@ -55,8 +55,9 @@ export async function bootstrap() {
   shortcutManager.init();
 
   syntaxHighlighter.warmpUp();
-  setCodeHighlighter(({ langId, styleId, text }) =>
-    syntaxHighlighter.highlightTextAsHTML({ langId, styleId, text })
+  // the project: its own languages and styles are only found in it
+  setCodeHighlighter(({ project, langId, styleId, text }) =>
+    syntaxHighlighter.highlightTextAsHTML({ project, langId, styleId, text })
   );
   setHtmlCodeLineSplitter((htmlCodeStr) => 
     syntaxHighlighter.splitHighlightedHtmlIntoLines(htmlCodeStr)

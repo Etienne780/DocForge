@@ -875,6 +875,343 @@ export default {
     },
   },
 
+  preview: {
+    tabPreview: {
+      en: 'Preview',
+      de: 'Vorschau'
+    },
+
+    tabSymbols: {
+      en: 'Symbols',
+      de: 'Symbole'
+    },
+
+    wordWrap: {
+      en: 'Word wrap',
+      de: 'Zeilenumbruch'
+    },
+
+    whitespace: {
+      en: 'Show whitespace',
+      de: 'Leerzeichen anzeigen'
+    },
+
+    colors: {
+      en: 'Colors',
+      de: 'Farben'
+    },
+
+    colorsTitle: {
+      en: 'Quick colors of the preview style',
+      de: 'Schnelle Farben des Vorschau-Stils'
+    },
+
+    inputLabel: {
+      en: 'Example code',
+      de: 'Beispielcode'
+    },
+
+    save: {
+      en: 'Save',
+      de: 'Speichern'
+    },
+
+    saveTitle: {
+      en: 'Save the text into this example (Ctrl+S)',
+      de: 'Den Text in dieses Beispiel speichern (Strg+S)'
+    },
+
+    revert: {
+      en: 'Revert',
+      de: 'Verwerfen'
+    },
+
+    revertTitle: {
+      en: 'Discard the changes of the text',
+      de: 'Die Änderungen am Text verwerfen'
+    },
+
+    modified: {
+      en: 'Modified',
+      de: 'Geändert'
+    },
+
+    // status bar
+    tokens: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} token', other: '{count} tokens' },
+      de: { one: '{count} Token', other: '{count} Tokens' }
+    },
+
+    position: {
+      vars: ['line', 'col'],
+      en: 'Ln {line}, Col {col}',
+      de: 'Zeile {line}, Spalte {col}'
+    },
+
+    // tooltip
+    tipType: {
+      en: 'Type',
+      de: 'Typ'
+    },
+
+    tipRule: {
+      en: 'Rule',
+      de: 'Regel'
+    },
+
+    tipNoRule: {
+      en: '— (no rule)',
+      de: '— (keine Regel)'
+    },
+
+    tipState: {
+      en: 'State',
+      de: 'Zustand'
+    },
+
+    tipCtrlClick: {
+      en: 'Ctrl+Click selects the rule',
+      de: 'Strg+Klick wählt die Regel'
+    },
+
+    hits: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} match in the example', other: '{count} matches in the example' },
+      de: { one: '{count} Treffer im Beispiel', other: '{count} Treffer im Beispiel' }
+    },
+  },
+
+  examples: {
+    header: {
+      en: 'Examples · saved with the language',
+      de: 'Beispiele · werden mit der Sprache gespeichert'
+    },
+
+    none: {
+      en: 'No example',
+      de: 'Kein Beispiel'
+    },
+
+    lines: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} line', other: '{count} lines' },
+      de: { one: '{count} Zeile', other: '{count} Zeilen' }
+    },
+
+    newName: {
+      en: 'Example',
+      de: 'Beispiel'
+    },
+
+    copyName: {
+      vars: ['name'],
+      en: '{name} (copy)',
+      de: '{name} (Kopie)'
+    },
+
+    new: {
+      en: 'New example',
+      de: 'Neues Beispiel'
+    },
+
+    saveAsNew: {
+      en: 'Save the current text as new example',
+      de: 'Aktuellen Text als neues Beispiel speichern'
+    },
+
+    useAsCardPreview: {
+      en: 'Use as card preview',
+      de: 'Als Karten-Vorschau verwenden'
+    },
+
+    cardPreview: {
+      en: 'Shown on the language cards',
+      de: 'Wird auf den Sprach-Karten gezeigt'
+    },
+
+    rename: {
+      en: 'Rename',
+      de: 'Umbenennen'
+    },
+
+    duplicate: {
+      en: 'Duplicate',
+      de: 'Duplizieren'
+    },
+
+    delete: {
+      en: 'Delete',
+      de: 'Löschen'
+    },
+
+    deleteTitle: {
+      en: 'Delete example',
+      de: 'Beispiel löschen'
+    },
+
+    deleteMessage: {
+      vars: ['name'],
+      en: 'Delete the example "{name}"?',
+      de: 'Das Beispiel „{name}“ löschen?'
+    },
+
+    unsavedTitle: {
+      en: 'Unsaved example text',
+      de: 'Ungespeicherter Beispieltext'
+    },
+
+    unsavedMessage: {
+      vars: ['name'],
+      en: 'Do you want to save the text into the example "{name}"?',
+      de: 'Möchtest du den Text in das Beispiel „{name}“ speichern?'
+    },
+  },
+
+  colors: {
+    title: {
+      en: 'Colors',
+      de: 'Farben'
+    },
+
+    close: {
+      en: 'Close',
+      de: 'Schließen'
+    },
+
+    used: {
+      en: 'Used in the example',
+      de: 'Im Beispiel verwendet'
+    },
+
+    other: {
+      vars: ['count'],
+      en: 'Other token types ({count})',
+      de: 'Andere Token-Typen ({count})'
+    },
+
+    bold: {
+      en: 'Bold',
+      de: 'Fett'
+    },
+
+    italic: {
+      en: 'Italic',
+      de: 'Kursiv'
+    },
+
+    underline: {
+      en: 'Underline',
+      de: 'Unterstrichen'
+    },
+
+    builtIn: {
+      en: 'Built-in styles can not be changed. Copy it to change the colors.',
+      de: 'Eingebaute Stile können nicht geändert werden. Kopiere ihn, um die Farben zu ändern.'
+    },
+
+    copy: {
+      en: 'Copy to edit',
+      de: 'Zum Bearbeiten kopieren'
+    },
+
+    copyName: {
+      vars: ['name'],
+      en: '{name} (copy)',
+      de: '{name} (Kopie)'
+    },
+
+    noStyle: {
+      en: 'The language has no style yet.',
+      de: 'Die Sprache hat noch keinen Stil.'
+    },
+
+    footer: {
+      en: 'Per-state and per-rule colors and more styles:',
+      de: 'Farben pro Zustand und Regel und weitere Stile:'
+    },
+
+    openStyleEditor: {
+      en: 'Open in style editor',
+      de: 'Im Stil-Editor öffnen'
+    },
+  },
+
+  symbols: {
+    predefined: {
+      en: 'Predefined symbols',
+      de: 'Vordefinierte Symbole'
+    },
+
+    predefinedHint: {
+      en: 'Known from the start, e.g. built-in functions',
+      de: 'Von Anfang an bekannt, z. B. eingebaute Funktionen'
+    },
+
+    add: {
+      en: 'Add symbol',
+      de: 'Symbol hinzufügen'
+    },
+
+    registered: {
+      en: 'Registered in the example',
+      de: 'Im Beispiel registriert'
+    },
+
+    registeredHint: {
+      en: 'read only · from rules with "Register"',
+      de: 'nur lesen · aus Regeln mit „Registrieren“'
+    },
+
+    name: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    tokenType: {
+      en: 'Token type',
+      de: 'Token-Typ'
+    },
+
+    scope: {
+      en: 'Scope',
+      de: 'Gültigkeit'
+    },
+
+    scopeGlobal: {
+      en: 'global',
+      de: 'global'
+    },
+
+    scopeState: {
+      en: 'state',
+      de: 'Zustand'
+    },
+
+    delete: {
+      en: 'Delete',
+      de: 'Löschen'
+    },
+
+    emptyPredefined: {
+      en: 'No predefined symbols.',
+      de: 'Keine vordefinierten Symbole.'
+    },
+
+    emptyRegistered: {
+      en: 'The example registers no symbols.',
+      de: 'Das Beispiel registriert keine Symbole.'
+    },
+
+    newName: {
+      en: 'name',
+      de: 'name'
+    },
+  },
+
   keywordText: {
     title: {
       en: 'Edit keywords as text',

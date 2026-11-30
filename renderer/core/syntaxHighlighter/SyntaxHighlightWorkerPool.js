@@ -38,11 +38,12 @@ export class SyntaxHighlightWorkerPool {
    * @param {Object} options.syntaxDefinition - Full syntax definition object.
    * @param {number} options.style - style.
    * @param {string} options.text - Source code.
+   * @param {boolean} [options.annotate] - spans with data-t/-r/-s/-k and stats on the last chunk (language editor)
    * @param {(chunk: Object) => void} options.onChunk - Callback for each message.
    * @returns {() => void} Cancel function for this specific task.
    */
-  enqueue({ syntaxDefinition, style, text, onChunk }) {
-    const task = { syntaxDefinition, style, text, onChunk, cancelled: false };
+  enqueue({ syntaxDefinition, style, text, annotate = false, onChunk }) {
+    const task = { syntaxDefinition, style, text, annotate, onChunk, cancelled: false };
     this._queue.push(task);
     this._dispatch();
 
@@ -117,6 +118,7 @@ export class SyntaxHighlightWorkerPool {
       syntaxDefinition: task.syntaxDefinition,
       style: task.style,
       text: task.text,
+      annotate: task.annotate,
     });
   }
 
@@ -141,6 +143,7 @@ export class SyntaxHighlightWorkerPool {
         lineStart: e.data.lineStart, // only when type === 'chunk' 
         chunkSize: e.data.chunkSize,
         html: e.data.html,
+        stats: e.data.stats,         // only on the last chunk of an annotate task
         defId: task.syntaxDefinition.id,
         styleId: task.style?.id ?? null,
       });

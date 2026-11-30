@@ -18,6 +18,7 @@ import {
   updateSyntaxStateRule,
   isSyntaxStateNameFree,
   isSyntaxRuleNameFree,
+  RuleType,
 } from '@data/SyntaxDefinitionManager.js';
 import { openMenu } from '@common/MenuManager.js';
 import { askChoice } from '@common/BaseModals.js';
@@ -118,6 +119,7 @@ export default class LangSidebarLeft extends Component {
     });
     this.subscribe('session:change:openProject:languages', () => this._render());
     this.subscribe('session:change:openProject', () => this._render());
+    this.subscribe(LANG_EDITOR_EVENTS.previewStats, ({ ruleHits }) => this._updateHits(ruleHits));
     // F2 (Edit:rename, InitHotkeys.js): the selected state / rule
     this.subscribe('rename:request', ({ context } = {}) => {
       const { stateId, ruleId } = this._selection ?? {};
@@ -232,6 +234,7 @@ export default class LangSidebarLeft extends Component {
         <span class="lang-tree__grip" title="${tx('drag')}" aria-hidden="true">${getGripIcon()}</span>
         <span class="lang-badge lang-badge--${badge.modifier}" title="${escapeHTML(badge.title)}">${escapeHTML(badge.text)}</span>
         <span class="lang-tree__name">${this._highlight(rule.name)}</span>
+        ${this._hitsHTML(rule)}
         <span class="lang-tree__actions">
           <button type="button" class="icon-button icon-button--small lang-tree__more" data-action="rule-menu" tabindex="-1" title="${tx('moreShift')}" aria-label="${escapeHTML(t('common.moreActions'))}">${getMoreIcon()}</button>
           <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="rename-rule" tabindex="-1" title="${tx('rename')}" aria-label="${tx('rename')}">${getEditIcon()}</button>
@@ -241,6 +244,30 @@ export default class LangSidebarLeft extends Component {
           <button type="button" class="icon-button icon-button--small icon-button--danger lang-tree__quick-action" data-action="delete-rule" tabindex="-1" title="${tx('delete')}" aria-label="${tx('delete')}">${getTrashIcon()}</button>
         </span>
       </div>`;
+  }
+
+  /** Matches of a rule in the preview example (not for includes: their rules count). */
+  _hitsHTML(rule) {
+    if (!this._ruleHits || rule.type === RuleType.INCLUDE)
+      return '';
+    const count = this._ruleHits[rule.id] ?? 0;
+    return `<span class="lang-tree__count lang-tree__hits${count ? '' : ' is-zero'}" data-hits-rule="${escapeHTML(rule.id)}" title="${escapeHTML(t('languageEditor.preview.hits', { count }))}">${count}</span>`;
+  }
+
+  /** New counts without building the tree again (they change while typing in the preview). */
+  _updateHits(ruleHits) {
+    const hadHits = !!this._ruleHits;
+    this._ruleHits = ruleHits ?? {};
+    if (!hadHits) {
+      this._render();
+      return;
+    }
+    this.element('tree')?.querySelectorAll('[data-hits-rule]').forEach(el => {
+      const count = this._ruleHits[el.dataset.hitsRule] ?? 0;
+      el.textContent = String(count);
+      el.classList.toggle('is-zero', !count);
+      el.title = t('languageEditor.preview.hits', { count });
+    });
   }
 
   /** index of a rule in its state and the number of rules, for move up / down */

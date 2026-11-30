@@ -101,6 +101,7 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | `historySize` | `number` | `100` | `state` | Max undo steps of the open project (10-500, `NUMBER_RANGES`), see Undo / Redo in §5 |
 | `defaultTabSize` | `number` | `2` | `state` | `settings.tabSize` of new projects (1-16, `TAB_SIZE_RANGE`), Preferences -> Editor |
 | `uiLanguage` | `string` | `'auto'` | `state` | UI language: `'auto'` (system language, English if not supported) or an id of `UI_LANGUAGES` (`core/i18n/Languages.js`), see I18n in §6 |
+| `languageEditorPreviewWrap` / `languageEditorPreviewWhitespace` | `boolean` | `false` | `state` | Word wrap / whitespace markers of the language editor preview |
 | `languageEditorPreviewStyles` | `object` | `{}` | `state` | Style of the language editor preview per project and language: `{ "<projectId>:<langId>": styleId }` (`getPreviewStyleId()` / `setPreviewStyleId()` in `views/languageEditor/components/helpers/LangEditorHelper.js`) |
 | `shortcutOverrides` | `object` | `{}` | `state` | User keys of the shortcuts: `{ "<context>:<name>": combo \| '' }` (`''` = no key), only the ones that differ from the registered combo. Applied by `shortcutManager.setOverrides()` in `InitHotkeys.js`, saved on every change |
 | `recentProjects` | `Array` | `[]` | `recentProjects` | See [RecentProject](#recentproject) |
@@ -244,7 +245,8 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `languageEditor:select` | `{ stateId, ruleId }` (`ruleId` null = the state) | language editor parts (tree, properties) | `LanguageEditorView` (keeps the selection) |
 | `languageEditor:selected` | `{ stateId, ruleId }` | `LanguageEditorView` (after a select, an undo or a delete) | `LangSidebarLeft`, `LangSidebarRight` |
 | `languageEditor:focusName` | - | not emitted at the moment (the tree renames inline) | `LangSidebarRight` (focuses the name input) |
-| `languageEditor:previewStyle` | `{ styleId }` | `LangHeader` (preview style changed) | preview (phase 3) |
+| `languageEditor:previewStyle` | `{ styleId }` | `LangHeader` (preview style changed), `LangPreviewArea` (copy of a built-in style) | `LangPreviewArea` (highlights again), `LangHeader` |
+| `languageEditor:previewStats` | `{ ruleHits }` (rule id -> matches) | `LangPreviewArea` after every highlight | `LangSidebarLeft` (match count per rule) |
 | `links:open-editor` | `{ linkId?, anchorAt?, slug? }` | editor toolbar (`{#}`) | `DocSidebarRight` (link modal) |
 | `zoom:changed` | `factor` | `ElectronBridge` | `InitEvents` |
 | `window:fullscreen-changed` | `isFullScreen` | `ElectronBridge` | `Titlebar` (hides the window controls) |
@@ -929,7 +931,7 @@ changed: {
 | `@core/BlobManager.js` | `blobManager` | Cached blob URLs (theme CSS etc.), sections e.g. `DOC_THEME_BLOB_SECTION` |
 | `@core/UpdateManager.js` | `updateManager` | Wraps `electronAPI.updater`, drives `UpdateModal` |
 | `@core/DOMObserver.js` | `domObserver` | Global DOM mutation observer |
-| `@core/syntaxHighlighter/SyntaxHighlighter.js` | `syntaxHighlighter` | Worker-pool highlighter: `warmpUp()`, `highlightTextAsHTML({ langId, styleId, text })`, `splitHighlightedHtmlIntoLines(html)` |
+| `@core/syntaxHighlighter/SyntaxHighlighter.js` | `syntaxHighlighter` | Worker-pool highlighter: `warmpUp()`, `highlightTextAsHTML({ langId, styleId, text })`, `highlightDefAsHTML({ project, syntaxDefinition, styleId, text, annotate })` (a given / edited definition; `annotate`: spans with `data-t` type, `data-r` rule, `data-s` state, `data-k` state stack ids `>`-separated, result `{ html, stats: { ruleHits, typeCounts, symbols, tokenCount } }`), `splitHighlightedHtmlIntoLines(html)`. The worker caches regexes by source + flags (not rule id), an invalid regex never matches, empty matches in a row end after 32. The CSS of a definition + style is replaced when it changed |
 
 ---
 
@@ -962,6 +964,9 @@ snapshot (`lastOpenedAt` ignored) asks Save (keep the changes) / Don't save (res
 tracked change) / Cancel. `getEditorBackRoute()` is the target of the navbar back button: the editor
 below in the stack, else the appearance manager. Showing a view that is no editor ends all sessions;
 `viewManager.show()` (undo reveal) skips the question. A successful project save takes new snapshots.
+`registerLeaveCheck(check)` adds a question for things that are not in the project yet (unsaved example text of the
+language editor preview): `runLeaveChecks()` runs them first on every navigation and in `confirmLeaveOpenProject()`;
+a check resolving false stays. Returns the unregister function (call it in onDestroy).
 
 Leaving the project while editors have changes (`hasEditorChanges()`) asks once, in the project dialog
 (`confirmLeaveProjectWithEditors()`, `askChoiceWithChecks()` in BaseModals): a checkbox for the other
@@ -1404,6 +1409,9 @@ createStyleOverride(stateId, ruleId, tokenStyle)
 ```js
 getLanguages(project) / getPresetLanguages()
 findSyntaxDefinition(id, list?) / findSyntaxDefinitionByAlias(alias, list?) / findSyntaxDefinitionByName(name, list?)
+toLanguageName(value) / toLanguageAliases(aliases)  // names / aliases are code block tags: whitespace -> '-'
+// (aliases also without empty / duplicate ones); migrateSyntaxDefinition repairs every loaded language with them,
+// the name / alias inputs use bindNoWhitespaceInput()
 getBuiltInLanguageOverlaps(name, aliases)     // [{ lang, matches }] built-ins sharing a name/alias (case insensitive)
 // custom languages are searched first, so an overlap replaces the built-in language for those tags;
 // shown as "Overrides built-in" tag on the language card and as warning in the language modal
@@ -1411,6 +1419,9 @@ addSyntaxDefinition(project, def) / removeSyntaxDefinition(project, id) / update
 dublicateSyntaxDefinitionById(project, id, nameFactory?)
 syntaxDefinitionMatchesSearch(def, query)
 getPreviewExample(def) / getPreviewExampleCode(def)  // example of previewExampleId, else the first one (null / '')
+addSyntaxExample(project, defId, name, code?, afterId?) / updateSyntaxExample(project, defId, exampleId, { name?, code? })
+removeSyntaxExample(project, defId, exampleId)    // the card example (previewExampleId) falls back to the first one
+setSyntaxPreviewExample(project, defId, exampleId|null)
 
 findSyntaxState(def, stateId) / findRootSyntaxState(def) / findSyntaxStateByName(def, name)
 addSyntaxState(project, defId, name) / removeSyntaxState(project, defId, stateId)
@@ -1430,6 +1441,9 @@ duplicateSyntaxStateRule(project, defId, stateId, ruleId, nameFactory?)        /
 findHighlightStyle(project, styleId) / isHighlightStylesBuiltIn(styleId)
 getHighlightStylesForLang(project, langId)     // [...project styles, ...presets]
 addHighlightStyle(project, langId, name) / removeHighlightStyle(project, styleId)
+duplicateHighlightStyle(project, styleId, name)   // project copy (also of a built-in style), returns it
+updateHighlightTokenStyle(project, styleId, tokenType, { color?, bold?, italic?, underline? }, fallbackColor?)
+// creates the token style if missing; quick changes of one type are one undo step (color picker)
 setHighlightStyleTokenStyle(project, styleId, tokenType, color, opts)
 setHighlightStyleStateTokenStyle(project, styleId, stateId, tokenType, color, opts)
 setStyleOverride(project, styleId, stateId, ruleId, tokenStyle)
@@ -1452,10 +1466,10 @@ they talk through the `languageEditor:*` events (§4) and always look the langua
 | `LangHeader` | name (inline), settings modal (name, aliases with built-in overlap warning, symbol hoisting), preview style (`SearchSelect`, stored per project + language in `state.languageEditorPreviewStyles`), button to the style editor |
 | `LangSidebarLeft` | tree of states (root first) and rules: filter, add / rename inline (F2, menu, Shift action, new entries; Enter / blur saves, Escape cancels) / duplicate / delete, "⋯" menu with Shift quick actions, context menus, move up / down / to state, drag & drop (`DragDropHelper` nestable), make root, delete a state with a confirmation that lists the rules pointing to it |
 | `LangSidebarRight` | properties of the selected rule (type, pattern incl. keyword list + text modal with custom separator, actions with captures / register / transition, begin / end, include, context guard, balanced lookahead) or state (unmatched behavior, make root, entered from / leads to / rules) |
-| `LangPreviewArea` | preview and debugger (phase 3 / 4) |
+| `LangPreviewArea` | Preview tab: the example code in a transparent textarea over the highlighted lines (`helpers/PreviewCodeView.js`: line numbers, word wrap, whitespace markers, tooltip with type / rule / state stack, Ctrl+Click selects the rule, tokens of the selected rule underlined), highlighted with the edited language (`highlightDefAsHTML` with `annotate`), status bar (tokens, Ln / Col, language). Example dropdown (`helpers/ExampleMenu.js`: pick, rename inline, duplicate, delete, new, save text as new, use as card preview). Typing only changes the preview: Save / Ctrl+S stores the text in the example, Revert drops it; unsaved text is kept per example for a rebuild of the editor and asked for before switching the example or leaving (`registerLeaveCheck`). Colors drawer (`helpers/ColorsDrawer.js`): token styles of the preview style, used types first with their count, built-in styles read only with a copy button. Symbols tab (`helpers/SymbolsPanel.js`): predefined symbols (editable), symbols registered by the example (read only). Debugger: phase 4 |
 
 Helpers: `components/helpers/LangEditorHelper.js` (events, preview style, rule badges, token type options,
-`checkRegex()`), `langSidebarRight/helpers/KeywordTextModal.js` (`splitKeywords()`).
+`checkRegex()`, `findRuleOwnerState()`), `langSidebarRight/helpers/KeywordTextModal.js` (`splitKeywords()`).
 
 ### Built-in Language Presets
 
@@ -2418,6 +2432,7 @@ createActionMenu([{ name, description?, danger?, action }], { title? })   // "�
 deselectAllTabs({ element, isParent, condition }) / selectTab({ element, tabAction, isParent })
 addCheckboxEventListener / removeCheckboxEventListener / isCheckedBoxActive / toggleCheckBox / setCheckBox / setCheckboxDisabled
 addTabIndenting(input) / addLineBreakIndenting(input)
+bindNoWhitespaceInput(input)   // space key types nothing, pasted whitespace becomes '-' (language names / aliases)
 ```
 
 `@common/MenuManager.js`: one shared menu host for all dropdowns and context menus. The host is a `popover` in the top layer, so menus are never clipped by an `overflow` of the opening element and show above modals. Panels are built on open and removed on close. Each panel is placed next to its anchor (or the cursor), flipped/shifted to stay inside the viewport and capped at the viewport height (then it scrolls).

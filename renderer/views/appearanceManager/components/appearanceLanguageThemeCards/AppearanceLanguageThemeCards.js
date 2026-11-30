@@ -8,10 +8,11 @@ import { getValidationError } from '@common/Validations.js';
 import { isNameValid } from '@common/Common.js'
 import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
+import { bindNoWhitespaceInput } from '@common/UIUtils.js';
 import {
   addSyntaxDefinition, createSyntaxDefinition, openSyntaxDefinitionEditor,
   findSyntaxDefinition, getLanguages, getPresetLanguages, syntaxDefinitionMatchesSearch,
-  getHighlightStylesForLang,
+  getHighlightStylesForLang, dublicateSyntaxDefinitionById,
 } from '@data/SyntaxDefinitionManager.js';
 import { AsyncRenderer } from '@core/AsyncRenderer.js'
 import { createThemeCard, sortCardList, buildLanguageCardBody, buildLanguageCardFooter } from '@common/ThemeCardHelper.js';
@@ -116,27 +117,9 @@ export default class AppearanceLanguageThemeCards extends Component {
 
   // ─── Duplication ──────────────────────────────────────────────────────────
 
+  /** Copy with its styles (same as the duplicate button of the language modal). */
   _duplicateLanguage(id) {
-    const source = findSyntaxDefinition(id, this._project.languages);
-    if (!source) {
-      eventBus.emit('toast:show', { message: t('appearance.languages.duplicateFailed'), type: 'error' });
-      return;
-    }
-
-    const copy = createSyntaxDefinition(t('appearance.copySuffix', { name: source.name }));
-    copy.aliases = [...source.aliases];
-    copy.symbolHoisting = source.symbolHoisting;
-    copy.states = JSON.parse(JSON.stringify(source.states));
-    copy.rootStateId = source.rootStateId;
-    copy.predefinedSymbols = [...source.predefinedSymbols];
-    copy.examples = JSON.parse(JSON.stringify(source.examples ?? []));
-    copy.previewExampleId = source.previewExampleId ?? null;
-    // Styles live separately in project.languagesStyles and stay attached
-    // to the original language — intentionally not copied here.
-
-    addSyntaxDefinition(this._project, copy);
-    eventBus.emit('save:request');
-    eventBus.emit('toast:show', { message: t('appearance.languages.duplicated'), type: 'success' });
+    dublicateSyntaxDefinitionById(this._project, id, source => t('appearance.copySuffix', { name: source.name }));
   }
 
   // ─── Creation modal ───────────────────────────────────────────────────────
@@ -168,6 +151,8 @@ export default class AppearanceLanguageThemeCards extends Component {
     });
 
     const input = this.globalElement('lan-creation-input', this._langCreationModal);
+    // names are code block tags: no whitespace
+    bindNoWhitespaceInput(input);
     input.addEventListener('input', () => {
       const value = input.value.trim();
       const errorElement = this.query('[data-error-msg]', this._langCreationModal);

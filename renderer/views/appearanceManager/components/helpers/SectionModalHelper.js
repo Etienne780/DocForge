@@ -20,6 +20,7 @@ import {
   getBuiltInLanguageOverlaps,
 } from '@data/SyntaxDefinitionManager.js';
 import { escapeHTML, isNameValid, isQueryMatchesBuiltIn } from '@common/Common.js';
+import { bindNoWhitespaceInput } from '@common/UIUtils.js';
 import { getValidationError } from '@common/Validations.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -230,6 +231,9 @@ function _buildLangModal(htmlId) {
   const nameInput = element.querySelector('[data-lang-name]');
   const tagsEl = element.querySelector('[data-lang-aliases]');
   const aliasInput = element.querySelector('[data-lang-alias-input]');
+  // names and aliases are code block tags: no whitespace
+  bindNoWhitespaceInput(nameInput);
+  bindNoWhitespaceInput(aliasInput);
 
   nameInput.addEventListener('input', () => {
     const value = nameInput.value.trim();

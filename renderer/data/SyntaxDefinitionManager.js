@@ -479,7 +479,7 @@ export function dublicateSyntaxDefinitionById(project, id, nameFactory = null) {
   const copy = JSON.parse(JSON.stringify(source));
   delete copy.id;
 
-  const newName = nameFactory?.(source) ?? t('data.languages.copyName', { name: source.name });
+  const newName = toLanguageName(nameFactory?.(source) ?? t('data.languages.copyName', { name: source.name }));
 
   let created = createSyntaxDefinition(newName);
 
@@ -493,7 +493,26 @@ export function dublicateSyntaxDefinitionById(project, id, nameFactory = null) {
   };
 
   created.builtIn = false;
-  addSyntaxDefinition(project, created);
+
+  // the styles of the source (own and built-in ones) belong to the copy too. The states and
+  // rules keep their ids, so per-state / per-rule colors still match.
+  const styles = getHighlightStylesForLang(project, source.id).map(style => {
+    const styleCopy = JSON.parse(JSON.stringify(style));
+    styleCopy.id = generateHighlightStyleId();
+    styleCopy.langId = created.id;
+    delete styleCopy.builtIn;
+    return styleCopy;
+  });
+
+  // one undo step for the language and its styles
+  notifyOpenProjectChange(p => {
+    p.languages ??= [];
+    p.languages.push(created);
+    if (styles.length) {
+      p.languagesStyles ??= [];
+      p.languagesStyles.push(...styles);
+    }
+  }, 'languages');
 
   eventBus.emit('save:request');
   eventBus.emit('toast:show', {
@@ -658,6 +677,124 @@ export function updateSyntaxDefinition(project, id, changes, options = {}) {
   notifyOpenProjectChange(p => {
     Object.assign(findSyntaxDefinition(id, p.languages), changes);
   }, 'languages', options);
+  return true;
+}
+
+// ─── Names ────────────────────────────────────────────────────────────────────
+
+/**
+ * Language names and aliases are code block tags (```name): no whitespace. Whitespace (e.g. of
+ * older files) becomes '-'.
+ * @param {string} value
+ * @returns {string}
+ */
+export function toLanguageName(value) {
+  return String(value ?? '').trim().replace(/\s+/g, '-');
+}
+
+/**
+ * Aliases repaired like toLanguageName, empty and duplicate ones (case insensitive) removed.
+ * @param {string[]} aliases
+ * @returns {string[]}
+ */
+export function toLanguageAliases(aliases) {
+  const seen = new Set();
+  return (Array.isArray(aliases) ? aliases : [])
+    .filter(alias => typeof alias === 'string')
+    .map(toLanguageName)
+    .filter(alias => {
+      const key = alias.toLowerCase();
+      if (!alias || seen.has(key))
+        return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+// ─── Examples ─────────────────────────────────────────────────────────────────
+
+/**
+ * Adds an example to a language (at the end, or after `afterId`).
+ * @param {Object} project
+ * @param {string} defId
+ * @param {string} name
+ * @param {string} [code]
+ * @param {string|null} [afterId]
+ * @returns {Object|null} the created example
+ */
+export function addSyntaxExample(project, defId, name, code = '', afterId = null) {
+  const def = findSyntaxDefinition(defId, project?.languages);
+  if (!def)
+    return null;
+
+  const example = createSyntaxExample(name, code);
+  notifyOpenProjectChange(p => {
+    const target = findSyntaxDefinition(defId, p.languages);
+    target.examples ??= [];
+    const index = afterId ? target.examples.findIndex(e => e.id === afterId) : -1;
+    if (index === -1)
+      target.examples.push(example);
+    else
+      target.examples.splice(index + 1, 0, example);
+  }, 'languages');
+  return example;
+}
+
+/**
+ * @param {Object} project
+ * @param {string} defId
+ * @param {string} exampleId
+ * @param {{ name?: string, code?: string }} changes
+ * @returns {boolean}
+ */
+export function updateSyntaxExample(project, defId, exampleId, changes) {
+  const def = findSyntaxDefinition(defId, project?.languages);
+  if (!def?.examples?.some(e => e.id === exampleId))
+    return false;
+
+  notifyOpenProjectChange(p => {
+    const example = findSyntaxDefinition(defId, p.languages).examples.find(e => e.id === exampleId);
+    Object.assign(example, changes);
+  }, 'languages');
+  return true;
+}
+
+/**
+ * Removes an example; if it was the card preview, the first example is used again.
+ * @param {Object} project
+ * @param {string} defId
+ * @param {string} exampleId
+ * @returns {boolean}
+ */
+export function removeSyntaxExample(project, defId, exampleId) {
+  const def = findSyntaxDefinition(defId, project?.languages);
+  if (!def?.examples?.some(e => e.id === exampleId))
+    return false;
+
+  notifyOpenProjectChange(p => {
+    const target = findSyntaxDefinition(defId, p.languages);
+    target.examples = target.examples.filter(e => e.id !== exampleId);
+    if (target.previewExampleId === exampleId)
+      target.previewExampleId = null;
+  }, 'languages');
+  return true;
+}
+
+/**
+ * Example shown on the theme cards / previews (getPreviewExample); null = the first one.
+ * @param {Object} project
+ * @param {string} defId
+ * @param {string|null} exampleId
+ * @returns {boolean}
+ */
+export function setSyntaxPreviewExample(project, defId, exampleId) {
+  const def = findSyntaxDefinition(defId, project?.languages);
+  if (!def)
+    return false;
+
+  notifyOpenProjectChange(p => {
+    findSyntaxDefinition(defId, p.languages).previewExampleId = exampleId ?? null;
+  }, 'languages');
   return true;
 }
 
@@ -1032,6 +1169,57 @@ export function addHighlightStyle(project, langId, name) {
     p.languagesStyles.push(style);
   }, 'languagesStyles');
   return style;
+}
+
+/**
+ * Copies a style (also a built-in one) into the project.
+ * @param {Object} project
+ * @param {string} styleId
+ * @param {string} name
+ * @returns {Object|null} the copy
+ */
+export function duplicateHighlightStyle(project, styleId, name) {
+  const source = findHighlightStyle(project, styleId);
+  if (!source)
+    return null;
+
+  const copy = JSON.parse(JSON.stringify(source));
+  copy.id = generateHighlightStyleId();
+  copy.name = name;
+  delete copy.builtIn;
+
+  notifyOpenProjectChange(p => {
+    p.languagesStyles ??= [];
+    p.languagesStyles.push(copy);
+  }, 'languagesStyles');
+  return copy;
+}
+
+/**
+ * Changes the token style of one token type (created if missing). Quick changes of the same
+ * type in a row are one undo step (e.g. dragging in the color picker).
+ * @param {Object} project
+ * @param {string} styleId - a project style (built-in ones are read only)
+ * @param {string} tokenType
+ * @param {{ color?: string, bold?: boolean, italic?: boolean, underline?: boolean }} changes
+ * @param {string} [fallbackColor] - color of a new token style without a color change
+ * @returns {boolean}
+ */
+export function updateHighlightTokenStyle(project, styleId, tokenType, changes, fallbackColor = null) {
+  if (!project?.languagesStyles?.some(s => s.id === styleId))
+    return false;
+
+  notifyOpenProjectChange(p => {
+    const style = p.languagesStyles.find(s => s.id === styleId);
+    style.tokenStyles ??= [];
+    let tokenStyle = style.tokenStyles.find(ts => ts.tokenType === tokenType);
+    if (!tokenStyle) {
+      tokenStyle = createTokenStyle(tokenType, changes.color ?? fallbackColor);
+      style.tokenStyles.push(tokenStyle);
+    }
+    Object.assign(tokenStyle, changes);
+  }, 'languagesStyles', { history: { key: `tokenStyle:${styleId}:${tokenType}` } });
+  return true;
 }
 
 /**

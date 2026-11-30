@@ -205,6 +205,17 @@
   display: none;
 }
 
+/* matches of the rule in the preview example */
+.lang-tree__hits {
+  min-width: 18px;
+  text-align: right;
+  font-family: var(--font-family-mono);
+}
+
+.lang-tree__hits.is-zero {
+  opacity: 0.45;
+}
+
 .lang-tree__actions .icon-button svg {
   width: 13px;
   height: 13px;

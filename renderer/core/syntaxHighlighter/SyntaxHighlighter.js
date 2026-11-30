@@ -334,7 +334,7 @@ export class SyntaxHighlighter {
    * @param {(chunk: Object) => void} options.onChunk - Callback invoked for each highlight chunk.
    * @returns {() => void} Function that cancels the highlighting job.
    */
-  highlightTextByDef({ project, syntaxDefinition, styleId, text, onChunk }) {
+  highlightTextByDef({ project, syntaxDefinition, styleId, text, annotate = false, onChunk }) {
     const style = findHighlightStyle(project, styleId)
       ?? getHighlightStylesForLang(project, syntaxDefinition.id)[0]
       ?? null;
@@ -343,7 +343,43 @@ export class SyntaxHighlighter {
       syntaxDefinition,
       style,
       text: normalizeLineEndings(text),
+      annotate,
       onChunk,
+    });
+  }
+
+  /**
+   * Highlights text with a given (e.g. edited) definition into an HTML string, its CSS is
+   * registered globally like for the other calls. With `annotate` every span carries
+   * data-t (token type), data-r (rule id), data-s (state id) and data-k (state stack ids,
+   * '>' separated), and the result has the stats of the run (language editor preview).
+   * @param {Object} options
+   * @param {Object} options.project
+   * @param {Object} options.syntaxDefinition
+   * @param {string|null} options.styleId
+   * @param {string} options.text
+   * @param {boolean} [options.annotate]
+   * @returns {Promise<{ html: string, stats: { ruleHits: Object<string, number>, typeCounts: Object<string, number>, symbols: Array<{ name: string, tokenType: string, scope: string, ruleId: string|null }>, tokenCount: number }|null }>}
+   */
+  highlightDefAsHTML({ project, syntaxDefinition, styleId, text, annotate = false }) {
+    return new Promise((resolve, reject) => {
+      const container = document.createElement('div');
+      this.highlightTextByDef({
+        project,
+        syntaxDefinition,
+        styleId,
+        text,
+        annotate,
+        onChunk: chunk => {
+          if (!chunk.ok) {
+            reject(new Error(chunk.error));
+            return;
+          }
+          this._onChunk(chunk, container);
+          if (chunk.done)
+            resolve({ html: container.innerHTML, stats: chunk.stats ?? null });
+        },
+      });
     });
   }
 
@@ -388,8 +424,16 @@ export class SyntaxHighlighter {
    */
   _registerCssGlobally(defId, styleId, css) {
     const cachKey = this._createCssCachKey(defId, styleId);
-    if (this._cssCache.has(cachKey))
+    const cached = this._cssCache.get(cachKey);
+    if (cached && cached.css === css)
       return;
+
+    // the style changed (e.g. colors edited in the language editor): replace the old sheet
+    if (cached) {
+      cached.link?.remove();
+      blobManager.remove(BLOB_SECTION, cachKey);
+      this._cssCache.delete(cachKey);
+    }
 
     const entry = blobManager.add(BLOB_SECTION, cachKey, { data: css, type: 'text/css' });
     const link = document.createElement('link');
@@ -398,7 +442,7 @@ export class SyntaxHighlighter {
     link.dataset.syntaxDef = defId;
     document.head.appendChild(link);
 
-    this._cssCache.set(cachKey, { link, entry });
+    this._cssCache.set(cachKey, { link, entry, css });
   }
 
   /**

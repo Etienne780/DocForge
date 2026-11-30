@@ -190,6 +190,32 @@ export function selectTab({ element = null, tabAction, isParent = false }) {
   });
 }
 
+// ─── Inputs ────────────────────────────────────────────────────────────────
+
+/**
+ * An input without whitespace (e.g. language names and aliases, used as code block tags):
+ * the space key types nothing, whitespace that comes in otherwise (paste, drop) becomes '-'.
+ * @param {HTMLInputElement} input
+ */
+export function bindNoWhitespaceInput(input) {
+  if (!input)
+    return;
+
+  input.addEventListener('keydown', event => {
+    if (event.key === ' ' && !event.ctrlKey && !event.metaKey && !event.altKey)
+      event.preventDefault();
+  });
+  input.addEventListener('input', () => {
+    if (!/\s/.test(input.value))
+      return;
+    // one char for one: the caret stays where it is
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    input.value = input.value.replace(/\s/g, '-');
+    input.setSelectionRange(start, end);
+  });
+}
+
 // ─── Checkbox ──────────────────────────────────────────────────────────────
 
 const checkboxEvents = new Map();

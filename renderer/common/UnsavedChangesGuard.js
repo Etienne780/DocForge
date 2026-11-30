@@ -5,7 +5,7 @@ import { backupManager } from '@core/BackupManager.js';
 import { getOpenProject, hasUnsavedChanges } from '@data/ProjectManager.js';
 import { saveOpenProject } from '@common/ProjectPersistence.js';
 import { askChoice } from '@common/BaseModals.js';
-import { confirmLeaveEditors, initEditorLeaveGuard, hasEditorChanges, confirmLeaveProjectWithEditors } from '@common/EditorLeaveGuard.js';
+import { confirmLeaveEditors, initEditorLeaveGuard, hasEditorChanges, confirmLeaveProjectWithEditors, runLeaveChecks } from '@common/EditorLeaveGuard.js';
 import { t } from '@core/i18n/I18n.js';
 
 // Asks before the open project is left with unsaved changes (Hub, new project,
@@ -21,11 +21,14 @@ let _discardedProject = null;
  * @returns {Promise<boolean>}
  */
 export function confirmLeaveOpenProject() {
-  const project = getOpenProject();
-  if (!needsLeaveConfirm())
-    return Promise.resolve(true);
-
-  _pendingLeave ??= _askLeave(project).finally(() => { _pendingLeave = null; });
+  _pendingLeave ??= (async () => {
+    // e.g. unsaved example text: saving it changes the project, so it comes first
+    if (!(await runLeaveChecks()))
+      return false;
+    if (!needsLeaveConfirm())
+      return true;
+    return _askLeave(getOpenProject());
+  })().finally(() => { _pendingLeave = null; });
   return _pendingLeave;
 }
 
@@ -76,9 +79,11 @@ export function initUnsavedChangesGuard() {
   initEditorLeaveGuard();
   viewManager.setNavigationGuard(async (event, props) => {
     // leaving the project: its dialog also lists the changed editor items
-    if (event === 'navigate:projectHub' && needsLeaveConfirm())
+    if (event === 'navigate:projectHub')
       return confirmLeaveOpenProject();
 
+    if (!(await runLeaveChecks()))
+      return false;
     return confirmLeaveEditors(event, props);
   });
 

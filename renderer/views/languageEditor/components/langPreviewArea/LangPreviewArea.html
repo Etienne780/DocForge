@@ -1,40 +1,59 @@
 <div class="language-editor__preview-area">
 
   <div class="language-editor__preview-area__header">
-    <!--tab container-->  
-    <div>
-      <div></div><!--Preview-->
-      <div></div><!--Symbols-->
+    <!--tab container-->
+    <div class="lang-preview__tabs" role="tablist">
+      <button type="button" class="lang-preview__tab is-active" data-tab="preview" role="tab">{{t:languageEditor.preview.tabPreview}}</button>
+      <button type="button" class="lang-preview__tab" data-tab="symbols" role="tab">{{t:languageEditor.preview.tabSymbols}}</button>
     </div>
 
-    <!--switch live and debug-->
-    <div></div>
-  
+    <!--switch live and debug (Phase 4)-->
+    <div class="lang-preview__mode"></div>
   </div>
 
   <!--preview-->
-  <div>
+  <div class="lang-preview__panel" data-panel="preview">
     <!--preview header-->
-    <div>
-      <!--code example drop down with logic like create,search and so on-->
-      <div></div>
+    <div class="lang-preview__toolbar">
+      <!--code example drop down-->
+      <div id="{{id:examples}}" class="lang-preview__examples"></div>
+      <button type="button" id="{{id:save}}" class="button button--primary lang-preview__save hidden" title="{{t:languageEditor.preview.saveTitle}}">{{t:languageEditor.preview.save}}</button>
+      <button type="button" id="{{id:revert}}" class="button button--secondary lang-preview__save hidden" title="{{t:languageEditor.preview.revertTitle}}">{{t:languageEditor.preview.revert}}</button>
 
-      <div>
-        <button></button><!--word wrap-->
-        <button></button><!--show whitespaces tokens-->
-        <button></button><!--colors-->
+      <span class="lang-preview__grow"></span>
+      <div class="horizontal-separator lang-preview__separator"></div>
+
+      <div class="lang-preview__toggles">
+        <button type="button" id="{{id:wrap}}" class="icon-button lang-preview__toggle" title="{{t:languageEditor.preview.wordWrap}}"></button><!--word wrap-->
+        <button type="button" id="{{id:whitespace}}" class="icon-button lang-preview__toggle" title="{{t:languageEditor.preview.whitespace}}"></button><!--show whitespace-->
+        <button type="button" id="{{id:colors}}" class="button button--secondary lang-preview__colors-button" title="{{t:languageEditor.preview.colorsTitle}}"></button><!--colors-->
       </div>
     </div>
 
     <!--text container-->
-    <div>
-      <div></div><!--input field-->
-      <div></div><!--colors sidebar-->
+    <div class="lang-preview__body">
+      <div id="{{id:scroll}}" class="lang-preview__scroll">
+        <div id="{{id:gutter}}" class="lang-preview__gutter" aria-hidden="true"></div>
+        <div class="lang-preview__code">
+          <div id="{{id:lines}}" class="lang-preview__lines" aria-hidden="true"></div>
+          <textarea id="{{id:input}}" class="lang-preview__input" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="{{t:languageEditor.preview.inputLabel}}"></textarea>
+        </div>
+      </div>
+      <div id="{{id:colors-drawer}}" class="lang-preview__drawer hidden"></div><!--colors sidebar-->
+    </div>
+
+    <!--footer-->
+    <div class="lang-preview__statusbar">
+      <span id="{{id:status-tokens}}"></span>
+      <span class="lang-preview__grow"></span>
+      <span id="{{id:status-position}}"></span>
+      <span id="{{id:status-language}}"></span>
     </div>
   </div>
 
-  <!--footer-->
-  <div>
+  <!--symbols-->
+  <div class="lang-preview__panel hidden" data-panel="symbols">
+    <div id="{{id:symbols}}" class="lang-preview__symbols"></div>
   </div>
 
 </div>
