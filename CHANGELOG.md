@@ -11,6 +11,7 @@
 - Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
 
 ### Fixes
+- Resetting values in the theme editor now also shows the reset values in the color pickers and other inputs
 - Sorting the doc themes and languages in the appearance manager by last opened now shows your recently opened ones first instead of the built-in ones
 
 ### Technical Changes

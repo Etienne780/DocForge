@@ -34,6 +34,13 @@ export function resetThemeContent(content, theme) {
 
   resetThemeSettings(getOpenProject(), theme, params);
 
+  // show the reset values in the inputs (color swatches, numbers, selects, toggles, active checkboxes)
+  elements.forEach(el => {
+    if (el.dataset.type)
+      _updateThemeElement(el, el.dataset.key, el.dataset.type, theme);
+  });
+  eventBus.emit('themeEditor:update:display');
+
   return true;
 }
 
