@@ -14,7 +14,14 @@ import { escapeHTML, isNameValid } from '@common/Common.js';
 import { getValidationError } from '@common/Validations.js';
 import { setCheckBox, isCheckedBoxActive, bindNoWhitespaceInput } from '@common/UIUtils.js';
 import { getCodeIcon, getSettingsIcon, getExternalLinkIcon } from '@ui/Icon.js';
-import { LANG_EDITOR_EVENTS, getEditedLanguage, getPreviewStyleId, setPreviewStyleId } from '../helpers/LangEditorHelper.js';
+import {
+  LANG_EDITOR_EVENTS,
+  NEW_STYLE_VALUE,
+  getEditedLanguage,
+  getPreviewStyleId,
+  setPreviewStyleId,
+  createPreviewStyle,
+} from '../helpers/LangEditorHelper.js';
 
 const tx = (key, vars) => escapeHTML(t(`languageEditor.${key}`, vars));
 
@@ -110,7 +117,7 @@ export default class LangHeader extends Component {
         const lang = this._lang();
         if (!lang)
           return [];
-        return getHighlightStylesForLang(getOpenProject(), lang.id).map(style => {
+        const styles = getHighlightStylesForLang(getOpenProject(), lang.id).map(style => {
           const builtIn = isHighlightStylesBuiltIn(style.id);
           return {
             value: style.id,
@@ -119,8 +126,26 @@ export default class LangHeader extends Component {
             group: builtIn ? t('languageEditor.header.builtInStyles') : t('languageEditor.header.projectStyles'),
           };
         });
+        return [{ value: NEW_STYLE_VALUE, label: t('languageEditor.header.newStyle') }, ...styles];
       },
-      onChange: styleId => {
+      // a typed name that is no style yet creates one
+      create: {
+        validate: name => isNameValid(name.trim(), 'LANGUAGE') ? null : getValidationError('LANGUAGE', 'NAME_MIN_LENGTH'),
+        label: name => t('languageEditor.header.createStyle', { name: name.trim() }),
+      },
+      onChange: value => {
+        const project = getOpenProject();
+        const lang = this._lang();
+        const isStyle = getHighlightStylesForLang(project, lang?.id).some(style => style.id === value);
+        if (lang && value && !isStyle) {
+          // "+ New style" or a typed name: the new style becomes the preview style (createPreviewStyle tells the preview)
+          const style = createPreviewStyle(project, lang, value === NEW_STYLE_VALUE ? null : value);
+          this._styleSelect.setValue(style.id);
+          this.element('style-editor-button').disabled = false;
+          return;
+        }
+
+        const styleId = value;
         setPreviewStyleId(getOpenProject(), this._langId, styleId);
         this.element('style-editor-button').disabled = !styleId;
         eventBus.emit(LANG_EDITOR_EVENTS.previewStyle, { styleId });

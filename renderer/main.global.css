@@ -584,8 +584,9 @@ select::picker-icon {
   cursor: pointer;
 }
 
+/* hover / arrow keys: clearly set off from the panel (--background-raised) in both modes */
 .entry-picker__row--highlighted {
-  background: var(--background-overlay);
+  background: var(--border-color);
 }
 
 .entry-picker__row--selected {

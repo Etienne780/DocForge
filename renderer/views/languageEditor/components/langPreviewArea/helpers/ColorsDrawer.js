@@ -23,6 +23,7 @@ export class ColorsDrawer {
    * @param {() => string|null} handlers.getStyleId
    * @param {() => Object<string, number>} handlers.getTypeCounts - token type -> count in the example
    * @param {() => void} handlers.onCopyStyle
+   * @param {() => void} handlers.onCreateStyle - the language has no style yet
    * @param {() => void} handlers.onOpenStyleEditor
    * @param {() => void} handlers.onClose
    */
@@ -100,7 +101,14 @@ export class ColorsDrawer {
       </div>`;
 
     if (!style) {
-      this._element.innerHTML = `${header}<div class="lang-preview__drawer-body"><p class="lang-preview__drawer-note">${tx('noStyle')}</p></div>${footer}`;
+      this._element.innerHTML = `${header}
+        <div class="lang-preview__drawer-body">
+          <div class="lang-preview__drawer-notice">
+            <span>${tx('noStyle')}</span>
+            <button type="button" class="button button--primary" data-drawer-action="create">${tx('createStyle')}</button>
+          </div>
+        </div>
+        ${footer}`;
       return;
     }
 
@@ -184,6 +192,7 @@ export class ColorsDrawer {
     switch (action) {
       case 'close':        this._handlers.onClose(); return;
       case 'copy':         this._handlers.onCopyStyle(); return;
+      case 'create':       this._handlers.onCreateStyle(); return;
       case 'style-editor': this._handlers.onOpenStyleEditor(); return;
     }
 

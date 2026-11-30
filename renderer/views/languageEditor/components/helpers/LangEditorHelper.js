@@ -11,7 +11,10 @@ import {
   getHighlightStylesForLang,
   getCustomTokenTypes,
   isValidTokenTypeName,
+  addHighlightStyle,
+  getFreeSyntaxName,
 } from '@data/SyntaxDefinitionManager.js';
+import { eventBus } from '@core/EventBus.js';
 
 /**
  * Events between the parts of the language editor (all on the eventBus):
@@ -114,6 +117,27 @@ export function setPreviewStyleId(project, langId, styleId) {
     delete map[_previewStyleKey(project, langId)];
   state.set('languageEditorPreviewStyles', map);
 }
+
+/**
+ * Creates an empty style of the language in the project and makes it the preview style
+ * (header style select, colors drawer).
+ * @param {Object} project
+ * @param {Object} lang
+ * @param {string|null} [name] - default: a free "Style", "Style 2", ...
+ * @returns {Object} the style
+ */
+export function createPreviewStyle(project, lang, name = null) {
+  const names = getHighlightStylesForLang(project, lang.id).map(style => style.name);
+  const style = addHighlightStyle(project, lang.id, name?.trim() || getFreeSyntaxName(t('languageEditor.header.newStyleName'), names), {
+    dark: state.get('isDarkMode') !== false,
+  });
+  setPreviewStyleId(project, lang.id, style.id);
+  eventBus.emit(LANG_EDITOR_EVENTS.previewStyle, { styleId: style.id });
+  return style;
+}
+
+/** Value of the "+ New style" option of the style select. */
+export const NEW_STYLE_VALUE = '__new-style__';
 
 /**
  * @param {Object} project

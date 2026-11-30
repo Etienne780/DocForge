@@ -1438,7 +1438,8 @@ duplicateSyntaxStateRule(project, defId, stateId, ruleId, nameFactory?)        /
 
 findHighlightStyle(project, styleId) / isHighlightStylesBuiltIn(styleId)
 getHighlightStylesForLang(project, langId)     // [...project styles, ...presets]
-addHighlightStyle(project, langId, name) / removeHighlightStyle(project, styleId)
+addHighlightStyle(project, langId, name, { dark? }) / removeHighlightStyle(project, styleId)
+createDefaultTokenStyles(dark = true)            // colors of a new style: Dark+ / Light+ for every token type (comments italic)
 duplicateHighlightStyle(project, styleId, name)   // project copy (also of a built-in style), returns it
 updateHighlightTokenStyle(project, styleId, tokenType, { color?, bold?, italic?, underline? }, fallbackColor?)
 // creates the token style if missing; quick changes of one type are one undo step (color picker)
@@ -1461,13 +1462,13 @@ they talk through the `languageEditor:*` events (§4) and always look the langua
 
 | Part | Contents |
 |---|---|
-| `LangHeader` | name (inline), settings modal (name, aliases with built-in overlap warning, symbol hoisting), preview style (`SearchSelect`, stored per project + language in `state.languageEditorPreviewStyles`), button to the style editor |
+| `LangHeader` | name (inline), settings modal (name, aliases with built-in overlap warning, symbol hoisting), preview style (`SearchSelect`, stored per project + language in `state.languageEditorPreviewStyles`; "+ New style" or a typed name creates an empty style through `createPreviewStyle()`), button to the style editor |
 | `LangSidebarLeft` | tree of states (root first) and rules: filter, add / rename inline (F2, menu, Shift action, new entries; Enter / blur saves, Escape cancels) / duplicate / delete, "⋯" menu with Shift quick actions, context menus, move up / down / to state, drag & drop (`DragDropHelper` nestable), make root, delete a state with a confirmation that lists the rules pointing to it |
 | `LangSidebarRight` | properties of the selected rule (type, pattern incl. keyword list + text modal with custom separator, actions with captures / register / transition, begin / end, include, context guard, balanced lookahead) or state (unmatched behavior, make root, entered from / leads to / rules) |
-| `LangPreviewArea` | Preview tab: the example code in a transparent textarea over the highlighted lines (`helpers/PreviewCodeView.js`: line numbers, word wrap, whitespace markers, tooltip with type / rule / state stack, Ctrl+Click selects the rule, tokens of the selected rule underlined), highlighted with the edited language (`highlightDefAsHTML` with `annotate`), status bar (tokens, Ln / Col, language). Example dropdown (`helpers/ExampleMenu.js`: pick, rename inline, duplicate, delete, new, save text as new, use as card preview). The typed text goes into the example right away (`updateSyntaxExampleCode`, saved with the project, Ctrl+S is the project save, leaving the editor asks like for any language change); without an example the first text creates one. Ctrl+Z / Ctrl+Y in the text use the text history of the doc editor (`EditorTextHistory`, one per example). The shown example is kept per project + language for a rebuild of the editor (undo). Colors drawer (`helpers/ColorsDrawer.js`): token styles of the preview style, used types first with their count, built-in styles read only with a copy button. Symbols tab (`helpers/SymbolsPanel.js`): predefined symbols (editable), symbols registered by the example (read only). Debugger: phase 4 |
+| `LangPreviewArea` | Preview tab: the example code in a transparent textarea over the highlighted lines (`helpers/PreviewCodeView.js`: line numbers, word wrap, whitespace markers, tooltip with type / rule / state stack, Ctrl+Click selects the rule, tokens of the selected rule underlined), highlighted with the edited language (`highlightDefAsHTML` with `annotate`), status bar (tokens, Ln / Col, language). Example dropdown (`helpers/ExampleMenu.js`: pick, rename inline, duplicate, delete, new, save text as new, use as card preview). The typed text goes into the example right away (`updateSyntaxExampleCode`, saved with the project, Ctrl+S is the project save, leaving the editor asks like for any language change); without an example the first text creates one. Ctrl+Z / Ctrl+Y in the text use the text history of the doc editor (`EditorTextHistory`, one per example). The shown example is kept per project + language for a rebuild of the editor (undo). Colors drawer (`helpers/ColorsDrawer.js`): token styles of the preview style, used types first with their count, built-in styles read only with a copy button, without any style a button creates one. Symbols tab (`helpers/SymbolsPanel.js`): predefined symbols (editable), symbols registered by the example (read only). Debugger: phase 4 |
 
 Helpers: `components/helpers/LangEditorHelper.js` (events, preview style, rule badges, token type options,
-`checkRegex()`, `findRuleOwnerState()`), `langSidebarRight/helpers/KeywordTextModal.js` (`splitKeywords()`).
+`checkRegex()`, `findRuleOwnerState()`, `createPreviewStyle()`), `langSidebarRight/helpers/KeywordTextModal.js` (`splitKeywords()`).
 
 ### Built-in Language Presets
 

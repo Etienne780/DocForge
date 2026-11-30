@@ -24,6 +24,7 @@ import {
   getPreviewStyleId,
   setPreviewStyleId,
   findRuleOwnerState,
+  createPreviewStyle,
 } from '../helpers/LangEditorHelper.js';
 import { PreviewCodeView } from './helpers/PreviewCodeView.js';
 import { ExampleMenu } from './helpers/ExampleMenu.js';
@@ -91,6 +92,11 @@ export default class LangPreviewArea extends Component {
       getStyleId: () => this._styleId(),
       getTypeCounts: () => this._stats?.typeCounts ?? {},
       onCopyStyle: () => this._copyStyle(),
+      onCreateStyle: () => {
+        const lang = this._lang();
+        if (lang)
+          createPreviewStyle(getOpenProject(), lang);
+      },
       onOpenStyleEditor: () => this._openStyleEditor(),
       onClose: () => this._setDrawerOpen(false),
     });

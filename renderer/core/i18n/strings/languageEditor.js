@@ -59,6 +59,22 @@ export default {
       en: 'Built-in',
       de: 'Eingebaut'
     },
+
+    newStyle: {
+      en: '+ New style',
+      de: '+ Neuer Style'
+    },
+
+    createStyle: {
+      vars: ['name'],
+      en: 'Create style "{name}"',
+      de: 'Style „{name}“ erstellen'
+    },
+
+    newStyleName: {
+      en: 'Style',
+      de: 'Style'
+    },
   },
 
   settings: {
@@ -1091,6 +1107,11 @@ export default {
     noStyle: {
       en: 'The language has no style yet.',
       de: 'Die Sprache hat noch keinen Stil.'
+    },
+
+    createStyle: {
+      en: 'Create style',
+      de: 'Style erstellen'
     },
 
     footer: {

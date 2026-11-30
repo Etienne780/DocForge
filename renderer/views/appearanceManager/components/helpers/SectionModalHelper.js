@@ -632,7 +632,10 @@ function _buildStyleListModal(htmlId) {
     if (!_stylesListProject || !_stylesListLangId)
       return;
 
-    const style = addHighlightStyle(_stylesListProject, _stylesListLangId, t('appearance.styleList.newName'));
+    // starts with the default colors of the current app mode
+    const style = addHighlightStyle(_stylesListProject, _stylesListLangId, t('appearance.styleList.newName'), {
+      dark: state.get('isDarkMode') !== false,
+    });
     eventBus.emit('save:request');
     _renderStyleList(element);
 

@@ -1177,14 +1177,44 @@ export function getHighlightStylesForLang(project, langId) {
   return [...own, ...presets];
 }
 
+// colors of a new style (VS Code Dark+ / Light+), every token type except linebreak
+const DEFAULT_TOKEN_COLORS = {
+  dark: {
+    keyword: '#569cd6', identifier: '#9cdcfe', type: '#4ec9b0', variable: '#9cdcfe', function: '#dcdcaa',
+    parameter: '#9cdcfe', property: '#9cdcfe', operator: '#d4d4d4', punctuation: '#d4d4d4', number: '#b5cea8',
+    string: '#ce9178', comment: '#6a9955', regexp: '#d16969', escape: '#d7ba7d', interpolation: '#569cd6',
+    decorator: '#dcdcaa', namespace: '#4ec9b0', literal: '#569cd6', whitespace: '#5b6372', other: '#d4d4d4',
+  },
+  light: {
+    keyword: '#0000ff', identifier: '#001080', type: '#267f99', variable: '#001080', function: '#795e26',
+    parameter: '#001080', property: '#001080', operator: '#000000', punctuation: '#000000', number: '#098658',
+    string: '#a31515', comment: '#008000', regexp: '#811f3f', escape: '#ee0000', interpolation: '#0000ff',
+    decorator: '#795e26', namespace: '#267f99', literal: '#0000ff', whitespace: '#9aa0aa', other: '#000000',
+  },
+};
+
 /**
+ * Token styles a new style starts with (comments italic).
+ * @param {boolean} [dark=true] - Dark+ colors, else Light+
+ * @returns {Object[]}
+ */
+export function createDefaultTokenStyles(dark = true) {
+  const colors = DEFAULT_TOKEN_COLORS[dark ? 'dark' : 'light'];
+  return Object.entries(colors).map(([tokenType, color]) =>
+    createTokenStyle(tokenType, color, { italic: tokenType === TokenType.COMMENT }));
+}
+
+/**
+ * Adds a style that starts with the default colors (createDefaultTokenStyles).
  * @param {Object} project
  * @param {string} langId
  * @param {string} name
+ * @param {{ dark?: boolean }} [options] - dark: Dark+ (default) or Light+ colors, e.g. by the app mode
  * @returns {Object} the created style
  */
-export function addHighlightStyle(project, langId, name) {
+export function addHighlightStyle(project, langId, name, { dark = true } = {}) {
   const style = createHighlightStyle(langId, name);
+  style.tokenStyles = createDefaultTokenStyles(dark);
   notifyOpenProjectChange(p => {
     p.languagesStyles ??= [];
     p.languagesStyles.push(style);
