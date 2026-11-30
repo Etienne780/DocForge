@@ -2,6 +2,7 @@ import { BaseView } from '@core/BaseView.js';
 import { session } from '@core/SessionState.js';
 import { shortcutManager } from '@core/ShortcutManager';
 import { t } from '@core/i18n/I18n.js';
+import { beginEditorSession } from '@common/EditorLeaveGuard.js';
 
 export class LanguageStyleEditorView extends BaseView {
   static viewId = 'languageStyleEditor';
@@ -11,6 +12,7 @@ export class LanguageStyleEditorView extends BaseView {
   }
 
   async mount(componentLoader) {
+    beginEditorSession();
     const viewPrefix = `${this._getViewPath()}/components`;
     // viewPrefix = 'views/docThemeEditor/components'
     /*

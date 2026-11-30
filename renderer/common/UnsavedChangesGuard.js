@@ -5,6 +5,7 @@ import { backupManager } from '@core/BackupManager.js';
 import { getOpenProject, hasUnsavedChanges } from '@data/ProjectManager.js';
 import { saveOpenProject } from '@common/ProjectPersistence.js';
 import { askChoice } from '@common/BaseModals.js';
+import { confirmLeaveEditors, initEditorLeaveGuard, hasEditorChanges, confirmLeaveProjectWithEditors } from '@common/EditorLeaveGuard.js';
 import { t } from '@core/i18n/I18n.js';
 
 // Asks before the open project is left with unsaved changes (Hub, new project,
@@ -67,11 +68,19 @@ export async function resolveLeaveOpenProject(choice) {
   }
 }
 
-/** Registers the navigation guard (leaving to the Hub) and, on web, the page-unload prompt. */
+/**
+ * Registers the navigation guard (leaving an editor with changes, leaving the project to
+ * the Hub) and, on web, the page-unload prompt.
+ */
 export function initUnsavedChangesGuard() {
-  viewManager.setNavigationGuard(event =>
-    event !== 'navigate:projectHub' || confirmLeaveOpenProject()
-  );
+  initEditorLeaveGuard();
+  viewManager.setNavigationGuard(async (event, props) => {
+    // leaving the project: its dialog also lists the changed editor items
+    if (event === 'navigate:projectHub' && needsLeaveConfirm())
+      return confirmLeaveOpenProject();
+
+    return confirmLeaveEditors(event, props);
+  });
 
   // web: the browser only shows its own generic prompt
   if (isPlatformWeb()) {
@@ -84,6 +93,9 @@ export function initUnsavedChangesGuard() {
 }
 
 async function _askLeave(project) {
+  if (hasEditorChanges())
+    return confirmLeaveProjectWithEditors(project, resolveLeaveOpenProject);
+
   const choice = await askChoice({
     title: t('common.unsaved.title'),
     message: t('common.unsaved.message', { name: project.name }),

@@ -5,6 +5,7 @@ import { shortcutManager } from '@core/ShortcutManager.js';
 import { t } from '@core/i18n/I18n.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { findSyntaxDefinition, findSyntaxState, findSyntaxStateRule } from '@data/SyntaxDefinitionManager.js';
+import { beginEditorSession } from '@common/EditorLeaveGuard.js';
 import { LANG_EDITOR_EVENTS, getEditedLanguage } from './components/helpers/LangEditorHelper.js';
 
 export class LanguageEditorView extends BaseView {
@@ -24,6 +25,7 @@ export class LanguageEditorView extends BaseView {
       return;
     }
 
+    beginEditorSession();
     this._langId = langId;
     // the root state is selected first
     this._selection = { stateId: lang.rootStateId ?? lang.states[0]?.id ?? null, ruleId: null };

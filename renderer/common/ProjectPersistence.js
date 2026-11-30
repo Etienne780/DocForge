@@ -40,6 +40,49 @@ export async function saveOpenProject() {
   return ok;
 }
 
+/**
+ * Saves only some items of the open project (e.g. an edited language) on top of its last
+ * saved state, the other changes of the open project are not written. The open project
+ * stays as it is (still unsaved). Used when leaving a project with only some changes kept.
+ * @param {Object} project - the open project
+ * @param {{ list: 'themes'|'languages'|'languagesStyles', item: Object }[]} items
+ * @returns {Promise<boolean>}
+ */
+export async function saveProjectItemsOnly(project, items) {
+  if (!project)
+    return false;
+
+  const putItems = saved => items.forEach(({ list, item }) => {
+    saved[list] ??= [];
+    const index = saved[list].findIndex(entry => entry.id === item.id);
+    const copy = structuredClone(item);
+    if (index >= 0)
+      saved[list][index] = copy;
+    else
+      saved[list].push(copy);
+  });
+
+  if (isPlatformWeb()) {
+    const entry = findRecentProject(project.id);
+    if (!entry?.project)
+      return false;
+    putItems(entry.project);
+    const recentProjects = state.get('recentProjects');
+    state.notify('recentProjects', { value: recentProjects, previousValue: recentProjects }, 'project');
+    return storageManager.saveNow('recentProjects');
+  }
+
+  if (!project.sourcePath)
+    return false;
+
+  const { openDocument, saveDocument } = await import('@core/DocumentManager.js');
+  const saved = await openDocument(project.sourceKind, project.sourcePath, { openInEditor: false, addToRecents: false });
+  if (!saved)
+    return false;
+  putItems(saved);
+  return saveDocument(saved);
+}
+
 async function _saveWebProject(project) {
   const entry = findRecentProject(project.id);
   if (!entry)

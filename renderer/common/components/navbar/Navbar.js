@@ -3,6 +3,7 @@ import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { getOpenProject, getActiveTab, getNodePath, findNode, hasUnsavedChanges } from '@data/ProjectManager.js';
 import { escapeHTML } from '@common/Common.js';
+import { getEditorBackRoute } from '@common/EditorLeaveGuard.js';
 import { t } from '@core/i18n/I18n.js';
 
 const FALLBACK_LABELS = {
@@ -145,6 +146,15 @@ export default class Navbar extends Component {
         title: t('common.navbar.editorTitle'),
         onClick: () => eventBus.emit('navigate:docEditor'),
       },
+      ...['themeEditor', 'languageEditor', 'languageStyleEditor'].map(view => ({
+        view,
+        label: t('common.navbar.back'),
+        title: t('common.navbar.backTitle'),
+        onClick: () => {
+          const { event, props } = getEditorBackRoute();
+          eventBus.emit(event, props);
+        },
+      })),
     ];
   }
 

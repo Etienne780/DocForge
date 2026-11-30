@@ -1,6 +1,7 @@
 import { buildModal, buildStandardModal, buildConfirmModal, isModalOpen, openModal, closeModal, onModalClose } from '@core/ModalBuilder.js';
 import { escapeHTML, isNameValid } from './Common.js'
 import { getValidationError } from './Validations.js';
+import { addCheckboxEventListener, isCheckedBoxActive } from './UIUtils.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -193,13 +194,35 @@ export function buildConfirmationDeleteModal(modalId, { title = t('common.delete
  * @param {string} [options.zIndex='1100'] - above other modals, the dialog can open on top of one
  * @returns {Promise<string>} the id of the chosen button
  */
-export function askChoice({ title, message, choices, cancelId = 'cancel', zIndex = '1100' }) {
+export async function askChoice({ title, message, choices, cancelId = 'cancel', zIndex = '1100' }) {
+  const { choice } = await askChoiceWithChecks({ title, message, checks: [], choices, cancelId, zIndex });
+  return choice;
+}
+
+/**
+ * @brief askChoice with a list of checkboxes below the message (e.g. what to save).
+ *
+ * @param {Object} options - as askChoice, plus:
+ * @param {{ id: string, label: string, checked?: boolean }[]} options.checks
+ * @param {string[]} [options.needsCheck] - ids of the choices that are disabled while nothing is checked
+ * @returns {Promise<{ choice: string, checked: string[] }>} the chosen button and the ids checked at that moment
+ */
+export function askChoiceWithChecks({ title, message, checks, choices, needsCheck = [], cancelId = 'cancel', zIndex = '1100' }) {
   return new Promise(resolve => {
+    const checksHTML = checks.length
+      ? `<div class="modal__confirm-options">${checks.map(check => `
+          <div class="modal__confirm-option" data-check-row>
+            <button type="button" class="checkbox-element${check.checked === false ? '' : ' checked'}" data-checkbox="${check.checked === false ? 'false' : 'true'}" data-check="${escapeHTML(check.id)}"></button>
+            <span>${escapeHTML(check.label)}</span>
+          </div>`).join('')}
+        </div>`
+      : '';
+
     const overlay = buildModal(`ask-choice-modal-${Date.now()}`, {
       headerHTML: `
         <span class="modal__title">${escapeHTML(title)}</span>
         <button class="icon-button" data-modal-close>✕</button>`,
-      bodyHTML: `<p class="modal__confirm-message">${escapeHTML(message)}</p>`,
+      bodyHTML: `<p class="modal__confirm-message">${escapeHTML(message)}</p>${checksHTML}`,
       footerHTML: choices.map(choice =>
         `<button class="button button--${choice.style ?? 'secondary'}" data-choice="${escapeHTML(choice.id)}">${escapeHTML(choice.label)}</button>`
       ).join(''),
@@ -207,19 +230,39 @@ export function askChoice({ title, message, choices, cancelId = 'cancel', zIndex
       zIndex,
     });
 
+    const boxes = [...overlay.querySelectorAll('[data-check]')];
+    const getChecked = () => boxes.filter(box => isCheckedBoxActive(box)).map(box => box.dataset.check);
+    const updateChoices = () => {
+      const none = getChecked().length === 0;
+      needsCheck.forEach(id => {
+        const button = overlay.querySelector(`[data-choice="${CSS.escape(id)}"]`);
+        if (button)
+          button.disabled = none;
+      });
+    };
+
+    boxes.forEach(box => addCheckboxEventListener(box, updateChoices));
+    // the label toggles too
+    overlay.querySelectorAll('[data-check-row] span').forEach(label => {
+      label.addEventListener('click', () => label.previousElementSibling?.click());
+    });
+
     let result = cancelId;
+    let checked = [];
     overlay.querySelectorAll('[data-choice]').forEach(button => {
       button.addEventListener('click', () => {
         result = button.dataset.choice;
+        checked = getChecked();
         closeModal(overlay);
       });
     });
 
     openModal(overlay);
+    updateChoices();
     const stopWatching = onModalClose(overlay, () => {
       stopWatching();
       overlay.remove();
-      resolve(result);
+      resolve({ choice: result, checked });
     });
   });
 }

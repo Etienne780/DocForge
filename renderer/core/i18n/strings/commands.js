@@ -275,8 +275,8 @@ export default {
 
     title: {
       vars: ['name'],
-      en: 'Unsaved changes in "{name}"',
-      de: 'Ungespeicherte Änderungen in „{name}“'
+      en: 'Unsaved changes in the project "{name}"',
+      de: 'Ungespeicherte Änderungen im Projekt „{name}“'
     },
 
     placeholder: {

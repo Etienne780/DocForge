@@ -110,8 +110,71 @@ export default {
 
     message: {
       vars: ['name'],
-      en: 'Do you want to save your changes to "{name}"?',
-      de: 'Möchtest du deine Änderungen an „{name}“ speichern?'
+      en: 'Do you want to save your changes to the project "{name}"?',
+      de: 'Möchtest du deine Änderungen am Projekt „{name}“ speichern?'
+    },
+
+    // editors: {items} is a list of the items below, joined with "and"
+    editorMessage: {
+      vars: ['items'],
+      en: 'Do you want to save your changes to {items}?',
+      de: 'Möchtest du deine Änderungen {items} speichern?'
+    },
+
+    docTheme: {
+      vars: ['name'],
+      en: 'the doc theme "{name}"',
+      de: 'am Doc-Theme „{name}“'
+    },
+
+    language: {
+      vars: ['name'],
+      en: 'the language "{name}"',
+      de: 'an der Sprache „{name}“'
+    },
+
+    languageStyle: {
+      vars: ['name'],
+      en: 'the language style "{name}"',
+      de: 'am Sprachstil „{name}“'
+    },
+
+    and: {
+      en: ' and ',
+      de: ' und '
+    },
+
+    // leaving the project while editors have changes: one checkbox per part
+    selectMessage: {
+      en: 'Which changes do you want to save?',
+      de: 'Welche Änderungen möchtest du speichern?'
+    },
+
+    check: {
+
+      project: {
+        vars: ['name'],
+        en: 'Project "{name}" (texts and other changes)',
+        de: 'Projekt „{name}“ (Texte und andere Änderungen)'
+      },
+
+      docTheme: {
+        vars: ['name'],
+        en: 'Doc theme "{name}"',
+        de: 'Doc-Theme „{name}“'
+      },
+
+      language: {
+        vars: ['name'],
+        en: 'Language "{name}"',
+        de: 'Sprache „{name}“'
+      },
+
+      languageStyle: {
+        vars: ['name'],
+        en: 'Language style "{name}"',
+        de: 'Sprachstil „{name}“'
+      },
     },
 
     saveFailed: {
@@ -341,6 +404,16 @@ export default {
     editorTitle: {
       en: 'Open the doc editor',
       de: 'Den Doc-Editor öffnen'
+    },
+
+    back: {
+      en: 'Back',
+      de: 'Zurück'
+    },
+
+    backTitle: {
+      en: 'Go back to where you came from',
+      de: 'Dorthin zurückgehen, wo du hergekommen bist'
     },
   },
 

@@ -1568,7 +1568,21 @@ pre {
   color: var(--text-muted);
 }
 
-/* ── Drop down ─────────────────────────────────────────────── */
+/* list of checkboxes below the confirm message (askChoiceWithChecks) */
+.modal__confirm-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-s);
+}
+
+.modal__confirm-options .modal__confirm-option {
+  margin-top: 0;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+/* ── Drop down─────────────────────────────────────────────── */
 
 .menu-item {
   position: relative;

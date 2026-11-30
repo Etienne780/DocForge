@@ -6,6 +6,7 @@ import { revokeThemeCache } from '@core/htmlBuilder/HtmlBuilder.js';
 import { t } from '@core/i18n/I18n.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { findDocTheme } from '@data/DocThemeManager.js';
+import { beginEditorSession } from '@common/EditorLeaveGuard.js';
 
 export class ThemeEditorView extends BaseView {
   static viewId = 'themeEditor';
@@ -24,6 +25,7 @@ export class ThemeEditorView extends BaseView {
       eventBus.emit('navigate:appearanceManager');
       return;
     }
+    beginEditorSession();
     revokeThemeCache(themeId);
     const viewPrefix = `${this._getViewPath()}/components`;
     // viewPrefix = 'views/docThemeEditor/components'

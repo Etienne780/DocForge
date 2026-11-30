@@ -952,6 +952,23 @@ the open project (new project, restore as copy, reload, app close). Without the 
 `needsLeaveConfirm()` tells whether it would ask, `await resolveLeaveOpenProject('save' | 'discard')` does
 the answer (used by the command bar, which asks with sub-commands).
 
+Before that the guard asks for the theme / language / style editors (`@common/EditorLeaveGuard.js`).
+Their edits go live into the project; each editor view calls `beginEditorSession()` in `mount()` once its
+item exists, which keeps a snapshot of the item (a rebuilt editor, e.g. by undo, keeps its session).
+Editors opened from another editor are stacked. Navigating away from editors whose item differs from the
+snapshot (`lastOpenedAt` ignored) asks Save (keep the changes) / Don't save (restore the snapshots, one
+tracked change) / Cancel. `getEditorBackRoute()` is the target of the navbar back button: the editor
+below in the stack, else the appearance manager. Showing a view that is no editor ends all sessions;
+`viewManager.show()` (undo reveal) skips the question. A successful project save takes new snapshots.
+
+Leaving the project while editors have changes (`hasEditorChanges()`) asks once, in the project dialog
+(`confirmLeaveProjectWithEditors()`, `askChoiceWithChecks()` in BaseModals): a checkbox for the other
+project changes (only if there are any: project unsaved when the first editor opened, or the project
+data besides the edited items differs) and one per changed item. Unchecked items are restored before the
+save; with the project unchecked, `saveProjectItemsOnly()` (`@common/ProjectPersistence.js`) writes the
+checked items on top of the saved state (read from disk / the web recents entry) and the rest is discarded.
+The command bar still only offers save all / discard all.
+
 Navigation is event-driven. Emit an event instead of calling `switchTo()` directly.
 The views crossfade over 220 ms. If a new navigation arrives mid-transition, only the most recent one is queued.
 
