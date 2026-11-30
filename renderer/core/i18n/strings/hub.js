@@ -118,8 +118,8 @@ export default {
     },
 
     remove: {
-      en: 'Remove from recents',
-      de: 'Aus zuletzt geöffneten entfernen'
+      en: 'Delete project',
+      de: 'Project löschen'
     },
   },
 
