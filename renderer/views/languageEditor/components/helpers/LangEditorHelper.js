@@ -184,6 +184,23 @@ export const TOKEN_TYPE_CREATE = Object.freeze({
 // ─── Regex ────────────────────────────────────────────────────────────────────
 
 /**
+ * Example shown in the preview by "<projectId>:<langId>": an undo builds the editor again, the
+ * example stays; the regex editor of the properties panel tests on it.
+ * @type {Map<string, string|null>}
+ */
+const _shownExamples = new Map();
+const _shownKey = langId => `${getOpenProject()?.id ?? ''}:${langId}`;
+
+/** @returns {string|null} id of the example shown in the preview of the language */
+export function getShownExampleId(langId) {
+  return _shownExamples.get(_shownKey(langId)) ?? null;
+}
+
+export function setShownExampleId(langId, exampleId) {
+  _shownExamples.set(_shownKey(langId), exampleId ?? null);
+}
+
+/**
  * Checks a pattern like the highlighter compiles it (flags 'gd' + 'i').
  * @param {string} source
  * @param {boolean} [caseInsensitive]

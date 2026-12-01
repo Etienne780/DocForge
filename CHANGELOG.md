@@ -11,6 +11,7 @@
   - The colors of each type can be changed right in the editor, and new color styles can be created there
   - Names the language should know from the start, like built-in functions, are set in the symbols tab
   - A debugger goes through the highlighting step by step and shows which rules were tried and why one matched (`F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule, `Shift+F5` restart)
+  - Every regular expression field opens a regex editor: see the expression as a diagram, test it on the example or your own text, see all matches with their capture groups, and get warnings for things the highlighter handles differently, like line breaks
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
 - The doc theme editor and the new language editor have a back button that returns to where you came from
@@ -21,6 +22,7 @@
 - Entries in the doc editor sidebar, tabs in the tab manager and recent projects and templates in the hub are now renamed right in place instead of in a dialog, `Escape` cancels
 - `F2` is now one rename shortcut for the whole app: it renames the open entry in the doc editor, the open tab in the tab manager and the selected state or rule in the language editor
 - Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
+- The keys for the quick open search are now one setting for the whole app in the hotkey preferences instead of one per area, your own keys are kept
 
 ### Fixes
 - Copying a language in the appearance manager now also copies its styles
@@ -41,6 +43,9 @@
 - Syntax highlighter worker: regexes cached by source + flags instead of rule id, invalid regexes never match, endless empty matches are stopped, annotate mode with rule / state data and stats (`highlightDefAsHTML()`); the CSS of a style is replaced when it changed
 - Syntax highlighter worker: debug mode `highlightDefAsHTML({ debug: true })` records the run step by step (`DebugStep`: rules tried, tokens, captures, symbols, transition, state stack), only built when asked for
 - Language editor events `languageEditor:debug`, `languageEditor:debugRunToRule` and `languageEditor:debug-step`; shortcuts `LanguageEditor:debugStep` / `debugBack` / `debugRunToRule` / `debugRestart`
+- Regex editor `openRegexEditor()` in `@common/regexEditor` with `RegexSupportCheck.check()`, `renderRegexDiagram()` and matching in a worker; new dependency `@eslint-community/regexpp`
+- Regex editor event `regexEditor:step`; shortcuts `LanguageEditor:regexNextMatch` / `regexPrevMatch`
+- Shortcuts `Navigate:quickOpen` / `quickOpenTabs` / `quickOpenEntries` moved to the context `global`, user keys are migrated
 
 ## Version 2.5.0 — 2026-11-28
 

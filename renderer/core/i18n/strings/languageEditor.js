@@ -451,6 +451,11 @@ export default {
       de: { one: 'gültig · {count} Capture-Gruppe', other: 'gültig · {count} Capture-Gruppen' }
     },
 
+    openRegexEditor: {
+      en: 'Open in the regex editor (test, check)',
+      de: 'Im Regex-Editor öffnen (testen, prüfen)'
+    },
+
     word: {
       en: 'Word',
       de: 'Wort'
@@ -1549,6 +1554,319 @@ export default {
       plural: 'count',
       en: { one: '{count} duplicate removed', other: '{count} duplicates removed' },
       de: { one: '{count} Duplikat entfernt', other: '{count} Duplikate entfernt' }
+    },
+  },
+
+  regexEditor: {
+    title: {
+      en: 'Regex editor',
+      de: 'Regex-Editor'
+    },
+
+    titleOf: {
+      vars: ['field', 'rule'],
+      en: '{field} of "{rule}"',
+      de: '{field} von „{rule}“'
+    },
+
+    apply: {
+      en: 'Apply',
+      de: 'Übernehmen'
+    },
+
+    applyInvalid: {
+      en: 'The regex is invalid: the highlighter never matches it.',
+      de: 'Die Regex ist ungültig: Der Highlighter findet damit nie etwas.'
+    },
+
+    diagramControls: {
+      en: 'Mouse wheel: zoom · Drag: move · Double click: zoom to a part, on the background: start view',
+      de: 'Mausrad: zoomen · Ziehen: verschieben · Doppelklick: auf ein Element zoomen, auf den Hintergrund: Startansicht'
+    },
+
+    diagramFit: {
+      en: 'Fit the whole diagram',
+      de: 'Ganzes Diagramm einpassen'
+    },
+
+    diagramCenter: {
+      en: 'Center',
+      de: 'Zentrieren'
+    },
+
+    diagramZoomIn: {
+      en: 'Zoom in',
+      de: 'Vergrößern'
+    },
+
+    diagramZoomOut: {
+      en: 'Zoom out',
+      de: 'Verkleinern'
+    },
+
+    diagramInvalid: {
+      en: 'No diagram: the regex is invalid.',
+      de: 'Kein Diagramm: Die Regex ist ungültig.'
+    },
+
+    diagram: {
+      anyChar: { en: 'any char', de: 'beliebiges Zeichen' },
+      nothing: { en: 'nothing', de: 'nichts' },
+      lineStart: { en: 'line start', de: 'Zeilenanfang' },
+      lineEnd: { en: 'line end', de: 'Zeilenende' },
+      wordBoundary: { en: 'word boundary', de: 'Wortgrenze' },
+      notWordBoundary: { en: 'no word boundary', de: 'keine Wortgrenze' },
+      digit: { en: 'digit', de: 'Ziffer' },
+      notDigit: { en: 'not a digit', de: 'keine Ziffer' },
+      word: { en: 'word char', de: 'Wortzeichen' },
+      notWord: { en: 'not a word char', de: 'kein Wortzeichen' },
+      space: { en: 'whitespace', de: 'Leerraum' },
+      notSpace: { en: 'not whitespace', de: 'kein Leerraum' },
+      oneOf: { en: 'one of', de: 'eins von' },
+      noneOf: { en: 'none of', de: 'keins von' },
+      group: { vars: ['n'], en: 'group #{n}', de: 'Gruppe #{n}' },
+      groupNamed: { vars: ['n', 'name'], en: 'group #{n} {name}', de: 'Gruppe #{n} {name}' },
+      nonCapturing: { en: 'group', de: 'Gruppe' },
+      notSet: { en: 'not set', de: 'nicht gesetzt' },
+      lookahead: { en: 'followed by', de: 'gefolgt von' },
+      negLookahead: { en: 'not followed by', de: 'nicht gefolgt von' },
+      lookbehind: { en: 'preceded by', de: 'nach' },
+      negLookbehind: { en: 'not preceded by', de: 'nicht nach' },
+      backref: { vars: ['ref'], en: 'same as group #{ref}', de: 'wie Gruppe #{ref}' },
+      backrefNamed: { vars: ['name'], en: 'same as group {name}', de: 'wie Gruppe {name}' },
+      exactly: { vars: ['n'], en: '{n}×', de: '{n}×' },
+      between: { vars: ['min', 'max'], en: '{min}–{max}×', de: '{min}–{max}×' },
+      atLeast: { vars: ['min'], en: '{min}+×', de: '{min}+×' },
+      lazy: { en: 'lazy', de: 'faul' },
+    },
+
+    pattern: {
+      en: 'Regex',
+      de: 'Regex'
+    },
+
+    flagsTitle: {
+      en: 'Flags of the highlighter: g and d always, i with "Ignore case" of the rule. Never u.',
+      de: 'Flags des Highlighters: g und d immer, i mit „Groß-/Kleinschreibung ignorieren“ der Regel. Nie u.'
+    },
+
+    flagsAfterTitle: {
+      en: 'Without flags: the highlighter tests ^(?:regex) on the rest of the line behind the closing bracket.',
+      de: 'Ohne Flags: Der Highlighter prüft ^(?:Regex) am Rest der Zeile hinter der schließenden Klammer.'
+    },
+
+    statusEmpty: {
+      en: 'empty',
+      de: 'leer'
+    },
+
+    statusInvalid: {
+      en: 'invalid',
+      de: 'ungültig'
+    },
+
+    statusValid: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: 'valid · {count} capture group', other: 'valid · {count} capture groups' },
+      de: { one: 'gültig · {count} Capture-Gruppe', other: 'gültig · {count} Capture-Gruppen' }
+    },
+
+    error: {
+      en: 'Error',
+      de: 'Fehler'
+    },
+
+    warning: {
+      en: 'Warning',
+      de: 'Warnung'
+    },
+
+    issueSelect: {
+      en: 'Click to select the place in the regex',
+      de: 'Klicken, um die Stelle in der Regex zu markieren'
+    },
+
+    example: {
+      en: 'Example',
+      de: 'Beispiel'
+    },
+
+    tabGiven: {
+      en: 'Given',
+      de: 'Vorgegeben'
+    },
+
+    tabOwn: {
+      en: 'Own',
+      de: 'Eigenes'
+    },
+
+    ownPlaceholder: {
+      en: 'Type or paste a text to test the regex on',
+      de: 'Text zum Testen der Regex eingeben oder einfügen'
+    },
+
+    modeAll: {
+      en: 'All matches',
+      de: 'Alle Treffer'
+    },
+
+    modeAllTitle: {
+      en: 'Every match of a line, like a normal search',
+      de: 'Jeder Treffer einer Zeile, wie bei einer normalen Suche'
+    },
+
+    modeLexer: {
+      en: 'Like the lexer',
+      de: 'Wie der Lexer'
+    },
+
+    modeLexerTitle: {
+      en: 'Only matches that start where the lexer tries the rule',
+      de: 'Nur Treffer, die dort beginnen, wo der Lexer die Regel versucht'
+    },
+
+    hintLexer: {
+      en: 'Matches start at the line start, right behind a match or one char further. An approximation: the other rules of the language can take positions before this rule is tried.',
+      de: 'Treffer beginnen am Zeilenanfang, direkt hinter einem Treffer oder ein Zeichen weiter. Eine Annäherung: Die anderen Regeln der Sprache können Positionen schlucken, bevor diese Regel versucht wird.'
+    },
+
+    hintAfter: {
+      en: 'The highlighter tests this regex at the start of the rest of the line behind the closing bracket. Shown here: every match of a line.',
+      de: 'Der Highlighter prüft diese Regex am Anfang des Zeilenrests hinter der schließenden Klammer. Hier gezeigt: jeder Treffer einer Zeile.'
+    },
+
+    count: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} match', other: '{count} matches' },
+      de: { one: '{count} Treffer', other: '{count} Treffer' }
+    },
+
+    countTruncated: {
+      vars: ['count'],
+      en: 'first {count} matches',
+      de: 'erste {count} Treffer'
+    },
+
+    countSelected: {
+      vars: ['index', 'count'],
+      en: '{index} / {count}',
+      de: '{index} / {count}'
+    },
+
+    prevMatch: {
+      en: 'Previous match',
+      de: 'Vorheriger Treffer'
+    },
+
+    nextMatch: {
+      en: 'Next match',
+      de: 'Nächster Treffer'
+    },
+
+    groupWholeMatch: {
+      en: 'The group contains the whole match',
+      de: 'Die Gruppe enthält den ganzen Treffer'
+    },
+
+    moreMatches: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '… and {count} more match (marked in the text)', other: '… and {count} more matches (marked in the text)' },
+      de: { one: '… und {count} weiterer Treffer (im Text markiert)', other: '… und {count} weitere Treffer (im Text markiert)' }
+    },
+
+    noMatch: {
+      en: 'No match.',
+      de: 'Kein Treffer.'
+    },
+
+    noMatchInvalid: {
+      en: 'No matches: the regex is invalid.',
+      de: 'Keine Treffer: Die Regex ist ungültig.'
+    },
+
+    timeout: {
+      en: 'Stopped: the regex takes too long on this text (catastrophic backtracking?). The highlighter would hang too.',
+      de: 'Abgebrochen: Die Regex braucht für diesen Text zu lange (katastrophales Backtracking?). Der Highlighter würde ebenfalls hängen.'
+    },
+
+    position: {
+      vars: ['line', 'col'],
+      en: 'Ln {line}, Col {col}',
+      de: 'Z. {line}, Sp. {col}'
+    },
+
+    emptyMatch: {
+      en: 'empty',
+      de: 'leer'
+    },
+
+    groupUnset: {
+      en: 'not set',
+      de: 'nicht gesetzt'
+    },
+
+    check: {
+      invalid: {
+        vars: ['error'],
+        en: 'Does not compile with the flags of the highlighter: {error}',
+        de: 'Lässt sich mit den Flags des Highlighters nicht kompilieren: {error}'
+      },
+
+      inlineFlags: {
+        en: 'Inline flags like (?i) don\'t exist in JavaScript. For case-insensitive matching use the "Ignore case" checkbox of the rule.',
+        de: 'Inline-Flags wie (?i) gibt es in JavaScript nicht. Für Groß-/Kleinschreibung das Häkchen „Groß-/Kleinschreibung ignorieren“ der Regel nutzen.'
+      },
+
+      lineBreak: {
+        en: 'The highlighter matches line by line: a line break is never part of the text and never matches.',
+        de: 'Der Highlighter sucht zeilenweise: Ein Zeilenumbruch ist nie Teil des Textes und matcht nie.'
+      },
+
+      anyIncludingLineBreak: {
+        en: 'Matches any char, but the highlighter matches line by line: it never continues on the next line.',
+        de: 'Passt auf jedes Zeichen, aber der Highlighter sucht zeilenweise: Es geht nie in der nächsten Zeile weiter.'
+      },
+
+      lookaheadTrailingSpace: {
+        en: 'Whitespace at the end of a lookahead: the highlighter matches line by line, the lookahead never sees the next line.',
+        de: 'Leerraum am Ende eines Lookaheads: Der Highlighter sucht zeilenweise, der Lookahead sieht nie die nächste Zeile.'
+      },
+
+      unicodeProperty: {
+        vars: ['text'],
+        en: '{text} needs the u flag, which the highlighter doesn\'t use: here it means the plain text. Use a class like [A-Za-zÀ-ÖØ-öø-ÿ_] instead.',
+        de: '{text} braucht das Flag u, das der Highlighter nicht verwendet: Hier bedeutet es den Text selbst. Stattdessen eine Klasse wie [A-Za-zÀ-ÖØ-öø-ÿ_] verwenden.'
+      },
+
+      unicodeCodePoint: {
+        vars: ['text'],
+        en: '{text} needs the u flag, which the highlighter doesn\'t use: here it is the letter u with a quantifier. Use \\uXXXX instead.',
+        de: '{text} braucht das Flag u, das der Highlighter nicht verwendet: Hier ist es der Buchstabe u mit einem Quantor. Stattdessen \\uXXXX verwenden.'
+      },
+
+      emptyMatch: {
+        en: 'Can match an empty text: without a state change the lexer doesn\'t get on at that place (the highlighter gives up after a few tries).',
+        de: 'Kann leer matchen: Ohne Zustandswechsel kommt der Lexer an dieser Stelle nicht weiter (der Highlighter gibt nach einigen Versuchen auf).'
+      },
+
+      lookbehindLine: {
+        en: 'The lookbehind only sees the text to the left in the same line, never the previous line.',
+        de: 'Der Lookbehind sieht nur den Text links davon in derselben Zeile, nie die vorige Zeile.'
+      },
+
+      astralInClass: {
+        en: 'A character outside the BMP (e.g. an emoji) is two chars without the u flag: in a class each half counts on its own.',
+        de: 'Ein Zeichen außerhalb der BMP (z. B. ein Emoji) sind ohne Flag u zwei Zeichen: In einer Klasse zählt jede Hälfte einzeln.'
+      },
+
+      astralQuantified: {
+        en: 'A character outside the BMP (e.g. an emoji) is two chars without the u flag: the quantifier only repeats its second half.',
+        de: 'Ein Zeichen außerhalb der BMP (z. B. ein Emoji) sind ohne Flag u zwei Zeichen: Der Quantor wiederholt nur seine zweite Hälfte.'
+      },
     },
   },
 

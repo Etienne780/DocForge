@@ -34,7 +34,9 @@ import {
   getPlusIcon,
   getXIcon,
   getTrackNextIcon,
+  getRegexIcon,
 } from '@ui/Icon.js';
+import { openRegexEditor } from '@common/regexEditor/RegexEditorModal.js';
 import {
   LANG_EDITOR_EVENTS,
   getEditedLanguage,
@@ -43,6 +45,7 @@ import {
   getTokenTypeOptions,
   TOKEN_TYPE_CREATE,
   checkRegex,
+  getShownExampleId,
 } from '../helpers/LangEditorHelper.js';
 import { KeywordTextModal } from './helpers/KeywordTextModal.js';
 
@@ -83,6 +86,11 @@ export default class LangSidebarRight extends Component {
     content.addEventListener('change', event => this._dispatch(event, 'change'));
     content.addEventListener('input', event => this._dispatch(event, 'input'));
     content.addEventListener('click', event => this._dispatch(event, 'click'));
+    // the regex editor button keeps the focus in the input: no commit + re-render before the click
+    content.addEventListener('mousedown', event => {
+      if (event.target.closest('[data-regex-editor]'))
+        event.preventDefault();
+    });
     content.addEventListener('keydown', event => this._onKeyDown(event));
     content.addEventListener('toggle', event => {
       const section = event.target.closest?.('[data-section]');
@@ -418,19 +426,66 @@ export default class LangSidebarRight extends Component {
     });
   }
 
-  /** regex input with a live check line below it */
-  _regexInput(key, value, caseInsensitive, onChange, { disabled = false, placeholder = '' } = {}) {
+  /**
+   * Regex input with a live check line below it and a button to the regex editor.
+   * @param {string} key
+   * @param {string} value
+   * @param {boolean} caseInsensitive
+   * @param {(value: string) => void} onChange
+   * @param {{ disabled?: boolean, placeholder?: string, label?: string, anchoredAfter?: boolean, allowEmpty?: boolean }} [options]
+   *        label: field name in the title of the regex editor; anchoredAfter: balanced lookahead "after";
+   *        allowEmpty: an empty match is fine (end regex)
+   */
+  _regexInput(key, value, caseInsensitive, onChange, { disabled = false, placeholder = '', label = '', anchoredAfter = false, allowEmpty = false } = {}) {
     const status = this._regexStatusHTML(value, caseInsensitive);
-    const html = this._input(key, value, onChange, {
+    let input = this._input(key, value, onChange, {
       mono: true,
       placeholder,
+      className: 'lang-field__grow',
       onInput: (text, element) => {
-        const statusEl = element.parentElement.querySelector('[data-regex-status]');
+        const statusEl = element.closest('.lang-field')?.querySelector('[data-regex-status]');
         if (statusEl)
           statusEl.outerHTML = this._regexStatusHTML(text, caseInsensitive);
       },
     });
-    return `${disabled ? html.replace('<input ', '<input disabled ') : html}${status}`;
+    if (disabled)
+      input = input.replace('<input ', '<input disabled ');
+
+    const buttonKey = `${key}.regexEditor`;
+    this._on(buttonKey, 'click', button => this._openRegexEditor(button, { label, caseInsensitive, anchoredAfter, allowEmpty, onChange }));
+    const title = tx('openRegexEditor');
+    return `
+      <div class="lang-field__row lang-field__regex-row">
+        ${input}
+        <button type="button" class="icon-button icon-button--small lang-field__regex-button" data-key="${escapeHTML(buttonKey)}" data-regex-editor
+          ${disabled ? 'disabled' : ''} title="${title}" aria-label="${title}">${getRegexIcon()}</button>
+      </div>${status}`;
+  }
+
+  /**
+   * Opens the regex editor with the value of the input next to the button (also a typed, not yet
+   * committed one) and the example shown in the preview. Apply is one undo step like the input.
+   */
+  _openRegexEditor(button, { label, caseInsensitive, anchoredAfter, allowEmpty, onChange }) {
+    const input = button.parentElement.querySelector('input');
+    const { lang, rule } = this._current();
+    const exampleId = getShownExampleId(this._langId);
+    const example = lang?.examples?.find(e => e.id === exampleId)?.code ?? null;
+    openRegexEditor({
+      value: input?.value ?? '',
+      caseInsensitive,
+      anchoredAfter,
+      allowEmpty,
+      example,
+      title: t('languageEditor.regexEditor.titleOf', { field: label, rule: rule?.name ?? '' }),
+      onApply: value => {
+        if (input) {
+          input.value = value;
+          input.dataset.original = value;
+        }
+        onChange(value);
+      },
+    });
   }
 
   _regexStatusHTML(source, caseInsensitive) {
@@ -538,7 +593,7 @@ export default class LangSidebarRight extends Component {
       const source = typeof rule.pattern === 'string' ? rule.pattern : '';
       groups = checkRegex(source, rule.caseInsensitive).groups;
       pattern += this._field(tr('regex'), this._regexInput('pattern', source, rule.caseInsensitive,
-        value => this._editRule(r => { r.pattern = value; })));
+        value => this._editRule(r => { r.pattern = value; }), { label: tr('regex') }));
     }
 
     const summary = patternType === PatternType.KEYWORDS
@@ -555,9 +610,9 @@ export default class LangSidebarRight extends Component {
     const dynamic = rule.dynamicEnd;
 
     let body = this._field(tr('begin'), this._regexInput('begin', rule.begin ?? '', rule.caseInsensitive,
-      value => this._editRule(r => { r.begin = value; })));
+      value => this._editRule(r => { r.begin = value; }), { label: tr('begin') }));
     body += this._field(tr('end'), this._regexInput('end', rule.end ?? '', rule.caseInsensitive,
-      value => this._editRule(r => { r.end = value; }), { disabled: !!dynamic }),
+      value => this._editRule(r => { r.end = value; }), { disabled: !!dynamic, label: tr('end'), allowEmpty: true }),
       { hint: dynamic ? tr('endReplacedByDynamic') : '' });
 
     body += this._check('dynamicEnd', tr('dynamicEnd'), !!dynamic,
@@ -625,7 +680,8 @@ export default class LangSidebarRight extends Component {
           <div class="lang-field__grow">${this._field(tr('close'), this._input('lookahead.close', cfg.close, value => set('close', value), { mono: true }))}</div>
         </div>`;
       const afterValue = Array.isArray(cfg.after) ? cfg.after.join('|') : (cfg.after ?? '');
-      body += this._field(tr('after'), this._regexInput('lookahead.after', afterValue, false, value => set('after', value), { placeholder: '\\s*\\{' }));
+      body += this._field(tr('after'), this._regexInput('lookahead.after', afterValue, false, value => set('after', value),
+        { placeholder: '\\s*\\{', label: tr('after'), anchoredAfter: true }));
       body += this._check('lookahead.skipBefore', tr('skipBefore'), cfg.skipWhitespaceBeforeOpen, checked => set('skipWhitespaceBeforeOpen', checked));
       body += this._check('lookahead.skipAfter', tr('skipAfter'), cfg.skipWhitespaceAfterClose, checked => set('skipWhitespaceAfterClose', checked));
     }

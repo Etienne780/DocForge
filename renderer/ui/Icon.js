@@ -458,6 +458,50 @@ export function getCodeIcon() {
 </svg>`;
 }
 
+/** .* (regex editor) */
+export function getRegexIcon() {
+  return `${_svgOpen}
+  <circle cx="6" cy="18" r="1.6" fill="currentColor" stroke="none"/>
+  <path d="M16 4v10"/>
+  <path d="M11.7 6.5l8.6 5"/>
+  <path d="M20.3 6.5l-8.6 5"/>
+</svg>`;
+}
+
+/** magnifier with + */
+export function getZoomInIcon() {
+  return `${_svgOpen}
+  <circle cx="10.5" cy="10.5" r="6.5"/>
+  <path d="M15.5 15.5L21 21"/>
+  <path d="M10.5 7.5v6M7.5 10.5h6"/>
+</svg>`;
+}
+
+/** magnifier with - */
+export function getZoomOutIcon() {
+  return `${_svgOpen}
+  <circle cx="10.5" cy="10.5" r="6.5"/>
+  <path d="M15.5 15.5L21 21"/>
+  <path d="M7.5 10.5h6"/>
+</svg>`;
+}
+
+/** four corners: fit into view */
+export function getFitIcon() {
+  return `${_svgOpen}
+  <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
+</svg>`;
+}
+
+/** crosshair: center */
+export function getCenterIcon() {
+  return `${_svgOpen}
+  <circle cx="12" cy="12" r="6"/>
+  <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+  <path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>
+</svg>`;
+}
+
 /** flag on a pole, e.g. "make start state" */
 export function getFlagIcon() {
   return `${_svgOpen}

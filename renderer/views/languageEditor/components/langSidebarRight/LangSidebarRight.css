@@ -260,6 +260,18 @@
   font-family: var(--font-family-mono);
 }
 
+.lang-field__regex-button {
+  width: var(--input-height);
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid var(--border-color);
+  background-color: var(--background-elevated);
+}
+
+.lang-field__regex-button:hover {
+  background-color: var(--background-raised);
+}
+
 .lang-field__number {
   width: 64px;
   flex-shrink: 0;

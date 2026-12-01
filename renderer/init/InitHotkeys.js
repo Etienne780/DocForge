@@ -27,9 +27,39 @@ function _isTextFieldFocused() {
   return element.tagName === 'INPUT' && TEXT_INPUT_TYPES.includes((element.type || 'text').toLowerCase());
 }
 
+/** shortcuts of the entry / tab search: one global key, only active in the views with a project */
+const QUICK_OPEN_SEARCH = ['Navigate:quickOpen', 'Navigate:quickOpenTabs', 'Navigate:quickOpenEntries'];
+
+/**
+ * The entry / tab search had a key per view (2.5.0): a user key moves to the global shortcut
+ * (the one of the doc editor first) and is saved.
+ * @param {Object<string, string>|null} overrides - "context:name" -> combo
+ * @returns {Object<string, string>|null}
+ */
+function _migrateQuickOpenOverrides(overrides) {
+  if (!overrides)
+    return overrides;
+  const next = { ...overrides };
+  let changed = false;
+  for (const name of QUICK_OPEN_SEARCH) {
+    for (const context of PROJECT_VIEWS) {
+      const key = `${context}:${name}`;
+      if (!(key in next))
+        continue;
+      if (!(`global:${name}` in next))
+        next[`global:${name}`] = next[key];
+      delete next[key];
+      changed = true;
+    }
+  }
+  if (changed)
+    state.set('shortcutOverrides', next);
+  return next;
+}
+
 export function registerKeyboardShortcuts() {
   // user keys from the preferences, applied by register(); changes are saved right away
-  shortcutManager.setOverrides(state.get('shortcutOverrides'));
+  shortcutManager.setOverrides(_migrateQuickOpenOverrides(state.get('shortcutOverrides')));
   shortcutManager.onChange(overrides => state.set('shortcutOverrides', overrides));
 
     // ─── global ──────────────────────────────────────────────────────────────
@@ -324,6 +354,19 @@ export function registerKeyboardShortcuts() {
     }, { context: 'languageEditor', name, description: desc(name) });
   }
 
+  // Regex editor (@common/regexEditor): previous / next match, only while it is open
+  const regexEditorShortcuts = [
+    ['f3',       'LanguageEditor:regexNextMatch',  1],
+    ['shift+f3', 'LanguageEditor:regexPrevMatch', -1],
+  ];
+  for (const [combo, name, direction] of regexEditorShortcuts) {
+    shortcutManager.register(combo, () => {
+      if (!document.querySelector('.regex-editor-overlay.modal-overlay--open'))
+        return false;
+      eventBus.emit('regexEditor:step', { direction });
+    }, { context: 'languageEditor', name, description: desc(name) });
+  }
+
   // Alt+Left / Alt+Right - Back / forward between the opened entries (not while a modal is open)
   const entryHistoryShortcuts = [
     ['alt+arrowleft',  'Navigate:back',    -1],
@@ -355,19 +398,23 @@ export function registerKeyboardShortcuts() {
 
   // Command bar (QuickOpen.js, created in InitCommands.js): the query prefix picks the mode,
   // '' = entries and tabs, '#' = tabs, '@' = entries, '>' = commands. The mode is not stored.
-  // The commands everywhere, the entry / tab search in the views with an open project.
+  // All global (one key for the whole app): the commands everywhere, the entry / tab search only
+  // in the views with an open project (elsewhere the key stays free).
   const quickOpenShortcuts = [
-    ['ctrl+p',       'Navigate:quickOpen',        '',  PROJECT_VIEWS],
-    ['',             'Navigate:quickOpenTabs',    '#', PROJECT_VIEWS],
-    ['',             'Navigate:quickOpenEntries', '@', PROJECT_VIEWS],
-    ['ctrl+shift+p', 'Navigate:commands',         '>', 'global'],
+    ['ctrl+p',       'Navigate:quickOpen',        ''],
+    ['',             'Navigate:quickOpenTabs',    '#'],
+    ['',             'Navigate:quickOpenEntries', '@'],
+    ['ctrl+shift+p', 'Navigate:commands',         '>'],
   ];
-  for (const [combo, name, query, context] of quickOpenShortcuts) {
+  for (const [combo, name, query] of quickOpenShortcuts) {
+    const needsProject = QUICK_OPEN_SEARCH.includes(name);
     shortcutManager.register(combo, () => {
       if (document.querySelector('.modal-overlay--open'))
         return false;
+      if (needsProject && !PROJECT_VIEWS.includes(shortcutManager.getContext()))
+        return false;
       eventBus.emit('quickOpen:open', { query });
-    }, { context, name, description: desc(name) });
+    }, { context: 'global', name, description: desc(name) });
   }
 
   // Ctrl+G - Go to line of the open entry (command bar in ':' mode, like VS Code)

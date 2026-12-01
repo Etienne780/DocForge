@@ -250,6 +250,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `languageEditor:debug` | `{ active, ruleId }` (rule of the current step, null for content) | `LangPreviewArea` (mode change, every step) | `LangSidebarLeft` (row `is-debug-now`), `LangSidebarRight` ("N matches" strip) |
 | `languageEditor:debugRunToRule` | `{}` | `LangSidebarRight` ("Next" of the strip) | `LangPreviewArea` (debugger runs to the next match of the selected rule) |
 | `languageEditor:debug-step` | `{ action: 'next' | 'back' | 'run' | 'first' }` | `InitHotkeys` (F10 / Shift+F10 / F5 / Shift+F5, only while debugging) | `LangPreviewArea` |
+| `regexEditor:step` | `{ direction: 1 | -1 }` | `InitHotkeys` (F3 / Shift+F3 in context `languageEditor`, only while the regex editor is open) | `RegexEditorModal` (next / previous match) |
 | `links:open-editor` | `{ linkId?, anchorAt?, slug? }` | editor toolbar (`{#}`) | `DocSidebarRight` (link modal) |
 | `zoom:changed` | `factor` | `ElectronBridge` | `InitEvents` |
 | `window:fullscreen-changed` | `isFullScreen` | `ElectronBridge` | `Titlebar` (hides the window controls) |
@@ -1091,8 +1092,9 @@ Used in the language editor (preview style, token types, states).
 
 App-wide command bar near the top of the window, created once by `initCommands()` (`init/InitCommands.js`,
 called in `Bootstrap` after the shortcuts) and opened by `quickOpen:open`: `Navigate:quickOpen` (Ctrl+P),
-`Navigate:quickOpenTabs` / `Navigate:quickOpenEntries` (no key by default; these three in `PROJECT_VIEWS`),
-`Navigate:commands` (Ctrl+Shift+P, context `global`) and the "Search entries…" field centered in the `Titlebar`
+`Navigate:quickOpenTabs` / `Navigate:quickOpenEntries` (no key by default; these three only act in `PROJECT_VIEWS`),
+`Navigate:commands` (Ctrl+Shift+P); all four in the context `global`, one key for the whole app (user keys of the
+per-view shortcuts of 2.5.0 move to `global` on start, `_migrateQuickOpenOverrides()` in `InitHotkeys.js`) and the "Search entries…" field centered in the `Titlebar`
 (shown only in `docEditor`; elsewhere the bar opens centered near the top). Closes on every `activeView` change. Reuses the `.entry-picker__*` styles
 (`.quick-open` on the panel).
 
@@ -1471,7 +1473,61 @@ they talk through the `languageEditor:*` events (§4) and always look the langua
 | `LangPreviewArea` | Preview tab: the example code in a transparent textarea over the highlighted lines (`helpers/PreviewCodeView.js`: line numbers, word wrap, whitespace markers, tooltip with type / rule / state stack, Ctrl+Click selects the rule, tokens of the selected rule underlined), highlighted with the edited language (`highlightDefAsHTML` with `annotate`), status bar (tokens, Ln / Col, language). Example dropdown (`helpers/ExampleMenu.js`: pick, rename inline, duplicate, delete, new, use as card preview). The typed text goes into the example right away (`updateSyntaxExampleCode`, saved with the project, Ctrl+S is the project save, leaving the editor asks like for any language change); without an example the first text creates one. Ctrl+Z / Ctrl+Y in the text use the text history of the doc editor (`EditorTextHistory`, one per example). The shown example is kept per project + language for a rebuild of the editor (undo). Colors drawer (`helpers/ColorsDrawer.js`): token styles of the preview style, used types first with their count, built-in styles read only with a copy button, without any style a button creates one. Symbols tab (`helpers/SymbolsPanel.js`): predefined symbols (editable), symbols registered by the example (read only). Live / Debug switch in the tab bar: in the debug mode (`helpers/LangDebugger.js`, `highlightDefAsHTML` with `debug`) the text can't be edited, the code shows the steps before the current one colored, the current one marked with a label (types + rule) and the rest grey; a click on a token goes to its step. Step bar: restart / back / step / run to the next match of the rule selected in the tree / to the end (F10, Shift+F10, F5, Shift+F5 in context `languageEditor`), counter, slider with the matches of the selected rule. Blank content steps are skipped by the navigation. Details below (height resizable): rules tried in the state (click selects the rule), result (tokens, position, rule, include path, captures, registered symbols, symbol lookups, transition), state stack after the step. A new run (rule edited, undo) stays at the same text position |
 
 Helpers: `components/helpers/LangEditorHelper.js` (events, preview style, rule badges, token type options,
-`checkRegex()`, `findRuleOwnerState()`, `createPreviewStyle()`), `langSidebarRight/helpers/KeywordTextModal.js` (`splitKeywords()`).
+`checkRegex()`, `findRuleOwnerState()`, `createPreviewStyle()`, `getShownExampleId()` / `setShownExampleId()`: example shown
+in the preview per project + language), `langSidebarRight/helpers/KeywordTextModal.js` (`splitKeywords()`).
+
+### Regex Editor (`common/regexEditor`)
+
+Modal to edit and test one regex field of the language editor. `LangSidebarRight._regexInput()` puts a button next to
+every regex field (`pattern` of type regex, `begin`, `end`, balanced lookahead `after`; not keyword lists or words). It
+opens with the value of the input (also a typed, uncommitted one, the button keeps the focus via `mousedown`) and the
+example shown in the preview; Apply goes through the same `onChange` as the input (one undo step).
+
+```js
+openRegexEditor({
+  value,            // pattern
+  caseInsensitive,  // flag i of the rule (shown, used for the matches)
+  example,          // optional given example: tabs "Given" (read only) / "Own"; without it only the own text
+  title,
+  anchoredAfter,    // balanced lookahead "after": tested as ^(?:pattern) without flags on the rest of the line, no lexer mode
+  allowEmpty,       // no empty match warning (end regex: an empty end leaves the state)
+  onApply,          // (value) => void; also allowed for an invalid regex (warning in the footer)
+})
+```
+
+- Layout: diagram (fixed viewport with pan / zoom), pattern input with the flags (`gd` + `i`), status (valid / invalid / groups),
+  issue list (click selects the place in the input), example (transparent textarea over the marked lines, same font
+  inheritance as `PreviewCodeView`) with the match list (line, column, text, groups) next to it in a fixed height,
+  mode "All matches" / "Like the lexer". The own text is kept for the session (`_lastOwnText`). Hints that come and go
+  are hidden with `is-invisible` (opacity), so the modal keeps its size.
+- `RegexDiagram.renderRegexDiagram(source, { captures })` -> `{ ok, svg }`: railroad diagram of the regexpp tree (sequence,
+  alternatives, groups, quantifiers incl. lazy / `{n,m}`, classes, escapes, anchors, lookarounds, back-references, `.`).
+  Characters in a row are one literal. Every node is a `<g class="rx-node" data-start data-end>` (place in the pattern), nested
+  like the tree. `captures` (texts of the selected match per group, null = not set) are shown on the group frames. Text widths
+  are measured with a canvas in the fonts of the CSS (`.rx-text` 11px base, `.rx-text-mono` 12px mono). No line wrapping.
+- `RegexDiagramView` (`new RegexDiagramView(container)`, `setContent(svg|null)`, `reset()`, `fitAll()`, `center()`, `zoomBy(factor)`,
+  `focusElement(el)` (double click on a `.rx-node`: it takes 60 % of the viewport, at most scale 2, centered),
+  `destroy()`; the buttons top right call the last three, outside the canvas so they don't start a drag): pan / zoom of the
+  diagram by a CSS transform (`el.style`). Start view: the whole diagram if it fits with a scale >= 0.6, else 0.6 with the
+  start (left / top) in view; it follows every new diagram until the user zooms (wheel, around the mouse, 0.2–3) or drags,
+  double click goes back to it. An edge of the diagram can be moved at most to the middle of the viewport. The global
+  `svg { max-width: 100% }` is turned off for the diagram.
+- Diagram <-> pattern: the node under the mouse, or else the innermost node at the mouse position / caret in the input
+  (`_innermostNodeAt()`), gets `is-active`, and its range is marked in a layer behind the transparent input
+  (`.regex-editor__mirror`, scrolled with the input). The mouse position in the input assumes a monospace font.
+- `RegexMatcher.findMatches(source, text, { caseInsensitive, mode: 'all'|'lexer', limit })` -> `{ ok, error, matches: [{ line,
+  start, end, groups: [[start, end]|null] }], truncated }`: the real engine, flags `gd` (+ `i`), line by line (`splitLines()`).
+  `lexer`: tried at every position from the line start, behind a match or one char further, never at the line end.
+- Matching runs in `RegexMatchWorker.js` (one request per frame); without an answer after 1.5 s the worker is terminated
+  and a timeout is shown (catastrophic backtracking).
+- `RegexSupportCheck.check(source, { caseInsensitive, allowEmpty })` -> `[{ level: 'error'|'warning', code, message, start, end }]`
+  (errors first). Error: does not compile with the highlighter flags (`invalid`), inline flags like `(?i)` (`inlineFlags`).
+  Warnings from the `@eslint-community/regexpp` tree (non-unicode mode): `lineBreak` (`\n`, `\r`), `anyIncludingLineBreak`
+  (`[\s\S]`, `[^]`), `lookaheadTrailingSpace`, `unicodeProperty` (`\p{..}` / `\P{..}`), `unicodeCodePoint` (`\u{..}`),
+  `emptyMatch`, `lookbehindLine` (lookbehind at the pattern start), `astralInClass` / `astralQuantified` (chars outside the BMP).
+  Messages: `languageEditor.regexEditor.check.<code>`. `getCaptureGroupNames(source)` -> names by group (null = unnamed).
+- CSS: `styles/RegexEditor.global.css`; colors `--regex-match-bg`, `--regex-match-bg-alt`, `--regex-match-border`,
+  `--regex-group-1` … `--regex-group-6` (dark + light in `main.global.css`).
 
 ### Built-in Language Presets
 

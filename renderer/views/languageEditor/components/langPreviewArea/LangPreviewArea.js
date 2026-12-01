@@ -25,6 +25,8 @@ import {
   setPreviewStyleId,
   findRuleOwnerState,
   createPreviewStyle,
+  getShownExampleId,
+  setShownExampleId,
 } from '../helpers/LangEditorHelper.js';
 import { PreviewCodeView } from './helpers/PreviewCodeView.js';
 import { ExampleMenu } from './helpers/ExampleMenu.js';
@@ -34,12 +36,6 @@ import { LangDebugger } from './helpers/LangDebugger.js';
 import { EditorTextHistory } from '@views/docEditor/components/docEditorArea/helpers/EditorTextHistory.js';
 
 const tx = (key, vars) => escapeHTML(t(`languageEditor.preview.${key}`, vars));
-
-/**
- * Shown example by "<projectId>:<langId>": an undo builds the editor again, the example stays.
- * @type {Map<string, string|null>}
- */
-const _shownExamples = new Map();
 
 /** Example code as the textarea has it (\r\n becomes \n there). */
 const normalize = text => (text ?? '').replace(/\r\n?/g, '\n');
@@ -151,13 +147,9 @@ export default class LangPreviewArea extends Component {
     this._codeView.setSelectedRule(this._selectedRuleId);
     this._debugger.setMarkRule(this._selectedRuleId);
     const lang = this._lang();
-    const shownId = _shownExamples.get(this._shownKey());
+    const shownId = getShownExampleId(this._langId);
     const startId = lang?.examples?.some(e => e.id === shownId) ? shownId : getPreviewExample(lang)?.id ?? null;
     this._loadExample(startId);
-  }
-
-  _shownKey() {
-    return `${getOpenProject()?.id ?? ''}:${this._langId}`;
   }
 
   onDestroy() {
@@ -327,7 +319,7 @@ export default class LangPreviewArea extends Component {
   /** Shows an example. */
   _loadExample(exampleId) {
     this._exampleId = exampleId ?? null;
-    _shownExamples.set(this._shownKey(), this._exampleId);
+    setShownExampleId(this._langId, this._exampleId);
     const text = this._savedText();
     this._codeView.setText(text);
     // keeps the history of the example if its text is unchanged
@@ -354,7 +346,7 @@ export default class LangPreviewArea extends Component {
       } else {
         const example = addSyntaxExample(project, this._langId, t('languageEditor.examples.newName'), text);
         this._exampleId = example?.id ?? null;
-        _shownExamples.set(this._shownKey(), this._exampleId);
+        setShownExampleId(this._langId, this._exampleId);
         // the text history goes on under the new example
         this._textHistory.load(this._historyKey(), text);
       }

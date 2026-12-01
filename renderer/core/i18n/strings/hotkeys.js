@@ -511,6 +511,16 @@ export default {
       de: 'Debugger: neu starten'
     },
 
+    'LanguageEditor:regexNextMatch': {
+      en: 'Regex editor: next match',
+      de: 'Regex-Editor: nächster Treffer'
+    },
+
+    'LanguageEditor:regexPrevMatch': {
+      en: 'Regex editor: previous match',
+      de: 'Regex-Editor: vorheriger Treffer'
+    },
+
     'ThemeEditor:tabNext': {
       en: 'Next settings tab',
       de: 'Nächster Einstellungs-Tab'

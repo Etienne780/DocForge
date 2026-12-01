@@ -6,6 +6,7 @@
 @import url("styles/SharedModals.global.css");
 @import url("styles/ColorPicker.global.css");
 @import url("styles/ThemeEditorContent.global.css");
+@import url("styles/RegexEditor.global.css");
 
 @font-face {
   font-family: "codicon";
@@ -249,6 +250,17 @@ a {
   --editor-color-search-active:  rgba(224, 175, 104, 0.5);
   --editor-color-search-active-border: #e0af68;
   --editor-color-search-range:   rgba(120, 168, 255, 0.08);
+
+  /* regex editor (@common/regexEditor): matches and capture groups in the example */
+  --regex-match-bg:      rgba(224, 175, 104, 0.22);
+  --regex-match-bg-alt:  rgba(224, 175, 104, 0.12);
+  --regex-match-border:  #e0af68;
+  --regex-group-1:       rgba(122, 162, 247, 0.38);
+  --regex-group-2:       rgba(158, 206, 106, 0.36);
+  --regex-group-3:       rgba(187, 154, 247, 0.38);
+  --regex-group-4:       rgba(255, 158, 100, 0.36);
+  --regex-group-5:       rgba(125, 207, 255, 0.34);
+  --regex-group-6:       rgba(247, 118, 142, 0.36);
 }
 
 [data-theme="light"] {
@@ -318,6 +330,16 @@ a {
   --editor-color-search-active:  rgba(214, 140, 20, 0.45);
   --editor-color-search-active-border: #a3570d;
   --editor-color-search-range:   rgba(26, 78, 199, 0.07);
+
+  --regex-match-bg:      rgba(214, 140, 20, 0.2);
+  --regex-match-bg-alt:  rgba(214, 140, 20, 0.1);
+  --regex-match-border:  #a3570d;
+  --regex-group-1:       rgba(31, 95, 191, 0.25);
+  --regex-group-2:       rgba(63, 122, 20, 0.25);
+  --regex-group-3:       rgba(124, 58, 237, 0.22);
+  --regex-group-4:       rgba(180, 83, 14, 0.25);
+  --regex-group-5:       rgba(11, 122, 158, 0.25);
+  --regex-group-6:       rgba(196, 43, 92, 0.22);
 }
 
 :focus-visible {
