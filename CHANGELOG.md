@@ -3,12 +3,18 @@
 ## Version 3.0.0 — XXXX-XX-XX
 
 ### User Features
-- Leaving the doc theme, language or style editor with changes now asks whether to keep them, so you can try things out and leave without saving
-- When you close a project with changes in the text and in a doc theme, language or style, you can now choose which of them to save
-- The doc theme, language and style editors now have a back button that returns to where you came from
+- New language editor: create your own syntax highlighting for code blocks, or change a copy of a built-in language. Open it from the languages in the appearance manager:
+  - A language is built from states and rules, shown as a tree where you add, sort, rename and delete them
+  - A rule finds text with a regular expression, a list of keywords or a single word and gives it a type like keyword, string or comment; capture groups, switching to other states and conditions handle more complex code
+  - The example code is highlighted live while you type it: hover a word to see which rule colored it, `Ctrl+Click` jumps to that rule, and every rule shows how often it matches
+  - A language can have several examples, one of them is shown on its card
+  - The colors of each type can be changed right in the editor, and new color styles can be created there
+  - Names the language should know from the start, like built-in functions, are set in the symbols tab
+  - A debugger goes through the highlighting step by step and shows which rules were tried and why one matched (`F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule, `Shift+F5` restart)
+- Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
+- When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
+- The doc theme editor and the new language editor have a back button that returns to where you came from
 - The info window now also shows the newest DocForge version once the app found an update, so you can see that a newer version is out
-- Debugger in the language editor: go through the highlighting of the example step by step and see which rules were tried, what they produced and how the state stack changes
-- Shortcuts for the debugger of the language editor: `F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule and `Shift+F5` restart
 
 ### Changes
 - Language names and aliases can no longer contain spaces, since they are used as code block tags; spaces in existing languages become `-`
@@ -143,10 +149,10 @@
 - Opening a project, theme or language file from the file explorer now opens it in DocForge, also when the app is already running
 - New color picker in the theme editor with a color square, a color wheel and sliders, the colors of the theme for quick reuse and a pipette to pick a color from anywhere on the screen
 - Improvements to the text input of the doc editor:
-- - Markdown, links, footnotes, properties and comments are highlighted while writing. Broken links, footnotes without text, and code blocks, sections, property blocks and comments without an end are marked; hovering a broken link or a missing end shows the reason
-- - Suggestions for links, footnotes, code block languages, `[toc]` and the properties of tables, code blocks, tree blocks, lists and `[toc]` while writing, also with `Ctrl+Space`
-- - Ready-made snippets in the suggestions: `<` for a comment, `[` for an external link, `:::` for a collapsible section, check marks for a new list and `{#` for anchor names from the heading or from links that point to a missing anchor. A placeholder like the title is selected after inserting. Enter stays a normal key until a suggestion is chosen with the arrow keys
-- - Tables, code blocks, tree blocks, lists and `[toc]` get an edit button (also `Ctrl+.`) to set their properties without writing them and to edit tables in a grid; Alt + arrow keys move between the cells
+  - Markdown, links, footnotes, properties and comments are highlighted while writing. Broken links, footnotes without text, and code blocks, sections, property blocks and comments without an end are marked; hovering a broken link or a missing end shows the reason
+  - Suggestions for links, footnotes, code block languages, `[toc]` and the properties of tables, code blocks, tree blocks, lists and `[toc]` while writing, also with `Ctrl+Space`
+  - Ready-made snippets in the suggestions: `<` for a comment, `[` for an external link, `:::` for a collapsible section, check marks for a new list and `{#` for anchor names from the heading or from links that point to a missing anchor. A placeholder like the title is selected after inserting. Enter stays a normal key until a suggestion is chosen with the arrow keys
+  - Tables, code blocks, tree blocks, lists and `[toc]` get an edit button (also `Ctrl+.`) to set their properties without writing them and to edit tables in a grid; Alt + arrow keys move between the cells
 - Undo and redo for all project changes with `Ctrl+Z` and `Ctrl+Y` (also `Ctrl+Shift+Z`) or the new Edit menu, e.g. deleted or moved entries, tabs, theme and language changes. It opens where the change was made and shows what was undone. Restoring a backup can be undone too
 - Preferences (File -> Preferences or `Ctrl+,`) with all app settings on one page, a search and a section for every area
 - Every keyboard shortcut can be changed or removed in the preferences, with a warning when a key is already used
@@ -154,9 +160,9 @@
 - App themes in the preferences: seven built-in themes (DocForge, High contrast, Soft, Solarized, Nord, Gruvbox, Catppuccin), each with a dark and a light variant
 - Own app themes: duplicate a theme and change every color of the app and the doc editor text, copy colors from other themes, export and import them as files
 - Find and replace in the doc editor:
-- - Find and replace in the selection, the entry, the tab or all tabs, with match case, whole word, regular expressions and preserve case
-- - Replacing all matches first shows a preview of every change that you can go through one by one; single tabs, entries and matches can be left out
-- - New search tab in the right sidebar that lists all matches by tab and entry
+  - Find and replace in the selection, the entry, the tab or all tabs, with match case, whole word, regular expressions and preserve case
+  - Replacing all matches first shows a preview of every change that you can go through one by one; single tabs, entries and matches can be left out
+  - New search tab in the right sidebar that lists all matches by tab and entry
 - The app can be switched between English and German in the preferences
 - A backslash before a punctuation character shows it as plain text, e.g. `\*` for a `*` that doesn't start italic text or `\#` for a line that isn't a heading. Escapes have their own color in the doc editor
 
