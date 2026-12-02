@@ -18,6 +18,9 @@ import { UI_LANGUAGE_IDS, FALLBACK_UI_LANGUAGE, UI_LANGUAGE_AUTO } from './Langu
  *     de: '{name} wurde geöffnet'
  *   },
  *
+ *   A backslash before { escapes it: '\\p\\{L}' is the text \p{L} (no placeholder), '\\\\{name}'
+ *   a backslash and the value of name (see PLACEHOLDER_REGEX).
+ *
  *   count: {
  *     vars: ['count'],
  *     plural: 'count',                // the var that picks the form (Intl.PluralRules)
@@ -31,8 +34,27 @@ import { UI_LANGUAGE_IDS, FALLBACK_UI_LANGUAGE, UI_LANGUAGE_AUTO } from './Langu
  * worker loads (no State, Platform or Common here).
  */
 
-/** Matches {name} placeholders. */
-export const PLACEHOLDER_REGEX = /\{([A-Za-z_$][\w$]*)\}/g;
+/**
+ * Matches {name} placeholders with the backslashes right before them (group 1), name in group 2.
+ * Escape: an odd number of backslashes before { makes {name} plain text ('\\{L}' -> {L}); of
+ * the backslashes half are kept ('\\\\{p}' -> a backslash and the value of p). Backslashes
+ * anywhere else stay as they are.
+ */
+export const PLACEHOLDER_REGEX = /(\\*)\{([A-Za-z_$][\w$]*)\}/g;
+
+/**
+ * Names of the real (not escaped) placeholders of a text.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function getPlaceholderNames(text) {
+  const names = [];
+  for (const [, slashes, name] of text.matchAll(PLACEHOLDER_REGEX)) {
+    if (slashes.length % 2 === 0)
+      names.push(name);
+  }
+  return names;
+}
 
 let _language = FALLBACK_UI_LANGUAGE;
 const _pluralRules = new Map();
@@ -143,12 +165,16 @@ export function t(key, vars = {}) {
     return key;
   }
 
-  return text.replace(PLACEHOLDER_REGEX, (match, name) => {
+  return text.replace(PLACEHOLDER_REGEX, (match, slashes, name) => {
+    // escape (see PLACEHOLDER_REGEX): half of the backslashes stay, an odd count keeps {name} as text
+    const kept = slashes.slice(0, Math.floor(slashes.length / 2));
+    if (slashes.length % 2 === 1)
+      return `${kept}{${name}}`;
     if (vars[name] === undefined || vars[name] === null) {
       _devWarn(`var:${key}:${name}`, `[i18n] ${key}: no value for {${name}}`);
-      return match;
+      return `${kept}{${name}}`;
     }
-    return String(vars[name]);
+    return kept + String(vars[name]);
   });
 }
 

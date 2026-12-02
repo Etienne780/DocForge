@@ -8,7 +8,8 @@ import { renderRegexDiagram } from './RegexDiagram.js';
 import { RegexDiagramView } from './RegexDiagramView.js';
 import { RegexDebugBar } from './RegexDebugBar.js';
 import { runRegex } from './RegexEngine.js';
-import { getChevronLeftIcon, getChevronRightIcon, getZoomInIcon, getZoomOutIcon, getFitIcon, getCenterIcon, getBugIcon, getInfoIcon } from '@ui/Icon.js';
+import { RegexGlossary } from './RegexGlossary.js';
+import { getChevronLeftIcon, getChevronRightIcon, getZoomInIcon, getZoomOutIcon, getFitIcon, getCenterIcon, getBugIcon, getInfoIcon, getBookIcon } from '@ui/Icon.js';
 
 const ZOOM_STEP = 1.25;
 
@@ -24,6 +25,8 @@ const GROUP_COLORS = 6;
 
 /** own example text of the last modal (this session): testing several fields in a row */
 let _lastOwnText = null;
+/** glossary column open in the last modal (this session) */
+let _glossaryOpen = false;
 let _modalCount = 0;
 
 /**
@@ -98,6 +101,8 @@ class RegexEditorModal {
 
     this._stopWatching = onModalClose(this._overlay, () => this._destroy());
     openModal(this._overlay);
+    if (_glossaryOpen)
+      this._setGlossaryVisible(true);
     this._input.focus();
     this._input.setSelectionRange(value.length, value.length);
   }
@@ -143,6 +148,8 @@ class RegexEditorModal {
             <span class="regex-editor__flags" title="${escapeHTML(this._anchoredAfter ? tr('flagsAfterTitle') : tr('flagsTitle'))}">${escapeHTML(flags || '–')}</span>
             <button type="button" class="icon-button regex-editor__debug-toggle" data-role="debug-toggle" aria-pressed="false"
               title="${tx('debugToggle')}" aria-label="${tx('debugToggle')}">${getBugIcon()}</button>
+            <button type="button" class="icon-button regex-editor__glossary-toggle" data-role="glossary-toggle" aria-pressed="false"
+              title="${escapeHTML(t('regexGlossary.toggle'))}" aria-label="${escapeHTML(t('regexGlossary.toggle'))}">${getBookIcon()}</button>
           </div>
           <ul class="regex-editor__issues" data-role="issues"></ul>
         </section>
@@ -172,7 +179,8 @@ class RegexEditorModal {
             <div class="regex-editor__matches" data-role="matches"></div>
           </div>
         </section>
-      </div>`;
+      </div>
+      <aside class="regex-glossary hidden" data-role="glossary"></aside>`;
   }
 
   _wire() {
@@ -246,6 +254,7 @@ class RegexEditorModal {
         this._diagramView.zoomBy(1 / ZOOM_STEP);
     });
     this._el('debug-toggle').addEventListener('click', () => this._setDebugVisible(!this._debugVisible));
+    this._el('glossary-toggle').addEventListener('click', () => this._setGlossaryVisible(this._el('glossary').classList.contains('hidden')));
 
     // diagram <-> pattern: the hovered node (or the one at the mouse / caret in the input) is marked in both
     const diagram = this._el('diagram');
@@ -383,6 +392,24 @@ class RegexEditorModal {
       this._debugBar.stop();
     // the marked line depends on the open bar (caret start)
     this._renderLines();
+  }
+
+  /**
+   * Glossary column right of the editor (built on the first open); the modal gets wider for it.
+   * Its visibility is kept for the session.
+   */
+  _setGlossaryVisible(visible) {
+    const column = this._el('glossary');
+    if (visible && !this._glossary)
+      this._glossary = new RegexGlossary(column, { onClose: () => this._setGlossaryVisible(false) });
+    column.classList.toggle('hidden', !visible);
+    this._overlay.querySelector('.modal').classList.toggle('has-glossary', visible);
+    const toggle = this._el('glossary-toggle');
+    toggle.classList.toggle('is-active', visible);
+    toggle.setAttribute('aria-pressed', String(visible));
+    _glossaryOpen = visible;
+    if (visible)
+      this._glossary.focusSearch();
   }
 
   /** the caret in the example becomes the start of the debugger (a selected match is let go) */

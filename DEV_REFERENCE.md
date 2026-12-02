@@ -902,6 +902,11 @@ changed: {
 },
 ```
 
+- Braces as text: a backslash right before `{` escapes it. Of n backslashes before `{` half are kept, an odd n makes
+  `{name}` plain text: `'\\p\\{L}'` (the string `\p\{L}`) shows `\p{L}`, `'\\\\{name}'` shows a backslash and the value of
+  `name`. Backslashes anywhere else stay as they are. `PLACEHOLDER_REGEX` (backslashes in group 1, name in group 2),
+  `getPlaceholderNames(text)` (only the real ones; the validator uses it).
+
 - Dev builds run `validateStrings()` (`I18nValidator.js`) from `AppLoaderView.mount()` (`import.meta.env.DEV`,
   so it is not in release builds) and log every problem with the full key and language. Errors: a text uses a var
   that is not in `vars`, a language is missing or empty, a key exists twice in one object (checked in the
@@ -1547,6 +1552,13 @@ openRegexEditor({
   a match selects that match like a click on its row, elsewhere it lets the selected match go). The line of the selected match
   (or, with the bar open, of the caret start) gets `is-marked` (lighter background). While active the line of the run shows the range start..pos and a cursor (`_debugLineHTML()`), the diagram the
   captures of the step and its node (`is-step`, `is-step--<kind>`; `_nodeForRange()`: exact range, else the smallest around it).
+- Glossary: the book button next to the pattern opens a column right of the editor (`_setGlossaryVisible()`, the modal gets
+  `has-glossary` and is wider; open / closed is kept for the session). `RegexGlossary` (`new RegexGlossary(element, { onClose })`,
+  `focusSearch()`) renders `REGEX_GLOSSARY` (`RegexGlossaryData.js`: categories with entries `{ id, token, hl?, examples: [{ pattern,
+  text, flags? }] }`, two examples each) as `<details>`; texts in `strings/regexGlossary.js` (`categories.<c>`, `entries.<id>.{ title,
+  text, ex1, ex2, hl? }`, hl = how the highlighter handles it). Examples are matched with `findMatches()` (marks like the editor),
+  the pattern can be copied. The search (words, all must occur) covers token, texts of the UI language and example patterns; with
+  3 hits or fewer they are opened. A new entry needs its texts in both languages and two examples.
 - CSS: `styles/RegexEditor.global.css`; colors `--regex-match-bg`, `--regex-match-bg-alt`, `--regex-match-border`,
   `--regex-group-1` … `--regex-group-6` (dark + light in `main.global.css`).
 

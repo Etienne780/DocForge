@@ -468,6 +468,15 @@ export function getRegexIcon() {
 </svg>`;
 }
 
+/** open book (glossary, reference) */
+export function getBookIcon() {
+  return `${_svgOpen}
+  <path d="M12 6.5C10.5 5 8 4.5 3 4.5v14c5 0 7.5.5 9 2"/>
+  <path d="M12 6.5C13.5 5 16 4.5 21 4.5v14c-5 0-7.5.5-9 2"/>
+  <path d="M12 6.5v14"/>
+</svg>`;
+}
+
 /** magnifier with + */
 export function getZoomInIcon() {
   return `${_svgOpen}

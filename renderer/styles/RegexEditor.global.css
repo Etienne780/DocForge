@@ -10,11 +10,17 @@
   max-height: none;
 }
 
+/* the editor and (when open) the glossary column next to each other */
 .regex-editor-overlay .modal__body {
   display: flex;
-  flex-direction: column;
+  gap: var(--spacing-m);
   min-height: 0;
   overflow: hidden;
+}
+
+/* wider while the glossary is open */
+.regex-editor-overlay .modal.has-glossary {
+  width: min(1360px, calc(100vw - 40px));
 }
 
 .regex-editor {
@@ -846,6 +852,190 @@
   margin-right: auto;
   font-size: var(--font-size-xs);
   color: var(--text-warning);
+}
+
+/* ─── Glossary (RegexGlossary.js) ─────────────────────────────────────────── */
+
+.regex-editor__glossary-toggle.is-active {
+  color: var(--accent-color);
+  background: var(--background-raised);
+}
+
+.regex-glossary {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 360px;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  min-height: 0;
+  padding-left: var(--spacing-m);
+  border-left: 1px solid var(--border-color);
+}
+
+.regex-glossary__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.regex-glossary__title {
+  font-size: var(--font-size-s);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.regex-glossary__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--spacing-xxs);
+}
+
+.regex-glossary__empty {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.regex-glossary__category + .regex-glossary__category {
+  margin-top: var(--spacing-s);
+}
+
+.regex-glossary__category-title {
+  margin: 0 0 var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.regex-glossary__summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-radius: var(--spacing-xxs);
+  list-style: none;
+  cursor: pointer;
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+}
+
+.regex-glossary__summary::-webkit-details-marker {
+  display: none;
+}
+
+.regex-glossary__summary:hover,
+.regex-glossary__entry[open] > .regex-glossary__summary {
+  background: var(--background-raised);
+}
+
+.regex-glossary__token {
+  flex-shrink: 0;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  padding: 0 var(--spacing-xxs);
+  border-radius: 3px;
+  background: var(--background-surface);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--accent-color);
+}
+
+.regex-glossary__entry-title {
+  min-width: 0;
+}
+
+.regex-glossary__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-s);
+}
+
+.regex-glossary__text,
+.regex-glossary__hl,
+.regex-glossary__note {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.regex-glossary__text {
+  color: var(--text-primary);
+}
+
+/* how the syntax highlighter handles it */
+.regex-glossary__hl {
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-left: 3px solid var(--link-color);
+  border-radius: var(--spacing-xxs);
+  background: var(--background-raised);
+  color: var(--text-primary);
+}
+
+.regex-glossary__hl-label {
+  font-weight: 600;
+  color: var(--link-color);
+}
+
+.regex-glossary__example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  padding: var(--spacing-xs);
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+}
+
+.regex-glossary__example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+}
+
+.regex-glossary__pattern {
+  min-width: 0;
+  overflow-x: auto;
+  white-space: pre;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--accent-color);
+}
+
+.regex-glossary__sample {
+  overflow-x: auto;
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-radius: var(--spacing-xxs);
+  background: var(--background);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  tab-size: 4;
+  color: var(--text-primary);
+}
+
+.regex-glossary__sample-line {
+  white-space: pre;
+}
+
+.regex-glossary__note {
+  color: var(--text-muted);
+}
+
+.regex-glossary__no-match {
+  font-style: italic;
+}
+
+/* narrower windows: a narrower column */
+@media (max-width: 1100px) {
+  .regex-glossary {
+    flex-basis: 300px;
+  }
 }
 
 /* ─── Low windows ─────────────────────────────────────────────────────────── */
