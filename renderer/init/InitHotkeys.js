@@ -339,15 +339,20 @@ export function registerKeyboardShortcuts() {
   }
 
   // ─── languageEditor ──────────────────────────────────────────────────────────
-  // Debugger of the preview (LangPreviewArea): only while the debug mode is on, else the key is free
+  // Debugger of the preview (LangPreviewArea): only while the debug mode is on, else the key is free.
+  // With the regex editor open, the same keys drive its step debugger (F5 = to the end there).
   const languageDebugShortcuts = [
-    ['f10',       'LanguageEditor:debugStep',      'next'],
-    ['shift+f10', 'LanguageEditor:debugBack',      'back'],
-    ['f5',        'LanguageEditor:debugRunToRule', 'run'],
-    ['shift+f5',  'LanguageEditor:debugRestart',   'first'],
+    ['f10',       'LanguageEditor:debugStep',      'next',  'next'],
+    ['shift+f10', 'LanguageEditor:debugBack',      'back',  'back'],
+    ['f5',        'LanguageEditor:debugRunToRule', 'run',   'last'],
+    ['shift+f5',  'LanguageEditor:debugRestart',   'first', 'first'],
   ];
-  for (const [combo, name, action] of languageDebugShortcuts) {
+  for (const [combo, name, action, regexAction] of languageDebugShortcuts) {
     shortcutManager.register(combo, () => {
+      if (document.querySelector('.regex-editor-overlay.modal-overlay--open')) {
+        eventBus.emit('regexEditor:debug-step', { action: regexAction });
+        return;
+      }
       if (document.querySelector('.modal-overlay--open') || !document.querySelector('.language-editor__preview-area.is-debugging'))
         return false;
       eventBus.emit('languageEditor:debug-step', { action });

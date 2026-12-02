@@ -2,16 +2,37 @@
    RegexEditor.global.css - regex editor modal (@common/regexEditor/RegexEditorModal.js)
    ============================================================ */
 
+/* The modal never scrolls: it has a fixed height (as high as the window allows), the diagram and
+   the example share the room that is left, every list scrolls on its own. In a small window the
+   diagram shrinks first (down to its min height), then the example. */
+.regex-editor-overlay .modal {
+  height: min(900px, calc(100vh - var(--titlebar-height, 0px) - 40px));
+  max-height: none;
+}
+
 .regex-editor-overlay .modal__body {
   display: flex;
   flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .regex-editor {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: var(--spacing-m);
+  gap: var(--spacing-s);
   min-width: 0;
+  min-height: 0;
+}
+
+.regex-editor > * {
+  flex-shrink: 0;
+}
+
+.regex-editor > .regex-editor__example {
+  flex: 1 1 0;
+  min-height: 190px;
 }
 
 .regex-editor__section {
@@ -30,9 +51,13 @@
 
 /* fixed viewport (the modal keeps its size): the SVG is moved and zoomed in it by a transform
    (RegexDiagramView.js); no text selection or native drag while dragging */
+.regex-editor > .regex-editor__diagram {
+  flex: 0 1 220px;
+  min-height: 80px;
+}
+
 .regex-editor__diagram {
   position: relative;
-  height: 220px;
   overflow: hidden;
   border: 1px solid var(--border-color);
   border-radius: var(--input-radius);
@@ -258,21 +283,15 @@
   min-width: 3ch;
 }
 
-.regex-editor__status {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.regex-editor__status.is-error {
-  color: var(--background-danger);
-}
-
+/* at most three rows, then the list scrolls (the modal doesn't) */
 .regex-editor__issues {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  max-height: 76px;
   margin: 0;
   padding: 0;
+  overflow-y: auto;
   list-style: none;
 }
 
@@ -373,19 +392,28 @@
   background: var(--background-surface);
 }
 
+/* info icon with the hint of the mode in its tooltip */
 .regex-editor__hint {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  line-height: var(--line-height-normal);
+  display: inline-flex;
   color: var(--text-muted);
 }
 
-/* example left, match list right: fixed height, so the modal doesn't grow with the matches */
+.regex-editor__hint svg {
+  width: 16px;
+  height: 16px;
+}
+
+.regex-editor__hint:hover {
+  color: var(--text-primary);
+}
+
+/* example left, match list right: fill the room of the example section, both scroll on their own */
 .regex-editor__example-body {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: var(--spacing-s);
-  height: 180px;
+  flex: 1;
+  min-height: 0;
 }
 
 .regex-editor__code-scroll {
@@ -447,6 +475,11 @@
 
 .regex-editor__line {
   min-height: 1.5em;
+}
+
+/* line of the selected match / of the debugger start */
+.regex-editor__line.is-marked {
+  background: var(--background-surface);
 }
 
 .regex-editor__text {
@@ -624,6 +657,182 @@
   color: var(--background-danger);
 }
 
+.regex-editor__debug-toggle.is-active {
+  color: var(--accent-color);
+  background: var(--background-raised);
+}
+
+/* ─── Step debugger (RegexDebugBar.js) ───────────────────────────────────────── */
+
+.regex-debug {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+  background: var(--background-elevated);
+  overflow: hidden;
+}
+
+/* the buttons right in the bar, like the other tool rows of the app */
+.regex-debug__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  min-height: 40px;
+  padding: var(--spacing-xxs) var(--spacing-s);
+}
+
+.regex-debug__step-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.regex-debug__step-button:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.regex-debug__count {
+  min-width: 100px;
+  margin: 0 var(--spacing-xs);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.regex-debug__count b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* the slider has the shared style (.range-input: track 20px with a 1px border, handle 8px) */
+.regex-debug__scrub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 120px;
+  height: 20px;
+  margin-right: var(--spacing-xs);
+}
+
+.regex-debug__slider {
+  width: 100%;
+}
+
+/* a tick per step over the track (few steps only): the handle center moves between
+   border + half the handle on both sides (1px + 4px), the ticks are centered on those points,
+   as high as the track minus 4px at the top and bottom */
+.regex-debug__ticks {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 5px;
+  right: 5px;
+  pointer-events: none;
+}
+
+.regex-debug__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--border-color-secondary);
+}
+
+.regex-debug__tick.is-current {
+  visibility: hidden;
+}
+
+.regex-debug__start {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* one line, fixed height: the modal keeps its size */
+.regex-debug__info {
+  height: 26px;
+  padding: 0 var(--spacing-s);
+  line-height: 26px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-top: 1px solid var(--border-color);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-primary);
+}
+
+.regex-debug__info.is-muted {
+  color: var(--text-muted);
+}
+
+.regex-debug__info.is-error {
+  color: var(--background-danger);
+}
+
+.regex-debug__info.is-success {
+  color: var(--accent-color);
+}
+
+/* example: the range from the start to the position and a cursor bar (no width, the text stays) */
+.regex-debug__range {
+  border-radius: 2px;
+  background: var(--editor-color-selection);
+}
+
+.regex-debug__cursor {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1.2em;
+  vertical-align: text-bottom;
+}
+
+.regex-debug__cursor::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
+  width: 2px;
+  background: var(--text-primary);
+}
+
+.regex-debug__cursor--fail::after,
+.regex-debug__cursor--failure::after {
+  background: var(--background-danger);
+}
+
+.regex-debug__cursor--success::after {
+  background: var(--accent-color);
+}
+
+/* diagram: node of the current step */
+.rx-node.is-step > rect,
+.rx-node.is-step > .rx-frame-box {
+  stroke: var(--accent-color);
+  stroke-width: 2.5;
+}
+
+.rx-node.is-step > .rx-line {
+  stroke: var(--accent-color);
+}
+
+.rx-node.is-step--fail > rect,
+.rx-node.is-step--fail > .rx-frame-box,
+.rx-node.is-step--failure > .rx-line {
+  stroke: var(--background-danger);
+}
+
+.rx-node.is-step--success > rect,
+.rx-node.is-step--success > .rx-line {
+  stroke: var(--accent-color);
+}
+
 /* ─── Footer ──────────────────────────────────────────────────────────────── */
 
 /* hidden, but keeps its place: the modal doesn't change its size */
@@ -637,4 +846,59 @@
   margin-right: auto;
   font-size: var(--font-size-xs);
   color: var(--text-warning);
+}
+
+/* ─── Low windows ─────────────────────────────────────────────────────────── */
+
+/* tighter: no "Regex" label, smaller gaps, the diagram can shrink further */
+@media (max-height: 760px) {
+  .regex-editor {
+    gap: var(--spacing-xs);
+  }
+
+  .regex-editor__pattern > .regex-editor__label {
+    display: none;
+  }
+
+  .regex-editor__issues {
+    max-height: 50px;
+  }
+
+  .regex-editor > .regex-editor__diagram {
+    min-height: 60px;
+  }
+
+  .regex-debug__bar {
+    min-height: 34px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+
+  .regex-debug__info {
+    height: 22px;
+    line-height: 22px;
+  }
+}
+
+/* the example and the debugger need the room: no diagram */
+@media (max-height: 580px) {
+  .regex-editor > .regex-editor__diagram {
+    display: none;
+  }
+
+  .regex-editor > .regex-editor__example {
+    min-height: 110px;
+  }
+}
+
+/* lower than the parts fit at their smallest: last resort, the body scrolls */
+@media (max-height: 440px) {
+  .regex-editor-overlay .modal__body {
+    overflow-y: auto;
+  }
+
+  .regex-editor > .regex-editor__example {
+    flex: none;
+    height: 180px;
+  }
 }

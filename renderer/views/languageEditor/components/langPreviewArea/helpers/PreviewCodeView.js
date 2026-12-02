@@ -314,8 +314,11 @@ export class PreviewCodeView {
   }
 
   _showTooltip(clientX, clientY) {
-    if (this._debug)
+    // the mouse can have left the input since the move (fast into a sidebar)
+    if (this._debug || !this._input.matches(':hover')) {
+      this._hideTooltip();
       return;
+    }
     const token = this._tokenAt(clientX, clientY);
     if (!token || token.dataset.t === 'linebreak') {
       this._hideTooltip();
@@ -339,6 +342,9 @@ export class PreviewCodeView {
   }
 
   _hideTooltip() {
+    // a move still waiting for its frame would show it again
+    cancelAnimationFrame(this._tipFrame);
+    this._tipFrame = 0;
     this._tipToken = null;
     this._tooltip.classList.add('hidden');
   }

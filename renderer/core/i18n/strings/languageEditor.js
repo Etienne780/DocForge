@@ -1584,6 +1584,11 @@ export default {
       de: 'Mausrad: zoomen · Ziehen: verschieben · Doppelklick: auf ein Element zoomen, auf den Hintergrund: Startansicht'
     },
 
+    debugToggle: {
+      en: 'Step debugger: go through the regex step by step',
+      de: 'Schritt-Debugger: die Regex Schritt für Schritt durchgehen'
+    },
+
     diagramFit: {
       en: 'Fit the whole diagram',
       de: 'Ganzes Diagramm einpassen'
@@ -1607,6 +1612,47 @@ export default {
     diagramInvalid: {
       en: 'No diagram: the regex is invalid.',
       de: 'Kein Diagramm: Die Regex ist ungültig.'
+    },
+
+    debug: {
+      restart: { en: 'Restart', de: 'Neu starten' },
+      back: { en: 'Step back', de: 'Schritt zurück' },
+      step: { en: 'Step', de: 'Schritt' },
+      toEnd: { en: 'To the end', de: 'Zum Ende' },
+      stop: { en: 'Close the step debugger', de: 'Schritt-Debugger schließen' },
+      stepCount: { vars: ['current', 'total'], en: 'step {current} / {total}', de: 'Schritt {current} / {total}' },
+      slider: { en: 'Step of the run', de: 'Schritt des Laufs' },
+      startTitle: {
+        en: 'The run starts at the selected match, without one at the cursor in the example (one try at that position, like the lexer)',
+        de: 'Der Lauf startet am gewählten Treffer, ohne Treffer am Cursor im Beispiel (ein Versuch an dieser Stelle, wie beim Lexer)'
+      },
+      startMatch: { vars: ['line', 'col'], en: 'Start: match, Ln {line}, Col {col}', de: 'Start: Treffer, Z. {line}, Sp. {col}' },
+      startCaret: { vars: ['line', 'col'], en: 'Start: cursor, Ln {line}, Col {col}', de: 'Start: Cursor, Z. {line}, Sp. {col}' },
+      noRun: { en: 'No steps: the regex is invalid.', de: 'Keine Schritte: Die Regex ist ungültig.' },
+      unavailable: { en: 'The step debugger is not available for this regex.', de: 'Für diese Regex ist der Schritt-Debugger nicht verfügbar.' },
+      limit: {
+        vars: ['count'],
+        en: 'stopped after {count} steps (catastrophic backtracking?)',
+        de: 'nach {count} Schritten abgebrochen (katastrophales Backtracking?)'
+      },
+      lookbehindNote: {
+        en: 'lookbehind: matches like JavaScript, the groups inside it can differ in special cases',
+        de: 'Lookbehind: passt wie in JavaScript, die Gruppen darin können in Sonderfällen abweichen'
+      },
+      summaryMatch: { vars: ['text', 'from', 'to'], en: 'Match {text} from col {from} to {to}', de: 'Treffer {text} von Sp. {from} bis {to}' },
+      summaryNoMatch: {
+        vars: ['col', 'node'],
+        en: 'No match: got furthest to col {col} at {node}',
+        de: 'Kein Treffer: am weitesten gekommen bis Sp. {col} bei {node}'
+      },
+      summaryNoMatchStart: { en: 'No match: already the first part doesn\'t fit', de: 'Kein Treffer: Schon der erste Teil passt nicht' },
+      stepMatch: { vars: ['node', 'text', 'col'], en: '{node} matches {text} at col {col}', de: '{node} passt auf {text} ab Sp. {col}' },
+      stepMatchEmpty: { vars: ['node', 'col'], en: '{node} holds at col {col}', de: '{node} trifft zu bei Sp. {col}' },
+      stepFail: { vars: ['node', 'col', 'char'], en: '{node} doesn\'t match {char} at col {col}', de: '{node} passt nicht auf {char} bei Sp. {col}' },
+      lineEnd: { en: 'the line end', de: 'das Zeilenende' },
+      stepBacktrack: { vars: ['node', 'col'], en: 'Back: next option {node} at col {col}', de: 'Zurück: nächste Möglichkeit {node} bei Sp. {col}' },
+      stepEnter: { vars: ['node', 'col'], en: 'Enter {node} at col {col}', de: 'Betritt {node} bei Sp. {col}' },
+      stepExit: { vars: ['node', 'text'], en: '{node} captures {text}', de: '{node} fängt {text}' },
     },
 
     diagram: {
@@ -1653,23 +1699,6 @@ export default {
     flagsAfterTitle: {
       en: 'Without flags: the highlighter tests ^(?:regex) on the rest of the line behind the closing bracket.',
       de: 'Ohne Flags: Der Highlighter prüft ^(?:Regex) am Rest der Zeile hinter der schließenden Klammer.'
-    },
-
-    statusEmpty: {
-      en: 'empty',
-      de: 'leer'
-    },
-
-    statusInvalid: {
-      en: 'invalid',
-      de: 'ungültig'
-    },
-
-    statusValid: {
-      vars: ['count'],
-      plural: 'count',
-      en: { one: 'valid · {count} capture group', other: 'valid · {count} capture groups' },
-      de: { one: 'gültig · {count} Capture-Gruppe', other: 'gültig · {count} Capture-Gruppen' }
     },
 
     error: {

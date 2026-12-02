@@ -6,7 +6,9 @@ import { check, getCaptureGroupNames } from './RegexSupportCheck.js';
 import { splitLines } from './RegexMatcher.js';
 import { renderRegexDiagram } from './RegexDiagram.js';
 import { RegexDiagramView } from './RegexDiagramView.js';
-import { getChevronLeftIcon, getChevronRightIcon, getZoomInIcon, getZoomOutIcon, getFitIcon, getCenterIcon } from '@ui/Icon.js';
+import { RegexDebugBar } from './RegexDebugBar.js';
+import { runRegex } from './RegexEngine.js';
+import { getChevronLeftIcon, getChevronRightIcon, getZoomInIcon, getZoomOutIcon, getFitIcon, getCenterIcon, getBugIcon, getInfoIcon } from '@ui/Icon.js';
 
 const ZOOM_STEP = 1.25;
 
@@ -79,6 +81,15 @@ class RegexEditorModal {
     this._lines = this._el('lines');
     this._input.value = value;
     this._diagramView = new RegexDiagramView(this._el('diagram'));
+    this._caretStart = { line: 0, col: 0 };
+    this._debugVisible = false;
+    this._debugBar = new RegexDebugBar(this._el('debug'), {
+      onChange: () => {
+        this._renderLines();
+        this._renderDiagram();
+      },
+      onStop: () => this._setDebugVisible(false),
+    });
 
     this._wire();
     this._setTab(this._tab);
@@ -120,7 +131,7 @@ class RegexEditorModal {
           </div>
         </section>
 
-        <section class="regex-editor__section">
+        <section class="regex-editor__section regex-editor__pattern">
           <span class="regex-editor__label">${tx('pattern')}</span>
           <div class="regex-editor__pattern-row">
             <span class="regex-editor__delimiter" aria-hidden="true">/</span>
@@ -130,15 +141,19 @@ class RegexEditorModal {
             </div>
             <span class="regex-editor__delimiter" aria-hidden="true">/</span>
             <span class="regex-editor__flags" title="${escapeHTML(this._anchoredAfter ? tr('flagsAfterTitle') : tr('flagsTitle'))}">${escapeHTML(flags || '–')}</span>
+            <button type="button" class="icon-button regex-editor__debug-toggle" data-role="debug-toggle" aria-pressed="false"
+              title="${tx('debugToggle')}" aria-label="${tx('debugToggle')}">${getBugIcon()}</button>
           </div>
-          <div class="regex-editor__status" data-role="status"></div>
           <ul class="regex-editor__issues" data-role="issues"></ul>
         </section>
 
-        <section class="regex-editor__section">
+        <section class="regex-debug hidden" data-role="debug"></section>
+
+        <section class="regex-editor__section regex-editor__example">
           <div class="regex-editor__example-head">
             ${tabs}
             ${modes}
+            <span class="regex-editor__hint" data-role="hint" tabindex="0">${getInfoIcon()}</span>
             <div class="regex-editor__nav">
               <span class="regex-editor__count" data-role="count"></span>
               <button type="button" class="icon-button icon-button--small" data-role="prev" title="${tx('prevMatch')}" aria-label="${tx('prevMatch')}"
@@ -147,7 +162,6 @@ class RegexEditorModal {
                 data-shortcut-label="LanguageEditor:regexNextMatch" data-shortcut-context="languageEditor" data-shortcut-target="title" data-shortcut-title="${tx('nextMatch')}">${getChevronRightIcon()}</button>
             </div>
           </div>
-          <p class="regex-editor__hint" data-role="hint"></p>
           <div class="regex-editor__example-body">
             <div class="regex-editor__code-scroll" data-role="scroll">
               <div class="regex-editor__code">
@@ -177,7 +191,11 @@ class RegexEditorModal {
       _lastOwnText = this._ownText;
       this._syncSize();
       this._requestMatches();
+      this._updateDebugRun();
     });
+    // the caret in the example is the start of the step debugger (without a selected match)
+    for (const type of ['click', 'keyup'])
+      this._text.addEventListener(type, () => this._setCaretStart());
 
     this._el('tabs')?.addEventListener('click', event => {
       const button = event.target.closest('[data-tab]');
@@ -207,6 +225,14 @@ class RegexEditorModal {
     this._el('next').addEventListener('click', () => this._step(1));
     // F3 / Shift+F3 (InitHotkeys.js, context languageEditor)
     this._stopStepShortcut = eventBus.on('regexEditor:step', ({ direction }) => this._step(direction));
+    // F10 / Shift+F10 / F5 / Shift+F5: the keys of the language debugger
+    // a key opens the bar first
+    this._stopDebugShortcut = eventBus.on('regexEditor:debug-step', ({ action }) => {
+      if (!this._debugVisible)
+        this._setDebugVisible(true);
+      else
+        this._debugBar.action(action);
+    });
 
     this._el('diagram-tools').addEventListener('click', event => {
       const action = event.target.closest('[data-view]')?.dataset.view;
@@ -219,6 +245,7 @@ class RegexEditorModal {
       else if (action === 'out')
         this._diagramView.zoomBy(1 / ZOOM_STEP);
     });
+    this._el('debug-toggle').addEventListener('click', () => this._setDebugVisible(!this._debugVisible));
 
     // diagram <-> pattern: the hovered node (or the one at the mouse / caret in the input) is marked in both
     const diagram = this._el('diagram');
@@ -251,18 +278,8 @@ class RegexEditorModal {
   _updatePattern() {
     const source = this._source();
     const issues = check(source, { caseInsensitive: this._caseInsensitive, allowEmpty: this._allowEmpty });
-    const error = issues.find(issue => issue.level === 'error' && issue.code === 'invalid')
-      ?? issues.find(issue => issue.level === 'error');
-
-    const status = this._el('status');
-    status.classList.toggle('is-error', !!error);
-    if (!source)
-      status.textContent = tr('statusEmpty');
-    else if (error)
-      status.textContent = tr('statusInvalid');
-    else
-      status.textContent = tr('statusValid', { count: getCaptureGroupNames(source).length });
-    _setVisible(this._el('apply-warning'), !!error);
+    const error = issues.some(issue => issue.level === 'error');
+    _setVisible(this._el('apply-warning'), error);
 
     this._el('issues').innerHTML = issues.map(issue => {
       const snippet = source.slice(issue.start, issue.end);
@@ -279,27 +296,122 @@ class RegexEditorModal {
     }).join('');
 
     this._groupNames = getCaptureGroupNames(source);
-    this._renderDiagram();
+    // renders the diagram too (new run of the step debugger)
+    this._updateDebugRun();
     this._requestMatches();
   }
 
   // ─── Diagram ──────────────────────────────────────────────────────────────
 
-  /** the diagram, with the captured texts of the selected match */
+  /**
+   * The diagram with the captured texts: of the current debugger step, else of the selected match.
+   * The node of the debugger step is marked.
+   */
   _renderDiagram() {
     const diagram = this._el('diagram');
+    const lines = splitLines(this._currentText());
+    const step = this._debugBar.getStep();
     const match = this._result.matches[this._selected];
     let captures = null;
-    if (match) {
-      const line = splitLines(this._currentText())[match.line] ?? '';
+    if (step) {
+      const line = lines[this._debugBar.getStart().lineIndex] ?? '';
+      captures = step.captures.map(range => (range ? line.slice(range[0], range[1]) : null));
+    } else if (match) {
+      const line = lines[match.line] ?? '';
       captures = match.groups.map(range => (range ? line.slice(range[0], range[1]) : null));
     }
     const { ok, svg } = renderRegexDiagram(this._source(), { captures });
     diagram.innerHTML = ok ? svg : `<span class="regex-editor__placeholder">${tx('diagramInvalid')}</span>`;
     // keeps the view (pan / zoom) of the user, else the start view of the new diagram
-    this._diagramView.setContent(diagram.querySelector('svg'));
+    const svgElement = diagram.querySelector('svg');
+    this._diagramView.setContent(svgElement);
+    if (step && svgElement) {
+      const node = _nodeForRange(svgElement, step.start, step.end);
+      node?.classList.add('is-step', `is-step--${step.kind}`);
+    }
     this._hoverNode = null;
     this._updateHighlight();
+  }
+
+  // ─── Step debugger ────────────────────────────────────────────────────────
+
+  /**
+   * New run of the own engine: at the start of the selected match, else at the caret in the
+   * example (one attempt at that position, like the lexer).
+   */
+  _updateDebugRun() {
+    const source = this._source();
+    const lines = splitLines(this._currentText());
+    const match = this._result.matches[this._selected];
+    const start = match ? { line: match.line, col: match.start } : this._caretStart;
+    const lineIndex = Math.max(0, Math.min(start.line, lines.length - 1));
+    const line = lines[lineIndex] ?? '';
+    const col = Math.min(start.col, line.length);
+
+    let valid = true;
+    try {
+      new RegExp(source, this._caseInsensitive ? 'i' : '');
+    } catch {
+      valid = false;
+    }
+    const run = valid ? runRegex(source, line, col, { ignoreCase: this._caseInsensitive }) : null;
+    this._debugBar.setRun(run, {
+      source,
+      line,
+      lineIndex,
+      col,
+      startLabel: tr(match ? 'debug.startMatch' : 'debug.startCaret', { line: lineIndex + 1, col: col + 1 }),
+    });
+    // open bar without a step (the regex was invalid): the first step of the new run
+    if (this._debugVisible && !this._debugBar.getStep())
+      this._debugBar.action('first');
+  }
+
+  /**
+   * Bug button / stop: shows the bar between the pattern and the example and goes to the first
+   * step, or hides it (the example and the diagram show the matches again).
+   */
+  _setDebugVisible(visible) {
+    this._debugVisible = visible;
+    this._el('debug').classList.toggle('hidden', !visible);
+    const toggle = this._el('debug-toggle');
+    toggle.classList.toggle('is-active', visible);
+    toggle.setAttribute('aria-pressed', String(visible));
+    if (visible)
+      this._debugBar.action('first');
+    else
+      this._debugBar.stop();
+    // the marked line depends on the open bar (caret start)
+    this._renderLines();
+  }
+
+  /** the caret in the example becomes the start of the debugger (a selected match is let go) */
+  _setCaretStart() {
+    const before = this._text.value.slice(0, this._text.selectionStart ?? 0);
+    const line = before.split('\n').length - 1;
+    const start = { line, col: before.length - (before.lastIndexOf('\n') + 1) };
+
+    // caret in a match: that match is selected, like a click on its row in the list
+    const hit = this._result.matches.findIndex(match => match.line === start.line
+      && (match.end > match.start ? match.start <= start.col && start.col < match.end : match.start === start.col));
+    if (hit >= 0) {
+      if (hit !== this._selected) {
+        this._caretStart = start;
+        this._select(hit);
+        this._el('matches').querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+      }
+      return;
+    }
+
+    if (start.line === this._caretStart.line && start.col === this._caretStart.col && this._selected < 0)
+      return;
+    this._caretStart = start;
+    if (this._selected >= 0) {
+      this._selected = -1;
+      this._el('matches').querySelectorAll('.is-selected').forEach(row => row.classList.remove('is-selected'));
+      this._renderCount();
+    }
+    this._updateDebugRun();
   }
 
   /** marks the active diagram node and its place in the pattern */
@@ -364,7 +476,9 @@ class RegexEditorModal {
     this._selected = -1;
     // the marks of the other text don't fit: plain until the new ones are there
     this._result = { ok: true, error: null, matches: [], truncated: false };
-    this._renderLines();
+    this._caretStart = { line: 0, col: 0 };
+    // renders the lines too
+    this._updateDebugRun();
     this._requestMatches();
   }
 
@@ -376,8 +490,9 @@ class RegexEditorModal {
       button.setAttribute('aria-checked', String(active));
     });
     const hint = this._el('hint');
-    // always the text, only invisible: the modal keeps its height when the mode changes
-    hint.textContent = this._anchoredAfter ? tr('hintAfter') : tr('hintLexer');
+    // info icon next to the mode switch (text in the tooltip), invisible in "all": the row doesn't move
+    hint.title = this._anchoredAfter ? tr('hintAfter') : tr('hintLexer');
+    hint.setAttribute('aria-label', hint.title);
     _setVisible(hint, this._anchoredAfter || mode === 'lexer');
     this._selected = -1;
     this._requestMatches();
@@ -454,9 +569,9 @@ class RegexEditorModal {
     this._result = result;
     if (this._selected >= result.matches.length)
       this._selected = -1;
-    this._renderLines();
     this._renderMatchList();
-    this._renderDiagram();
+    // the selected match can be another one now: new debugger start; renders lines + diagram
+    this._updateDebugRun();
   }
 
   // ─── Rendering ────────────────────────────────────────────────────────────
@@ -470,10 +585,22 @@ class RegexEditorModal {
       byLine.get(match.line).push({ match, index });
     });
 
-    this._lines.innerHTML = lines.map((line, lineIndex) =>
-      `<div class="regex-editor__line">${_lineHTML(line, byLine.get(lineIndex) ?? [], this._selected)}</div>`).join('');
+    // the line of the debugger shows the current step instead of the matches
+    const step = this._debugBar.getStep();
+    const debugStart = this._debugBar.getStart();
+    // line of the selected match, else (debugger open) the line of the caret start: lighter background
+    const selected = this._result.matches[this._selected];
+    const markedLine = selected ? selected.line : (this._debugVisible ? this._caretStart.line : -1);
+    this._lines.innerHTML = lines.map((line, lineIndex) => {
+      const html = step && lineIndex === debugStart.lineIndex
+        ? _debugLineHTML(line, debugStart.start, step)
+        : _lineHTML(line, byLine.get(lineIndex) ?? [], this._selected);
+      return `<div class="regex-editor__line${lineIndex === markedLine ? ' is-marked' : ''}">${html}</div>`;
+    }).join('');
     this._lines.style.minHeight = '';
     this._lines.style.minWidth = '';
+    if (step)
+      this._lines.querySelector('.regex-debug__cursor')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   _renderMatchList() {
@@ -535,10 +662,10 @@ class RegexEditorModal {
 
   _select(index, { scroll = false } = {}) {
     this._selected = index;
-    this._renderLines();
     this._el('matches').querySelectorAll('[data-match]').forEach(row =>
       row.classList.toggle('is-selected', Number(row.dataset.match) === index));
-    this._renderDiagram();
+    // the debugger starts at the match; renders lines + diagram
+    this._updateDebugRun();
     this._renderCount();
     if (scroll) {
       this._lines.querySelector('.is-selected-match')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -571,6 +698,7 @@ class RegexEditorModal {
   _destroy() {
     this._stopWatching?.();
     this._stopStepShortcut?.();
+    this._stopDebugShortcut?.();
     this._diagramView?.destroy();
     cancelAnimationFrame(this._frame);
     this._terminateWorker();
@@ -580,6 +708,42 @@ class RegexEditorModal {
 }
 
 // ─── Line markup ─────────────────────────────────────────────────────────────
+
+/**
+ * The line of the step debugger: the range from the start to the current position and a cursor
+ * bar there, colored by the kind of the step (fail, backtrack, success).
+ * @param {string} line
+ * @param {number} start - start position of the run
+ * @param {import('./RegexEngine.js').RegexStep} step
+ */
+function _debugLineHTML(line, start, step) {
+  const from = Math.min(start, step.pos);
+  const to = Math.max(start, step.pos);
+  const cursor = `<span class="regex-debug__cursor regex-debug__cursor--${step.kind}"></span>`;
+  const range = to > from ? `<span class="regex-debug__range">${escapeHTML(line.slice(from, to))}</span>` : '';
+  const atEnd = step.pos === to;
+  return escapeHTML(line.slice(0, from))
+    + (atEnd ? range + cursor : cursor + range)
+    + escapeHTML(line.slice(to));
+}
+
+/** diagram node of a range: the deepest one with exactly that range, else the smallest around it */
+function _nodeForRange(svg, start, end) {
+  let exact = null;
+  let around = null;
+  let aroundLength = Infinity;
+  for (const node of svg.querySelectorAll('.rx-node[data-start]')) {
+    const s = Number(node.dataset.start);
+    const e = Number(node.dataset.end);
+    if (s === start && e === end)
+      exact = node;
+    else if (s <= start && e >= end && e - s <= aroundLength) {
+      around = node;
+      aroundLength = e - s;
+    }
+  }
+  return exact ?? around;
+}
 
 /**
  * One line with its matches: the match as a mark, each group inside it in its color (the innermost

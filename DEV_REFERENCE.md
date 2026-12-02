@@ -251,6 +251,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `languageEditor:debugRunToRule` | `{}` | `LangSidebarRight` ("Next" of the strip) | `LangPreviewArea` (debugger runs to the next match of the selected rule) |
 | `languageEditor:debug-step` | `{ action: 'next' | 'back' | 'run' | 'first' }` | `InitHotkeys` (F10 / Shift+F10 / F5 / Shift+F5, only while debugging) | `LangPreviewArea` |
 | `regexEditor:step` | `{ direction: 1 | -1 }` | `InitHotkeys` (F3 / Shift+F3 in context `languageEditor`, only while the regex editor is open) | `RegexEditorModal` (next / previous match) |
+| `regexEditor:debug-step` | `{ action: 'next' | 'back' | 'last' | 'first' }` | `InitHotkeys` (F10 / Shift+F10 / F5 / Shift+F5, the language debugger keys, while the regex editor is open) | `RegexEditorModal` -> `RegexDebugBar.action()` |
 | `links:open-editor` | `{ linkId?, anchorAt?, slug? }` | editor toolbar (`{#}`) | `DocSidebarRight` (link modal) |
 | `zoom:changed` | `factor` | `ElectronBridge` | `InitEvents` |
 | `window:fullscreen-changed` | `isFullScreen` | `ElectronBridge` | `Titlebar` (hides the window controls) |
@@ -1495,11 +1496,14 @@ openRegexEditor({
 })
 ```
 
-- Layout: diagram (fixed viewport with pan / zoom), pattern input with the flags (`gd` + `i`), status (valid / invalid / groups),
-  issue list (click selects the place in the input), example (transparent textarea over the marked lines, same font
-  inheritance as `PreviewCodeView`) with the match list (line, column, text, groups) next to it in a fixed height,
-  mode "All matches" / "Like the lexer". The own text is kept for the session (`_lastOwnText`). Hints that come and go
-  are hidden with `is-invisible` (opacity), so the modal keeps its size.
+- Layout (top to bottom): diagram (viewport with pan / zoom), pattern input with the flags (`gd` + `i`) and the bug button of
+  the step debugger, issue list (also the compile error) (at most three rows, click selects the place in the input),
+  step debugger bar (hidden until the bug button), example (transparent textarea over the marked lines, same font inheritance
+  as `PreviewCodeView`) with the match list (line, column, text, groups) next to it, mode "All matches" / "Like the lexer" with
+  an info icon (hint in its tooltip). The own text is kept for the session (`_lastOwnText`).
+- The modal never scrolls: fixed height `min(900px, window - titlebar - 40px)`; the diagram (`flex: 0 1 220px`) and the example
+  (`flex: 1`, min 190px) share the room, every list scrolls on its own. Low windows (media queries on the height): <= 760px
+  tighter (no "Regex" label, smaller gaps), <= 580px no diagram, <= 440px (last resort, the app allows 400px) the body scrolls.
 - `RegexDiagram.renderRegexDiagram(source, { captures })` -> `{ ok, svg }`: railroad diagram of the regexpp tree (sequence,
   alternatives, groups, quantifiers incl. lazy / `{n,m}`, classes, escapes, anchors, lookarounds, back-references, `.`).
   Characters in a row are one literal. Every node is a `<g class="rx-node" data-start data-end>` (place in the pattern), nested
@@ -1526,6 +1530,23 @@ openRegexEditor({
   (`[\s\S]`, `[^]`), `lookaheadTrailingSpace`, `unicodeProperty` (`\p{..}` / `\P{..}`), `unicodeCodePoint` (`\u{..}`),
   `emptyMatch`, `lookbehindLine` (lookbehind at the pattern start), `astralInClass` / `astralQuantified` (chars outside the BMP).
   Messages: `languageEditor.regexEditor.check.<code>`. `getCaptureGroupNames(source)` -> names by group (null = unnamed).
+- Step debugger: `RegexEngine.runRegex(source, line, pos, { ignoreCase, maxSteps = 100000, record })` -> `RegexRun`
+  `{ ok, unsupported, matched, start, end, captures, steps, limitHit, hasLookbehind, furthest }`: own backtracking interpreter
+  over the regexpp tree, one attempt at `pos` (like the lexer). Semantics of JS without `u`: chars by code unit (`i` via
+  Canonicalize), classes / escape sets / `.` tested with the real engine on one char, RepeatMatcher (captures cleared per
+  iteration, empty iteration after the minimum fails), atomic lookaheads, back-reference to an unset group matches empty.
+  Lookbehind simplified (content matched forward from p = pos..0 and has to end at pos): matches like JS, captures inside can
+  differ. Not supported: modifiers `(?i:)` (`ok: false`). Steps `{ kind: match|fail|backtrack|enter-group|exit-group|success|failure,
+  start, end (node), from, pos (text), captures }`; `furthest` = furthest text position a node matched to. Too many steps or a too
+  deep recursion -> `limitHit`. Checked against the real engine with every regex of the presets at every position of their
+  example lines (sticky `y` + `d`, ~3.5 million attempts, no difference).
+- `RegexDebugBar` (`new RegexDebugBar(element, { onChange, onStop })`, `setRun(run, { source, line, lineIndex, col, startLabel })` (another start -> step 1, a new pattern keeps the step),
+  `action('first'|'back'|'next'|'last'|'stop')`, `stop()`, `getStep()`, `getStart()`): the bar between the diagram and the pattern,
+  hidden until the bug button of the diagram tools (or F10 / F5 …) shows it at the first step (`_setDebugVisible()`); its stop
+  button hides it again. The run starts at the selected match, else at the caret in the example (`_setCaretStart()`: a caret in
+  a match selects that match like a click on its row, elsewhere it lets the selected match go). The line of the selected match
+  (or, with the bar open, of the caret start) gets `is-marked` (lighter background). While active the line of the run shows the range start..pos and a cursor (`_debugLineHTML()`), the diagram the
+  captures of the step and its node (`is-step`, `is-step--<kind>`; `_nodeForRange()`: exact range, else the smallest around it).
 - CSS: `styles/RegexEditor.global.css`; colors `--regex-match-bg`, `--regex-match-bg-alt`, `--regex-match-border`,
   `--regex-group-1` … `--regex-group-6` (dark + light in `main.global.css`).
 
