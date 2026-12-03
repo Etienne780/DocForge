@@ -1127,6 +1127,33 @@ export function moveSyntaxStateRule(project, defId, fromStateId, ruleId, toState
 }
 
 /**
+ * Moves a state to another position in the list of states (only the order changes, the root
+ * state stays the root).
+ * @param {Object} project
+ * @param {string} defId
+ * @param {string} stateId
+ * @param {number} toIndex - index in the states without the moved one
+ * @returns {boolean} false if nothing changed
+ */
+export function moveSyntaxState(project, defId, stateId, toIndex) {
+  const def = findSyntaxDefinition(defId, project?.languages);
+  const fromIndex = def?.states?.findIndex(s => s.id === stateId) ?? -1;
+  if (fromIndex === -1)
+    return false;
+
+  const index = Math.max(0, Math.min(toIndex, def.states.length - 1));
+  if (index === fromIndex)
+    return false;
+
+  notifyOpenProjectChange(p => {
+    const liveDef = findSyntaxDefinition(defId, p.languages);
+    const [state] = liveDef.states.splice(liveDef.states.findIndex(s => s.id === stateId), 1);
+    liveDef.states.splice(index, 0, state);
+  }, 'languages');
+  return true;
+}
+
+/**
  * Inserts a copy of a rule (new id, free name) right after it.
  * @param {Object} project
  * @param {string} defId

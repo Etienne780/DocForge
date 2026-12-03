@@ -11,6 +11,7 @@ import {
   removeSyntaxStateRule,
   duplicateSyntaxStateRule,
   moveSyntaxStateRule,
+  moveSyntaxState,
   updateSyntaxDefinition,
   getSyntaxStateReferences,
   getFreeSyntaxName,
@@ -37,7 +38,6 @@ import {
   getEditIcon,
   getArrowUpIcon,
   getArrowDownIcon,
-  getFlagIcon,
 } from '@ui/Icon.js';
 import { LANG_EDITOR_EVENTS, getEditedLanguage, getRuleBadge } from '../helpers/LangEditorHelper.js';
 
@@ -97,12 +97,13 @@ export default class LangSidebarLeft extends Component {
     window.addEventListener('blur', this._onShiftReset);
 
     this._dnd = new DragDropHelper(tree, {
-      itemSelector: '.lang-tree__row',
-      handleSelector: '.lang-tree__grip',
+      // "Add rule" is a drop target too: the end of the block of an open state
+      itemSelector: '.lang-tree__row, .lang-tree__add-rule',
+      // a state row (not the root) is dragged by itself, a rule by its grip
+      handleSelector: '.lang-tree__grip, .lang-tree__row--state[draggable="true"]',
       idAttribute: 'rowId',
       nestable: true,
-      // a rule goes before / after another rule, onto a state it goes to its end
-      getDropPositions: target => target.dataset.ruleId ? ['before', 'after'] : ['into'],
+      getDropPositions: (target, dragged) => this._dropPositions(target, dragged),
       onReorder: (draggedId, targetId, position) => this._onDrop(draggedId, targetId, position),
     });
 
@@ -179,7 +180,7 @@ export default class LangSidebarLeft extends Component {
         for (const rule of rules)
           html += this._ruleRowHTML(state, rule);
         if (!query)
-          html += `<button type="button" class="lang-tree__add-rule" data-add-rule="${escapeHTML(state.id)}">${getPlusIcon()}${tx('addRule')}</button>`;
+          html += `<button type="button" class="lang-tree__add-rule" data-add-rule="${escapeHTML(state.id)}" data-row-id="add:${escapeHTML(state.id)}" data-state-id="${escapeHTML(state.id)}">${getPlusIcon()}${tx('addRule')}</button>`;
       }
     }
 
@@ -208,8 +209,9 @@ export default class LangSidebarLeft extends Component {
     const isRoot = state.id === lang.rootStateId;
     const selected = this._selection.stateId === state.id && !this._selection.ruleId;
     const id = escapeHTML(state.id);
+    const move = this._stateNeighbors(lang, state.id);
     return `
-      <div class="lang-tree__row lang-tree__row--state ${open ? 'is-open' : ''} ${selected ? 'is-selected' : ''}"
+      <div class="lang-tree__row lang-tree__row--state ${open ? 'is-open' : ''} ${selected ? 'is-selected' : ''}" ${isRoot ? '' : 'draggable="true"'}
            role="treeitem" aria-expanded="${open}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"
            data-row-id="state:${id}" data-state-id="${id}">
         <span class="lang-tree__chevron" aria-hidden="true">${getChevronRightIcon()}</span>
@@ -221,7 +223,8 @@ export default class LangSidebarLeft extends Component {
           <button type="button" class="icon-button icon-button--small lang-tree__more" data-action="state-menu" tabindex="-1" title="${tx('moreShift')}" aria-label="${escapeHTML(t('common.moreActions'))}">${getMoreIcon()}</button>
           <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="add-rule" tabindex="-1" title="${tx('addRule')}" aria-label="${tx('addRule')}">${getPlusIcon()}</button>
           <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="rename-state" tabindex="-1" title="${tx('rename')}" aria-label="${tx('rename')}">${getEditIcon()}</button>
-          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="make-root" tabindex="-1" title="${tx('makeRoot')}" aria-label="${tx('makeRoot')}" ${isRoot ? 'disabled' : ''}>${getFlagIcon()}</button>
+          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="state-up" tabindex="-1" title="${tx('moveUp')}" aria-label="${tx('moveUp')}" ${move.up ? '' : 'disabled'}>${getArrowUpIcon()}</button>
+          <button type="button" class="icon-button icon-button--small lang-tree__quick-action" data-action="state-down" tabindex="-1" title="${tx('moveDown')}" aria-label="${tx('moveDown')}" ${move.down ? '' : 'disabled'}>${getArrowDownIcon()}</button>
           <button type="button" class="icon-button icon-button--small icon-button--danger lang-tree__quick-action" data-action="delete-state" tabindex="-1" title="${tx(isRoot ? 'rootNoDelete' : 'deleteState')}" aria-label="${tx('deleteState')}" ${isRoot ? 'disabled' : ''}>${getTrashIcon()}</button>
         </span>
       </div>`;
@@ -331,7 +334,8 @@ export default class LangSidebarLeft extends Component {
       case 'state-menu':     this._openStateMenu(stateId, { anchor: event.target.closest('button') }); return;
       case 'add-rule':       this._addRule(stateId); return;
       case 'rename-state':   this._startRename(stateId); return;
-      case 'make-root':      this._makeRoot(stateId); return;
+      case 'state-up':       this._moveStateBy(stateId, -1); return;
+      case 'state-down':     this._moveStateBy(stateId, 1); return;
       case 'delete-state':   this._deleteState(stateId); return;
       case 'rule-menu':      this._openRuleMenu(stateId, ruleId, { anchor: event.target.closest('button') }); return;
       case 'rename-rule':    this._startRename(stateId, ruleId); return;
@@ -522,12 +526,16 @@ export default class LangSidebarLeft extends Component {
   _openStateMenu(stateId, position) {
     const lang = this._lang();
     const isRoot = lang?.rootStateId === stateId;
+    const move = this._stateNeighbors(lang, stateId);
     const place = this._menuPlace(position);
     this._select(stateId);
     openMenu([
       { name: t('languageEditor.tree.addRule'), action: () => this._addRule(stateId) },
       { name: t('languageEditor.tree.rename'), action: () => this._startRename(stateId) },
       { name: t('languageEditor.tree.makeRoot'), disabled: isRoot, action: () => this._makeRoot(stateId) },
+      { divider: true },
+      { name: t('languageEditor.tree.moveUp'), disabled: !move.up, action: () => this._moveStateBy(stateId, -1) },
+      { name: t('languageEditor.tree.moveDown'), disabled: !move.down, action: () => this._moveStateBy(stateId, 1) },
       { divider: true },
       { name: t('languageEditor.tree.deleteState'), danger: true, disabled: isRoot,
         description: isRoot ? t('languageEditor.tree.rootNoDelete') : undefined,
@@ -608,6 +616,46 @@ export default class LangSidebarLeft extends Component {
     }
   }
 
+  /**
+   * The states shown before / after a state, for move up / down. The root is always shown first
+   * and doesn't move: it has no neighbors and is no neighbor.
+   * @returns {{ up: Object|null, down: Object|null }}
+   */
+  _stateNeighbors(lang, stateId) {
+    const others = (lang?.states ?? []).filter(s => s.id !== lang.rootStateId);
+    const index = others.findIndex(s => s.id === stateId);
+    if (index === -1)
+      return { up: null, down: null };
+    return { up: others[index - 1] ?? null, down: others[index + 1] ?? null };
+  }
+
+  _moveStateBy(stateId, delta) {
+    const { up, down } = this._stateNeighbors(this._lang(), stateId);
+    const target = delta < 0 ? up : down;
+    if (target)
+      this._moveStateNextTo(stateId, target.id, delta < 0 ? 'before' : 'after');
+  }
+
+  /** Puts a state before / after another one ('after' the root = the first one below it). */
+  _moveStateNextTo(stateId, targetStateId, position) {
+    const lang = this._lang();
+    if (!lang || stateId === lang.rootStateId || stateId === targetStateId)
+      return;
+    const remaining = lang.states.filter(s => s.id !== stateId);
+    let index;
+    if (targetStateId === lang.rootStateId) {
+      const first = remaining.findIndex(s => s.id !== lang.rootStateId);
+      index = first === -1 ? remaining.length : first;
+    } else {
+      const targetIndex = remaining.findIndex(s => s.id === targetStateId);
+      if (targetIndex === -1)
+        return;
+      index = position === 'before' ? targetIndex : targetIndex + 1;
+    }
+    if (moveSyntaxState(getOpenProject(), this._langId, stateId, index))
+      this._select(stateId);
+  }
+
   _makeRoot(stateId) {
     updateSyntaxDefinition(getOpenProject(), this._langId, { rootStateId: stateId });
   }
@@ -642,9 +690,39 @@ export default class LangSidebarLeft extends Component {
    * @param {string} targetId  - 'rule:…' or 'state:<stateId>'
    * @param {'before'|'after'|'into'} position
    */
+  /**
+   * Allowed drops: a rule before / after a rule or onto a state / its "Add rule" (to its end).
+   * A state goes before / after the whole block of another state (its row, rules and "Add rule"):
+   * before = on the state row, after = below the last row of the block (the state row if closed).
+   * Nothing goes above the root, it stays first.
+   */
+  _dropPositions(target, dragged) {
+    const { stateId, ruleId, rowId } = target.dataset;
+    if (dragged?.dataset.rowId?.startsWith('state:')) {
+      const next = target.nextElementSibling;
+      const isBlockEnd = !next || next.dataset.stateId !== stateId;
+      const isStateRow = rowId?.startsWith('state:');
+      const positions = [];
+      if (isStateRow && stateId !== this._lang()?.rootStateId)
+        positions.push('before');
+      if (isBlockEnd)
+        positions.push('after');
+      return positions;
+    }
+    return ruleId ? ['before', 'after'] : ['into'];
+  }
+
   _onDrop(draggedId, targetId, position) {
     const [kind, fromStateId, ruleId] = draggedId.split(':');
-    if (kind !== 'rule' || !targetId || draggedId === targetId)
+    if (!targetId || draggedId === targetId)
+      return;
+    if (kind === 'state') {
+      // any row of the target block stands for its state
+      const [, targetStateId] = targetId.split(':');
+      this._moveStateNextTo(fromStateId, targetStateId, position === 'before' ? 'before' : 'after');
+      return;
+    }
+    if (kind !== 'rule')
       return;
 
     const lang = this._lang();
@@ -653,8 +731,8 @@ export default class LangSidebarLeft extends Component {
     if (!toState)
       return;
 
-    // onto a state: at its end
-    if (targetKind === 'state') {
+    // onto a state or its "Add rule": at its end
+    if (targetKind === 'state' || targetKind === 'add') {
       const length = toState.rules.length - (fromStateId === toStateId ? 1 : 0);
       this._moveRule(fromStateId, ruleId, toStateId, length);
       return;

@@ -240,7 +240,9 @@
   pointer-events: none;
 }
 
+/* also a drop target (drag-over indicator lines) */
 .lang-tree__add-rule {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--spacing-xxs);

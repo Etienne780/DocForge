@@ -52,7 +52,7 @@ export class DragDropHelper {
     placeHolderClass = '',
     nestable = false,
     nestZoneRatio = 0.25, // size of the top/bottom "before"/"after" bands, as a fraction of item height
-    getDropPositions = null, // nestable: (targetEl) => allowed positions ('before' | 'into' | 'after'), [] = no drop
+    getDropPositions = null, // nestable: (targetEl, draggedEl) => allowed positions ('before' | 'into' | 'after'), [] = no drop
     onReorder,
   }) {
     this._container = containerEl;
@@ -241,7 +241,7 @@ export class DragDropHelper {
 
     const rect = target.getBoundingClientRect();
     const ratio = (e.clientY - rect.top) / rect.height;
-    const allowed = this._getDropPositions?.(target) ?? ['before', 'into', 'after'];
+    const allowed = this._getDropPositions?.(target, this._dragEl) ?? ['before', 'into', 'after'];
     if (!allowed.length) {
       this._clearDropIndicator();
       return;
