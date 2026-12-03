@@ -82,11 +82,6 @@ export default class LangSidebarLeft extends Component {
 
     const tree = this.element('tree');
     tree.addEventListener('click', event => this._onTreeClick(event));
-    tree.addEventListener('dblclick', event => {
-      const row = event.target.closest('.lang-tree__row--state');
-      if (row && !event.target.closest('button, input'))
-        this._toggleState(row.dataset.stateId);
-    });
     tree.addEventListener('contextmenu', event => this._onContextMenu(event));
     tree.addEventListener('keydown', event => this._onKeyDown(event));
 
@@ -113,7 +108,9 @@ export default class LangSidebarLeft extends Component {
 
     this.subscribe(LANG_EDITOR_EVENTS.selected, selection => {
       this._selection = selection;
-      this._openStates.add(selection.stateId);
+      // a selected rule has to be visible; a state opens / closes only by a click on its row
+      if (selection.ruleId)
+        this._openStates.add(selection.stateId);
       this._render();
       this._scrollToSelection();
     });
@@ -215,7 +212,7 @@ export default class LangSidebarLeft extends Component {
       <div class="lang-tree__row lang-tree__row--state ${open ? 'is-open' : ''} ${selected ? 'is-selected' : ''}"
            role="treeitem" aria-expanded="${open}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"
            data-row-id="state:${id}" data-state-id="${id}">
-        <button type="button" class="lang-tree__chevron" data-toggle="${id}" tabindex="-1" aria-label="${tx(open ? 'collapse' : 'expand')}">${getChevronRightIcon()}</button>
+        <span class="lang-tree__chevron" aria-hidden="true">${getChevronRightIcon()}</span>
         <span class="lang-tree__state-icon" aria-hidden="true">${getStackIcon()}</span>
         <span class="lang-tree__name">${this._highlight(state.name)}</span>
         ${isRoot ? `<span class="lang-tree__root-tag" title="${tx('rootTitle')}">${tx('root')}</span>` : ''}
@@ -324,12 +321,6 @@ export default class LangSidebarLeft extends Component {
       return;
     }
 
-    const toggle = event.target.closest('[data-toggle]');
-    if (toggle) {
-      this._toggleState(toggle.dataset.toggle);
-      return;
-    }
-
     const row = event.target.closest('.lang-tree__row');
     if (!row || event.target.closest('.lang-tree__rename'))
       return;
@@ -360,6 +351,9 @@ export default class LangSidebarLeft extends Component {
       case 'delete-rule':    this._deleteRule(stateId, ruleId); return;
     }
 
+    // a click anywhere on a state row opens / closes it
+    if (!ruleId)
+      this._toggleState(stateId);
     this._select(stateId, ruleId ?? null);
   }
 

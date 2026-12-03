@@ -123,17 +123,7 @@
 .lang-tree__chevron {
   width: 16px;
   height: 16px;
-  padding: 0;
-  background: none;
-  border: none;
-  border-radius: var(--spacing-xxs);
-  cursor: pointer;
   transition: transform 0.12s;
-}
-
-.lang-tree__chevron:hover {
-  color: var(--text-primary);
-  background: var(--background-surface);
 }
 
 .lang-tree__row.is-open .lang-tree__chevron {

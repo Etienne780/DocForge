@@ -208,16 +208,6 @@ export default {
       de: 'Alle zuklappen'
     },
 
-    expand: {
-      en: 'Expand',
-      de: 'Aufklappen'
-    },
-
-    collapse: {
-      en: 'Collapse',
-      de: 'Zuklappen'
-    },
-
     search: {
       en: 'Filter states and rules…',
       de: 'Zustände und Regeln filtern…'
