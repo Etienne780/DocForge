@@ -10,7 +10,7 @@
   - A language can have several examples, one of them is shown on its card
   - The colors of each type can be changed right in the editor, and new color styles can be created there
   - Names the language should know from the start, like built-in functions, are set in the symbols tab
-  - A debugger goes through the highlighting step by step and shows which rules were tried and why one matched (`F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule, `Shift+F5` restart)
+  - A debugger goes through the highlighting step by step and shows which rules were tried, why one matched and which symbols are known globally and in each state (`F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule, `Shift+F5` restart)
   - Every regular expression field opens a regex editor: see the expression as a diagram, test it on the example or your own text, see all matches with their capture groups, go through a match step by step, get warnings for things the highlighter handles differently, like line breaks, and look up any regex syntax in a searchable glossary with examples
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
@@ -45,7 +45,7 @@
 - View components renamed with the prefix of their view (`DocSidebarLeft`, `ThemeDocPreview`, `HubToolbar`, ...), folders, files, classes and root CSS classes
 - Added the empty component files of the language style editor (`LangStyleHeader`, `LangStyleSidebarLeft`, `LangStylePreviewArea`, `LangStyleSidebarRight`)
 - Syntax highlighter worker: regexes cached by source + flags instead of rule id, invalid regexes never match, endless empty matches are stopped, annotate mode with rule / state data and stats (`highlightDefAsHTML()`); the CSS of a style is replaced when it changed
-- Syntax highlighter worker: debug mode `highlightDefAsHTML({ debug: true })` records the run step by step (`DebugStep`: rules tried, tokens, captures, symbols, transition, state stack), only built when asked for
+- Syntax highlighter worker: debug mode `highlightDefAsHTML({ debug: true })` records the run step by step (`DebugStep`: rules tried, tokens, captures, symbols, symbol tables, transition, state stack), only built when asked for
 - Language editor events `languageEditor:debug`, `languageEditor:debugRunToRule` and `languageEditor:debug-step`; shortcuts `LanguageEditor:debugStep` / `debugBack` / `debugRunToRule` / `debugRestart`
 - Regex editor `openRegexEditor()` in `@common/regexEditor` with `RegexSupportCheck.check()`, `renderRegexDiagram()` and matching in a worker; new dependency `@eslint-community/regexpp`
 - Regex editor events `regexEditor:step` and `regexEditor:debug-step`; shortcuts `LanguageEditor:regexNextMatch` / `regexPrevMatch`; own regex engine `runRegex()` for the step debugger; regex glossary (`RegexGlossaryData.js`, texts in the new i18n file `regexGlossary.js`)

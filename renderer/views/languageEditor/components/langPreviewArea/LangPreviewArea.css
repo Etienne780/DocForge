@@ -896,37 +896,43 @@ summary.lang-preview__drawer-section {
   font-weight: 600;
 }
 
+/* the slider has the shared style (.range-input: track 20px with a 1px border, handle 8px) */
 .lang-debug__scrub {
   position: relative;
   display: flex;
   align-items: center;
   flex: 1;
   min-width: 120px;
-  height: 26px;
+  height: 20px;
 }
 
 .lang-debug__slider {
   width: 100%;
-  accent-color: var(--text-warning);
 }
 
+/* the matches of the marked rule over the track: the handle center moves between
+   border + half the handle on both sides (1px + 4px), the ticks are centered on those points,
+   as high as the track minus 4px at the top and bottom */
 .lang-debug__ticks {
   position: absolute;
-  left: 8px;
-  right: 8px;
-  top: 20px;
-  height: 4px;
+  top: 4px;
+  bottom: 4px;
+  left: 5px;
+  right: 5px;
   pointer-events: none;
 }
 
 .lang-debug__tick {
   position: absolute;
-  width: 2px;
-  height: 4px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--accent-color);
-  opacity: 0.85;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--border-color-secondary);
+}
+
+.lang-debug__tick.is-current {
+  visibility: hidden;
 }
 
 .lang-debug__mark {
@@ -1011,7 +1017,7 @@ summary.lang-preview__drawer-section {
 
 .lang-debug__details {
   display: grid;
-  grid-template-columns: 1.25fr 1fr 0.7fr;
+  grid-template-columns: 1.25fr 1fr 0.9fr;
   height: 230px;
   min-height: 120px;
   flex-shrink: 0;
@@ -1211,7 +1217,13 @@ summary.lang-preview__drawer-section {
   color: var(--accent-color);
 }
 
-/* state stack: top first */
+/* state stack: top first, each frame with its symbols, the global symbols at the bottom */
+.lang-debug__stack-search {
+  flex-shrink: 0;
+  width: auto;
+  margin: var(--spacing-xs) var(--spacing-s) 0;
+}
+
 .lang-debug__column--stack .lang-debug__column-body {
   display: flex;
   flex-direction: column;
@@ -1219,22 +1231,138 @@ summary.lang-preview__drawer-section {
   padding: var(--spacing-xs) var(--spacing-s);
 }
 
+.lang-debug__section {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
 .lang-debug__frame {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
+  flex-shrink: 0;
+  width: 100%;
   min-height: 26px;
   padding: 0 var(--spacing-xs);
   border-radius: var(--spacing-xxs);
+  font: inherit;
   font-size: var(--font-size-xs);
+  text-align: left;
   color: var(--text-muted);
   background: var(--background-elevated);
   border: 1px solid var(--border-color);
 }
 
+button.lang-debug__frame {
+  cursor: pointer;
+}
+
+button.lang-debug__frame:hover {
+  border-color: var(--border-color-secondary);
+}
+
+button.lang-debug__frame:focus-visible {
+  outline: none;
+  border-color: var(--accent-color);
+}
+
+.lang-debug__frame-chevron {
+  display: inline-flex;
+  justify-content: center;
+  width: 12px;
+  flex-shrink: 0;
+}
+
+.lang-debug__frame-chevron svg {
+  width: 11px;
+  height: 11px;
+  transition: transform 0.12s;
+}
+
+.lang-debug__frame.is-open .lang-debug__frame-chevron svg {
+  transform: rotate(90deg);
+}
+
+.lang-debug__frame-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lang-debug__frame-count {
+  padding: 0 5px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  line-height: 15px;
+  background: var(--background-raised);
+}
+
 .lang-debug__frame-level {
   margin-left: auto;
   font-size: 10.5px;
+}
+
+.lang-debug__frame--global {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.lang-debug__frame--global .lang-debug__frame-count {
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+/* the symbols of a frame, below it */
+.lang-debug__symbols {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--spacing-xxs) 11px;
+  padding: 2px 0 2px var(--spacing-xs);
+  border-left: 1px solid var(--border-color);
+}
+
+.lang-debug__symbol {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  min-height: 20px;
+  padding: 0 var(--spacing-xxs);
+  border-radius: 3px;
+  font-size: var(--font-size-xs);
+  line-height: 20px;
+}
+
+.lang-debug__symbol-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-family-mono);
+  color: var(--text-primary);
+}
+
+.lang-debug__symbol-type {
+  flex-shrink: 0;
+  color: var(--accent-color);
+}
+
+.lang-debug__symbol-tag {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* registered by the current step */
+.lang-debug__symbol.is-new {
+  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+}
+
+.lang-debug__symbol--empty {
+  color: var(--text-muted);
 }
 
 .lang-debug__frame.is-top {

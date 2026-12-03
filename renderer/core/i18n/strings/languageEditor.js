@@ -1079,13 +1079,43 @@ export default {
     },
 
     stack: {
-      en: 'State stack',
-      de: 'State-Stack'
+      en: 'Stack & symbols',
+      de: 'Stack & Symbole'
     },
 
     stackTitle: {
-      en: 'After this step, the top is the current state',
-      de: 'Nach diesem Schritt, oben ist der aktuelle State'
+      en: 'After this step, the top is the current state. Each state shows the symbols registered in it, the global ones are at the bottom',
+      de: 'Nach diesem Schritt, oben ist der aktuelle State. Jeder State zeigt die in ihm registrierten Symbole, die globalen stehen unten'
+    },
+
+    stackSearch: {
+      en: 'Search symbols',
+      de: 'Symbole suchen'
+    },
+
+    globalScope: {
+      en: 'Global',
+      de: 'Global'
+    },
+
+    rootScopeTitle: {
+      en: 'Symbols registered in the root state are global',
+      de: 'Im Root-State registrierte Symbole sind global'
+    },
+
+    noScopeSymbols: {
+      en: 'No symbols',
+      de: 'Keine Symbole'
+    },
+
+    sourcePredefined: {
+      en: 'predefined',
+      de: 'vordefiniert'
+    },
+
+    sourceHoisted: {
+      en: 'hoisted',
+      de: 'vorab'
     },
 
     resultMatch: {

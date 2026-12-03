@@ -58,6 +58,9 @@ export class LangDebugger {
     this._truncated = false;
     this._markRuleId = null;
     this._lastStackKey = '';
+    this._symbolSources = new Map(); // name -> { type, source } of the predefined / hoisted symbols
+    this._collapsed = new Set();     // closed sections of the stack column (_sectionKey)
+    this._stackQuery = '';
 
     this._buildBar();
     this._buildDetails();
@@ -79,12 +82,13 @@ export class LangDebugger {
 
   /**
    * A new debug run (first one, or the language / text changed): stays at the same text position.
-   * @param {{ steps: Object[], truncated: boolean }|null} run
+   * @param {{ steps: Object[], truncated: boolean, symbols: Array<{ name: string, type: string, source: string }> }|null} run
    * @param {string} text
    */
   setRun(run, text) {
     const offset = this.currentStep()?.start ?? null;
     this._steps = run?.steps ?? [];
+    this._symbolSources = new Map((run?.symbols ?? []).map(sym => [sym.name, sym]));
     this._truncated = !!run?.truncated;
     this._text = text;
     this._nav = [];
@@ -282,7 +286,7 @@ export class LangDebugger {
       </div>
       <div class="lang-debug__count" data-debug-count></div>
       <div class="lang-debug__scrub">
-        <input type="range" class="lang-debug__slider" data-debug-slider min="0" max="0" value="0" aria-label="${tx('stepSlider')}">
+        <input type="range" class="range-input lang-debug__slider" data-debug-slider min="0" max="0" value="0" aria-label="${tx('stepSlider')}">
         <div class="lang-debug__ticks" data-debug-ticks aria-hidden="true"></div>
       </div>
       <div class="lang-debug__mark" data-debug-mark title="${tx('markTitle')}"></div>
@@ -329,6 +333,9 @@ export class LangDebugger {
     slider.max = String(Math.max(0, this._nav.length - 1));
     slider.value = String(this._navPos);
     slider.disabled = this._nav.length < 2;
+    // fill of the shared slider style (.range-input) up to the value
+    const last = this._nav.length - 1;
+    slider.style.setProperty('--range-fill', `${last > 0 ? (this._navPos / last) * 100 : 0}%`);
   }
 
   /** The matches of the marked rule on the timeline. */
@@ -341,8 +348,9 @@ export class LangDebugger {
     }
     const parts = [];
     this._nav.forEach((index, pos) => {
+      // the ticks lie over the track: the one under the handle is hidden
       if (this._isMarkHit(this._steps[index]))
-        parts.push(`<span class="lang-debug__tick" data-tick="${(pos / last).toFixed(4)}"></span>`);
+        parts.push(`<span class="lang-debug__tick${pos === this._navPos ? ' is-current' : ''}" data-tick="${(pos / last).toFixed(4)}"></span>`);
     });
     ticks.innerHTML = parts.join('');
     // no inline styles in HTML (CSP), the position is set from JS
@@ -374,6 +382,10 @@ export class LangDebugger {
       </div>
       <div class="lang-debug__column lang-debug__column--stack">
         <div class="lang-debug__column-header" title="${tx('stackTitle')}"><span>${tx('stack')}</span></div>
+        <div class="search-wrapper lang-debug__stack-search">
+          <span class="search-wrapper__icon" aria-hidden="true">⌕</span>
+          <input type="text" class="search-input" data-debug-stack-search placeholder="${tx('stackSearch')}" aria-label="${tx('stackSearch')}" autocomplete="off" spellcheck="false">
+        </div>
         <div class="lang-debug__column-body" data-debug-stack></div>
       </div>`;
 
@@ -382,6 +394,23 @@ export class LangDebugger {
       if (row)
         this._onSelectRule(row.dataset.stateId, row.dataset.ruleId);
     });
+
+    this._details.querySelector('[data-debug-stack-search]').addEventListener('input', event => {
+      this._stackQuery = event.target.value.trim().toLowerCase();
+      this._renderStack();
+    });
+
+    this._details.querySelector('[data-debug-stack]').addEventListener('click', event => {
+      const toggle = event.target.closest('[data-section]');
+      if (!toggle)
+        return;
+      const key = toggle.dataset.section;
+      if (this._collapsed.has(key))
+        this._collapsed.delete(key);
+      else
+        this._collapsed.add(key);
+      this._renderStack();
+    });
   }
 
   _renderDetails() {
@@ -389,14 +418,13 @@ export class LangDebugger {
     const stateEl = this._details.querySelector('[data-debug-state]');
     const attemptsEl = this._details.querySelector('[data-debug-attempts]');
     const resultEl = this._details.querySelector('[data-debug-result]');
-    const stackEl = this._details.querySelector('[data-debug-stack]');
 
     if (!step) {
       stateEl.textContent = '';
       const notice = this._steps.length ? '' : `<div class="lang-debug__empty">${tx('empty')}</div>`;
       attemptsEl.innerHTML = notice;
       resultEl.innerHTML = '';
-      stackEl.innerHTML = '';
+      this._renderStack();
       return;
     }
 
@@ -404,7 +432,12 @@ export class LangDebugger {
     attemptsEl.innerHTML = this._attemptsHTML(step)
       + (this._truncated ? `<div class="lang-debug__empty">${tx('truncated', { max: MAX_STEPS })}</div>` : '');
     resultEl.innerHTML = this._resultHTML(step);
-    stackEl.innerHTML = this._stackHTML(step);
+    this._renderStack();
+  }
+
+  _renderStack() {
+    const step = this.currentStep();
+    this._details.querySelector('[data-debug-stack]').innerHTML = step ? this._stackHTML(step) : '';
   }
 
   _attemptsHTML(step) {
@@ -513,15 +546,70 @@ export class LangDebugger {
     const animate = key !== this._lastStackKey;
     this._lastStackKey = key;
 
-    return stack.map((stateId, level) => {
-      const isTop = level === stack.length - 1;
-      const isNew = animate && level >= stack.length - pushed;
-      return `
-        <div class="lang-debug__frame${isTop ? ' is-top' : ''}${isNew ? ' is-new' : ''}">
-          <span class="lang-debug__mono">${escapeHTML(this._stateName(stateId))}</span>
+    // symbol tables after the step: level 0 is the global one (also the scope of the root state),
+    // every pushed state has its own
+    const scopes = step.scopes ?? [];
+    const frames = stack.map((stateId, level) => {
+      const classes = `lang-debug__frame${level === stack.length - 1 ? ' is-top' : ''}${animate && level >= stack.length - pushed ? ' is-new' : ''}`;
+      const name = `<span class="lang-debug__mono lang-debug__frame-name">${escapeHTML(this._stateName(stateId))}</span>`;
+      if (level === 0) {
+        return `
+          <div class="${classes}" title="${tx('rootScopeTitle')}">
+            <span class="lang-debug__frame-chevron"></span>${name}
+            <span class="lang-debug__frame-level">${level}</span>
+          </div>`;
+      }
+      return this._sectionHTML(`${level}:${stateId}`, classes, name, level, scopes[level], step, false);
+    }).reverse();
+
+    const globalName = `<span class="lang-debug__frame-name">${tx('globalScope')}</span>`;
+    frames.push(this._sectionHTML('global', 'lang-debug__frame lang-debug__frame--global', globalName, '', scopes[0], step, true));
+    return frames.join('');
+  }
+
+  /**
+   * A frame of the stack column that opens / closes, with the symbols of its table below.
+   * While searching, only the matching symbols are shown (also of closed sections).
+   */
+  _sectionHTML(key, classes, nameHTML, level, table, step, isGlobal) {
+    const entries = Object.entries(table ?? {});
+    const query = this._stackQuery;
+    const shown = query
+      ? entries.filter(([name, type]) => name.toLowerCase().includes(query) || type.toLowerCase().includes(query))
+      : entries;
+    const open = query ? shown.length > 0 : !this._collapsed.has(key);
+    const count = query ? `${shown.length}/${entries.length}` : String(entries.length);
+
+    let body = '';
+    if (open) {
+      body = shown.length
+        ? shown.map(([name, type]) => this._symbolHTML(name, type, step, isGlobal)).join('')
+        : `<div class="lang-debug__symbol lang-debug__symbol--empty">${tx('noScopeSymbols')}</div>`;
+      body = `<div class="lang-debug__symbols">${body}</div>`;
+    }
+
+    return `
+      <div class="lang-debug__section">
+        <button type="button" class="${classes}${open ? ' is-open' : ''}" data-section="${escapeHTML(key)}" aria-expanded="${open}">
+          <span class="lang-debug__frame-chevron" aria-hidden="true">${getChevronRightIcon()}</span>${nameHTML}
+          <span class="lang-debug__frame-count">${count}</span>
           <span class="lang-debug__frame-level">${level}</span>
-        </div>`;
-    }).reverse().join('');
+        </button>
+        ${body}
+      </div>`;
+  }
+
+  _symbolHTML(name, type, step, isGlobal) {
+    const isNew = step.registered.some(sym => sym.name === name && sym.type === type);
+    const known = isGlobal ? this._symbolSources.get(name) : null;
+    const tag = known && known.type === type
+      ? `<span class="lang-debug__symbol-tag">${tx(known.source === 'predefined' ? 'sourcePredefined' : 'sourceHoisted')}</span>`
+      : '';
+    return `
+      <div class="lang-debug__symbol${isNew ? ' is-new' : ''}">
+        <span class="lang-debug__symbol-name">${escapeHTML(name)}</span>
+        <span class="lang-debug__symbol-type">${escapeHTML(type)}</span>${tag}
+      </div>`;
   }
 
   /** 0-based line and column of an offset in the text. */

@@ -46,12 +46,14 @@ const MAX_DEBUG_STEPS = 20000;
  * @property {Array<{ group: number, text: string, type: string }>} captures
  * @property {Array<{ name: string, type: string, scope: string }>} registered
  * @property {Array<{ name: string, type: string }>} lookups
+ * @property {Array<Object<string, string>>} scopes - symbol tables after the step (name -> token type), one per
+ *   entry of stackAfter, index 0 = global; unchanged levels share the object of the step before
  * @property {{ type: 'push'|'pop'|'set', states?: string[], count?: number, target?: string }|null} transition
  * @property {boolean} [atLineEnd] - end pattern matched at the end of the line
  * @property {boolean} [blank]     - content step of whitespace only
  * @property {string|null} [regionRuleId] - content step: the begin/end rule whose content it is
  */
-/** @type {{ steps: DebugStep[], truncated: boolean, symbols: Array, lineOffsets: number[], styleObject: Object }|null} */
+/** @type {{ steps: DebugStep[], truncated: boolean, symbols: Array, lineOffsets: number[], styleObject: Object, scopes: Array|null, dirtyScopes: Set<number> }|null} */
 let _debug = null;
 /** @type {{ captures: Array, registered: Array, lookups: Array }|null} collects the info of one action */
 let _stepInfo = null;
@@ -83,7 +85,7 @@ self.onmessage = async e => {
     const styleObject = _generateStyleObject(highlightStyle, syntaxDefinition.id, highlightStyle.id ?? 'none');
     const css = _generateCss(highlightStyle, styleObject);
     if (debug)
-      _debug = { steps: [], truncated: false, symbols: [], lineOffsets: _lineOffsets(text), styleObject };
+      _debug = { steps: [], truncated: false, symbols: [], lineOffsets: _lineOffsets(text), styleObject, scopes: null, dirtyScopes: new Set() };
     self.postMessage({
       ok: true,
       done: false,
@@ -440,7 +442,7 @@ function _lexeChunk(stateMap, carry, lines, lineBase = 0) {
         tokens.push(token);
 
         if (_debug)
-          _recordContentStep(lineBase + lineIdx, token, stateStack, trace, lastTokenType, activeRule?.id ?? null);
+          _recordContentStep(lineBase + lineIdx, token, stateStack, symbolScopes, trace, lastTokenType, activeRule?.id ?? null);
 
         if (!/\s/.test(ch))
           lastTokenType = tokenType;
@@ -472,7 +474,7 @@ function _lexeChunk(stateMap, carry, lines, lineBase = 0) {
       if (_debug) {
         _recordRuleStep({
           match, line: lineBase + lineIdx, col: pos, stateId: currentState.id,
-          stackBefore, stateStack, trace, lastTokenType: tokenTypeBefore, tokens: emittedTokens,
+          stackBefore, stateStack, symbolScopes, trace, lastTokenType: tokenTypeBefore, tokens: emittedTokens,
         });
       }
 
@@ -505,7 +507,7 @@ function _lexeChunk(stateMap, carry, lines, lineBase = 0) {
         if (_debug) {
           _recordRuleStep({
             match: endMatch, line: lineBase + lineIdx, col: m.index, stateId,
-            stackBefore, stateStack, lastTokenType, tokens: emittedTokens, atLineEnd: true,
+            stackBefore, stateStack, symbolScopes, lastTokenType, tokens: emittedTokens, atLineEnd: true,
             trace: [{ ruleId: activeRule.id, stateId: _ownerStateId(stateMap, activeRule.id), via: [], result: 'match', phase: 'end' }],
           });
         }
@@ -660,6 +662,22 @@ function _pushDebugStep(step) {
   _debug.steps.push(step);
 }
 
+/**
+ * The symbol tables as they are now: only the levels written or pushed since the last call are
+ * copied, the others (and the whole array, if nothing changed) are shared with the step before
+ * (postMessage keeps shared objects shared).
+ */
+function _snapshotScopes(symbolScopes) {
+  const prev = _debug.scopes;
+  if (prev && prev.length === symbolScopes.length && !_debug.dirtyScopes.size)
+    return prev;
+  const snapshot = symbolScopes.map((scope, level) =>
+    (prev?.[level] && !_debug.dirtyScopes.has(level)) ? prev[level] : Object.assign(Object.create(null), scope));
+  _debug.dirtyScopes.clear();
+  _debug.scopes = snapshot;
+  return snapshot;
+}
+
 function _debugToken(line, token) {
   return {
     start: _debug.lineOffsets[line] + token.col,
@@ -671,7 +689,7 @@ function _debugToken(line, token) {
 }
 
 /** A char no rule matched: joins the content step before it (same line, state and stack). */
-function _recordContentStep(line, token, stateStack, trace, lastTokenType, regionRuleId) {
+function _recordContentStep(line, token, stateStack, symbolScopes, trace, lastTokenType, regionRuleId) {
   if (_debug.truncated)
     return;
 
@@ -703,6 +721,7 @@ function _recordContentStep(line, token, stateStack, trace, lastTokenType, regio
     captures: [],
     registered: [],
     lookups: [],
+    scopes: _snapshotScopes(symbolScopes),
     transition: null,
     blank,
     regionRuleId,
@@ -710,7 +729,7 @@ function _recordContentStep(line, token, stateStack, trace, lastTokenType, regio
 }
 
 /** A rule matched (match / begin / end). */
-function _recordRuleStep({ match, line, col, stateId, stackBefore, stateStack, trace, lastTokenType, tokens, atLineEnd = false }) {
+function _recordRuleStep({ match, line, col, stateId, stackBefore, stateStack, symbolScopes, trace, lastTokenType, tokens, atLineEnd = false }) {
   const info = _stepInfo ?? { captures: [], registered: [], lookups: [] };
   _stepInfo = null;
   if (_debug.truncated)
@@ -741,6 +760,7 @@ function _recordRuleStep({ match, line, col, stateId, stackBefore, stateStack, t
     captures: info.captures,
     registered: info.registered,
     lookups: info.lookups,
+    scopes: _snapshotScopes(symbolScopes),
     transition,
     atLineEnd,
   });
@@ -884,6 +904,7 @@ function _writeSymbol(symbolScopes, name, tokenType, scope, ruleId = null) {
     ? symbolScopes.length - 1
     : 0; // RegisterScope.GLOBAL oder kein scope angegeben
   symbolScopes[targetIndex][name] = tokenType;
+  _debug?.dirtyScopes.add(targetIndex);
   _recordSymbol(name, tokenType, scope, ruleId);
   _stepInfo?.registered.push({ name, type: tokenType, scope: scope ?? RegisterScope.GLOBAL });
 }
@@ -1064,6 +1085,7 @@ function _applyTransition(match, stateStack, symbolScopes, activeBeginRules, sta
       if (target) {
         stateStack.push(target);
         symbolScopes.push(Object.create(null));
+        _debug?.dirtyScopes.add(symbolScopes.length - 1);
       }
     }
 
@@ -1094,6 +1116,7 @@ function _applyTransition(match, stateStack, symbolScopes, activeBeginRules, sta
     if (target) {
       stateStack.push(target);
       symbolScopes.push(Object.create(null));
+      _debug?.dirtyScopes.add(symbolScopes.length - 1);
     }
   } else if (t.type === TransitionType.POP) {
     const count = t.popCount ?? 1;
