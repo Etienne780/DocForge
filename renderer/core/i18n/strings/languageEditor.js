@@ -699,6 +699,11 @@ export default {
       de: 'End-Aktion'
     },
 
+    endActionHint: {
+      en: 'The end leaves the inner state first. push / set then go on from the state the begin was in, pop leaves the given levels (the inner state counts).',
+      de: 'Das Ende verlässt zuerst den inneren Zustand. push / set gehen danach vom Zustand aus weiter, in dem das Begin stand, pop verlässt die angegebenen Ebenen (der innere Zustand zählt mit).'
+    },
+
     include: {
       en: 'Include',
       de: 'Include'

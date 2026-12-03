@@ -1071,6 +1071,22 @@ function _applyAction(match, lineIdx, pos, symbolScopes, currentStateId) {
   return tokens;
 }
 
+/** A new state with its own symbol table on top. */
+function _pushState(stateStack, symbolScopes, target) {
+  stateStack.push(target);
+  symbolScopes.push(Object.create(null));
+  _debug?.dirtyScopes.add(symbolScopes.length - 1);
+}
+
+/** Leaves `count` states with their symbol tables (the root always stays). */
+function _popStates(stateStack, symbolScopes, count) {
+  for (let i = 0; i < count && stateStack.length > 1; i++) {
+    stateStack.pop();
+    if (symbolScopes.length > 1)
+      symbolScopes.pop();
+  }
+}
+
 function _applyTransition(match, stateStack, symbolScopes, activeBeginRules, stateMap) {
   const { rule, match: m, type } = match;
  
@@ -1080,30 +1096,34 @@ function _applyTransition(match, stateStack, symbolScopes, activeBeginRules, sta
       ? explicitT.targetStateId
       : rule.innerStateId;
  
-    if (targetId) {
-      const target = stateMap[targetId];
-      if (target) {
-        stateStack.push(target);
-        symbolScopes.push(Object.create(null));
-        _debug?.dirtyScopes.add(symbolScopes.length - 1);
-      }
-    }
+    const target = targetId ? stateMap[targetId] : null;
+    if (target)
+      _pushState(stateStack, symbolScopes, target);
 
+    // the end leaves the inner state only if the begin entered one
     const endRegex = rule.dynamicEnd ? _compileDynamicEnd(rule, m) : null;
-    activeBeginRules.push({ rule, endRegex });
+    activeBeginRules.push({ rule, endRegex, pushed: !!target });
     return;
   }
  
   if (type === 'end') {
-    activeBeginRules.pop();
- 
+    const entry = activeBeginRules.pop();
     const explicitT = rule.endAction?.transition;
-    const count = (explicitT?.type === TransitionType.POP) ? (explicitT.popCount ?? 1) : 1;
-    for (let i = 0; i < count && stateStack.length > 1; i++) {
-      stateStack.pop();
-      if (symbolScopes.length > 1)
-        symbolScopes.pop();
+
+    // pop: the given levels (the inner state counts); otherwise the inner state is left first and
+    // push / set go on from the state the begin was in
+    if (explicitT?.type === TransitionType.POP) {
+      _popStates(stateStack, symbolScopes, explicitT.popCount ?? 1);
+      return;
     }
+    if (entry?.pushed)
+      _popStates(stateStack, symbolScopes, 1);
+
+    const target = explicitT?.targetStateId ? stateMap[explicitT.targetStateId] : null;
+    if (target && explicitT.type === TransitionType.PUSH)
+      _pushState(stateStack, symbolScopes, target);
+    else if (target && explicitT.type === TransitionType.SET && stateStack.length > 0)
+      stateStack[stateStack.length - 1] = target;
     return;
   }
  
@@ -1113,19 +1133,10 @@ function _applyTransition(match, stateStack, symbolScopes, activeBeginRules, sta
  
   if (t.type === TransitionType.PUSH && t.targetStateId) {
     const target = stateMap[t.targetStateId];
-    if (target) {
-      stateStack.push(target);
-      symbolScopes.push(Object.create(null));
-      _debug?.dirtyScopes.add(symbolScopes.length - 1);
-    }
+    if (target)
+      _pushState(stateStack, symbolScopes, target);
   } else if (t.type === TransitionType.POP) {
-    const count = t.popCount ?? 1;
-
-    for (let i = 0; i < count && stateStack.length > 1; i++) {
-      stateStack.pop();
-      if (symbolScopes.length > 1)
-        symbolScopes.pop();
-    }
+    _popStates(stateStack, symbolScopes, t.popCount ?? 1);
   } else if (t.type === TransitionType.SET && t.targetStateId) {
     const target = stateMap[t.targetStateId];
     if (target && stateStack.length > 0)

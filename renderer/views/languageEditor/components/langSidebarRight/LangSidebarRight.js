@@ -638,7 +638,8 @@ export default class LangSidebarRight extends Component {
     let html = this._section('beginEnd', tr('beginEnd'), body);
     html += this._section('beginAction', tr('beginAction'), this._actionHTML(lang, 'beginAction', rule.beginAction, beginGroups),
       { open: false, summary: _actionSummary(rule.beginAction) });
-    html += this._section('endAction', tr('endAction'), this._actionHTML(lang, 'endAction', rule.endAction, dynamic ? 0 : endGroups),
+    html += this._section('endAction', tr('endAction'),
+      `<p class="lang-field__hint">${tx('endActionHint')}</p>${this._actionHTML(lang, 'endAction', rule.endAction, dynamic ? 0 : endGroups)}`,
       { open: false, summary: _actionSummary(rule.endAction) });
     return html;
   }

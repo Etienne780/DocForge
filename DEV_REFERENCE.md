@@ -1397,6 +1397,11 @@ RegisterScope   // 'global' | 'state'
 OnUnmatched     // 'character' (emit OTHER token) | 'skip'
 ```
 
+Transitions of a begin/end rule: the begin enters `beginAction.transition` (push) or else `innerStateId`, with its own
+symbol table (`pushed` on the open rule). The end: `pop` leaves `popCount` levels (the inner state counts); without
+pop it leaves the inner state if the begin entered one, then `push` / `set` of the end action go on from there.
+`pattern` / `action` are not used by begin/end rules. Only the end of the innermost open begin/end rule is tried.
+
 ### Factories
 
 ```js
