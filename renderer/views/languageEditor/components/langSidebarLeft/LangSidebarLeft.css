@@ -205,8 +205,10 @@
   gap: 0;
 }
 
+/* keyboard focus only: after a click (e.g. on "⋯") the focus stays in the row */
 .lang-tree__row:hover .lang-tree__actions,
-.lang-tree__row:focus-within .lang-tree__actions {
+.lang-tree__row:focus-visible .lang-tree__actions,
+.lang-tree__row:has(:focus-visible) .lang-tree__actions {
   display: flex;
 }
 

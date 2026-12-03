@@ -19,16 +19,6 @@ export default {
     de: 'Einträge suchen…'
   },
 
-  darkModeTitle: {
-    en: 'Toggle dark / light mode',
-    de: 'Zwischen dunklem und hellem Modus wechseln'
-  },
-
-  darkModeLabel: {
-    en: 'Toggle dark mode',
-    de: 'Dunklen Modus umschalten'
-  },
-
   saved: {
     en: '● Saved',
     de: '● Gespeichert'

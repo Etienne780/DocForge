@@ -16,8 +16,11 @@
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
 - The doc theme editor and the new language editor have a back button that returns to where you came from
 - The info window now also shows the newest DocForge version once the app found an update, so you can see that a newer version is out
+- The app can now follow the dark or light colors of your system, set with the new color mode in the preferences
 
 ### Changes
+- The dark mode switch in the preferences is now a color mode selection, and the dark mode button in the title bar was removed
+- The command bar command for dark mode now opens a list to choose the color mode
 - Language names and aliases can no longer contain spaces, since they are used as code block tags; spaces in existing languages become `-`
 - Entries in the doc editor sidebar, tabs in the tab manager and recent projects and templates in the hub are now renamed right in place instead of in a dialog, `Escape` cancels
 - `F2` is now one rename shortcut for the whole app: it renames the open entry in the doc editor, the open tab in the tab manager and the selected state or rule in the language editor
@@ -37,6 +40,7 @@
 - Project preset schema changed: `PRESET_PROJECT_SCHEMA_VERSION` 2 -> 3, `project` is a `project` envelope instead of `projectVersion` + snapshot
 - Theme preset schema changed: `PRESET_THEME_SCHEMA_VERSION` 1 -> 2, every theme is a `theme` envelope
 - Every type with its own schema version keeps its own envelope when it is nested in another file; new `wrapStoredProject()` / `wrapProjectEntries()` and `migrateHighlightStyle()`
+- UI state schema changed: `UI_STATE_SCHEMA_VERSION` 1 -> 2, `isDarkMode` became `colorMode`, `isDarkMode` is runtime only (`initColorMode()` / `setColorMode()` in `AppThemeManager.js`)
 - User files with a newer envelope (also nested) are rejected: `findNewerEnvelope()` / `assertFileNotNewer()` / `NewerFileVersionError` in `Envelope.js`
 - View components renamed with the prefix of their view (`DocSidebarLeft`, `ThemeDocPreview`, `HubToolbar`, ...), folders, files, classes and root CSS classes
 - Added the empty component files of the language style editor (`LangStyleHeader`, `LangStyleSidebarLeft`, `LangStylePreviewArea`, `LangStyleSidebarRight`)

@@ -24,9 +24,6 @@ import { t } from '@core/i18n/I18n.js';
 /** Menu texts are read when the menu opens (current UI language). */
 const tr = key => () => t(`titlebar.${key}`);
 
-/** Delay after the last dark mode toggle click before the theme is applied and saved. */
-const DARK_MODE_APPLY_DELAY_MS = 300;
-
 
 // ─── File Dropdown ──────────────────────────────────────────────────────────────
 export const FILE_DROP_DOWN_ITEMS = [
@@ -221,7 +218,6 @@ export const HELP_DROP_DOWN_ITEMS = [
  * Responsibilities:
  *   - Tab navigation (Explanation / Examples / Reference)
  *   - Global search input
- *   - Dark/light mode toggle
  *   - Theme customization modal
  *   - Save button
  *   - Autosave status indicator
@@ -233,14 +229,8 @@ export default class Titlebar extends Component {
 
     this.element('logo').innerHTML = getAppLogo();
 
-    this._updateModeIcon();
     this._setupElementEvents();
 
-    // dark mode changed elsewhere (preferences)
-    this.subscribe('state:change:isDarkMode', ({ value }) => {
-      if (this._pendingDarkMode == null)
-        this._updateModeIcon(value);
-    });
     this.subscribe('session:change:activeView', () => {
       closeMenu();
       this._updateQuickOpen();
@@ -328,28 +318,6 @@ export default class Titlebar extends Component {
           openTitlebarMenu(button);
       });
     });
-
-    // ── Dark mode toggle ──────────────────────────────────────────────────────
-    // icon flips per click; theme + save are debounced so spamming doesn't flash
-    this.element('dark-mode-button').addEventListener('click', () => {
-      this._pendingDarkMode = !(this._pendingDarkMode ?? state.get('isDarkMode'));
-      this._updateModeIcon(this._pendingDarkMode);
-
-      clearTimeout(this._darkModeTimer);
-      this._darkModeTimer = setTimeout(() => this._applyPendingDarkMode(), DARK_MODE_APPLY_DELAY_MS);
-    });
-  }
-
-  _applyPendingDarkMode() {
-    const isDark = this._pendingDarkMode;
-    this._pendingDarkMode = null;
-    this._darkModeTimer = null;
-
-    if (isDark === state.get('isDarkMode'))
-      return;
-
-    state.set('isDarkMode', isDark);
-    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
   }
 
   /** Menu items for the shared menu host (see @common/MenuManager.js), built on open. */
@@ -434,10 +402,6 @@ export default class Titlebar extends Component {
     return result;
   };
 
-  _updateModeIcon(isDark = state.get('isDarkMode')) {
-    this.element('mode-icon').innerHTML = this._getModeIconSVG(isDark);
-  }
-
   _flashAutosaveIndicator() {
     const indicator = this.element('autosave-indicator');
     indicator.textContent = t('titlebar.saved');
@@ -446,19 +410,5 @@ export default class Titlebar extends Component {
       indicator.textContent = '●';
       indicator.classList.remove('autosave-indicator--active');
     }, 1500);
-  }
-
-  _getModeIconSVG(isDark) {
-    if (isDark) {
-      return `<path d="M21 12.8A9 9 0 0 1 11.2 3 7 7 0 1 0 21 12.8Z" fill="currentColor"/>`;
-    }
-    return `
-      <circle cx="12" cy="12" r="5" fill="currentColor"/>
-      <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <line x1="12" y1="1"  x2="12" y2="4"/>
-        <line x1="12" y1="20" x2="12" y2="23"/>
-        <line x1="1"  y1="12" x2="4"  y2="12"/>
-        <line x1="20" y1="12" x2="23" y2="12"/>
-      </g>`;
   }
 }

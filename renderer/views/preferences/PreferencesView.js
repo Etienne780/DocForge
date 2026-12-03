@@ -17,6 +17,7 @@ import { eventBus } from '@core/EventBus.js';
 import { FILE_EXTENSION_APP_THEME } from '@core/AppMeta.js';
 import { openAppThemeColorsModal, askAppThemeName } from '@common/AppThemeModal.js';
 import {
+  COLOR_MODES,
   getAppThemes,
   getActiveAppTheme,
   setActiveAppTheme,
@@ -49,8 +50,9 @@ const SETTINGS = [
     ],
   },
   {
-    section: 'general', key: 'isDarkMode', type: 'toggle',
-    apply: value => document.documentElement.setAttribute('data-theme', value ? 'dark' : 'light'),
+    // resolved into isDarkMode by initColorMode() (@data/AppThemeManager.js)
+    section: 'general', key: 'colorMode', type: 'select',
+    options: COLOR_MODES,
   },
   {
     section: 'general', key: 'colorPickerMode', type: 'select',
@@ -141,7 +143,7 @@ export class PreferencesView extends BaseView {
     this._cleanups.push(shortcutManager.onChange(() => this._renderSection('hotkeys')));
     // themes added, renamed, deleted
     this.subscribe('appThemes:change', () => this._renderSection('app-theme'));
-    // changed elsewhere (title bar mode button, editor toolbar, ...)
+    // changed elsewhere (command bar, editor toolbar, ...)
     this.subscribe('state:change', ({ key }) => {
       if (key === 'appThemeId')
         this._renderSection('app-theme');

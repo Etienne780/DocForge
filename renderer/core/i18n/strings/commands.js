@@ -181,9 +181,19 @@ export default {
       de: 'Backups: öffnen'
     },
 
-    darkMode: {
-      en: 'App: switch between dark and light mode',
-      de: 'App: zwischen Dark und Light Mode wechseln'
+    colorMode: {
+      en: 'App: color mode',
+      de: 'App: Farbmodus'
+    },
+
+    colorModePlaceholder: {
+      en: 'Choose the color mode…',
+      de: 'Farbmodus auswählen…'
+    },
+
+    colorModeCurrent: {
+      en: 'current',
+      de: 'aktuell'
     },
 
     overview: {

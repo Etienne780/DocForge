@@ -21,7 +21,8 @@ import { UI_LANGUAGE_IDS, UI_LANGUAGE_AUTO } from '@core/i18n/Languages.js';
  * @property {Array}    recentProjects    -  Array of on web project it self and on desktop path to project with last opend date
  * @property {Array}    projectPresets    -  Array of { id, name, project: <Project-Snapshot> }
  * @property {Array}    themePresets      -  Array of { id, name, theme: <Theme-Snapshot> }
- * @property {boolean}  isDarkMode        - Whether dark theme is active
+ * @property {string}   colorMode         - 'system' | 'dark' | 'light', chosen color mode of the app
+ * @property {boolean}  isDarkMode        - runtime only: dark colors are active (colorMode resolved, @data/AppThemeManager.js)
  * @property {string}   projectEditorMode - 'split' | 'editor' | 'preview'
  * @property {boolean}  hideWebProjectLimitWarn - used only in web. Hides the warning shown when opening a new project would exceed the maximum number of recent projects.
  * @property {boolean}  docEditorWordWrapEnabled - marks if word wrap is in  the doc editor enabled
@@ -47,6 +48,7 @@ const DEFAULT_STATE = {
   recentProjects: [],
   projectPresets: [],
   themePresets: [],
+  colorMode: 'system',
   isDarkMode: true,
   projectEditorMode: 'split',
   appereanceSortAction: 'none',
@@ -82,6 +84,7 @@ const NULLABLE_TYPES = {
  * Keys that only accept a fixed set of values
  */
 const ALLOWED_VALUES = {
+  colorMode: ['system', 'dark', 'light'],
   projectEditorMode: ['split', 'editor', 'preview'],
   colorPickerMode: ['sv-square', 'hsl-wheel', 'hsl-sliders', 'rgb-sliders'],
   uiLanguage: [UI_LANGUAGE_AUTO, ...UI_LANGUAGE_IDS],
@@ -96,6 +99,19 @@ export const NUMBER_RANGES = {
   themePreviewHighlightDuration: { min: 200, max: 2000 },
   historySize:                   { min: 10,  max: 500 },
   defaultTabSize:                TAB_SIZE_RANGE,
+};
+
+/**
+ * Steps of the stored UI state, keyed by the target UI_STATE_SCHEMA_VERSION.
+ */
+const UI_STATE_MIGRATION_STEPS = {
+  // isDarkMode (bool) -> colorMode ('dark' | 'light'), isDarkMode is runtime only now
+  2: raw => {
+    const { isDarkMode, ...rest } = raw;
+    return typeof isDarkMode === 'boolean' && rest.colorMode === undefined
+      ? { ...rest, colorMode: isDarkMode ? 'dark' : 'light' }
+      : rest;
+  },
 };
 
 /**
@@ -117,7 +133,7 @@ function getValueType(value) {
 const PERSISTED_KEYS = [
   'isFirstLaunch',
   'hasViewedOverview',
-  'isDarkMode',
+  'colorMode',
   'projectEditorMode',
   'appereanceSortAction',
   'hideWebProjectLimitWarn',
@@ -148,8 +164,8 @@ const PERSISTED_KEYS = [
  *   'state:change:<key>'     - { value, previousValue }
  *
  * Example:
- *   state.set('isDarkMode', 'true');
- *   // -> emits 'state:change' and 'state:change:isDarkMode'
+ *   state.set('colorMode', 'dark');
+ *   // -> emits 'state:change' and 'state:change:colorMode'
  */
 class StateManager {
   constructor() {
@@ -332,9 +348,15 @@ class StateManager {
   }
 
   _migrateUIState(raw, version, currentVersion) {
+    let migrated = raw ?? {};
+    for (const v of Object.keys(UI_STATE_MIGRATION_STEPS).map(Number).sort((a, b) => a - b)) {
+      if (version < v)
+        migrated = UI_STATE_MIGRATION_STEPS[v](migrated);
+    }
+
     let state = {
       ...DEFAULT_STATE,
-      ...(raw ?? {}),
+      ...migrated,
     };
 
     removeUnknownProperties(state, DEFAULT_STATE);

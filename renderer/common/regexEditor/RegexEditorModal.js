@@ -23,7 +23,7 @@ const MAX_LIST_ROWS = 500;
 /** group colors (--regex-group-1..n) */
 const GROUP_COLORS = 6;
 
-/** own example text of the last modal (this session): testing several fields in a row */
+/** own example text of the last modal (this session): start text of a modal without a given example */
 let _lastOwnText = null;
 /** glossary column open in the last modal (this session) */
 let _glossaryOpen = false;
@@ -55,7 +55,8 @@ class RegexEditorModal {
     this._example = typeof example === 'string' ? splitLines(example).join('\n') : null;
     this._onApply = onApply;
     this._tab = this._example != null ? 'given' : 'own';
-    this._ownText = _lastOwnText ?? this._example ?? '';
+    // a new modal with an example starts the own text as a copy of it (also after an earlier modal)
+    this._ownText = this._example ?? _lastOwnText ?? '';
     this._mode = 'all';
     this._result = { ok: true, error: null, matches: [], truncated: false };
     this._selected = -1;

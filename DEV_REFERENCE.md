@@ -84,7 +84,8 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 |---|---|---|---|---|
 | `isFirstLaunch` | `bool` | `true` | `state` | First launch after installation |
 | `hasViewedOverview` | `bool` | `false` | `state` | Overview modal dismissed at least once |
-| `isDarkMode` | `bool` | `true` | `state` | App-level dark/light mode |
+| `colorMode` | `string` | `'system'` | `state` | `'system'` \| `'dark'` \| `'light'`, app color mode (preferences, command "App: color mode"); `'system'` follows `prefers-color-scheme` |
+| `isDarkMode` | `bool` | `true` | — (runtime) | Resolved `colorMode`, set only by `initColorMode()` (`@data/AppThemeManager.js`), read it for the active variant |
 | `projectEditorMode` | `string` | `'split'` | `state` | `'split'` \| `'editor'` \| `'preview'` |
 | `appereanceSortAction` | `string` | `'none'` | `state` | Sort mode in the Appearance Manager (`SortingActions` component) |
 | `hideWebProjectLimitWarn` | `bool` | `false` | `state` | Web only: hides the warning when opening a project would exceed `MAX_NUMBER_OF_RECENT_PROJECTS` |
@@ -834,6 +835,10 @@ Colors of the app UI (not the doc themes of a project). A theme:
   colors are in effect, read app colors with `getComputedStyle` only after that (e.g. the flash preview in
   the preferences). Runs on start (`initAppThemes()` in `Bootstrap.js`), on `state:change:appThemeId`
   / `isDarkMode` and after a color of the active theme changed.
+- Color mode: `initColorMode()` (Bootstrap, before `initAppThemes()`) resolves `state.colorMode` (`COLOR_MODES`:
+  `'system'` \| `'dark'` \| `'light'`) into `state.isDarkMode` and `<html data-theme>`, again on
+  `state:change:colorMode` and, for `'system'`, when the OS setting changes. Change it with `setColorMode(mode)`,
+  never set `isDarkMode` directly.
 - `APP_THEME_GROUPS`: the editable colors, grouped (backgrounds, text, accent, borders, danger, links and
   code, scrollbars, color picker, doc editor highlighting = `--editor-color-<token>`). A new app color
   must be added to the main.global.css blocks **and** to a group, otherwise themes can't change it.
@@ -2400,7 +2405,7 @@ Schema versions live in `@core/AppMeta.js`:
 | `PRESET_THEME_SCHEMA_VERSION` | `PresetThemeMigration.js` |
 | `SYNTAX_DEFINITION_SCHEMA_VERSION` | `SyntaxDefinitionMigration.js` |
 | `LANGUAGE_STYLE_SCHEMA_VERSION` | `LanguageStyleMigration.js` |
-| `UI_STATE_SCHEMA_VERSION` | `State._migrateUIState` |
+| `UI_STATE_SCHEMA_VERSION` | `State._migrateUIState` (`UI_STATE_MIGRATION_STEPS`) |
 | `APP_THEME_SCHEMA_VERSION` | `AppThemeMigration.js` |
 
 **[FILE_FORMATS.md](FILE_FORMATS.md)** describes every file the app reads or writes and the history of each

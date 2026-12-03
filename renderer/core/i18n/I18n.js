@@ -120,7 +120,7 @@ export function getUiLanguage() {
 }
 
 /**
- * Entry of a key ('preferences.settings.isDarkMode.label'), null if there is none.
+ * Entry of a key ('preferences.settings.colorMode.label'), null if there is none.
  * @param {string} key
  */
 export function getStringEntry(key) {

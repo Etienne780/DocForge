@@ -143,16 +143,34 @@ export default {
       },
     },
 
-    isDarkMode: {
+    colorMode: {
 
       label: {
-        en: 'Dark mode',
-        de: 'Dunkler Modus'
+        en: 'Color mode',
+        de: 'Farbmodus'
       },
 
       description: {
-        en: 'Dark colors for the app. Also switchable with the moon / sun in the title bar.',
-        de: 'Dunkle Farben für die App. Auch über Mond / Sonne in der Titelleiste umschaltbar.'
+        en: 'Dark or light colors for the app, or the same as your system.',
+        de: 'Dunkle oder helle Farben für die App, oder wie im System eingestellt.'
+      },
+
+      options: {
+
+        system: {
+          en: 'System',
+          de: 'System'
+        },
+
+        dark: {
+          en: 'Dark',
+          de: 'Dunkel'
+        },
+
+        light: {
+          en: 'Light',
+          de: 'Hell'
+        },
       },
     },
 

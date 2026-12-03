@@ -14,7 +14,8 @@ import { setStyleSheet } from '@core/ScopedCss.js';
  * AppThemeManager - colors of the app UI (not the doc themes of a project).
  *
  * A theme has a dark and a light variant: `{ id, name, builtIn?, baseId?, colors: { dark, light } }`,
- * colors = { '<css variable without -->': value }. The variant follows state.isDarkMode, the
+ * colors = { '<css variable without -->': value }. The variant follows state.isDarkMode (resolved
+ * from state.colorMode by initColorMode(), 'system' follows the OS), the
  * theme state.appThemeId. The colors of the active variant are set as CSS variables on <html> in a
  * blob stylesheet (applyAppTheme(), no inline styles); a color the theme doesn't have falls back to its base theme and finally to the DocForge
  * value of main.global.css ([data-theme] blocks, read from a hidden probe element).
@@ -31,6 +32,40 @@ const STYLE_SHEET_ID = 'app-theme-colors';
 const WRITE_DELAY_MS = 400;
 
 export const APP_THEME_MODES = ['dark', 'light'];
+
+/** values of state.colorMode, 'system' follows the OS setting */
+export const COLOR_MODES = ['system', 'dark', 'light'];
+
+// ─── Color mode ───────────────────────────────────────────────────────────────
+
+const _systemDarkQuery = window.matchMedia?.('(prefers-color-scheme: dark)') ?? null;
+
+/**
+ * Resolves state.colorMode into state.isDarkMode (runtime only) and the data-theme attribute.
+ * Call once at bootstrap before initAppThemes(); follows later changes of the setting and of the OS.
+ */
+export function initColorMode() {
+  _applyColorMode();
+  eventBus.on('state:change:colorMode', () => _applyColorMode());
+  _systemDarkQuery?.addEventListener('change', () => {
+    if (state.get('colorMode') === 'system')
+      _applyColorMode();
+  });
+}
+
+/** @param {'system'|'dark'|'light'} mode */
+export function setColorMode(mode) {
+  if (COLOR_MODES.includes(mode) && state.get('colorMode') !== mode)
+    state.set('colorMode', mode);
+}
+
+function _applyColorMode() {
+  const mode = state.get('colorMode');
+  const isDark = mode === 'system' ? (_systemDarkQuery?.matches ?? true) : mode === 'dark';
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  if (state.get('isDarkMode') !== isDark)
+    state.set('isDarkMode', isDark);
+}
 
 /**
  * Color groups shown in the theme editor, `var` without '--'.

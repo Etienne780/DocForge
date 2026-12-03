@@ -389,7 +389,7 @@ A `:` in a slot name becomes a subfolder on desktop (`backups:index` → `data/b
 
 | Slot | Envelope `kind` | Schema | Contains |
 |---|---|---|---|
-| `state` | `state` | `UI_STATE_SCHEMA_VERSION` 1 | Preferences and UI state (dark mode, editor mode, app theme ID, shortcuts, …). Keys: DEV_REFERENCE §2 |
+| `state` | `state` | `UI_STATE_SCHEMA_VERSION` 2 | Preferences and UI state (color mode, editor mode, app theme ID, shortcuts, …). Keys: DEV_REFERENCE §2 |
 | `recentProjects` | `recentProject` | `RECENT_PROJECT_SCHEMA_VERSION` 1 | Recent projects: `{ id, name, lastOpenedAt, sourcePath, sourceKind }`. On web `sourceKind` is `in-app` and the entry holds the whole project as a `project` envelope (with nested envelopes, see 3.1) |
 | `projectPresets` | `projectPresets` | `PRESET_PROJECT_SCHEMA_VERSION` 3 | Templates saved by the user: `{ id, name, description, createdAt, project }`. `project` is a `project` envelope (see 3.1), its `storageVersion` is the project schema the snapshot was saved with |
 | `themePresets` | `themePresets` | `PRESET_THEME_SCHEMA_VERSION` 2 | Doc themes saved by the user as templates, each a `theme` envelope |
@@ -418,7 +418,7 @@ code that upgrades old data lives in `renderer/migration/`, one file per format.
 | 2.2.0 | 2 | 2 | 1 | – | – | 1 | 1 | 1 | 1 | 1 |
 | 2.3.0 | **3** | 2 | 1 | **1** | – | 1 | 1 | **2** | 1 | 1 |
 | 2.4.0 – 2.5.0 | **4** | 2 | 1 | 1 | **1** | 1 | 1 | 2 | 1 | **2** |
-| 3.0.0 | **5** | 2 | **2** | 1 | 1 | 1 | 1 | **3** | **2** | 2 |
+| 3.0.0 | **5** | 2 | **2** | 1 | 1 | **2** | 1 | **3** | **2** | 2 |
 
 `0` = no envelope yet. `–` = format didn't exist. Bold = changed in that version.
 
@@ -477,6 +477,7 @@ steps are in `migrateHighlightStyle()`, the steps of the package around it in
 | Format | Schema | App version | Change |
 |---|---|---|---|
 | UI state | 1 | 2.0.0 | Envelope |
+| UI state | 2 | 3.0.0 | `isDarkMode` (bool) became `colorMode` (`'system'` \| `'dark'` \| `'light'`), `isDarkMode` is no longer stored |
 | Recent projects | 1 | 2.2.0 | Envelope (`RecentProjectMigration.js`) |
 | Project presets | 1 | 2.2.0 | Envelope (`PresetProjectMigration.js`) |
 | Project presets | 2 | 2.3.0 | Presets got `description`, `createdAt` and `projectVersion`; old presets run every project migration step |

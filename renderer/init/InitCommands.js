@@ -14,6 +14,7 @@ import {
   getDocThemes, getPresetDocThemes, getCurrentTheme, setCurrentTheme, openDocThemeEditor,
 } from '@data/DocThemeManager.js';
 import { getLanguages, openSyntaxDefinitionEditor } from '@data/SyntaxDefinitionManager.js';
+import { COLOR_MODES, setColorMode } from '@data/AppThemeManager.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -233,12 +234,14 @@ const COMMANDS = [
     run: () => openPreferences(section.id),
   })),
   {
-    id: 'dark-mode', label: tr('app.darkMode'),
-    run: () => {
-      const isDark = !state.get('isDarkMode');
-      state.set('isDarkMode', isDark);
-      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    },
+    // label = the setting in the preferences (preferences.settings.colorMode)
+    id: 'color-mode', label: tr('app.colorMode'), placeholder: tr('app.colorModePlaceholder'),
+    items: () => COLOR_MODES.map(mode => ({
+      id: `color-mode:${mode}`,
+      label: () => t(`preferences.settings.colorMode.options.${mode}`),
+      hint: () => state.get('colorMode') === mode ? t('commands.app.colorModeCurrent') : '',
+      run: () => setColorMode(mode),
+    })),
   },
   { id: 'backups',   label: tr('app.backups'),   run: ({ view }) => eventBus.emit('show:modal:backupManager', { view }) },
   { id: 'overview',  label: tr('app.overview'),  run: ({ view }) => eventBus.emit('show:modal:overview', { view }) },
