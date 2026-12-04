@@ -2615,6 +2615,9 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
   of specs (`SPECS`: rule name, pattern + texts it must / must not match, token type, register, transition, order,
   includes); checks, target (add state button, state / rule row, properties) and "Do it for me" (one undo step
   per step, `Tutorial: <step>`) are made from them. States and rules are found by name (case insensitive).
+  Two hand-written steps besides the specs: `symbolsStep` (predefined symbol `print` in the Symbols tab, then back
+  to the Preview tab) and `colorsStep` (the color of `keyword` in the quick colors differs from the color the step
+  started with, kept in `ctx.colorAtStart`).
 
 ---
 

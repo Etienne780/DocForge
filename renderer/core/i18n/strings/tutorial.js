@@ -155,6 +155,23 @@ export default {
         de: '`{rule}` über `{other}`'
       },
 
+      predefined: {
+        vars: ['symbol', 'type'],
+        en: 'Predefined symbol `{symbol}` as `{type}`',
+        de: 'Vordefiniertes Symbol `{symbol}` als `{type}`'
+      },
+
+      previewTab: {
+        en: 'Back in the tab Preview',
+        de: 'Zurück im Tab Vorschau'
+      },
+
+      color: {
+        vars: ['type'],
+        en: 'Color of `{type}` changed',
+        de: 'Farbe von `{type}` geändert'
+      },
+
       debug: {
         en: 'Debug mode is on',
         de: 'Debug-Modus ist an'
@@ -172,8 +189,8 @@ export default {
 
         text: {
           vars: ['name'],
-          en: 'In this tutorial you build a small language step by step:\n`func name(params) … cnuf` with `if (…) … else if (…) … fi`.\n\nOn the way you learn how states, rules and transitions work together.\n\nThe tutorial creates the new language **{name}** in the open project. You can delete it under **Appearance** afterwards.',
-          de: 'In diesem Tutorial baust du Schritt für Schritt eine kleine Sprache:\n`func name(params) … cnuf` mit `if (…) … else if (…) … fi`.\n\nDabei lernst du, wie Zustände, Regeln und Übergänge zusammenspielen.\n\nDas Tutorial legt dafür die neue Sprache **{name}** im offenen Projekt an. Du kannst sie danach unter **Darstellung** wieder löschen.'
+          en: 'In this tutorial you build a small programming language step by step and teach DocForge how to color it:\n`func name(params) … cnuf` with `if (…) … else if (…) … fi`.\n\nOn the way you get to know the three building blocks of the language editor: states, rules and transitions. You also learn about symbols and how to change the colors.\n\nThe tutorial creates the new language **{name}** in the open project. You can delete it under **Appearance** afterwards.',
+          de: 'In diesem Tutorial baust du Schritt für Schritt eine kleine Programmiersprache und bringst DocForge bei, sie farbig darzustellen:\n`func name(params) … cnuf` mit `if (…) … else if (…) … fi`.\n\nDabei lernst du die drei Bausteine des Spracheditors kennen: Zustände, Regeln und Übergänge. Außerdem lernst du Symbole kennen und wie du die Farben änderst.\n\nDas Tutorial legt dafür die neue Sprache **{name}** im offenen Projekt an. Du kannst sie danach unter **Darstellung** wieder löschen.'
         },
 
         next: {
@@ -190,8 +207,8 @@ export default {
         },
 
         text: {
-          en: 'A language is made of **states**, each with a list of **rules**.\n\nA state is not a function that parses something and returns. It only says **where** the lexer is right now. At every position all rules of the current state are tried from top to bottom, the first match wins. A state never ends by itself, only a rule with a transition leaves it.\n\nSo plan one state per section of the code, e.g. function head, parameter list and body.',
-          de: 'Eine Sprache besteht aus **Zuständen**, jeder mit einer Liste von **Regeln**.\n\nEin Zustand ist keine Funktion, die etwas parst und zurückkehrt. Er sagt nur, **wo** der Lexer gerade steht. An jeder Stelle werden alle Regeln des aktuellen Zustands von oben nach unten versucht, der erste Treffer gewinnt. Ein Zustand endet nie von selbst, nur eine Regel mit Übergang verlässt ihn.\n\nPlane deshalb pro Abschnitt des Codes einen eigenen Zustand, z. B. Funktionskopf, Parameterliste und Rumpf.'
+          en: 'A language is made of **states**. Each state has a list of **rules**. A rule looks for a certain piece of text and gives it a color.\n\nDocForge reads the code from left to right. The state tells **which part of the code** it is in right now, e.g. "in the function head". At every position it tries the rules of this state from top to bottom, and the first rule that fits wins.\n\nA state is only left when a rule says so. This is called a **transition**. So plan one state for each part of the code, e.g. function head, parameters and function body.',
+          de: 'Eine Sprache besteht aus **Zuständen**. Jeder Zustand hat eine Liste von **Regeln**. Eine Regel sucht ein bestimmtes Stück Text und gibt ihm eine Farbe.\n\nDocForge liest den Code von links nach rechts. Der Zustand sagt, **in welchem Teil des Codes** es sich gerade befindet, z. B. „im Funktionskopf“. An jeder Stelle probiert es die Regeln dieses Zustands von oben nach unten aus, und die erste passende Regel gewinnt.\n\nEin Zustand wird nur verlassen, wenn eine Regel das sagt. Das nennt sich **Übergang**. Plane deshalb für jeden Teil des Codes einen eigenen Zustand, z. B. Funktionskopf, Parameter und Funktionsrumpf.'
         },
       },
 
@@ -203,8 +220,8 @@ export default {
         },
 
         text: {
-          en: 'The preview shows the example code, highlighted with your language. Only text that a rule matched gets a color.\n\nThe state `general` is already prepared: numbers, the keywords `return`, `true`, `false` and `mod`, identifiers, operators and punctuation. No state uses it yet, so everything is still grey.\n\nHover a token to see its type, its rule and the state stack.',
-          de: 'Die Vorschau zeigt den Beispielcode, hervorgehoben mit deiner Sprache. Nur Text, den eine Regel getroffen hat, bekommt eine Farbe.\n\nDer Zustand `general` ist schon vorbereitet: Zahlen, die Schlüsselwörter `return`, `true`, `false` und `mod`, Bezeichner, Operatoren und Satzzeichen. Noch nutzt ihn kein Zustand, deshalb ist alles grau.\n\nFahre über ein Token, um seinen Typ, seine Regel und den Zustands-Stack zu sehen.'
+          en: 'The preview shows the example code, colored with your language. Only text that a rule found gets a color.\n\nThe state `general` is already prepared. It finds numbers, the words `return`, `true`, `false` and `mod`, names (e.g. of variables), arithmetic signs and punctuation. But no other state uses it yet, so everything is still grey.\n\nMove the mouse over a word to see what type it has, which rule found it and in which states DocForge is at that point.',
+          de: 'Die Vorschau zeigt den Beispielcode, gefärbt mit deiner Sprache. Nur Text, den eine Regel gefunden hat, bekommt eine Farbe.\n\nDer Zustand `general` ist schon vorbereitet. Er findet Zahlen, die Wörter `return`, `true`, `false` und `mod`, Namen (z. B. von Variablen), Rechenzeichen und Satzzeichen. Bisher verwendet ihn aber noch kein anderer Zustand, deshalb ist alles grau.\n\nFahre mit der Maus über ein Wort, um zu sehen, welchen Typ es hat, welche Regel es gefunden hat und in welchen Zuständen DocForge an dieser Stelle ist.'
         },
       },
 
@@ -216,8 +233,8 @@ export default {
         },
 
         text: {
-          en: 'Select a state or a rule in the tree to edit it here: pattern, token type, symbols and the transition to another state.\n\nFrom now on you build the language yourself. If you get stuck, **Do it for me** makes the change of the current step.',
-          de: 'Wähle links einen Zustand oder eine Regel aus, um sie hier zu bearbeiten: Muster, Token-Typ, Symbole und den Übergang in einen anderen Zustand.\n\nAb jetzt baust du die Sprache selbst. Wenn du nicht weiterkommst, erledigt **Für mich erledigen** die Änderung des aktuellen Schritts.'
+          en: 'Select a state or a rule in the tree to edit it here. The panel is split into sections. For a rule you mostly need two of them:\n**Pattern**: what the rule looks for.\n**Action**: what kind of text the match is (token type, this decides the color), whether DocForge should remember it (symbol) and whether it switches to another state afterwards (transition).\n\nFrom now on you build the language yourself. If you get stuck, **Do it for me** does the current step for you.',
+          de: 'Wähle links einen Zustand oder eine Regel aus, um sie hier zu bearbeiten. Das Panel ist in Abschnitte aufgeteilt. Bei einer Regel brauchst du meistens zwei davon:\n**Muster**: wonach die Regel sucht.\n**Aktion**: was für eine Art Text der Treffer ist (Token-Typ, er bestimmt die Farbe), ob sich DocForge ihn merken soll (Symbol) und ob danach in einen anderen Zustand gewechselt wird (Übergang).\n\nAb jetzt baust du die Sprache selbst. Wenn du nicht weiterkommst, erledigt **Für mich erledigen** den aktuellen Schritt.'
         },
       },
 
@@ -230,8 +247,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Add a rule to the state `root` (**+** on its row) and name it `funcStart`. Enter the regex `{pattern}` and choose the token type `keyword`.\n\n`\\b` is a word boundary. Without it the pattern would also match inside `myfunc` and `funcs` in the last line and start a function there.',
-          de: 'Füge dem Zustand `root` eine Regel hinzu (**+** in seiner Zeile) und nenne sie `funcStart`. Trage die Regex `{pattern}` ein und wähle den Token-Typ `keyword`.\n\n`\\b` ist eine Wortgrenze. Ohne sie würde das Muster auch mitten in `myfunc` und `funcs` in der letzten Zeile treffen und dort eine Funktion starten.'
+          en: 'Now you create your first rule in the state `root`, the state DocForge is in at the start of the code.\n1. Click **+** on the row of `root` in the tree.\n2. Select the new rule and type `funcStart` into the name field at the top of the properties panel.\n3. In the section **Pattern**, enter `{pattern}` into the field **Regex**.\n4. In the section **Action**, choose `keyword` as **Token type**.\n\nA regex is a search pattern: letters stand for themselves, some characters have a special meaning. `\\b` means "a word starts or ends here". Without it the pattern would also find the `func` in `myfunc` and `funcs` in the last line and start a function there.\n\nThe next steps only name the section and field, e.g. **Pattern › Regex**.',
+          de: 'Jetzt legst du deine erste Regel im Zustand `root` an, dem Zustand, in dem DocForge am Anfang des Codes ist.\n1. Klicke im Baum auf **+** in der Zeile von `root`.\n2. Wähle die neue Regel aus und trage `funcStart` in das Namensfeld oben im Eigenschaften-Panel ein.\n3. Trage im Abschnitt **Muster** `{pattern}` in das Feld **Regex** ein.\n4. Wähle im Abschnitt **Aktion** `keyword` als **Token-Typ**.\n\nEine Regex ist ein Suchmuster: Buchstaben stehen für sich selbst, einige Zeichen haben eine besondere Bedeutung. `\\b` bedeutet „hier beginnt oder endet ein Wort“. Ohne `\\b` würde das Muster auch das `func` in `myfunc` und `funcs` in der letzten Zeile finden und dort eine Funktion starten.\n\nDie nächsten Schritte nennen nur noch Abschnitt und Feld, z. B. **Muster › Regex**.'
         },
       },
 
@@ -243,8 +260,8 @@ export default {
         },
 
         text: {
-          en: 'Create the state `funcHeader` (**Add state** at the top of the tree). Then select `funcStart` again and set its **Transition** to `push` → `funcHeader`.\n\n**push** means: I go into something and come back later. The current state stays on the stack below it.',
-          de: 'Lege den Zustand `funcHeader` an (**Zustand hinzufügen** oben im Baum). Wähle dann wieder `funcStart` aus und stelle den **Übergang** auf `push` → `funcHeader`.\n\n**push** heißt: Ich gehe in etwas hinein und komme später zurück. Der aktuelle Zustand bleibt darunter auf dem Stack liegen.'
+          en: 'Create the state `funcHeader` (**Add state** at the top of the tree). Then select `funcStart` again and set **Action › Transition** to `push` → `funcHeader`.\n\n**push** means: switch to the new state and remember the old one, to come back to it later. For this DocForge puts the states on top of each other like a pile, the **stack**. The top one is the current state, below it lie the ones it can go back to.',
+          de: 'Lege den Zustand `funcHeader` an (**Zustand hinzufügen** oben im Baum). Wähle dann wieder `funcStart` aus und stelle **Aktion › Übergang** auf `push` → `funcHeader`.\n\n**push** heißt: Wechsle in den neuen Zustand und merke dir den alten, um später dorthin zurückzukehren. Dafür legt DocForge die Zustände wie einen Stapel übereinander, den **Stack**. Der oberste ist der aktuelle Zustand, darunter liegen die, zu denen es zurückkehren kann.'
         },
       },
 
@@ -256,8 +273,8 @@ export default {
         },
 
         text: {
-          en: 'After `func` everything is grey now, even the last line: the lexer is in `funcHeader`, which has no rules yet, and nothing leaves it again.\n\nHover a token: the tooltip shows the stack `root › funcHeader`.',
-          de: 'Nach `func` ist jetzt alles grau, sogar die letzte Zeile: Der Lexer steht in `funcHeader`, der noch keine Regeln hat, und nichts verlässt ihn wieder.\n\nFahre über ein Token: Der Tooltip zeigt den Stack `root › funcHeader`.'
+          en: 'After `func` everything is grey now, even the last line. DocForge switched to `funcHeader`. This state has no rules yet, so nothing is found anymore, and no rule leads out of it again.\n\nMove the mouse over a word: the tooltip shows the stack `root › funcHeader`. The last entry, `funcHeader`, is the current state.',
+          de: 'Nach `func` ist jetzt alles grau, sogar die letzte Zeile. DocForge ist in `funcHeader` gewechselt. Dieser Zustand hat noch keine Regeln, also wird nichts mehr gefunden, und keine Regel führt wieder hinaus.\n\nFahre mit der Maus über ein Wort: Der Tooltip zeigt den Stack `root › funcHeader`. Der letzte Eintrag, `funcHeader`, ist der aktuelle Zustand.'
         },
       },
 
@@ -270,8 +287,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Add the rule `funcName` to `funcHeader`: regex `{pattern}`, token type `function`. Check **Register the match as symbol**, with the type `function` and the scope `global`.\n\nA registered symbol is known from then on: identifiers with the same name get its type. `global` means everywhere, also after the function.',
-          de: 'Füge `funcHeader` die Regel `funcName` hinzu: Regex `{pattern}`, Token-Typ `function`. Aktiviere **Treffer als Symbol registrieren**, mit dem Typ `function` und der Gültigkeit `global`.\n\nEin registriertes Symbol ist ab dann bekannt: Bezeichner mit demselben Namen bekommen seinen Typ. `global` heißt überall, auch nach der Funktion.'
+          en: 'Add the rule `funcName` to `funcHeader`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `function`\n\nThis pattern finds a whole word that starts with a letter or `_`.\n\nThen check **Action › Register the match as symbol**, with the type `function` and the scope `global`. This way DocForge remembers the name: when it shows up again later, it gets the same color as here. `global` means the name is known everywhere, also after the function.',
+          de: 'Füge `funcHeader` die Regel `funcName` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `function`\n\nDieses Muster findet ein ganzes Wort, das mit einem Buchstaben oder `_` beginnt.\n\nAktiviere dann **Aktion › Treffer als Symbol registrieren**, mit dem Typ `function` und der Gültigkeit `global`. So merkt sich DocForge den Namen: Taucht er später wieder auf, bekommt er dieselbe Farbe wie hier. `global` heißt, der Name ist überall bekannt, auch nach der Funktion.'
         },
       },
 
@@ -284,8 +301,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Add the rule `paramsOpen` to `funcHeader`: regex `{pattern}`, token type `punctuation`. Create the state `funcParams` and set the transition of `paramsOpen` to `set` → `funcParams`.\n\n**set** replaces the current state instead of putting a new one on top: the head is done, the parameter list is the next section, there is nothing to come back to. With push, `funcHeader` would stay on the stack and a later pop would land in the head again.',
-          de: 'Füge `funcHeader` die Regel `paramsOpen` hinzu: Regex `{pattern}`, Token-Typ `punctuation`. Lege den Zustand `funcParams` an und stelle den Übergang von `paramsOpen` auf `set` → `funcParams`.\n\n**set** ersetzt den aktuellen Zustand, statt einen neuen darauf zu legen: Der Kopf ist fertig, die Parameterliste ist der nächste Abschnitt, es gibt nichts, wohin man zurückkehrt. Mit push bliebe `funcHeader` auf dem Stack, und ein späteres pop würde wieder im Kopf landen.'
+          en: 'Create the state `funcParams`. Then add the rule `paramsOpen` to `funcHeader`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `punctuation`\n**Action › Transition**: `set` → `funcParams`\n\nThe `\\` in front is needed because `(` has a special meaning in a regex.\n\n**set** means: switch to the new state without remembering the old one. The function head is done, the parameters come next, and DocForge never has to go back into the head. With push, `funcHeader` would stay on the stack, and at the end of the function DocForge would land in the head again.',
+          de: 'Lege den Zustand `funcParams` an. Füge dann `funcHeader` die Regel `paramsOpen` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `punctuation`\n**Aktion › Übergang**: `set` → `funcParams`\n\nDas `\\` davor ist nötig, weil `(` in einer Regex eine besondere Bedeutung hat.\n\n**set** heißt: Wechsle in den neuen Zustand, ohne dir den alten zu merken. Der Funktionskopf ist fertig, danach kommen die Parameter, und in den Kopf muss DocForge nie zurück. Mit push bliebe `funcHeader` auf dem Stack liegen, und am Ende der Funktion würde DocForge wieder im Kopf landen.'
         },
       },
 
@@ -298,8 +315,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Add the rule `param` to `funcParams`: regex `{pattern}`, token type `parameter`. Register the match as `parameter` with the scope `state`.\n\nThe scope `state` writes the symbol into the level of the state that is current when the rule runs, here `funcParams`. The symbol is known as long as this level exists.',
-          de: 'Füge `funcParams` die Regel `param` hinzu: Regex `{pattern}`, Token-Typ `parameter`. Registriere den Treffer als `parameter` mit der Gültigkeit `Zustand`.\n\nDie Gültigkeit `Zustand` schreibt das Symbol in die Ebene des Zustands, der gerade aktiv ist, wenn die Regel greift, hier `funcParams`. Das Symbol ist bekannt, solange diese Ebene existiert.'
+          en: 'Add the rule `param` to `funcParams`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `parameter`\n**Action › Register the match as symbol**: type `parameter`, scope `state`\n\nWith the scope `state` the symbol belongs to the state the rule is in, here `funcParams`. The name stays known as long as this place in the stack exists. So the parameters are only known inside the function.',
+          de: 'Füge `funcParams` die Regel `param` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `parameter`\n**Aktion › Treffer als Symbol registrieren**: Typ `parameter`, Gültigkeit `Zustand`\n\nMit der Gültigkeit `Zustand` gehört das Symbol zu dem Zustand, in dem die Regel steht, hier `funcParams`. Der Name bleibt bekannt, solange dieser Platz im Stack besteht. Die Parameter sind also nur innerhalb der Funktion bekannt.'
         },
       },
 
@@ -312,8 +329,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Add the rule `paramsClose` to `funcParams`: regex `{pattern}`, token type `punctuation`, transition `set` → the new state `funcBody`.\n\nThe comma is still grey: the rules of `general` only count where they are included. Add a rule of the type **Include** as the last rule of `funcParams` and choose `general`.\n\nAs `funcParams` → `funcBody` is a set, the symbol level stays: the parameters are known in the body too.',
-          de: 'Füge `funcParams` die Regel `paramsClose` hinzu: Regex `{pattern}`, Token-Typ `punctuation`, Übergang `set` → den neuen Zustand `funcBody`.\n\nDas Komma ist noch grau: Die Regeln von `general` gelten nur dort, wo sie eingebunden sind. Füge als letzte Regel von `funcParams` eine Regel vom Typ **Include** hinzu und wähle `general`.\n\nWeil `funcParams` → `funcBody` ein set ist, bleibt die Symbol-Ebene erhalten: Die Parameter sind auch im Rumpf bekannt.'
+          en: 'Create the state `funcBody`. Then add the rule `paramsClose` to `funcParams`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `punctuation`\n**Action › Transition**: `set` → `funcBody`\n\nThe comma is still grey: the rules of `general` only apply in states that include them. Add one more rule as the last rule of `funcParams`, set **General › Rule type** to **Include** and choose `general` under **Include › Include the rules of state**. An include takes over all rules of another state at this position.\n\nAs `funcParams` switches to `funcBody` with set, the place in the stack stays the same: the parameters are still known in the function body.',
+          de: 'Lege den Zustand `funcBody` an. Füge dann `funcParams` die Regel `paramsClose` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `punctuation`\n**Aktion › Übergang**: `set` → `funcBody`\n\nDas Komma ist noch grau: Die Regeln von `general` gelten nur in Zuständen, die sie einbinden. Füge `funcParams` noch eine Regel als letzte Regel hinzu, stelle **Allgemein › Regeltyp** auf **Include** und wähle unter **Include › Regeln dieses Zustands einbinden** `general`. Ein Include übernimmt an dieser Stelle alle Regeln eines anderen Zustands.\n\nWeil `funcParams` mit set zu `funcBody` wechselt, bleibt der Platz im Stack derselbe: Die Parameter sind auch im Funktionsrumpf noch bekannt.'
         },
       },
 
@@ -326,8 +343,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Add the rule `funcEnd` to `funcBody`: regex `{pattern}`, token type `keyword`, transition `pop`.\n\npop leaves the current state. Head, parameters and body were chained with set, so the stack is just `root › funcBody`: one pop and the lexer is back in `root`.',
-          de: 'Füge `funcBody` die Regel `funcEnd` hinzu: Regex `{pattern}`, Token-Typ `keyword`, Übergang `pop`.\n\npop verlässt den aktuellen Zustand. Kopf, Parameter und Rumpf sind mit set verkettet, deshalb ist der Stack nur `root › funcBody`: ein pop, und der Lexer ist wieder in `root`.'
+          en: 'Add the rule `funcEnd` to `funcBody`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `keyword`\n**Action › Transition**: `pop`\n\n**pop** means: leave the current state and go back to the one that was remembered. Head, parameters and body were connected one after another with set, so the stack is just `root › funcBody`. One pop is enough and DocForge is back in `root`.',
+          de: 'Füge `funcBody` die Regel `funcEnd` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `keyword`\n**Aktion › Übergang**: `pop`\n\n**pop** heißt: Verlasse den aktuellen Zustand und kehre zu dem zurück, der gemerkt wurde. Kopf, Parameter und Rumpf wurden mit set nacheinander verbunden, deshalb ist der Stack nur `root › funcBody`. Ein pop genügt, und DocForge ist wieder in `root`.'
         },
       },
 
@@ -339,8 +356,22 @@ export default {
         },
 
         text: {
-          en: 'Include `general` as the last rule of `funcBody` and of `root`.\n\nThen look at the preview: `year` in the body is an identifier, but it was registered, so it gets the type `parameter`. In the last line `isLeapYear` is a `function` (global symbol), while `year` stays a plain identifier: its level ended with the function.',
-          de: 'Binde `general` als letzte Regel in `funcBody` und in `root` ein.\n\nSieh dir dann die Vorschau an: `year` im Rumpf ist ein Bezeichner, wurde aber registriert und bekommt deshalb den Typ `parameter`. In der letzten Zeile ist `isLeapYear` eine `function` (globales Symbol), `year` bleibt dagegen ein normaler Bezeichner: Seine Ebene endete mit der Funktion.'
+          en: 'Include `general` as the last rule of `funcBody` and of `root`.\n\nThen look at the preview: `year` in the body is found by the rule `identifiers` of `general`. But it was registered as parameter before, so it gets the color of `parameter`. In the last line `isLeapYear` is a `function`, because it was registered as global. `year` is a plain name there: it was only known inside the function.',
+          de: 'Binde `general` als letzte Regel in `funcBody` und in `root` ein.\n\nSieh dir dann die Vorschau an: `year` im Rumpf wird von der Regel `identifiers` aus `general` gefunden. Es wurde aber vorher als Parameter registriert und bekommt deshalb die Farbe von `parameter`. In der letzten Zeile ist `isLeapYear` eine `function`, weil es global registriert wurde. `year` ist dort dagegen ein normaler Name: Es war nur innerhalb der Funktion bekannt.'
+        },
+      },
+
+      symbols: {
+
+        title: {
+          en: 'Predefined symbols',
+          de: 'Vordefinierte Symbole'
+        },
+
+        text: {
+          vars: ['symbol', 'type'],
+          en: 'In the last line `{symbol}` is still a plain name: it is used, but never declared in the code, so no rule can register it. For names like this, e.g. built-in functions, there are **predefined symbols**. They are known from the start.\n1. Open the tab **Symbols** above the preview.\n2. Click **Add symbol** under **Predefined symbols**.\n3. Type `{symbol}` as **Name** and choose `{type}` as **Token type**.\n4. Switch back to the tab **Preview**: `{symbol}` now gets the color of a function.\n\nBelow, under **Registered in the example**, you see the symbols your rules registered, e.g. `isLeapYear` and `year`. You can only read this list, it changes with your rules.',
+          de: 'In der letzten Zeile ist `{symbol}` noch ein normaler Name: Er wird benutzt, aber nirgends im Code deklariert, also kann ihn keine Regel registrieren. Für solche Namen, z. B. eingebaute Funktionen, gibt es **vordefinierte Symbole**. Sie sind von Anfang an bekannt.\n1. Öffne über der Vorschau den Tab **Symbole**.\n2. Klicke unter **Vordefinierte Symbole** auf **Symbol hinzufügen**.\n3. Trage `{symbol}` als **Name** ein und wähle `{type}` als **Token-Typ**.\n4. Wechsle zurück zum Tab **Vorschau**: `{symbol}` bekommt jetzt die Farbe einer Funktion.\n\nDarunter, unter **Im Beispiel registriert**, siehst du die Symbole, die deine Regeln registriert haben, z. B. `isLeapYear` und `year`. Diese Liste kannst du nur lesen, sie ändert sich mit deinen Regeln.'
         },
       },
 
@@ -353,8 +384,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Add the rule `ifStart` to `funcBody`: regex `{pattern}`, token type `keyword`, transition `push` → the new state `condition`.\n\nThe new rule is below the include, so the identifier rule of `general` takes `if` first. Move `ifStart` above the include (drag it or use **Move up**).\n\npush, because after the if block the lexer comes back to `funcBody`.',
-          de: 'Füge `funcBody` die Regel `ifStart` hinzu: Regex `{pattern}`, Token-Typ `keyword`, Übergang `push` → den neuen Zustand `condition`.\n\nDie neue Regel steht unter dem Include, deshalb nimmt die Bezeichner-Regel von `general` das `if` zuerst. Schiebe `ifStart` über das Include (ziehen oder **Nach oben**).\n\npush, weil der Lexer nach dem if-Block zu `funcBody` zurückkehrt.'
+          en: 'Create the state `condition`. Then add the rule `ifStart` to `funcBody`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `keyword`\n**Action › Transition**: `push` → `condition`\n\n`if` is not recognized as keyword yet: the new rule is below the include, so the rule `identifiers` of `general` finds `if` first. Remember: the first rule that fits wins. Move `ifStart` above the include (drag it or use **Move up**).\n\npush fits here, because after the if block DocForge should go back to the function body.',
+          de: 'Lege den Zustand `condition` an. Füge dann `funcBody` die Regel `ifStart` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `keyword`\n**Aktion › Übergang**: `push` → `condition`\n\n`if` wird noch nicht als Schlüsselwort erkannt: Die neue Regel steht unter dem Include, deshalb findet die Regel `identifiers` aus `general` das `if` zuerst. Denk dran: Die erste passende Regel gewinnt. Schiebe `ifStart` über das Include (ziehen oder **Nach oben**).\n\nHier passt push, weil DocForge nach dem if-Block in den Funktionsrumpf zurückkehren soll.'
         },
       },
 
@@ -367,8 +398,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Add the rule `condEnd` to `condition`: regex `{pattern}`, token type `punctuation`, transition `set` → the new state `ifBody`. Then include `general` as the last rule.\n\nCondition and block follow each other like head and body of the function: a chain with set.',
-          de: 'Füge `condition` die Regel `condEnd` hinzu: Regex `{pattern}`, Token-Typ `punctuation`, Übergang `set` → den neuen Zustand `ifBody`. Binde danach `general` als letzte Regel ein.\n\nBedingung und Block folgen aufeinander wie Kopf und Rumpf der Funktion: eine Kette mit set.'
+          en: 'Create the state `ifBody`. Then add the rule `condEnd` to `condition`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `punctuation`\n**Action › Transition**: `set` → `ifBody`\n\nAfter that include `general` as the last rule.\n\nCondition and block follow each other like head and body of the function, so set again.',
+          de: 'Lege den Zustand `ifBody` an. Füge dann `condition` die Regel `condEnd` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `punctuation`\n**Aktion › Übergang**: `set` → `ifBody`\n\nBinde danach `general` als letzte Regel ein.\n\nBedingung und Block folgen aufeinander wie Kopf und Rumpf der Funktion, deshalb wieder set.'
         },
       },
 
@@ -381,8 +412,8 @@ export default {
 
         text: {
           vars: ['elseIf', 'else', 'fi'],
-          en: 'Add these rules to `ifBody`, in this order:\n`elseIf`: `{elseIf}`, keyword, `set` → `condition`\n`else`: `{else}`, keyword\n`fi`: `{fi}`, keyword, `pop`\n\nThen include `general` as the last rule. `elseIf` has to be above `else`, otherwise `else` takes the first word of `else if`.',
-          de: 'Füge `ifBody` diese Regeln hinzu, in dieser Reihenfolge:\n`elseIf`: `{elseIf}`, keyword, `set` → `condition`\n`else`: `{else}`, keyword\n`fi`: `{fi}`, keyword, `pop`\n\nBinde danach `general` als letzte Regel ein. `elseIf` muss über `else` stehen, sonst nimmt `else` das erste Wort von `else if`.'
+          en: 'Add these rules to `ifBody`, in this order (regex, token type, transition):\n`elseIf`: `{elseIf}`, keyword, `set` → `condition`\n`else`: `{else}`, keyword\n`fi`: `{fi}`, keyword, `pop`\n\nThen include `general` as the last rule. `\\s+` stands for one or more spaces.\n\n`elseIf` has to be above `else`. Otherwise the rule `else` finds the word `else` of `else if` first, and `else if` is not recognized as a whole.',
+          de: 'Füge `ifBody` diese Regeln hinzu, in dieser Reihenfolge (Regex, Token-Typ, Übergang):\n`elseIf`: `{elseIf}`, keyword, `set` → `condition`\n`else`: `{else}`, keyword\n`fi`: `{fi}`, keyword, `pop`\n\nBinde danach `general` als letzte Regel ein. `\\s+` steht für ein oder mehrere Leerzeichen.\n\n`elseIf` muss über `else` stehen. Sonst findet die Regel `else` zuerst das Wort `else` aus `else if`, und `else if` wird nicht als Ganzes erkannt.'
         },
       },
 
@@ -394,8 +425,22 @@ export default {
         },
 
         text: {
-          en: 'A **Begin/End** rule looks like the obvious choice for an if block, but it works differently:\n\nOnly begin, end, the inner state and their actions count. Without an inner state the content stays in the current state.\n\nThe end only closes the block, it is no step into the next section. It also consumes its text: an end `else if` would take the `if` away from the next block.\n\nOnly the end of the innermost open block is looked for, like with brackets: while an if is open, the end of the function is not found.\n\nUse Begin/End for things with a clear start and end, like strings and comments, and chains with set for sections like if / else if / fi.',
-          de: 'Eine **Begin/End**-Regel wirkt für einen if-Block naheliegend, funktioniert aber anders:\n\nEs zählen nur Begin, End, der innere Zustand und deren Aktionen. Ohne inneren Zustand bleibt der Inhalt im aktuellen Zustand.\n\nDas Ende schließt nur den Block, es ist kein Schritt in den nächsten Abschnitt. Außerdem verbraucht es seinen Text: ein Ende `else if` würde dem nächsten Block das `if` wegnehmen.\n\nGesucht wird nur das Ende des innersten offenen Blocks, wie bei Klammern: Solange ein if offen ist, wird das Ende der Funktion nicht gefunden.\n\nNimm Begin/End für Dinge mit klarem Anfang und Ende, etwa Strings und Kommentare, und Ketten mit set für Abschnitte wie if / else if / fi.'
+          en: 'A rule of the type **Begin/End** has one pattern for the start and one for the end. That looks like a good fit for an if block, but it does not work here:\n\nWith Begin/End only the settings for start, end and the inner state count. Without an inner state the text in between stays in the current state.\n\nThe end only closes the block, it does not lead on to the next section. The text of the end also belongs to the block: an end `else if` would take the `if` away from the next block.\n\nDocForge also only looks for the end of the innermost open block, like with nested brackets: while an if is open, the end of the function is not found.\n\nUse Begin/End for things with a clear start and end, like text in quotes and comments. For sections that follow each other, like if / else if / fi, use rules with set.',
+          de: 'Eine Regel vom Typ **Begin/End** hat ein Muster für den Anfang und eins für das Ende. Das wirkt für einen if-Block passend, funktioniert hier aber nicht:\n\nBei Begin/End zählen nur die Einstellungen für Anfang, Ende und den inneren Zustand. Ohne inneren Zustand bleibt der Text dazwischen im aktuellen Zustand.\n\nDas Ende schließt nur den Block, es führt nicht in den nächsten Abschnitt weiter. Außerdem gehört der Text des Endes zum Block: Ein Ende `else if` würde dem nächsten Block das `if` wegnehmen.\n\nZudem sucht DocForge nur nach dem Ende des innersten offenen Blocks, wie bei verschachtelten Klammern: Solange ein if offen ist, wird das Ende der Funktion nicht gefunden.\n\nNimm Begin/End für Dinge mit klarem Anfang und Ende, etwa Text in Anführungszeichen und Kommentare. Für Abschnitte, die aufeinander folgen, wie if / else if / fi, nimm Regeln mit set.'
+        },
+      },
+
+      colors: {
+
+        title: {
+          en: 'Colors',
+          de: 'Farben'
+        },
+
+        text: {
+          vars: ['type'],
+          en: 'Which color a token type gets is set in a **style**. So you do not have to leave the language editor while building, it has a quick way to change the colors: click **Colors** above the preview and change the color of `{type}`.\n\nThe quick colors only cover the basics. For everything else there is a separate **style editor**: colors for single states and rules, and more styles for the same language. You open it with **Open in style editor** at the bottom of the colors panel.',
+          de: 'Welche Farbe ein Token-Typ bekommt, legt ein **Stil** fest. Damit du beim Bauen den Spracheditor nicht verlassen musst, gibt es hier einen schnellen Weg, die Farben zu ändern: Klicke über der Vorschau auf **Farben** und ändere die Farbe von `{type}`.\n\nDie schnellen Farben decken nur das Wichtigste ab. Für alles Weitere gibt es einen eigenen **Stil-Editor**: Farben für einzelne Zustände und Regeln und weitere Stile für dieselbe Sprache. Du öffnest ihn mit **Im Stil-Editor öffnen** unten im Farben-Panel.'
         },
       },
 
@@ -407,8 +452,8 @@ export default {
         },
 
         text: {
-          en: 'Switch the preview to **Debug**. The debugger goes through the code step by step and shows what each rule did.',
-          de: 'Schalte die Vorschau auf **Debug**. Der Debugger geht den Code Schritt für Schritt durch und zeigt, was jede Regel getan hat.'
+          en: 'Switch the preview to **Debug**. The debugger goes through the code step by step and shows for each step which rules were tried and what happened. This helps you find out why something does not get the color you expect.',
+          de: 'Schalte die Vorschau auf **Debug**. Der Debugger geht den Code Schritt für Schritt durch und zeigt bei jedem Schritt, welche Regeln ausprobiert wurden und was passiert ist. So findest du heraus, warum etwas nicht die erwartete Farbe hat.'
         },
       },
 
@@ -416,12 +461,12 @@ export default {
 
         title: {
           en: 'Step through the code',
-          de: 'Durch den Code steppen'
+          de: 'Schritt für Schritt durch den Code'
         },
 
         text: {
-          en: 'Go on with **F10** or the buttons of the step bar. Below you see the rules that were tried, the result and the column **Stack & symbols**.\n\nWatch `year`: it is registered in `funcParams`, still known in `funcBody` after the set, and gone after `cnuf`.',
-          de: 'Gehe mit **F10** oder den Knöpfen der Schrittleiste weiter. Darunter siehst du die versuchten Regeln, das Ergebnis und die Spalte **Stack & Symbole**.\n\nAchte auf `year`: Es wird in `funcParams` registriert, ist nach dem set in `funcBody` noch bekannt und nach `cnuf` verschwunden.'
+          en: 'Go on with **F10** or the buttons of the step bar. Below you see the rules that were tried, the result and the column **Stack & symbols**: the stack of states and the names DocForge remembered in each state.\n\nWatch `year`: it is remembered in `funcParams`, still known in `funcBody` after the set, and gone after `cnuf`.',
+          de: 'Gehe mit **F10** oder den Knöpfen der Schrittleiste weiter. Darunter siehst du die ausprobierten Regeln, das Ergebnis und die Spalte **Stack & Symbole**: den Stack der Zustände und die Namen, die sich DocForge in jedem Zustand gemerkt hat.\n\nAchte auf `year`: Es wird in `funcParams` gemerkt, ist nach dem set in `funcBody` noch bekannt und nach `cnuf` verschwunden.'
         },
       },
 
@@ -434,8 +479,8 @@ export default {
 
         text: {
           vars: ['name'],
-          en: 'Your language works. In short:\n• one state per section: push to go in and come back, set to go on, pop to leave\n• `\\b` around keywords\n• include shared rules in every state that needs them, the first matching rule wins\n• the scope `state` keeps a symbol as long as its level exists\n\nYou can start this tutorial again from the **Help** menu in the title bar. Delete the language **{name}** under **Appearance** when you no longer need it.',
-          de: 'Deine Sprache funktioniert. Kurz zusammengefasst:\n• ein Zustand pro Abschnitt: push zum Hineingehen und Zurückkommen, set zum Weitergehen, pop zum Verlassen\n• `\\b` um Schlüsselwörter\n• gemeinsame Regeln in jeden Zustand einbinden, der sie braucht, die erste passende Regel gewinnt\n• die Gültigkeit `Zustand` hält ein Symbol, solange seine Ebene existiert\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü in der Titelleiste neu starten. Lösche die Sprache **{name}** unter **Darstellung**, wenn du sie nicht mehr brauchst.'
+          en: 'Your language works. In short:\n• one state for each part of the code\n• push: go in and come back later, set: go on to the next part, pop: go back\n• `\\b` around keywords, so only whole words are found\n• add shared rules with an include to every state that needs them\n• the first rule that fits wins, so the order matters\n• with the scope `state` a symbol is only known as long as its part of the code is open\n• predefined symbols for names that are never declared, e.g. built-in functions\n• quick colors in the preview, everything else in the style editor\n\nYou can start this tutorial again from the **Help** menu in the title bar. Delete the language **{name}** under **Appearance** when you no longer need it.',
+          de: 'Deine Sprache funktioniert. Kurz zusammengefasst:\n• ein Zustand pro Teil des Codes\n• push: hineingehen und später zurückkommen, set: zum nächsten Teil weitergehen, pop: zurückgehen\n• `\\b` um Schlüsselwörter, damit nur ganze Wörter gefunden werden\n• gemeinsame Regeln per Include in jeden Zustand einbinden, der sie braucht\n• die erste passende Regel gewinnt, die Reihenfolge zählt also\n• mit der Gültigkeit `Zustand` ist ein Symbol nur bekannt, solange sein Teil des Codes offen ist\n• vordefinierte Symbole für Namen, die nie deklariert werden, z. B. eingebaute Funktionen\n• schnelle Farben in der Vorschau, alles Weitere im Stil-Editor\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü in der Titelleiste neu starten. Lösche die Sprache **{name}** unter **Darstellung**, wenn du sie nicht mehr brauchst.'
         },
       },
     },

@@ -16,9 +16,12 @@ import {
   createSyntaxRuleAction,
   createSyntaxExample,
   createSymbolRegister,
+  createPredefinedSymbol,
   createSyntaxStateTransition,
   createHighlightStyle,
   createDefaultTokenStyles,
+  findHighlightStyle,
+  updateHighlightTokenStyle,
   findSyntaxDefinition,
   getFreeSyntaxName,
   toLanguageName,
@@ -26,7 +29,7 @@ import {
   openSyntaxDefinitionEditor,
 } from '@data/SyntaxDefinitionManager.js';
 import { getRulePatternSource, getRuleRegexFlags } from '@data/SyntaxDefinitionTypes.js';
-import { LANG_EDITOR_EVENTS, getEditedLanguage, setPreviewStyleId } from '@views/languageEditor/components/helpers/LangEditorHelper.js';
+import { LANG_EDITOR_EVENTS, getEditedLanguage, getPreviewStyleId, setPreviewStyleId } from '@views/languageEditor/components/helpers/LangEditorHelper.js';
 
 /*
  * Tutorial of the language editor: builds the language "Tutorial" step by step
@@ -110,6 +113,12 @@ const SPECS = {
 };
 
 const patternOf = (key, index = 0) => SPECS[key][index].pattern;
+
+// the symbols step: `print` is never declared in the example, so it is predefined
+const PREDEFINED = { name: 'print', tokenType: TokenType.FUNCTION };
+// the colors step: the token type whose color the user changes
+const COLOR_TYPE = TokenType.KEYWORD;
+const COLOR_CHOICES = ['#e5c07b', '#c678dd'];
 
 // ─── Language lookups ─────────────────────────────────────────────────────────
 
@@ -342,6 +351,90 @@ function buildStep(key, textVars = () => ({})) {
   };
 }
 
+// ─── Symbols and colors ───────────────────────────────────────────────────────
+
+const previewTab = tab => inEditor(`.lang-preview__tab[data-tab="${tab}"]`);
+const isTabActive = tab => !!previewTab(tab)?.classList.contains('is-active');
+
+function hasPredefinedSymbol(ctx) {
+  const lang = getEditedLanguage(ctx.langId);
+  return !!lang?.predefinedSymbols?.some(s => s.name?.trim() === PREDEFINED.name && s.tokenType === PREDEFINED.tokenType);
+}
+
+/** Add `print` in the Symbols tab, then go back to the Preview tab to see it colored. */
+const symbolsStep = {
+  title: () => tx('steps.symbols.title'),
+  text: () => tx('steps.symbols.text', { symbol: PREDEFINED.name, type: PREDEFINED.tokenType }),
+  target: ctx => {
+    if (hasPredefinedSymbol(ctx))
+      return previewTab('preview');
+    return isTabActive('symbols') ? inEditor('.lang-preview__symbols') : previewTab('symbols');
+  },
+  checks: ctx => {
+    const added = hasPredefinedSymbol(ctx);
+    return [
+      { label: tx('check.predefined', { symbol: PREDEFINED.name, type: PREDEFINED.tokenType }), done: added },
+      { label: tx('check.previewTab'), done: added && isTabActive('preview') },
+    ];
+  },
+  apply: ctx => {
+    if (!hasPredefinedSymbol(ctx)) {
+      notifyOpenProjectChange(project => {
+        const lang = findSyntaxDefinition(ctx.langId, project.languages);
+        if (!lang)
+          return;
+        lang.predefinedSymbols ??= [];
+        const symbol = lang.predefinedSymbols.find(s => s.name?.trim() === PREDEFINED.name);
+        if (symbol)
+          symbol.tokenType = PREDEFINED.tokenType;
+        else
+          lang.predefinedSymbols.push(createPredefinedSymbol(PREDEFINED.name, PREDEFINED.tokenType));
+      }, 'languages', { history: { label: tx('undoApply', { step: tx('steps.symbols.title') }) } });
+    }
+    previewTab('preview')?.click();
+  },
+};
+
+function previewStyleColor(ctx) {
+  const project = getOpenProject();
+  const lang = getEditedLanguage(ctx.langId);
+  if (!project || !lang)
+    return null;
+  const style = findHighlightStyle(project, getPreviewStyleId(project, lang));
+  return style?.tokenStyles?.find(ts => ts.tokenType === COLOR_TYPE)?.color ?? null;
+}
+
+const colorsButton = () => inEditor('.lang-preview__colors-button');
+
+/** Change the color of `keyword` in the quick colors (done when it differs from the color the step started with). */
+const colorsStep = {
+  title: () => tx('steps.colors.title'),
+  text: () => tx('steps.colors.text', { type: COLOR_TYPE }),
+  target: () => {
+    if (!colorsButton()?.classList.contains('is-active'))
+      return colorsButton();
+    return inEditor(`.lang-preview__color-row[data-token-type="${COLOR_TYPE}"]`) ?? inEditor('.lang-preview__drawer');
+  },
+  checks: ctx => {
+    const color = previewStyleColor(ctx);
+    if (ctx.colorAtStart === undefined)
+      ctx.colorAtStart = color;
+    return [{ label: tx('check.color', { type: COLOR_TYPE }), done: !!color && color !== ctx.colorAtStart }];
+  },
+  apply: ctx => {
+    if (isTabActive('symbols'))
+      previewTab('preview')?.click();
+    if (!colorsButton()?.classList.contains('is-active'))
+      colorsButton()?.click();
+    const project = getOpenProject();
+    const lang = getEditedLanguage(ctx.langId);
+    const current = previewStyleColor(ctx);
+    const color = COLOR_CHOICES.find(c => c !== current && c !== ctx.colorAtStart);
+    if (project && lang)
+      updateHighlightTokenStyle(project, getPreviewStyleId(project, lang), COLOR_TYPE, { color });
+  },
+};
+
 function infoStep(key, target = null, textVars = () => ({})) {
   return {
     title: () => tx(`steps.${key}.title`),
@@ -457,6 +550,7 @@ export const languageEditorTutorial = {
     buildStep('paramsClose'),
     buildStep('funcEnd'),
     buildStep('includes'),
+    symbolsStep,
     buildStep('ifStart'),
     buildStep('condition'),
     buildStep('ifBody', () => ({
@@ -465,6 +559,7 @@ export const languageEditorTutorial = {
       fi: patternOf('ifBody', 2),
     })),
     infoStep('beginEnd'),
+    colorsStep,
     {
       title: () => tx('steps.debug.title'),
       text: () => tx('steps.debug.text'),
