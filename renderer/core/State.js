@@ -40,6 +40,7 @@ import { UI_LANGUAGE_IDS, UI_LANGUAGE_AUTO } from '@core/i18n/Languages.js';
  * @property {Object}   languageEditorPreviewStyles - { "<projectId>:<langId>": styleId } style of the language editor preview
  * @property {boolean}  languageEditorPreviewWrap - word wrap in the language editor preview
  * @property {boolean}  languageEditorPreviewWhitespace - whitespace markers in the language editor preview
+ * @property {Object}   tutorialsSeen - { [viewId]: true } tutorials that were started once (@common/tutorial/TutorialManager.js)
  * @property {string|null} latestKnownVersion - newest app version the auto-updater reported (info modal shows it if newer than APP_VERSION)
 */
 const DEFAULT_STATE = {
@@ -70,6 +71,7 @@ const DEFAULT_STATE = {
   latestKnownVersion: null,
   languageEditorPreviewWrap: false,
   languageEditorPreviewWhitespace: false,
+  tutorialsSeen: {},
 };
 
 /**
@@ -154,6 +156,7 @@ const PERSISTED_KEYS = [
   'latestKnownVersion',
   'languageEditorPreviewWrap',
   'languageEditorPreviewWhitespace',
+  'tutorialsSeen',
 ];
 
 /**

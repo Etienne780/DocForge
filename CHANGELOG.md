@@ -12,6 +12,9 @@
   - Names the language should know from the start, like built-in functions, are set in the symbols tab
   - A debugger goes through the highlighting step by step and shows which rules were tried, why one matched and which symbols are known globally and in each state (`F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule, `Shift+F5` restart)
   - Every regular expression field opens a regex editor: see the expression as a diagram, test it on the example or your own text, see all matches with their capture groups, go through a match step by step, get warnings for things the highlighter handles differently, like line breaks, and look up any regex syntax in a searchable glossary with examples
+- New tutorials that guide you through a part of the app step by step and let you do each step yourself:
+  - The language editor tutorial starts the first time you open the editor and builds a small example language with you, explaining states, rules and transitions on the way
+  - A tutorial can be started again at any time from the Help menu in the title bar
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
 - The doc theme editor and the new language editor have a back button that returns to where you came from
@@ -51,6 +54,7 @@
 - Regex editor events `regexEditor:step` and `regexEditor:debug-step`; shortcuts `LanguageEditor:regexNextMatch` / `regexPrevMatch`; own regex engine `runRegex()` for the step debugger; regex glossary (`RegexGlossaryData.js`, texts in the new i18n file `regexGlossary.js`)
 - i18n: a backslash before `{` escapes a placeholder (`\{name}` is plain text), `getPlaceholderNames()`
 - Shortcuts `Navigate:quickOpen` / `quickOpenTabs` / `quickOpenEntries` moved to the context `global`, user keys are migrated
+- Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/`, state key `tutorialsSeen`, texts in the new i18n file `tutorial.js`
 
 ## Version 2.5.0 — 2026-11-28
 

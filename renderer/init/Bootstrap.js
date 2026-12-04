@@ -15,6 +15,7 @@ import { setCodeHighlighter, setHtmlCodeLineSplitter } from '@core/markdownParse
 import { confirmLeaveOpenProject, initUnsavedChangesGuard } from '@common/UnsavedChangesGuard.js';
 import { initAppThemes, initColorMode } from '@data/AppThemeManager.js';
 import { initI18n } from '@core/i18n/I18n.js';
+import { initTutorials } from '@common/tutorial/TutorialManager.js';
 
 import { registerGlobalEvents } from './InitEvents.js';
 import { registerPresets } from './InitPresets.js';
@@ -76,6 +77,7 @@ export async function bootstrap() {
   registerPresets();
   
   initSharedModals();
+  initTutorials();
   
   if(isDev) {
     console.info(

@@ -208,6 +208,21 @@ export default {
       de: 'Aufbau der Anwendung anzeigen'
     },
 
+    tutorial: {
+      en: 'Tutorial',
+      de: 'Tutorial'
+    },
+
+    tutorialDescription: {
+      en: 'Start the tutorial of this section',
+      de: 'Das Tutorial dieses Bereichs starten'
+    },
+
+    tutorialNone: {
+      en: 'This section has no tutorial yet',
+      de: 'Dieser Bereich hat noch kein Tutorial'
+    },
+
     changelog: {
       en: 'Changelog',
       de: 'Änderungsprotokoll'
@@ -276,6 +291,16 @@ export default {
     fakeNewVersionDescription: {
       en: 'Opens the info modal as if the updater found version 9.9.9',
       de: 'Öffnet das Info-Fenster, als hätte der Updater Version 9.9.9 gefunden'
+    },
+
+    resetTutorials: {
+      en: 'Reset tutorials',
+      de: 'Tutorials zurücksetzen'
+    },
+
+    resetTutorialsDescription: {
+      en: 'Every tutorial starts again on the next visit of its section',
+      de: 'Jedes Tutorial startet beim nächsten Besuch seines Bereichs wieder'
     },
   },
 };

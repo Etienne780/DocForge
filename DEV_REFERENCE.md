@@ -104,6 +104,7 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | `uiLanguage` | `string` | `'auto'` | `state` | UI language: `'auto'` (system language, English if not supported) or an id of `UI_LANGUAGES` (`core/i18n/Languages.js`), see I18n in §6 |
 | `languageEditorPreviewWrap` / `languageEditorPreviewWhitespace` | `boolean` | `false` | `state` | Word wrap / whitespace markers of the language editor preview |
 | `languageEditorPreviewStyles` | `object` | `{}` | `state` | Style of the language editor preview per project and language: `{ "<projectId>:<langId>": styleId }` (`getPreviewStyleId()` / `setPreviewStyleId()` in `views/languageEditor/components/helpers/LangEditorHelper.js`) |
+| `tutorialsSeen` | `object` | `{}` | `state` | `{ [viewId]: true }`: tutorials that were started once, they don't start on their own again (`@common/tutorial/TutorialManager.js`, §18) |
 | `shortcutOverrides` | `object` | `{}` | `state` | User keys of the shortcuts: `{ "<context>:<name>": combo \| '' }` (`''` = no key), only the ones that differ from the registered combo. Applied by `shortcutManager.setOverrides()` in `InitHotkeys.js`, saved on every change |
 | `recentProjects` | `Array` | `[]` | `recentProjects` | See [RecentProject](#recentproject) |
 | `projectPresets` | `Array` | `[]` | `projectPresets` | See [Project Preset](#project-preset-in-stateprojectpresets) |
@@ -931,7 +932,8 @@ changed: {
   `hub`, `projectModals`, `appModals`, `exportModals`, `importModals`, `backup`, `editor`, `editorTools`, `find`,
   `structure`, `sidebar` (left sidebar + `NodeTypes`), `links` (right sidebar + link modal), `appearance`,
   `themeEditor` (`labels.*` = setting names of the theme editor templates), `data` (undo labels, link states,
-  file / project messages), `commands` (labels of the command bar commands).
+  file / project messages), `commands` (labels of the command bar commands), `tutorial` (texts of the tutorials,
+  with the small markup of `formatTutorialText()`, see §18).
 - Not translated on purpose: project content (templates, the dev test project, the HTML export, the format guide),
   the changelog entries (only the group headings), names of built-in themes / languages / styles, console output
   and developer errors. Undo labels are made when the change is recorded, so older steps keep their language.
@@ -962,6 +964,7 @@ await viewManager.switchTo(ViewClass, props = {}, event = null)
 viewManager.setNavigationGuard((event, props) => boolean | Promise<boolean>)  // false cancels the navigation
 viewManager.getCurrentRoute()                       // { event: 'navigate:<view>', props } | null
 viewManager.getPreviousRoute()                      // route of the view before (back button of the preferences)
+viewManager.isTransitioning()                       // a view is built / faded in, the old one may still be in the DOM
 await viewManager.show(event, props = {}, { force }) // opens a view without the guard; force: builds it again if already shown
 ```
 
@@ -1453,6 +1456,9 @@ getFreeSyntaxName(base, names)               // 'base', 'base 2', … (case inse
 isValidTokenTypeName(name)                   // custom token types: /^[a-z][a-z0-9-]*$/ (CUSTOM_TOKEN_TYPE_REGEX), used in CSS class names
 getCustomTokenTypes(def)                     // token types of the language that are not in TokenType, sorted
 findSyntaxStateRule(state, ruleId)
+// in SyntaxDefinitionTypes.js (also used by the highlight worker):
+getRulePatternSource(rule)   // regex source of a match rule as the highlighter compiles it (keywords / word / regex), null if empty
+getRuleRegexFlags(rule)      // 'gd' + 'i' for caseInsensitive; NEVER_MATCH_SOURCE = '(?!)'
 addSyntaxStateRule(project, defId, stateId, name) / removeSyntaxStateRule(...) / updateSyntaxStateRule(..., changes)
 moveSyntaxStateRule(project, defId, fromStateId, ruleId, toStateId, toIndex)  // also into another state (free name there)
 duplicateSyntaxStateRule(project, defId, stateId, ruleId, nameFactory?)        // copy right after it, returns the copy
@@ -2572,6 +2578,43 @@ parseColor(value)                       // any CSS color -> { r, g, b, a } | nul
 ```
 
 Closes on a press outside, `Escape` and scrolling outside the picker; follows the anchor on resize. Components that use it call `closeColorPicker()` in `onDestroy()`. The theme editor (`ThemeContentHelper.js`) opens it to the right with `allowAlpha: false` and all theme colors as palette (`"<header>: <label>"`).
+
+### Tutorials (`@common/tutorial/`)
+
+Step-by-step guides, one per view. `TutorialManager.js` runs them, `tutorials/<View>Tutorial.js` holds the steps of one
+view, registered by `viewId` in `TUTORIALS` (lazy import). Styles: `styles/Tutorial.global.css`, texts: i18n file `tutorial`.
+
+```js
+initTutorials()            // Bootstrap: auto start on session:change:activeView, new texts on i18n:change
+hasTutorial(viewId) / isTutorialRunning()
+startTutorial(viewId)      // help menu "Tutorial" (disabled if the active view has none), marks it seen
+stopTutorial({ silent? })  // ✕ or leaving the view: toast with the tip to restart it from the help menu
+resetTutorialsSeen()       // dev entry in the help menu
+formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph, line break = <br>
+```
+
+- A view's tutorial starts the first time the view is shown (`state.tutorialsSeen[viewId]` not set; it is set on
+  every start) and stops when another view is shown. Building the same view again (undo, language change) keeps it.
+- Host: a top layer `popover` (like `MenuManager`) with a ring around the target and the bubble (title of the tutorial,
+  step title, text, checks, `3 / 8`, back / next). The bubble sits right, left, below or above the target, the first
+  side with room, else inside the target's bottom right corner; without a target in the middle. Hidden while a modal is open.
+  When the target of a step is found, everything around it is dimmed for a moment (`.tutorial__spot`, clicks go through).
+  Targets are not looked up during a view change (`viewManager.isTransitioning()`), a re-rendered target is looked up again
+  at once; while a step's target is missing the bubble stays where it is.
+  A step with `backdrop: true` (the intro) dims and blocks the app like a modal (`.tutorial__backdrop`, app color
+  `--backdrop-color`, also used by `.modal-overlay`); the short dimming uses the darker `--tutorial-dim-color`. On the first step the back button skips the tutorial.
+- Tutorial: `{ id, viewId, title(), createContext?(), guard?(ctx), steps }`. `guard` returns `{ text, actionLabel, action }`
+  while the steps can't go on (e.g. another language is open): shown in the bubble, next is disabled.
+- Step: `{ title(ctx), text(ctx), target?(ctx) -> Element | selector, backdrop?, checks?(ctx) -> [{ label, done }], apply?(ctx),
+  nextLabel?(), onNext?(ctx) }` (`onNext` may be async, `false` stays on the step). A step with checks is interactive:
+  the checks are read every 200 ms, when all are done it goes on by itself after 700 ms. While they are open, a step
+  with `apply` shows "Do it for me" instead of next (makes the change, so later steps can build on it).
+- Language editor (`LanguageEditorTutorial.js`): the first step creates the language "Tutorial" (states `root` and
+  a prepared `general`, an example, a style; one undo step) and opens it (`viewManager.show(..., { force: true })`
+  after `confirmLeaveEditors()`, a navigate event doesn't build the shown language editor again). Build steps are lists
+  of specs (`SPECS`: rule name, pattern + texts it must / must not match, token type, register, transition, order,
+  includes); checks, target (add state button, state / rule row, properties) and "Do it for me" (one undo step
+  per step, `Tutorial: <step>`) are made from them. States and rules are found by name (case insensitive).
 
 ---
 

@@ -341,6 +341,16 @@ export default {
       de: 'Popup-Schatten'
     },
 
+    'backdrop-color': {
+      en: 'Backdrop of modals and tutorials',
+      de: 'Abdunklung hinter Fenstern und Tutorials'
+    },
+
+    'tutorial-dim-color': {
+      en: 'Tutorial: dimming around the highlighted element',
+      de: 'Tutorial: Abdunklung um das markierte Element'
+    },
+
     'color-picker-checker-light': {
       en: 'Transparency checker, light',
       de: 'Transparenz-Karomuster, hell'

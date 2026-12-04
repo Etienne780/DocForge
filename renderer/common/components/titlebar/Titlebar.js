@@ -20,6 +20,7 @@ import { openPreferences, PREFERENCE_SECTIONS } from '@common/PreferencesNav.js'
 import { setHTML } from '@common/Common.js'
 import { openMenu, closeMenu, isMenuOpenFor } from '@common/MenuManager.js';
 import { t } from '@core/i18n/I18n.js';
+import { hasTutorial, startTutorial, resetTutorialsSeen } from '@common/tutorial/TutorialManager.js';
 
 /** Menu texts are read when the menu opens (current UI language). */
 const tr = key => () => t(`titlebar.${key}`);
@@ -158,6 +159,13 @@ export const HELP_DROP_DOWN_ITEMS = [
     action: (view) => { eventBus.emit('show:modal:overview', { view }); },
   },
   {
+    name: tr('help.tutorial'),
+    description: () => hasTutorial(session.get('activeView')) ? t('titlebar.help.tutorialDescription') : t('titlebar.help.tutorialNone'),
+    platform: 'any',
+    disabled: () => !hasTutorial(session.get('activeView')),
+    action: () => { startTutorial(session.get('activeView')); },
+  },
+  {
     name: tr('help.changelog'),
     description: tr('help.changelogDescription'),
     platform: 'any',
@@ -209,6 +217,14 @@ export const HELP_DROP_DOWN_ITEMS = [
     developmentOnly: true,
     // only shows the info modal as with a found update, latestKnownVersion stays as it is
     action: (view) => { eventBus.emit('show:modal:info', { latestVersion: '9.9.9' }); },
+  },
+  {
+    name: tr('help.resetTutorials'),
+    description: tr('help.resetTutorialsDescription'),
+    group: 'Dev',
+    platform: 'any',
+    developmentOnly: true,
+    action: () => { resetTutorialsSeen(); },
   },
 ];
 

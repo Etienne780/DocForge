@@ -1,0 +1,201 @@
+/* ============================================================
+   Tutorial.global.css - tutorial bubble and highlight ring (@common/tutorial/TutorialManager.js)
+   The host is a popover in the top layer; ring and bubble are positioned from JS (el.style).
+   ============================================================ */
+
+.tutorial {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* like .modal-overlay: dims and blocks the app (steps with backdrop, e.g. the intro) */
+.tutorial__backdrop {
+  position: fixed;
+  inset: 0;
+  top: var(--titlebar-height);
+  background: var(--backdrop-color);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.tutorial__backdrop.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* dims everything around a new target for a moment, clicks go through */
+.tutorial__spot {
+  position: fixed;
+  box-sizing: border-box;
+  border-radius: var(--input-radius);
+  pointer-events: none;
+  animation: tutorial-spot 1.8s ease-in-out forwards;
+}
+
+@keyframes tutorial-spot {
+  0%       { box-shadow: 0 0 0 200vmax transparent; }
+  20%, 65% { box-shadow: 0 0 0 200vmax var(--tutorial-dim-color); }
+  100%     { box-shadow: 0 0 0 200vmax transparent; }
+}
+
+.tutorial__ring {
+  position: fixed;
+  box-sizing: border-box;
+  border: 2px solid var(--accent-color);
+  border-radius: var(--input-radius);
+  pointer-events: none;
+  animation: tutorial-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes tutorial-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 var(--focus-ring); }
+  50%      { box-shadow: 0 0 0 6px var(--focus-ring); }
+}
+
+.tutorial__bubble {
+  position: fixed;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  width: 360px;
+  max-width: calc(100vw - 2 * var(--dropdown-viewport-margin));
+  max-height: calc(100vh - 2 * var(--dropdown-viewport-margin));
+  overflow-y: auto;
+  padding: var(--spacing-s) var(--spacing-m);
+  background: var(--background-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--accent-color);
+  border-radius: var(--input-radius);
+  box-shadow: 0px 0px 15px 10px var(--popup-shadow-color);
+  font-size: var(--font-size-s);
+  line-height: var(--line-height-normal);
+  pointer-events: auto;
+}
+
+.tutorial__head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.tutorial__kicker {
+  flex: 1;
+  color: var(--accent-color);
+  font-size: var(--text-label-font-size);
+  font-weight: var(--text-label-weight);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tutorial__title {
+  font-size: var(--text-subheading-font-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+}
+
+.tutorial__text p {
+  margin: 0 0 var(--spacing-xs);
+}
+
+.tutorial__text p:last-child {
+  margin-bottom: 0;
+}
+
+.tutorial__code {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--code-background);
+  color: var(--code-text);
+  font-family: var(--text-code-family);
+  font-size: var(--text-code-font-size);
+  white-space: pre-wrap;
+}
+
+.tutorial__checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  margin: 0;
+  padding: var(--spacing-xs);
+  list-style: none;
+  background: var(--background-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+}
+
+.tutorial__check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  color: var(--text-muted);
+}
+
+.tutorial__check p {
+  margin: 0;
+}
+
+.tutorial__check.is-done {
+  color: var(--text-primary);
+}
+
+.tutorial__check-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 1px solid var(--border-color-secondary);
+  border-radius: 3px;
+  color: var(--accent-color);
+}
+
+.tutorial__check.is-done .tutorial__check-icon {
+  border-color: var(--accent-color);
+}
+
+.tutorial__check-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.tutorial__guard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  border: 1px solid var(--text-warning);
+  border-radius: var(--input-radius);
+}
+
+.tutorial__guard.hidden {
+  display: none;
+}
+
+.tutorial__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xxs);
+}
+
+.tutorial__count {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.tutorial__grow {
+  flex: 1;
+}

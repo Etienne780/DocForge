@@ -117,6 +117,8 @@ export const APP_THEME_GROUPS = [
     _color('scrollbar-thumb-raised'),
     _color('scrollbar-track'),
     _color('popup-shadow-color'),
+    _color('backdrop-color'),
+    _color('tutorial-dim-color'),
   ]),
   _group('color-picker', [
     _color('color-picker-checker-light'),

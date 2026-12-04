@@ -4,8 +4,10 @@ import {
   TokenType,
   RegisterScope,
   RuleType,
-  PatternType,
   TransitionType,
+  NEVER_MATCH_SOURCE,
+  getRulePatternSource,
+  getRuleRegexFlags,
 } from '@data/SyntaxDefinitionTypes.js';
 import { escapeRegex, escapeHTML } from '@common/StringUtils.js';
 
@@ -841,7 +843,6 @@ function _compileBalancedAfter(cfg) {
 
 // keyed by source + flags (not the rule id): an edited rule (language editor) gets its new regex
 const _patternCache = new Map();
-const NEVER_MATCH_SOURCE = '(?!)';
 
 /**
  * A fresh RegExp (own lastIndex) of a cached compile. An invalid source (e.g. a regex while it is
@@ -862,19 +863,11 @@ function _compileCached(source, flags) {
 }
 
 function _ruleFlags(rule) {
-  return 'gd' + (rule.caseInsensitive ? 'i' : '');
+  return getRuleRegexFlags(rule);
 }
 
 function _compilePattern(rule) {
-  let source;
-  if (rule.patternType === PatternType.KEYWORDS)
-    source = (rule.pattern ?? []).length ? `\\b(${rule.pattern.map(escapeRegex).join('|')})\\b` : NEVER_MATCH_SOURCE;
-  else if (rule.patternType === PatternType.WORD)
-    source = rule.pattern ? `\\b${escapeRegex(rule.pattern)}\\b` : NEVER_MATCH_SOURCE;
-  else
-    source = rule.pattern || NEVER_MATCH_SOURCE;
-
-  return _compileCached(source, _ruleFlags(rule));
+  return _compileCached(getRulePatternSource(rule) ?? NEVER_MATCH_SOURCE, _ruleFlags(rule));
 }
 
 function _compileBegin(rule) {

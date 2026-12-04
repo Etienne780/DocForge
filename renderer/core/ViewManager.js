@@ -189,6 +189,14 @@ class ViewManager {
   }
 
   /**
+   * @brief True while a view is built and faded in (the old one may still be in the DOM).
+   * @returns {boolean}
+   */
+  isTransitioning() {
+    return Boolean(this._transitioning);
+  }
+
+  /**
    * @brief Route of the view shown before the current one (e.g. for a back button).
    * @returns {{ event: string, props: Object }|null}
    */

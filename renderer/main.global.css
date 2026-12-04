@@ -7,6 +7,7 @@
 @import url("styles/ColorPicker.global.css");
 @import url("styles/ThemeEditorContent.global.css");
 @import url("styles/RegexEditor.global.css");
+@import url("styles/Tutorial.global.css");
 
 @font-face {
   font-family: "codicon";
@@ -213,6 +214,8 @@ a {
   --accent-bg-lighter:   #276255;
   --accent-bg:           #264740;
   --popup-shadow-color:  #00000041;
+  --backdrop-color:      rgba(0, 0, 0, 0.55);
+  --tutorial-dim-color:  rgba(0, 0, 0, 0.8);
   --accent-bg-darker:    #041c16;
   --focus-ring:          #13493c;
   --scrollbar-thumb:     #252538;
@@ -294,6 +297,8 @@ a {
   --accent-bg-lighter:   #547d74;
   --accent-bg:           #7cb1a5;
   --popup-shadow-color:  #00000029;
+  --backdrop-color:      rgba(0, 0, 0, 0.55);
+  --tutorial-dim-color:  rgba(0, 0, 0, 0.8);
   --accent-bg-darker:    #bee6dc;
   --focus-ring:          #b2e3d8;
   --scrollbar-thumb:     #838381;
@@ -1477,7 +1482,7 @@ pre {
   pointer-events: none;
   z-index: 1000;
   opacity: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--backdrop-color);
   transition: opacity 0.15s;
 }
 .modal-overlay--open {
