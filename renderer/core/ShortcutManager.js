@@ -505,10 +505,6 @@ class ShortcutManager {
 
       const combo = this._eventToCombo(event);
 
-      if (combo === 'ctrl+s') {
-        const ads = 'das';
-      }
-
       const entry =
         this._shortcuts.get(this._buildKey(this._context, combo)) ??
         this._shortcuts.get(this._buildKey('global',       combo));
