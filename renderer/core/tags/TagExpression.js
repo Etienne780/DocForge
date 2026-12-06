@@ -1,25 +1,18 @@
-// ─── Tag expressions ─────────────────────────────────────────────────────────
-//
-// Condition of a tag region (`<!-- tag: EXPR -->`) or of an entry (node.tagExpression):
-//
+// Tag expressions (tag regions, node.tagExpression):
 //   expr    := and ( '||' and )*
 //   and     := not ( '&&' not )*
 //   not     := '!' not | primary
 //   primary := NAME | '(' expr ')'
-//
-// NAME: [A-Za-z][A-Za-z0-9_-]*, compared lower-cased (`Intern` = `intern`).
-// A name is true when it is one of the active tags.
+// NAME: [A-Za-z][A-Za-z0-9_-]*, compared lower-cased.
 
 const NAME_REGEX = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const NAME_START_REGEX = /[A-Za-z]/;
 const NAME_CHAR_REGEX = /[A-Za-z0-9_-]/;
 
-/**
- * Error codes of parseTagExpression (i18n: tags.expressionErrors.<code>).
- */
+/** Error codes (i18n: tags.expressionErrors.<code>). */
 export const TAG_EXPRESSION_ERROR = Object.freeze({
-  EMPTY:              'empty',             // nothing but whitespace
-  INVALID_CHARACTER:  'invalidCharacter',  // a character that is no part of the syntax
+  EMPTY:              'empty',
+  INVALID_CHARACTER:  'invalidCharacter',
   MISSING_OPERAND:    'missingOperand',    // `a &&`, `!`, `()`, `|| a`
   MISSING_OPERATOR:   'missingOperator',   // `a b`, `a (b)`
   MISSING_CLOSE:      'missingClose',      // `(a`
@@ -30,20 +23,19 @@ export const TAG_EXPRESSION_ERROR = Object.freeze({
  * @typedef {{ type: 'name', name: string, start: number, end: number }
  *   | { type: 'not', operand: TagAst }
  *   | { type: 'and' | 'or', items: TagAst[] }} TagAst
- *   start / end: position of the name in the expression text (for rename / remove)
  */
 
 /**
  * @typedef {Object} TagExpressionError
  * @property {string} code  - TAG_EXPRESSION_ERROR
- * @property {number} start - position in the expression text
+ * @property {number} start
  * @property {number} end
  */
 
 /**
  * @typedef {Object} ParsedTagExpression
- * @property {TagAst|null} ast           - null if empty or invalid
- * @property {string[]} names            - lower-cased, unique, in order of appearance (also when invalid)
+ * @property {TagAst|null} ast           - null if invalid
+ * @property {string[]} names            - lower-cased, unique, also when invalid
  * @property {TagExpressionError|null} error
  */
 
@@ -55,20 +47,12 @@ export function isValidTagName(name) {
   return typeof name === 'string' && NAME_REGEX.test(name);
 }
 
-/**
- * Lower-cased form a tag name is compared in.
- * @param {string} name
- * @returns {string}
- */
+/** Form names are compared in. */
 export function normalizeTagName(name) {
   return String(name ?? '').toLowerCase();
 }
 
-/**
- * @param {string} text
- * @returns {Array<{ type: string, value?: string, start: number, end: number }>}
- * @throws {TagExpressionError} on an invalid character
- */
+/** @throws {TagExpressionError} on an invalid character */
 function tokenize(text) {
   const tokens = [];
   let i = 0;
@@ -108,9 +92,7 @@ function tokenize(text) {
   return tokens;
 }
 
-/**
- * Recursive descent parser over the tokens of one expression.
- */
+/** Recursive descent parser. */
 class Parser {
   constructor(tokens, length) {
     this.tokens = tokens;
@@ -186,7 +168,6 @@ class Parser {
 }
 
 /**
- * Parses a tag expression.
  * @param {string} text
  * @returns {ParsedTagExpression}
  */
@@ -208,15 +189,10 @@ export function parseTagExpression(text) {
   }
 }
 
-/**
- * Names in the text, also when the expression is invalid (for completions / unknown tag checks).
- * @param {string} text
- * @returns {string[]}
- */
+/** Whole names in the text, also when invalid. */
 function _collectNames(text) {
   const names = new Set();
   for (const match of text.matchAll(/[A-Za-z][A-Za-z0-9_-]*/g)) {
-    // only whole names (not the end of something like `1abc`)
     const before = text[match.index - 1];
     if (before && NAME_CHAR_REGEX.test(before))
       continue;
@@ -229,11 +205,7 @@ function _collectNames(text) {
 
 const PRECEDENCE = { or: 1, and: 2, not: 3, name: 4 };
 
-/**
- * Writes an ast back as text, with parentheses only where they are needed.
- * @param {TagAst|null} ast
- * @returns {string} '' for null
- */
+/** Ast as text, parentheses only where needed ('' for null). */
 export function stringifyTagExpression(ast) {
   if (!ast)
     return '';
@@ -253,14 +225,7 @@ export function stringifyTagExpression(ast) {
   return write(ast, 0);
 }
 
-/**
- * Replaces a tag name in an expression (whole names, ignoring case). Works on invalid
- * expressions too, everything else of the text stays as it is.
- * @param {string} text
- * @param {string} oldName
- * @param {string} newName
- * @returns {string}
- */
+/** Replaces whole names, ignoring case; also in invalid expressions. */
 export function renameTagInExpression(text, oldName, newName) {
   const source = String(text ?? '');
   const key = normalizeTagName(oldName);
@@ -273,12 +238,8 @@ export function renameTagInExpression(text, oldName, newName) {
 }
 
 /**
- * Takes a tag out of an expression, the rest stays valid:
- *   `a && del` -> `a`, `(del || b) && c` -> `b && c`, `!del` -> ''
- * Invalid expressions are returned unchanged.
- * @param {string} text
- * @param {string} name
- * @returns {{ text: string, changed: boolean }} text '' when no tag is left
+ * Takes a tag out: `a && del` -> `a`, `!del` -> ''. Invalid expressions stay.
+ * @returns {{ text: string, changed: boolean }}
  */
 export function removeTagFromExpression(text, name) {
   const parsed = parseTagExpression(text);
@@ -307,11 +268,7 @@ export function removeTagFromExpression(text, name) {
   return { text: stringifyTagExpression(remove(parsed.ast)), changed: true };
 }
 
-/**
- * Turns a list / set of tag names into the set evaluateTagExpression expects.
- * @param {Iterable<string>|null|undefined} tags
- * @returns {Set<string>}
- */
+/** @returns {Set<string>} lower-cased names */
 export function toActiveTagSet(tags) {
   if (tags instanceof Set && [...tags].every(tag => tag === normalizeTagName(tag)))
     return tags;
@@ -320,8 +277,8 @@ export function toActiveTagSet(tags) {
 
 /**
  * @param {TagAst|null} ast
- * @param {Set<string>|Iterable<string>} activeTags - lower-cased names (see toActiveTagSet)
- * @returns {boolean} false for a missing ast (empty / invalid expression)
+ * @param {Set<string>|Iterable<string>} activeTags
+ * @returns {boolean} false for a null ast
  */
 export function evaluateTagExpression(ast, activeTags) {
   if (!ast)

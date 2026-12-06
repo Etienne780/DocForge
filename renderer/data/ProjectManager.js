@@ -179,10 +179,8 @@ export function setFormatGuideSettings(project, changes) {
 }
 
 /**
- * Sets the tag list of a project (project settings) in one undo step. The operations are
- * applied first, in order: they rename / remove a tag in every text marker and entry
- * condition (see renameTagInProject / removeTagFromProject in @data/TagManager.js).
- * Emits `:settings`, and `:tabs:nodes` when content changed.
+ * Sets settings.tags in one undo step, after the rename / remove operations on the content.
+ * Emits `:settings` (+ `:tabs:nodes` if content changed).
  * @param {Object} project
  * @param {Array<{ id, name, color, description }>} tags
  * @param {Array<{ type: 'rename', oldName: string, newName: string } | { type: 'remove', name: string }>} [operations]
@@ -202,7 +200,7 @@ export function setProjectTags(project, tags, operations = []) {
     p.settings.tags = nextTags;
   }, 'settings');
 
-  // the editor and the sidebar reload the content (no own undo step)
+  // reload content in the views, no own undo step
   if (changedEntries)
     session.notify('openProject', { value: project, previousValue: project }, 'tabs:nodes');
 }

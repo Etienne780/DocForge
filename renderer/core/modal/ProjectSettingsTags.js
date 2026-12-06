@@ -11,19 +11,10 @@ import { createTag, getProjectTags, normalizeTagColor, collectUsedTagNames } fro
 const tx = (key, vars) => escapeHTML(t(`tags.settings.${key}`, vars));
 
 /**
- * Tag list of the project settings (project.settings.tags).
- *
- * Works on a copy: adding, renaming, deleting and colors are collected and applied with the
- * other settings when the modal is saved (setProjectTags, one undo step). Renaming / deleting
- * a tag that is used in the project asks whether the text markers and entry conditions should
- * change too; that choice is stored as an operation.
- *
- * Rows show "⋯", with Shift held the quick actions (rename, delete) instead.
+ * Tag list of the project settings. Works on a copy, applied on save (setProjectTags).
+ * Rename / delete of a used tag asks whether to change the project too.
  */
 export class ProjectSettingsTags {
-  /**
-   * @param {HTMLElement} container - empty element in the modal body
-   */
   constructor(container) {
     this._container = container;
     this._project = null;
@@ -51,12 +42,30 @@ export class ProjectSettingsTags {
     this._newInput.addEventListener('keydown', event => {
       if (event.key !== 'Enter')
         return;
-      // not the save of the modal
       event.preventDefault();
       event.stopPropagation();
       this._add();
     });
     this._newInput.addEventListener('input', () => this._showError(''));
+
+    // Escape: undo the field and leave it, the modal stays open
+    container.addEventListener('focusin', event => {
+      const input = event.target.closest('[data-tag-new], [data-tag-description]');
+      if (input)
+        input.dataset.focusValue = input.value;
+    });
+    container.addEventListener('keydown', event => {
+      const input = event.target.closest('[data-tag-new], [data-tag-description]');
+      if (!input || event.key !== 'Escape')
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (input.value !== input.dataset.focusValue) {
+        input.value = input.dataset.focusValue ?? '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      input.blur();
+    });
 
     this._list.addEventListener('click', event => this._onClick(event));
     this._list.addEventListener('input', event => {
@@ -66,20 +75,19 @@ export class ProjectSettingsTags {
         tag.description = input.value;
     });
 
-    // Shift shows the quick actions instead of "⋯"
+    // Shift: quick actions instead of "⋯", not while typing
     const onShift = event => {
-      if (event.key === 'Shift')
-        container.classList.toggle('project-tags--shift', event.type === 'keydown');
+      if (event.key !== 'Shift')
+        return;
+      const typing = event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]');
+      container.classList.toggle('project-tags--shift', event.type === 'keydown' && !typing);
     };
     document.addEventListener('keydown', onShift);
     document.addEventListener('keyup', onShift);
     window.addEventListener('blur', () => container.classList.remove('project-tags--shift'));
   }
 
-  /**
-   * Shows the tags of a project, forgets earlier changes.
-   * @param {Object} project
-   */
+  /** Shows the tags of a project, drops earlier changes. */
   load(project) {
     this._project = project;
     this._tags = structuredClone(getProjectTags(project));
@@ -90,15 +98,13 @@ export class ProjectSettingsTags {
     this._render();
   }
 
-  /**
-   * @returns {{ tags: Array, operations: Array, changed: boolean }} what setProjectTags needs
-   */
+  /** @returns {{ tags: Array, operations: Array, changed: boolean }} */
   getResult() {
     const changed = this._operations.length > 0 || JSON.stringify(this._tags) !== this._initial;
     return { tags: structuredClone(this._tags), operations: [...this._operations], changed };
   }
 
-  /** Closes an open color picker (the modal closes). */
+  /** On modal close. */
   close() {
     closeColorPicker();
   }
@@ -107,7 +113,7 @@ export class ProjectSettingsTags {
     return this._tags.find(tag => tag.id === id) ?? null;
   }
 
-  /** @returns {string|null} why the name can't be used, null if it can */
+  /** @returns {string|null} error message */
   _nameError(name, exceptId = null) {
     if (!isValidTagName(name))
       return t('tags.settings.invalidName');
@@ -200,7 +206,7 @@ export class ProjectSettingsTags {
     }
   }
 
-  /** Inline rename; a tag used in the project asks whether it is renamed there too. */
+  /** Inline rename, asks about the project if the tag is used. */
   _rename(tag, row) {
     const nameEl = row.querySelector('[data-tag-name]');
     startInlineRename(nameEl, {
@@ -262,10 +268,7 @@ export class ProjectSettingsTags {
     this._render();
   }
 
-  /**
-   * Used in the project as it will be after the operations collected so far
-   * (a tag renamed in the project before is used under its new name).
-   */
+  /** Used in the project, after the collected operations. */
   _isUsed(name) {
     const key = normalizeTagName(name);
     const used = new Set(collectUsedTagNames(this._project));

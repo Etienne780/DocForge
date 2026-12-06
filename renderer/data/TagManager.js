@@ -10,19 +10,8 @@ import {
 } from '@core/tags/TagExpression.js';
 import { findTagRanges, rewriteTagMarkers } from '@core/tags/TagFilter.js';
 
-// ─── Tags of a project ──────────────────────────────────────────────────────
-//
-// project.settings.tags: optional list of known tags
-//   { id, name, color, description }
-//   name        - tag name (see isValidTagName), unique ignoring case
-//   color       - '#rrggbb' or '' (= the shared default tag color of the app theme)
-//   description - optional, shown as tooltip when not empty
-//
-// Entries (nodes) carry their own condition:
-//   node.tagExpression - '' = no condition
-//   node.inheritTags   - the entry also needs the condition of its parent
-//   node.propagateTags - the children of the entry may inherit its condition
-// The inherited condition only applies when the child inherits AND the parent propagates.
+// Tag list (settings.tags: { id, name, color: '#rrggbb' | '' = default, description })
+// and entry conditions (tagExpression, inheritTags, propagateTags).
 
 export const DEFAULT_NODE_TAG_FIELDS = Object.freeze({
   tagExpression: '',
@@ -32,38 +21,21 @@ export const DEFAULT_NODE_TAG_FIELDS = Object.freeze({
 
 const COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
-/**
- * @returns {string}
- */
 export function generateTagId() {
   return 'tag_' + generateId();
 }
 
-/**
- * @param {string} name
- * @param {Object} [options]
- * @param {string} [options.color] - '#rrggbb', '' = default color
- * @param {string} [options.description]
- * @returns {{ id: string, name: string, color: string, description: string }}
- */
+/** @param {{ color?: string, description?: string }} [options] */
 export function createTag(name, { color = '', description = '' } = {}) {
   return { id: generateTagId(), name, color: normalizeTagColor(color), description: String(description ?? '') };
 }
 
-/**
- * @param {*} color
- * @returns {string} '#rrggbb' or '' (default color)
- */
+/** @returns {string} '#rrggbb' or '' */
 export function normalizeTagColor(color) {
   return typeof color === 'string' && COLOR_REGEX.test(color) ? color.toLowerCase() : '';
 }
 
-/**
- * Cleans a stored tag list: drops entries without a valid name and later
- * duplicates (ignoring case), fills missing fields.
- * @param {*} tags
- * @returns {Array<{ id: string, name: string, color: string, description: string }>}
- */
+/** Drops invalid names and duplicates, fills missing fields. */
 export function normalizeTagList(tags) {
   if (!Array.isArray(tags))
     return [];
@@ -92,19 +64,11 @@ export function normalizeTagList(tags) {
   return result;
 }
 
-/**
- * @param {Object|null} project
- * @returns {Array<{ id: string, name: string, color: string, description: string }>}
- */
 export function getProjectTags(project) {
   return Array.isArray(project?.settings?.tags) ? project.settings.tags : [];
 }
 
-/**
- * @param {Object|null} project
- * @param {string} name - compared ignoring case
- * @returns {{ id: string, name: string, color: string, description: string }|null}
- */
+/** Name compared ignoring case. */
 export function findProjectTagByName(project, name) {
   const key = normalizeTagName(name);
   return getProjectTags(project).find(tag => normalizeTagName(tag.name) === key) ?? null;
@@ -112,11 +76,7 @@ export function findProjectTagByName(project, name) {
 
 // ─── Entry conditions ───────────────────────────────────────────────────────
 
-/**
- * Fills the tag fields of a loaded node with valid values (defaults when missing).
- * @param {Object} node
- * @returns {{ tagExpression: string, inheritTags: boolean, propagateTags: boolean }}
- */
+/** Tag fields of a node, defaults for missing / invalid ones. */
 export function normalizeNodeTagFields(node) {
   return {
     tagExpression: typeof node?.tagExpression === 'string' ? node.tagExpression : DEFAULT_NODE_TAG_FIELDS.tagExpression,
@@ -125,12 +85,7 @@ export function normalizeNodeTagFields(node) {
   };
 }
 
-/**
- * Returns the node without tag fields that have their default value. Used when
- * writing projects (keeps files and diffs small); loading fills them in again.
- * @param {Object} node
- * @returns {Object} shallow copy (or the node itself when nothing is removed)
- */
+/** Node without default tag fields (for saving). */
 export function stripDefaultNodeTagFields(node) {
   const defaults = Object.entries(DEFAULT_NODE_TAG_FIELDS).filter(([key, value]) => key in node && node[key] === value);
   if (!defaults.length)
@@ -142,25 +97,17 @@ export function stripDefaultNodeTagFields(node) {
   return rest;
 }
 
-/**
- * @param {Object} node
- * @returns {boolean} the node has an own condition
- */
+/** The node has an own condition. */
 export function hasNodeTagExpression(node) {
   return typeof node?.tagExpression === 'string' && node.tagExpression.trim() !== '';
 }
 
 /**
- * Whether an entry is included with the given active tags.
- *
- *   included(node) = own(node) && (included(parent) if node inherits and parent propagates)
- *
- * An entry without own condition is included unless an inherited condition excludes it.
- * An invalid expression excludes the entry (nothing slips into a filtered version by mistake).
- *
+ * own(node) && (included(parent) if node inherits and parent propagates).
+ * Invalid expressions exclude.
  * @param {Object} node
- * @param {Object[]} ancestors - from the tab root down to the parent of node
- * @param {Set<string>|Iterable<string>|null} activeTags - null: unfiltered (always included)
+ * @param {Object[]} ancestors - root first
+ * @param {Set<string>|Iterable<string>|null} activeTags - null: always included
  * @returns {boolean}
  */
 export function isNodeIncluded(node, ancestors, activeTags) {
@@ -170,7 +117,6 @@ export function isNodeIncluded(node, ancestors, activeTags) {
   const active = toActiveTagSet(activeTags);
   const path = [...(ancestors ?? []), node];
 
-  // walk up as long as the condition is inherited
   for (let i = path.length - 1; i >= 0; i--) {
     if (!_isOwnConditionTrue(path[i], active))
       return false;
@@ -202,14 +148,7 @@ function _forEachNode(project, fn) {
   (project?.tabs ?? []).forEach(tab => walk(tab.nodes));
 }
 
-/**
- * Renames a tag in every text marker and entry condition of the project (whole names,
- * ignoring case). Mutates the nodes; call it inside notifyProjectChange.
- * @param {Object} project
- * @param {string} oldName
- * @param {string} newName
- * @returns {number} number of changed entries
- */
+/** Renames a tag in all markers and entry conditions. Mutates. @returns {number} changed entries */
 export function renameTagInProject(project, oldName, newName) {
   const key = normalizeTagName(oldName);
   let changed = 0;
@@ -236,12 +175,8 @@ export function renameTagInProject(project, oldName, newName) {
 }
 
 /**
- * Takes a tag out of every text marker and entry condition of the project. A marker
- * without any tag left is removed with its end (the content stays), an entry condition
- * becomes empty. Invalid expressions are not changed. Mutates the nodes.
- * @param {Object} project
- * @param {string} name
- * @returns {number} number of changed entries
+ * Removes a tag from all markers and entry conditions; markers left empty go (content stays).
+ * Mutates. @returns {number} changed entries
  */
 export function removeTagFromProject(project, name) {
   let changed = 0;
@@ -274,11 +209,7 @@ export function removeTagFromProject(project, name) {
   return changed;
 }
 
-/**
- * Tag names used anywhere in the project (text markers and entry conditions), lower-cased.
- * @param {Object} project
- * @returns {string[]} sorted
- */
+/** @returns {string[]} names used in the project, lower-cased, sorted */
 export function collectUsedTagNames(project) {
   const names = new Set();
   _forEachNode(project, node => {

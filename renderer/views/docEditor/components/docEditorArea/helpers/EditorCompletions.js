@@ -182,7 +182,7 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
     return items.length ? _result(column, query, 0, items) : null;
   }
 
-  // <!-- tag: a && | -> tag names (after ':', '!', '&&', '||', '(' or while typing a name)
+  // <!-- tag: a && | -> tag names
   const tagMarker = before.match(/(?<!\\)<!--[ \t]*tag[ \t]*:((?:(?!-->).)*)$/i);
   if (tagMarker && !inCode) {
     const name = tagMarker[1].match(/(?:^|&&|\|\||[!(])\s*([A-Za-z][A-Za-z0-9_-]*)?$/);
@@ -443,8 +443,7 @@ function _commentItems(head, after) {
     items.push({ label: '<!-- ↵ -->', detail: t('editorTools.completions.snippets.commentBlock'), insert, select: [cursor, cursor] });
   }
 
-  // tag section: on its own lines at the start of an empty line, else inline; the cursor
-  // goes to the expression and the list of tag names opens
+  // tag section (own lines on an empty line), cursor at the expression
   const open = '<!-- tag: ';
   if (BLANK_REGEX.test(head) && !after.trim()) {
     const indent = head;
@@ -469,7 +468,7 @@ function _commentItems(head, after) {
   return items;
 }
 
-/** Tags of the project list (description as detail); without a list the tags used in the project. */
+/** Project tag list, else the names used in the project. */
 function _tagItems(project) {
   const tags = getProjectTags(project);
   if (tags.length)

@@ -91,9 +91,7 @@ const migrationSteps = {
   // (wrapEntity), so their own migrations run inside a project file too.
   // Entries without one have the schema that was current up to project schema 4.
   // Folder projects bring their themes/languages from their own files (already wrapped).
-  // Tags: settings.tags (known tags) and per entry tagExpression / inheritTags /
-  // propagateTags. Their defaults ([] / '' / true / true) are filled in by
-  // migrateProject / migrateNode, which also run for current files.
+  // Tags (settings.tags, node tag fields): defaults come from migrateProject / migrateNode.
   5: (project) => ({
     ...project,
     themes:          _wrapLegacyEntries(project?.themes, 'theme', 2),
@@ -139,11 +137,7 @@ export function migrateProject(raw, storedVersion = 0) {
   return tmp;
 }
 
-/**
- * Fills missing settings with their defaults and cleans the tag list.
- * @param {Object|undefined} settings
- * @returns {Object}
- */
+/** Settings with defaults, clean tag list. */
 function _migrateSettings(settings) {
   const merged = { ...createProjectSettings(), ...settings };
   merged.tags = normalizeTagList(merged.tags);

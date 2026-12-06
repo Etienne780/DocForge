@@ -508,7 +508,7 @@ export default class DocEditorArea extends Component {
     return JSON.stringify(getProjectTags(this._activeProject));
   }
 
-  /** Tag list changed (project settings, undo, other project): colors and highlighting of the markers. */
+  /** Tag colors and marker highlighting after a tag list change. */
   _refreshTags() {
     applyTagColors(this._activeProject);
     const key = this._getTagsKey();

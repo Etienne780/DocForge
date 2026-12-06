@@ -8,9 +8,7 @@ import { parseTagExpression, normalizeTagName } from '@core/tags/TagExpression.j
  * has to re-tokenize changed lines. Returns HTML with `ehl-<token>` classes,
  * the token names match EDITOR_COLOR_TOKENS in @common/EditorColors.js.
  * The syntax follows @core/markdownParser/MarkdownParser.js.
- * Tag markers (`<!-- tag: a && !b -->`, `<!-- /tag -->`, see @core/tags/TagFilter.js) are
- * comments with their own colors: `ehl-tag`, names `ehl-tag-name` with `data-tag` (color of
- * the tag, @common/TagColors.js).
+ * Tag markers: `ehl-tag`, names `ehl-tag-name` + `data-tag` (@common/TagColors.js).
  */
 
 /**
@@ -128,10 +126,8 @@ const INLINE_SOURCE = [
  * @param {(label: string) => boolean} [options.isFootnoteValid] - [^label] references without a definition (false) are marked
  * @param {boolean} [options.unclosed] - the line opens a block that is never closed (code fence, `:::` section,
  *   multi-line property block, comment): its opening marker is marked like a broken link (see findUnclosedLines)
- * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo] - unknown tag names are
- *   marked, the description is the tooltip of a name
- * @param {Array<string|null>|null} [options.tagMarkerIssues] - problem of the n-th tag marker of the line that needs
- *   the whole text (missing end, end without section), null = fine
+ * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo]
+ * @param {Array<string|null>|null} [options.tagMarkerIssues] - problem of the n-th tag marker (missing / extra end)
  * @returns {{ html: string, state: LineState }} state at the end of the line
  */
 export function tokenizeLine(line, state, {
@@ -326,10 +322,7 @@ function _properties(text) {
   return html + _escape(text.slice(last));
 }
 
-/**
- * `<!-- tag: EXPR -->` / `<!-- /tag -->`, null for other comments.
- * @param {string} comment - a whole comment of the line
- */
+/** `<!-- tag: EXPR -->` / `<!-- /tag -->`, null for other comments. */
 function _tagMarker(comment, ctx) {
   const open = comment.match(TAG_OPEN_REGEX);
   const close = !open && TAG_CLOSE_REGEX.test(comment);
@@ -348,7 +341,7 @@ function _tagMarker(comment, ctx) {
     + _span('tag', end);
 }
 
-/** Names (own color, description as tooltip) and operators of a tag expression. */
+/** Names (color, description tooltip) and operators. */
 function _tagExpression(text, ctx) {
   const parsed = parseTagExpression(text);
   if (parsed.error) {

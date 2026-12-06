@@ -20,14 +20,13 @@ export class EditorHighlighter {
    * @param {HTMLTextAreaElement} textarea - Its parent must be positioned (the layer is inserted before it).
    * @param {object} [options]
    * @param {(slug: string) => string|null} [options.getRefError] - Why a [[slug]] link is broken (null = fine), shown as tooltip.
-   * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo] - Tag names: unknown ones are
-   *   marked, the description is the tooltip.
+   * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo]
    */
   constructor(textarea, { getRefError = () => null, getTagInfo = () => ({ unknown: false, description: '' }) } = {}) {
     this._textarea = textarea;
     this._getRefError = getRefError;
     this._getTagInfo = getTagInfo;
-    /** @type {Map<number, Array<string|null>>} tag marker problems per line (findTagRanges over the whole text) */
+    /** @type {Map<number, Array<string|null>>} line -> problem per tag marker */
     this._tagIssues = new Map();
 
     this._layer = document.createElement('div');
@@ -107,7 +106,7 @@ export class EditorHighlighter {
     this._footnoteKey = footnoteKey;
     this._footnotes = footnotes;
 
-    // missing / extra tag ends need the whole text, lines whose problems changed are rendered below
+    // missing / extra tag ends need the whole text
     const previousTagIssues = this._tagIssues;
     this._tagIssues = this._findTagIssues(value);
 
@@ -269,7 +268,6 @@ export class EditorHighlighter {
     this._unclosed = next;
   }
 
-  /** Options of tokenizeLine for a line. */
   _tokenizeOptions(lineIndex, unclosed = false) {
     return {
       getRefError: this._getRefError,
@@ -280,11 +278,7 @@ export class EditorHighlighter {
     };
   }
 
-  /**
-   * Problems of the tag markers that need the whole text: missing end, end without section.
-   * @param {string} value
-   * @returns {Map<number, Array<string|null>>} line -> problem of each marker of the line (in order)
-   */
+  /** Missing end / end without section, per line and marker. */
   _findTagIssues(value) {
     const result = new Map();
     if (!value.includes('<!--'))
@@ -303,7 +297,7 @@ export class EditorHighlighter {
 
     const perLine = new Map();
     for (const marker of scan.markers) {
-      // the tokenizer only knows markers on one line
+      // the tokenizer only sees one-line markers
       if (value.slice(marker.start, marker.end).includes('\n'))
         continue;
       const list = perLine.get(marker.line) ?? [];
@@ -321,7 +315,7 @@ export class EditorHighlighter {
     return this._tagIssues.get(lineIndex)?.map(issue => issue ?? '').join('|') ?? '';
   }
 
-  /** Renders the lines again whose tag marker problems changed without the line itself changing. */
+  /** Re-renders lines whose tag problems changed. */
   _markTagIssues(lines, previous) {
     for (const i of new Set([...previous.keys(), ...this._tagIssues.keys()])) {
       const row = this._rows[i];

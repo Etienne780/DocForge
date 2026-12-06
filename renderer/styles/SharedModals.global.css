@@ -576,7 +576,7 @@
 }
 
 .project-tags__row:hover {
-  background: var(--background-surface);
+  background: var(--background-raised);
 }
 
 .project-tags__name {
@@ -592,9 +592,20 @@
   min-width: 0;
 }
 
-.project-tags__description {
+/* same look as the inline rename of the name */
+.project-tags__row .project-tags__description {
   flex: 1;
   min-width: 0;
+  padding: 0 var(--spacing-xxs);
+  font: inherit;
+  background: var(--input-bg);
+  border-color: var(--input-border);
+  border-radius: var(--input-radius);
+}
+
+.project-tags__row .project-tags__description:focus {
+  border-color: var(--input-border-focus);
+  box-shadow: 0 0 0 2px var(--input-focus-ring);
 }
 
 .project-tags__actions {
@@ -607,6 +618,11 @@
 .project-tags__row:focus-within .project-tags__actions,
 .project-tags__actions:has(.open) {
   visibility: visible;
+}
+
+/* stands out from the row hover */
+.project-tags__actions .icon-button:hover {
+  background: var(--border-color);
 }
 
 .project-tags__actions .project-tags__quick-action {
@@ -624,9 +640,4 @@
 .project-tags__new {
   flex: 1;
   font-family: var(--font-family-mono);
-}
-
-/* after the hover rules */
-.project-tags__row.is-renaming .project-tags__actions {
-  visibility: hidden;
 }

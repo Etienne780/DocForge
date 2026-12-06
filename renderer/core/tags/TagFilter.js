@@ -3,86 +3,66 @@ import { FENCED_CODE_REGEX, ESCAPE_REGEX, isBlankLine } from '@core/markdownPars
 import { matchPropertyBlock, parsePropertyBlock } from '@core/markdownParser/Properties.js';
 import { parseTagExpression, evaluateTagExpression, toActiveTagSet } from './TagExpression.js';
 
-// ─── Tag regions in Markdown ─────────────────────────────────────────────────
-//
-//   <!-- tag: intern -->            block region (marker alone on its line)
-//   ...
-//   <!-- /tag -->
-//
-//   Text <!-- tag: beta -->inline<!-- /tag --> text
-//
-// Markers are HTML comments, so other Markdown viewers don't show them. They are
-// found with the same rules as comments in the parser: not inside code, and not
-// after a backslash (`\<!--`). Regions nest; a nested region is only included if
-// all regions around it are. A region creates no HTML of its own.
-//
-// applyTagFilter runs on the raw Markdown before the parser, so the filter works
-// for every output format and across `:::` sections.
+// Tag regions: `<!-- tag: EXPR -->` … `<!-- /tag -->` (see DEV_REFERENCE §5 Tags).
+// Found like parser comments: not in code, not after `\`.
 
-/**
- * Issue codes (i18n: tags.issues.<code>).
- */
+/** Issue codes. */
 export const TAG_ISSUE = Object.freeze({
-  INVALID_EXPRESSION: 'invalidExpression', // region is left out when filtering
-  MISSING_END:        'missingEnd',        // region runs to the end of the entry
-  ORPHAN_END:         'orphanEnd',         // `<!-- /tag -->` without open region, removed
+  INVALID_EXPRESSION: 'invalidExpression', // left out when filtering
+  MISSING_END:        'missingEnd',        // runs to the end of the text
+  ORPHAN_END:         'orphanEnd',         // end without region, removed
 });
 
 const OPEN_MARKER_REGEX = /^<!--[ \t]*tag[ \t]*:([\s\S]*?)-->$/i;
 const CLOSE_MARKER_REGEX = /^<!--[ \t]*\/[ \t]*tag[ \t]*-->$/i;
 
-// fenced code | inline code | escape | comment: same scan as the parser's comment removal
-// (the inline code backreference is \4 because of the three fence groups)
+// fenced code | inline code | escape | comment, like the parser (\4: after the three fence groups)
 const MARKER_SCAN_REGEX = new RegExp(`${FENCED_CODE_REGEX.source}|(\`+)[^\\n]*?\\4(?!\`)|${ESCAPE_REGEX.source}|<!--[\\s\\S]*?-->`, 'g');
 
 /**
  * @typedef {Object} TagMarker
  * @property {'open'|'close'} type
- * @property {number} start       - offset of `<!--`
- * @property {number} end         - offset after `-->`
- * @property {number} line        - 0-based line of `start`
- * @property {boolean} block      - alone on its line (only whitespace around)
- * @property {string} [expression]      - open: text after `tag:`
- * @property {number} [expressionStart] - open: offset of the expression text
+ * @property {number} start
+ * @property {number} end
+ * @property {number} line        - 0-based
+ * @property {boolean} block      - alone on its line
+ * @property {string} [expression]      - open only
+ * @property {number} [expressionStart] - open only
  */
 
 /**
  * @typedef {Object} TagRange
- * @property {number} index        - position in ranges (ranges are ordered by start)
+ * @property {number} index        - ranges are ordered by start
  * @property {TagMarker} open
- * @property {TagMarker|null} close - null if the end is missing
- * @property {number} start        - open.start
- * @property {number} end          - close.end, or the text length if the end is missing
- * @property {number} contentStart - open.end
- * @property {number} contentEnd   - close.start, or the text length
+ * @property {TagMarker|null} close
+ * @property {number} start
+ * @property {number} end          - text length without close
+ * @property {number} contentStart
+ * @property {number} contentEnd
  * @property {string} expression
  * @property {import('./TagExpression.js').ParsedTagExpression} parsed
- * @property {number} depth        - 0 for top level regions
- * @property {number|null} parent  - index of the enclosing region
+ * @property {number} depth
+ * @property {number|null} parent  - index of the enclosing range
  */
 
 /**
  * @typedef {Object} TagIssue
  * @property {string} code   - TAG_ISSUE
- * @property {number} start  - offset in the text
+ * @property {number} start
  * @property {number} end
  * @property {number} line   - 0-based
- * @property {import('./TagExpression.js').TagExpressionError} [error] - INVALID_EXPRESSION: error inside the expression
+ * @property {import('./TagExpression.js').TagExpressionError} [error]
  */
 
 /**
  * @typedef {Object} TagScan
  * @property {TagRange[]} ranges
- * @property {TagMarker[]} markers - every marker in text order (incl. orphan ends)
+ * @property {TagMarker[]} markers - in text order
  * @property {TagIssue[]} issues
  * @property {Array<{ start: number, end: number }>} propertyComments - `<!-- {...} -->` comments
  */
 
-/**
- * Line start offsets of a text.
- * @param {string} text
- * @returns {number[]}
- */
+/** @returns {number[]} offsets of the line starts */
 function getLineStarts(text) {
   const starts = [0];
   for (let i = text.indexOf('\n'); i !== -1; i = text.indexOf('\n', i + 1))
@@ -90,12 +70,7 @@ function getLineStarts(text) {
   return starts;
 }
 
-/**
- * 0-based line of an offset (binary search over the line starts).
- * @param {number[]} lineStarts
- * @param {number} offset
- * @returns {number}
- */
+/** 0-based line of an offset. */
 function lineOf(lineStarts, offset) {
   let low = 0;
   let high = lineStarts.length - 1;
@@ -109,12 +84,7 @@ function lineOf(lineStarts, offset) {
   return low;
 }
 
-/**
- * @param {string} text
- * @param {number} start
- * @param {number} end
- * @returns {boolean} only whitespace between the line start and start, and between end and the line end
- */
+/** Only whitespace around [start, end) on its line. */
 function isAloneOnLine(text, start, end) {
   const lineStart = text.lastIndexOf('\n', start - 1) + 1;
   const lineEndIndex = text.indexOf('\n', end);
@@ -123,8 +93,7 @@ function isAloneOnLine(text, start, end) {
 }
 
 /**
- * Finds all tag markers and regions of a Markdown text (for the filter, the editor,
- * the tag overlay and the tag view).
+ * All tag markers and regions of a text.
  * @param {string} markdown
  * @returns {TagScan}
  */
@@ -136,7 +105,7 @@ export function findTagRanges(markdown) {
     return result;
 
   const lineStarts = getLineStarts(text);
-  const stack = []; // open ranges
+  const stack = [];
 
   for (const match of text.matchAll(MARKER_SCAN_REGEX)) {
     const comment = match[0];
@@ -211,10 +180,9 @@ export function findTagRanges(markdown) {
 }
 
 /**
- * Whether each region is included with the given active tags.
  * @param {TagRange[]} ranges
- * @param {Set<string>|Iterable<string>|null} activeTags - null: unfiltered (all included)
- * @returns {boolean[]} by range index
+ * @param {Set<string>|Iterable<string>|null} activeTags - null: all included
+ * @returns {boolean[]} included, by range index
  */
 export function getIncludedTagRanges(ranges, activeTags) {
   if (activeTags === null || activeTags === undefined)
@@ -224,18 +192,12 @@ export function getIncludedTagRanges(ranges, activeTags) {
   const included = [];
   for (const range of ranges) {
     const parentIncluded = range.parent === null ? true : included[range.parent];
-    // ranges are ordered by start, so the parent is always evaluated first
     included[range.index] = parentIncluded && evaluateTagExpression(range.parsed.ast, active);
   }
   return included;
 }
 
-/**
- * Text spans the filter removes: excluded regions as a whole, the markers of included ones.
- * @param {TagScan} scan
- * @param {boolean[]} included
- * @returns {{ removed: Array<[number, number]>, markers: Array<[number, number]> }} sorted, not overlapping
- */
+/** Spans to remove: excluded regions and all markers (removed: sorted, merged). */
 function getRemovedSpans(scan, included) {
   const spans = [];
   const markers = scan.markers.map(marker => [marker.start, marker.end]);
@@ -243,9 +205,9 @@ function getRemovedSpans(scan, included) {
   for (const range of scan.ranges) {
     const parentIncluded = range.parent === null || included[range.parent];
     if (!parentIncluded)
-      continue; // already inside a removed region
+      continue;
     if (included[range.index])
-      continue; // only its markers go (part of `markers`)
+      continue;
     spans.push([range.start, range.end]);
   }
 
@@ -263,10 +225,7 @@ function getRemovedSpans(scan, included) {
   return { removed: merged, markers };
 }
 
-/**
- * Part of the line [lineStart, lineEnd) that is left after removing spans.
- * @returns {{ text: string, touched: boolean }}
- */
+/** Rest of a line without the spans; touched: a span hit it. */
 function cutLine(text, lineStart, lineEnd, spans) {
   let out = '';
   let pos = lineStart;
@@ -286,12 +245,7 @@ function cutLine(text, lineStart, lineEnd, spans) {
   return { text: out, touched };
 }
 
-/**
- * Indices of all lines inside fenced code.
- * @param {string} text
- * @param {number[]} lineStarts
- * @returns {Set<number>}
- */
+/** @returns {Set<number>} lines inside fenced code */
 function getFencedCodeLines(text, lineStarts) {
   const codeLines = new Set();
   for (const match of text.matchAll(FENCED_CODE_REGEX)) {
@@ -305,24 +259,16 @@ function getFencedCodeLines(text, lineStarts) {
 
 /**
  * @typedef {Object} TagFilterResult
- * @property {string} text         - Markdown without markers and without excluded regions
+ * @property {string} text
  * @property {TagIssue[]} issues
- * @property {number[]|null} lineMap - source line of every line of text, null if nothing changed
+ * @property {number[]|null} lineMap - source line per line, null if unchanged
  */
 
 /**
- * Removes the tag markers and (with active tags) every region whose expression is false.
- *
- * - activeTags null: unfiltered, only the markers are removed (everything is shown).
- * - Regions with an invalid expression are left out when filtering.
- * - A region without end runs to the end of the text, an end without region is removed.
- * - A property block belongs to the element below the markers: if that element is
- *   removed, the property block is removed too (it never moves to the next element).
- * - Lines that only held removed parts are dropped (plus one blank line if they
- *   stood between two), so no extra blank lines are left.
- *
+ * Removes all markers and the regions that don't match. Props above a removed element go too;
+ * lines left empty are dropped.
  * @param {string} markdown
- * @param {Set<string>|Iterable<string>|null} activeTags
+ * @param {Set<string>|Iterable<string>|null} activeTags - null: unfiltered
  * @returns {TagFilterResult}
  */
 export function applyTagFilter(markdown, activeTags = null) {
@@ -340,7 +286,6 @@ export function applyTagFilter(markdown, activeTags = null) {
     const lineStart = lineStarts[i];
     const lineEnd = lineStart + line.length;
     const cut = cutLine(text, lineStart, lineEnd, removed);
-    // only tag markers (and whitespace) on the line?
     const withoutMarkers = cut.touched ? cutLine(text, lineStart, lineEnd, markers).text : line;
     return {
       text: cut.text,
@@ -377,11 +322,10 @@ export function applyTagFilter(markdown, activeTags = null) {
 }
 
 /**
- * Rewrites the expressions of all open markers (e.g. to rename or remove a tag).
+ * Rewrites the expressions of all open markers.
  * @param {string} markdown
- * @param {(expression: string, range: TagRange) => string|null|undefined} rewrite -
- *   new expression text, null removes the marker and its end (the content stays),
- *   undefined keeps the marker as it is
+ * @param {(expression: string, range: TagRange) => string|null|undefined} rewrite - new text;
+ *   null removes marker + end (content stays); undefined keeps it
  * @returns {{ text: string, changed: boolean }}
  */
 export function rewriteTagMarkers(markdown, rewrite) {
@@ -420,7 +364,7 @@ export function rewriteTagMarkers(markdown, rewrite) {
   return { text: out, changed: true };
 }
 
-/** Edit that removes a marker; a marker alone on its line takes the line with it. */
+/** Removes a marker, a block marker with its line. */
 function _markerRemoval(text, marker) {
   if (!marker.block)
     return { start: marker.start, end: marker.end, text: '' };
@@ -429,14 +373,10 @@ function _markerRemoval(text, marker) {
   const lineEndIndex = text.indexOf('\n', marker.end);
   if (lineEndIndex !== -1)
     return { start: lineStart, end: lineEndIndex + 1, text: '' };
-  // last line: take the line break before it
   return { start: Math.max(0, lineStart - 1), end: text.length, text: '' };
 }
 
-/**
- * Marks property blocks for removal whose element (the first line below them that
- * is not only tag markers) was removed by the filter.
- */
+/** Drops property blocks whose element (first line below, markers skipped) was removed. */
 function _dropPropertiesOfRemovedElements(text, sourceLines, lineStarts, lines, scan) {
   const codeLines = getFencedCodeLines(text, lineStarts);
   const blocks = [];
@@ -456,7 +396,7 @@ function _dropPropertiesOfRemovedElements(text, sourceLines, lineStarts, lines, 
 
   for (const { first, last } of blocks) {
     if (lines.slice(first, last + 1).some(line => line.drop))
-      continue; // removed with its region
+      continue;
 
     let next = last + 1;
     while (next < lines.length && lines[next].markerOnly)
