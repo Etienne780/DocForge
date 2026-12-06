@@ -28,7 +28,7 @@ class ProjectWatcherManager {
       return;
 
     const watcher = new FileWatcher(projectPath, {
-      extensions: ['.md', '.dfproj', '.dftheme', '.dflang', 'docforge.config.json']
+      extensions: ['.md', '.dfproj', '.dftheme', '.dflang', 'docforge.config.json', 'docforge.exports.json']
     });
 
     const handleEvent = (eventType) => (filePath) => {

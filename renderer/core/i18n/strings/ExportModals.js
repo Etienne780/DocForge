@@ -46,6 +46,74 @@ export default {
       de: 'Ordner'
     },
 
+    profile: {
+      en: 'Profile',
+      de: 'Profil'
+    },
+
+    profiles: {
+      en: 'Export profiles · saved with the project',
+      de: 'Export-Profile · werden mit dem Projekt gespeichert'
+    },
+
+    profileNone: {
+      en: 'No profile',
+      de: 'Kein Profil'
+    },
+
+    profileSave: {
+      en: 'Save changes to the profile',
+      de: 'Änderungen im Profil speichern'
+    },
+
+    profileNew: {
+      en: 'New profile from the current settings',
+      de: 'Neues Profil aus den aktuellen Einstellungen'
+    },
+
+    profileNewName: {
+      en: 'Profile',
+      de: 'Profil'
+    },
+
+    profileCopyName: {
+      vars: ['name'],
+      en: '{name} (copy)',
+      de: '{name} (Kopie)'
+    },
+
+    profileDelete: {
+      en: 'Delete profile',
+      de: 'Profil löschen'
+    },
+
+    profileDeleteMessage: {
+      vars: ['name'],
+      en: 'Delete the export profile \'{name}\'?',
+      de: 'Das Export-Profil \'{name}\' löschen?'
+    },
+
+    profileChanged: {
+      en: 'Changed, not saved in the profile yet.',
+      de: 'Geändert, noch nicht im Profil gespeichert.'
+    },
+
+    profileUnsavedTitle: {
+      en: 'Unsaved profile changes',
+      de: 'Ungespeicherte Profil-Änderungen'
+    },
+
+    profileUnsavedMessage: {
+      vars: ['name'],
+      en: 'The settings differ from the export profile \'{name}\'. Save the changes in the profile?',
+      de: 'Die Einstellungen weichen vom Export-Profil \'{name}\' ab. Änderungen im Profil speichern?'
+    },
+
+    profileDiscard: {
+      en: 'Don\'t save',
+      de: 'Nicht speichern'
+    },
+
     format: {
       en: 'Format',
       de: 'Format'

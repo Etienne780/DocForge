@@ -1,4 +1,4 @@
-import { buildStandardModal, openModal, closeModal, onModalClose } from '@core/ModalBuilder.js';
+import { buildStandardModal, openModal, closeModal, onModalClose, setModalCloseGuard, setModalSaveHandler } from '@core/ModalBuilder.js';
 import { FILE_EXTENSION_PROJECT } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
@@ -8,10 +8,17 @@ import { ResolveProjectTheme } from '@data/DocThemeManager.js';
 import { exportProjectAsHTML, exportProjectAsJSON, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportWarnings } from '@common/ExportHelper';
 import { removeLinksLostByFilter } from '@data/LinkManager.js';
 import { normalizeFileName, escapeHTML, setIframeContent } from '@common/Common.js';
-import { addCheckboxEventListener, createLoadingOverlay } from '@common/UIUtils.js';
+import { addCheckboxEventListener, createLoadingOverlay, setCheckBox } from '@common/UIUtils.js';
+import { askChoice } from '@common/BaseModals.js';
+import { getSaveDiskIcon, getPlusIcon, getFileTextIcon } from '@ui/Icon.js';
+import {
+  getExportProfiles, findExportProfile, addExportProfile, updateExportProfile, removeExportProfile,
+  normalizeExportProfile, resolveExportProfileScope,
+} from '@data/ExportProfileManager.js';
 import { TagSelection } from '@common/TagSelection.js';
 import { EntryPicker } from '@common/EntryPicker.js';
 import { SearchSelect } from '@common/SearchSelect.js';
+import { ItemMenu } from '@common/ItemMenu.js';
 import { exportWithSaveDialog, isPlatformWeb } from '@core/Platform.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -49,12 +56,21 @@ class ExportProjectDialog {
     this._tabCleanups = [];
     this._buildController = null;
     this._previewTimer = null;
+    this._profileId = null;
 
     this.overlay = buildStandardModal(modalId, {
       title: t('exportModals.project.title'),
       bodyHTML: `
         <div class="export-modal">
           <div class="export-modal_settings">
+            <div class="form-section-label">${tx('project.profile')}</div>
+            <div class="export-modal_profile-row">
+              <div class="export-modal_profile-menu" data-role="profile"></div>
+              <button type="button" class="icon-button icon-button--small" data-role="profile-save" title="${tx('project.profileSave')}" aria-label="${tx('project.profileSave')}"
+                data-shortcut-label="SaveOpenProject" data-shortcut-context="docEditor" data-shortcut-target="title" data-shortcut-title="${tx('project.profileSave')}">${getSaveDiskIcon()}</button>
+            </div>
+            <span class="export-modal_hint export-modal_profile-changed hidden" data-role="profile-changed">${tx('project.profileChanged')}</span>
+
             <div class="form-section-label">${tx('project.format')}</div>
             <select data-role="format">
               <option value="${FORMAT.PROJECT}">${tx('project.typeProject')}</option>
@@ -137,6 +153,8 @@ class ExportProjectDialog {
     this._warnings = q('warnings');
     this._warningList = q('warning-list');
     this._exportButton = this.overlay.querySelector('[data-modal-primary]');
+    this._profileSaveButton = q('profile-save');
+    this._profileChanged = q('profile-changed');
 
     // created directly: bodyHTML is sanitized, which strips <iframe>
     const preview = q('preview');
@@ -184,7 +202,11 @@ class ExportProjectDialog {
       this._renderScope();
       this._schedulePreview();
     });
-    this._nameInput.addEventListener('input', () => this._validateName());
+    this._nameInput.addEventListener('input', () => {
+      this._validateName();
+      this._renderProfileState();
+    });
+    this._bindProfileEvents(q);
     // the whole row toggles
     this._tabsList.addEventListener('click', event => {
       const row = event.target.closest('[data-row]');
@@ -207,13 +229,25 @@ class ExportProjectDialog {
     });
     addCheckboxEventListener(this._indexBox, checked => {
       this._includeIndex = checked;
+      this._renderProfileState();
     });
     q('index-row').addEventListener('click', event => {
       if (!event.target.closest('.checkbox-element'))
         this._indexBox.click();
     });
 
-    onModalClose(this.overlay, () => this._stopPreview());
+    onModalClose(this.overlay, () => {
+      this._stopPreview();
+      this._profileMenu.close();
+    });
+    setModalCloseGuard(this.overlay, () => this._confirmProfileChanges(true));
+    // save shortcut: the profile, without one a new profile
+    setModalSaveHandler(this.overlay, () => {
+      if (this._profileId)
+        this._saveProfile();
+      else
+        this._createProfile();
+    });
   }
 
   open(project) {
@@ -245,6 +279,8 @@ class ExportProjectDialog {
     this._renderTabs();
     this._renderScope();
     this._tagSelection.setValue(session.get('previewTagFilter')?.tags ?? null);
+    this._profileId = null;
+    this._renderProfiles();
 
     openModal(this.overlay);
     this._updatePreview();
@@ -286,7 +322,7 @@ class ExportProjectDialog {
 
     this._tabsList.innerHTML = (this._project?.tabs ?? []).map(tab => `
       <div class="export-modal_tab" data-row>
-        <button type="button" class="checkbox-element checkbox-element--small checked" data-checkbox="true" data-tab-id="${escapeHTML(tab.id)}" aria-label="${escapeHTML(tab.name)}"></button>
+        <button type="button" class="checkbox-element checkbox-element--small${this._scope.excludedTabIds.has(tab.id) ? '' : ' checked'}" data-checkbox="${!this._scope.excludedTabIds.has(tab.id)}" data-tab-id="${escapeHTML(tab.id)}" aria-label="${escapeHTML(tab.name)}"></button>
         <span class="export-modal_tab-name">${escapeHTML(tab.name)}</span>
       </div>`).join('');
 
@@ -346,9 +382,203 @@ class ExportProjectDialog {
     return prepareExportProject(this._project, { tags: this._tagSelection.getValue(), scope: this._getScope() });
   }
 
+  // ─── Profiles ─────────────────────────────────────────────────────────────
+
+  _bindProfileEvents(q) {
+    const formatLabels = {
+      [FORMAT.PROJECT]: FILE_EXTENSION_PROJECT,
+      [FORMAT.HTML]: 'HTML',
+      [FORMAT.FOLDER]: t('exportModals.project.typeFolder'),
+    };
+    this._profileMenu = new ItemMenu(q('profile'), {
+      header: t('exportModals.project.profiles'),
+      iconHTML: getFileTextIcon(),
+      noneLabel: t('exportModals.project.profileNone'),
+      getItems: () => getExportProfiles(this._project).map(profile => ({
+        id: profile.id,
+        name: profile.name,
+        meta: formatLabels[profile.format],
+      })),
+      getCurrentId: () => this._profileId,
+      getLabel: item => !item
+        ? t('exportModals.project.profileNone')
+        : this._isProfileChanged() ? `${item.name} *` : item.name,
+      onSelect: id => this._selectProfile(id),
+      onRename: (id, name) => {
+        updateExportProfile(this._project, id, { name });
+        this._profileMenu.render();
+      },
+      onDuplicate: id => {
+        const profile = findExportProfile(this._project, id);
+        addExportProfile(this._project, {
+          ...profile,
+          id: null,
+          name: this._uniqueProfileName(t('exportModals.project.profileCopyName', { name: profile.name })),
+        });
+        this._profileMenu.render();
+      },
+      onDelete: id => this._deleteProfile(id),
+      footer: [
+        { id: 'new', label: t('exportModals.project.profileNew'), iconHTML: getPlusIcon(), onClick: () => this._createProfile() },
+      ],
+    });
+    this._profileSaveButton.addEventListener('click', () => this._saveProfile());
+  }
+
+  async _selectProfile(id) {
+    const profile = findExportProfile(this._project, id);
+    // switching to another profile replaces the settings
+    if (profile && !(await this._confirmProfileChanges(true)))
+      return;
+    this._profileId = profile?.id ?? null;
+    if (profile)
+      this._applyProfile(profile);
+    else
+      this._renderProfileState();
+  }
+
+  /** The dialog's settings in the shape of a profile (without id and name). */
+  _getSettings() {
+    const scope = this._scope.mode === 'tab'
+      ? { mode: 'tab', tabId: this._scope.tabId }
+      : this._scope.mode === 'entry'
+        ? { mode: 'entry', tabId: this._scope.entry?.tabId ?? null, nodeId: this._scope.entry?.nodeId ?? null }
+        : { mode: 'project', excludedTabIds: [...this._scope.excludedTabIds] };
+    return {
+      fileName: this._nameInput.value.trim(),
+      format: this._format,
+      tags: this._tagSelection.getValue(),
+      scope,
+      split: this._split,
+      options: { includeIndex: this._includeIndex },
+    };
+  }
+
+  _applyProfile(profile) {
+    this._format = profile.format;
+    this._formatSelect.value = profile.format;
+    // folder export only exists on desktop
+    if (this._formatSelect.value !== profile.format)
+      this._format = this._formatSelect.value = FORMAT.PROJECT;
+
+    if (profile.fileName)
+      this._nameInput.value = profile.fileName;
+    this._validateName();
+
+    const scope = resolveExportProfileScope(this._project, profile.scope);
+    this._scope.mode = scope.mode;
+    this._scope.excludedTabIds = new Set(scope.mode === 'project' ? scope.excludedTabIds : []);
+    if (scope.mode !== 'project')
+      this._scope.tabId = scope.tabId;
+    if (scope.mode === 'entry')
+      this._scope.entry = { tabId: scope.tabId, nodeId: scope.nodeId };
+    this._tabSelect.setValue(this._scope.tabId);
+    this._entryPicker.setValue(this._scope.entry);
+    this._renderTabs();
+
+    this._split = profile.split;
+    setCheckBox(this._indexBox, profile.options.includeIndex);
+    this._includeIndex = profile.options.includeIndex;
+    this._tagSelection.setValue(profile.tags);
+    this._previewPath = null;
+    this._renderScope();
+    this._renderProfileState();
+    this._updatePreview();
+  }
+
+  _renderProfiles() {
+    if (!findExportProfile(this._project, this._profileId))
+      this._profileId = null;
+    this._renderProfileState();
+  }
+
+  /** Changed marker (hint, '*' after the name, highlighted save button). */
+  _renderProfileState() {
+    const changed = this._isProfileChanged();
+    this._profileChanged.classList.toggle('hidden', !changed);
+    this._profileSaveButton.disabled = !changed;
+    this._profileSaveButton.classList.toggle('icon-button--active', changed);
+    this._profileMenu.render();
+  }
+
+  _isProfileChanged() {
+    const profile = findExportProfile(this._project, this._profileId);
+    return Boolean(profile) && !_sameSettings(profile, this._getSettings());
+  }
+
+  _saveProfile() {
+    if (!this._isProfileChanged())
+      return;
+    updateExportProfile(this._project, this._profileId, this._getSettings());
+    this._renderProfiles();
+  }
+
+  /**
+   * Asks what happens to unsaved profile changes before the dialog closes.
+   * @param {boolean} canStay - offers Cancel (keep the dialog open)
+   * @returns {Promise<boolean>} may close
+   */
+  async _confirmProfileChanges(canStay) {
+    if (!this._isProfileChanged())
+      return true;
+    const profile = findExportProfile(this._project, this._profileId);
+    const choice = await askChoice({
+      title: t('exportModals.project.profileUnsavedTitle'),
+      message: t('exportModals.project.profileUnsavedMessage', { name: profile.name }),
+      choices: [
+        ...(canStay ? [{ id: 'cancel', label: t('common.cancel') }] : []),
+        { id: 'discard', label: t('exportModals.project.profileDiscard') },
+        { id: 'save', label: t('common.save'), style: 'primary' },
+      ],
+      cancelId: canStay ? 'cancel' : 'discard',
+    });
+    if (choice === 'save')
+      this._saveProfile();
+    return choice !== 'cancel';
+  }
+
+  /** New profile from the current settings, selected and renamed right away. */
+  _createProfile() {
+    const name = this._uniqueProfileName(t('exportModals.project.profileNewName'));
+    const profile = addExportProfile(this._project, { ...this._getSettings(), id: null, name });
+    this._profileId = profile.id;
+    this._renderProfiles();
+    this._profileMenu.startRename(profile.id);
+  }
+
+  /** "Name", else "Name 2", "Name 3", ... */
+  _uniqueProfileName(base) {
+    const names = new Set(getExportProfiles(this._project).map(profile => profile.name));
+    let name = base;
+    for (let i = 2; names.has(name); i++)
+      name = `${base} ${i}`;
+    return name;
+  }
+
+  async _deleteProfile(id) {
+    const profile = findExportProfile(this._project, id);
+    if (!profile)
+      return;
+    const choice = await askChoice({
+      title: t('exportModals.project.profileDelete'),
+      message: t('exportModals.project.profileDeleteMessage', { name: profile.name }),
+      choices: [
+        { id: 'cancel', label: t('common.cancel') },
+        { id: 'delete', label: t('common.delete'), style: 'danger' },
+      ],
+    });
+    if (choice !== 'delete')
+      return;
+    removeExportProfile(this._project, profile.id);
+    if (this._profileId === profile.id)
+      this._profileId = null;
+    this._renderProfiles();
+  }
+
   // ─── Preview ──────────────────────────────────────────────────────────────
 
   _schedulePreview() {
+    this._renderProfileState();
     clearTimeout(this._previewTimer);
     this._previewTimer = setTimeout(() => this._updatePreview(), PREVIEW_DELAY);
   }
@@ -510,7 +740,7 @@ class ExportProjectDialog {
     this._exportButton.disabled = true;
     try {
       const options = { singlePage: this._isSinglePage(), split: this._split, includeIndex: this._includeIndex, sourceProject: this._project };
-      if (await _exportProject(project, name, this._format, options))
+      if (await _exportProject(project, name, this._format, options) && await this._confirmProfileChanges(false))
         closeModal(this.overlay);
     } finally {
       this._exportButton.disabled = false;
@@ -580,4 +810,10 @@ function _navigateToNode(frame, nodeId, isStale, onReveal) {
 
   window.addEventListener('message', onMessage);
   const timeout = setTimeout(reveal, 1500);
+}
+
+/** Same export settings (name and id don't count). */
+function _sameSettings(profile, settings) {
+  const normalize = value => JSON.stringify(normalizeExportProfile({ ...value, id: 'x', name: '' }));
+  return normalize(profile) === normalize(settings);
 }

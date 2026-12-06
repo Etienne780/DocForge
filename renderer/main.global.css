@@ -462,6 +462,7 @@ select::picker(select) {
   background: var(--background-raised);
   border: 1px solid var(--border-color);
   border-radius: var(--input-radius);
+  box-shadow: 0px 0px 15px 10px var(--popup-shadow-color);
   margin-top: 4px;
   /* the picker ends this far before the window edge (its height shrinks and it scrolls) */
   margin-bottom: var(--dropdown-viewport-margin);
@@ -487,7 +488,7 @@ option {
 }
 
 option:hover {
-  background: var(--background-overlay);
+  background: var(--border-color);
 }
 
 option:checked {
@@ -519,10 +520,18 @@ select::picker-icon {
   display: none;
 }
 
-/* ── Entry picker (@common/EntryPicker.js) ─────────────────── */
+/* ── Dropdowns: base styles ───────────────────────────────────
+   Shared look of everything that drops down, extended by the variants:
+   .dropdown-button   button of Dropdown (@common/Dropdown.js), looks like a <select>
+   .popup-panel       floating panel: Dropdown panels, QuickOpen, the menus of MenuManager (.dropdown)
+   .popup-row         a row in it (--selectable, --highlighted, --selected, --disabled, --danger)
+   .popup-group / .popup-header / .popup-separator / .popup-empty
+   The native <select> picker uses the same colors. */
 
-.entry-picker__button {
-  display: block;
+.dropdown-button {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   width: 100%;
   height: var(--input-height);
   padding: 0 var(--input-padding-x);
@@ -533,102 +542,122 @@ select::picker-icon {
   font-size: var(--input-font-size);
   color: var(--input-color);
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
   transition: var(--input-transition);
 }
 
-.entry-picker__button:hover {
+.dropdown-button:hover,
+.dropdown-button.is-open {
   background: var(--input-bg-hover);
   border-color: var(--text-muted);
 }
 
-.entry-picker__button--empty {
+.dropdown-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.dropdown-button--empty {
   color: var(--input-placeholder-color);
 }
 
+.dropdown-button__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.dropdown-button__icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dropdown-button__label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* above the modals (z-index 1001) */
-.entry-picker__panel {
+.popup-panel {
   position: fixed;
   z-index: 2000;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   min-height: 0;
-  padding: var(--spacing-xs);
+  overflow-y: auto;
+  padding: var(--spacing-xxs);
   gap: var(--spacing-xxs);
+  font-size: var(--input-font-size);
   background: var(--background-raised);
   border: 1px solid var(--border-color);
   border-radius: var(--input-radius);
   box-shadow: 0px 0px 15px 10px var(--popup-shadow-color);
-}
-
-.entry-picker__search {
-  flex-shrink: 0;
-}
-
-.entry-picker__list {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  -webkit-app-region: no-drag;
 }
 
-.entry-picker__tab,
-.entry-picker__item {
+.popup-row,
+.popup-group {
   display: flex;
-  align-items: baseline;
+  flex-shrink: 0;
+  align-items: center;
   gap: var(--spacing-xs);
   padding: calc(var(--spacing-xxs) / 2) var(--spacing-s);
+  border: none;
   border-radius: var(--spacing-xxs);
-  font-size: var(--input-font-size);
+  background: none;
+  font: inherit;
+  color: var(--text-primary);
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
-}
-
-.entry-picker__tab {
-  margin-top: var(--spacing-xs);
-  padding-top: var(--spacing-xxs);
-  padding-bottom: var(--spacing-xxs);
-  /* thin line below the tab: separates it from its entries */
-  border-bottom: 1px solid var(--border-color-secondary);
-  border-radius: var(--spacing-xxs) var(--spacing-xxs) 0 0;
-  font-size: calc(var(--input-font-size) * 1.1);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.entry-picker__tab:first-child {
-  margin-top: 0;
-}
-
-.entry-picker__item {
-  color: var(--text-primary);
-}
-
-.entry-picker__row--selectable {
   cursor: pointer;
+  -webkit-app-region: no-drag;
 }
 
-/* hover / arrow keys: clearly set off from the panel (--background-raised) in both modes */
-.entry-picker__row--highlighted {
+/* hover / arrow keys: clearly set off from the panel in both modes;
+   keyboard lists (--search) only show their highlight, it follows the mouse */
+.popup-panel:not(.popup-panel--search) .popup-row:hover:not(:disabled, .popup-row--disabled),
+.popup-row--highlighted {
   background: var(--border-color);
 }
 
-.entry-picker__row--selected {
+.popup-row--selected {
   color: var(--accent-color);
   background: var(--accent-bg);
 }
 
-.entry-picker__name {
+.popup-row--danger {
+  color: var(--background-danger);
+}
+
+.popup-row:disabled,
+.popup-row--disabled {
+  color: var(--text-muted);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.popup-row svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.popup-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.entry-picker__hint {
+.popup-row__hint {
   flex-shrink: 1;
   min-width: 0;
   overflow: hidden;
@@ -637,6 +666,73 @@ select::picker-icon {
   font-weight: normal;
   letter-spacing: normal;
   color: var(--text-muted);
+}
+
+/* group heading (tab of the EntryPicker, group of a SearchSelect); a selectable one acts as row */
+.popup-group {
+  margin-top: var(--spacing-xs);
+  padding-top: var(--spacing-xxs);
+  padding-bottom: var(--spacing-xxs);
+  /* thin line below: separates it from its rows */
+  border-bottom: 1px solid var(--border-color-secondary);
+  border-radius: var(--spacing-xxs) var(--spacing-xxs) 0 0;
+  font-size: calc(var(--input-font-size) * 1.1);
+  font-weight: 600;
+  cursor: default;
+}
+.popup-group:first-child {
+  margin-top: 0;
+}
+.popup-group.popup-row--selectable {
+  cursor: pointer;
+}
+
+/* text above a list */
+.popup-header {
+  flex-shrink: 0;
+  padding: var(--spacing-xxs) var(--spacing-s);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.popup-separator {
+  flex-shrink: 0;
+  /* border instead of a 1px background: borders snap to whole pixels, so every separator looks equally thick */
+  height: 0;
+  margin: var(--spacing-xxs) 0;
+  border-top: 1px solid var(--border-color-secondary);
+}
+
+.popup-empty {
+  padding: var(--spacing-xs) var(--spacing-s);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+/* ── Search list (SearchDropdown: SearchSelect, EntryPicker; QuickOpen) ── */
+
+.popup-panel--search {
+  overflow: hidden;
+}
+
+.popup-panel__search {
+  flex-shrink: 0;
+}
+
+.popup-panel__list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.popup-panel--search .popup-row {
+  align-items: baseline;
 }
 
 /* Quick open (@common/QuickOpen.js): breadcrumb of the sub-command lists in front of the search */
@@ -677,16 +773,6 @@ select::picker-icon {
   margin-left: 0;
 }
 
-.quick-open__item--danger .entry-picker__name {
-  color: var(--background-danger);
-}
-
-/* between the recent entries and the others */
-.quick-open__separator {
-  margin: var(--spacing-xxs) var(--spacing-s);
-  border-top: 1px solid var(--border-color-secondary);
-}
-
 /* key of a command ('>' mode), at the right end of the row */
 .quick-open__key {
   flex-shrink: 0;
@@ -698,12 +784,6 @@ select::picker-icon {
   color: var(--text-muted);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
-}
-
-.entry-picker__empty {
-  padding: var(--spacing-xs) var(--spacing-s);
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
 }
 
 /* ── App Layout ─────────────────────────────────────────────── */
@@ -1124,6 +1204,12 @@ pre {
   height: calc(var(--icon-button-size-large) * 0.75);
 }
 
+.icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
 .icon-button--active {
   border: 1px solid var(--accent-color);
   background: var(--accent-bg);
@@ -1273,6 +1359,58 @@ pre {
 }
 .form-section-label:first-child {
   margin-top: 0;
+}
+
+/* ItemMenu (@common/ItemMenu.js): Dropdown to manage a list (language examples, export profiles) */
+
+.item-menu__row {
+  height: 30px;
+}
+
+.item-menu__action {
+  width: 100%;
+  height: 30px;
+}
+
+.item-menu__check {
+  width: 14px;
+  flex-shrink: 0;
+  color: var(--accent-color);
+}
+
+.item-menu__badge {
+  display: inline-flex;
+}
+.item-menu__badge svg {
+  width: 13px;
+  height: 13px;
+}
+.item-menu__badge--star {
+  color: var(--text-warning);
+}
+
+.item-menu__meta {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.item-menu__actions {
+  display: none;
+  align-items: center;
+}
+.item-menu__row:hover .item-menu__actions {
+  display: flex;
+}
+.item-menu__row:hover .item-menu__meta,
+.item-menu__row.is-renaming .item-menu__actions {
+  display: none;
+}
+.item-menu__actions .icon-button svg {
+  width: 13px;
+  height: 13px;
+}
+.item-menu__danger:hover {
+  color: var(--background-danger);
 }
 
 /* Segmented switch: buttons with data-*, the active one has .is-active.
@@ -1721,38 +1859,20 @@ pre {
   overflow: visible;
 }
 
+/* menu panel (@common/MenuManager.js), extends .popup-panel */
 .dropdown {
-  display: flex;
-  flex-direction: column;
-  position: fixed;
   top: 0;
   left: 0;
-  box-sizing: border-box;
   max-height: calc(100vh - 2 * var(--dropdown-viewport-margin));
-  overflow-y: auto;
   min-width: 160px;
   font-size: var(--text-subheading-font-size);
   line-height: var(--text-subheading-line);
   cursor: default;
-  padding: var(--spacing-xs);
-  gap: var(--spacing-xxs);
-  border-radius: var(--spacing-xxs);
-  border: 1px solid var(--border-color);
-  background: var(--background-elevated);
-  box-shadow: 0px 0px 15px 10px #00000041;
-  -webkit-app-region: no-drag;
 }
 
+/* menu item, extends .popup-row */
 .dropdown-item {
-  display: flex;
-  align-items: center;
-  flex-direction: row;
   justify-content: space-between;
-  border-radius: var(--spacing-xxs);
-  padding: 1px var(--spacing-s);
-  white-space: nowrap;
-  color: var(--text-primary);
-  -webkit-app-region: no-drag;
 }
 
 .dropdown-item .shortcut {
@@ -1760,14 +1880,6 @@ pre {
   color: var(--text-muted);
   font-size: 0.9em;
   -webkit-app-region: no-drag;
-}
-
-.dropdown-item:hover {
-  background: var(--accent-bg);
-}
-
-.dropdown-item--danger {
-  color: var(--background-danger);
 }
 
 /* reads the DocForge colors of a mode (@data/AppThemeManager.js) */
@@ -1779,15 +1891,8 @@ pre {
   pointer-events: none;
 }
 
-.dropdown-item--disabled,
-.dropdown-item--disabled .shortcut {
+.popup-row--disabled .shortcut {
   color: var(--text-muted);
-  opacity: 0.6;
-  cursor: default;
-}
-
-.dropdown-item--disabled:hover {
-  background: none;
 }
 
 /* "⋯" menu (createActionMenu) */
@@ -1814,29 +1919,14 @@ pre {
   pointer-events: auto;
 }
 
-.dropdown-divider {
-  /* border instead of a 1px background: borders snap to whole pixels, so every divider looks equally thick */
-  height: 0;
-  border-top: 1px solid var(--border-color-secondary);
-  margin: var(--spacing-xxs) 0;
-  -webkit-app-region: no-drag;
-}
-
+/* submenu row, extends .popup-row */
 .dropdown-group-label {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  border-radius: var(--spacing-xxs);
-  padding: 1px var(--spacing-s);
   padding-right: var(--spacing-xs);
-  white-space: nowrap;
-  color: var(--text-primary);
-  cursor: default;
 }
 
-.dropdown-group-label:hover,
 .dropdown-group.open .dropdown-group-label {
-  background: var(--accent-bg);
+  background: var(--border-color);
 }
 
 .dropdown-group-arrow::after {

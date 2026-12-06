@@ -35,6 +35,7 @@ Markdown entry files of folder projects.
 | `.dfapptheme` | One app theme (colors of the DocForge interface) | `appTheme` | 1 | 2.4.0 |
 | `docforge.config.json` | Structure of a folder project | `project` (since 3.0.0) | project schema | 2.0.0 |
 | `docforge.README.md` | Generated format guide of a folder project, never read back | – | – | 2.4.0 |
+| `docforge.exports.json` | Export profiles of a folder project | `exportProfiles` | export profile schema | 3.0.0 |
 | `tabs/*/*.md` | Content of one entry of a folder project | – | – | 2.0.0 |
 
 Double-clicking or dropping a `.dfproj`, `.dftheme`, `.dflang`, `.dflangstyle` or `.dfapptheme`
@@ -79,6 +80,8 @@ project preset and the themes of the theme presets. The kinds and versions:
 | `highlightStyle` | highlight style schema | `languagesStyles[]` of a project (bare style) |
 | `languageStyle` | highlight style schema | `.dflangstyle`, `styles` of a `.dflang` (style package) |
 | `project` | project schema | `.dfproj`, `docforge.config.json`, project presets, recents and backups |
+| `exportProfile` | export profile schema | `exportProfiles[]` of a project |
+| `exportProfiles` | export profile schema | `docforge.exports.json` (its profiles are stored without own envelope) |
 
 When a user file (`.dfproj`, folder project, `.dftheme`, `.dflang`, `.dflangstyle`,
 `.dfapptheme`) or any envelope inside it has a higher `storageVersion` than the app knows, the
@@ -111,6 +114,7 @@ IDs when it imports a project anyway.
     "languages": [ { "kind": "language", "storageVersion": 2, "data": { /* SyntaxDefinition, see 3.3 */ } } ],
     "languagesStyles": [ { "kind": "highlightStyle", "storageVersion": 1, "data": { /* HighlightStyle, `style` of 3.4 */ } } ],
     "links": [ /* Link */ ],
+    "exportProfiles": [ { "kind": "exportProfile", "storageVersion": 1, "data": { /* ExportProfile */ } } ],
     "settings": {
       "isThemePreset": true,         // true: currentThemeId is a built-in theme
       "currentThemeId": "theme_Dark",// null: fallback theme
@@ -174,6 +178,24 @@ Tags that are not in `settings.tags` are allowed.
   "refs": [ "node_…" ]                             // entries that use the link, kept up to date by DocForge
 }
 ```
+
+**ExportProfile** (saved settings of the export window, since 3.0.0)
+
+```jsonc
+{
+  "id": "exportProfile_…",
+  "name": "Public",
+  "fileName": "Handbook",              // without extension, "" = default name
+  "format": "html",                    // "html" | "project" (.dfproj) | "folder"
+  "tags": [ "public" ],                // active tags, null = unfiltered
+  "scope": { "mode": "project", "excludedTabIds": [] },
+                                        // or { "mode": "tab", "tabId" } | { "mode": "entry", "tabId", "nodeId" }
+  "split": "single",                   // "single" | "perTab" | "perEntry" (HTML)
+  "options": { "includeIndex": false } // index.html in a ZIP
+}
+```
+
+A scope whose tab or entry no longer exists falls back to the whole project.
 
 ### 3.2 `.dftheme` — doc theme
 
@@ -317,6 +339,7 @@ versioned with Git and edited with other tools.
 <project folder>/
   docforge.config.json     structure: settings, tabs and entry tree, no content
   docforge.README.md       generated format guide (only if enabled, since 2.4.0)
+  docforge.exports.json    export profiles (once the project had some, since 3.0.0)
   themes/
     <name>.dftheme         one per project theme (see 3.2)
   languages/
@@ -357,7 +380,21 @@ envelope and run every project migration step on load (see [§7](#7-compatibilit
 }
 ```
 
-Themes and languages are not listed here; they are read from their own folders.
+Themes and languages are not listed here; they are read from their own folders, the export
+profiles from `docforge.exports.json`.
+
+### `docforge.exports.json`
+
+```jsonc
+{
+  "kind": "exportProfiles",
+  "storageVersion": 1,
+  "data": { "profiles": [ /* ExportProfile, see 3.1 */ ] }
+}
+```
+
+The profiles inside have the file's version and no envelope of their own. A missing file means
+no profiles.
 
 ### Entry files (`tabs/<tab>/<entry>.md`)
 
@@ -444,6 +481,8 @@ code that upgrades old data lives in `renderer/migration/`, one file per format.
 | 2.4.0 – 2.5.0 | **4** | 2 | 1 | 1 | **1** | 1 | 1 | 2 | 1 | **2** |
 | 3.0.0 | **5** | 2 | **2** | 1 | 1 | **2** | 1 | **3** | **2** | 2 |
 
+Export profiles (schema **1**) are new in 3.0.0.
+
 `0` = no envelope yet. `–` = format didn't exist. Bold = changed in that version.
 
 1.x kept its internal data (UI state, recent projects) in an older format that 2.0.0 doesn't
@@ -458,7 +497,7 @@ read. Projects from 1.x had to be exported as `.dfproj` and imported again; the 
 | 2 | 2.0.0 | Envelope. The theme moved into the project (`themes[]`, `settings.isThemePreset`, `settings.currentThemeId`); `languages[]` and `languagesStyles[]` were added; folder projects were introduced. Schema 1 was never written |
 | 3 | 2.3.0 | Entries got `type` (`page` \| `folder` \| `merged`, old entries become `page`) and `mergeDescendants`; projects got reference `links[]` |
 | 4 | 2.4.0 | `settings.formatGuide` (`{ enabled: false, preferences: '' }`) and `settings.tabSize` (old projects get 2) |
-| 5 | 3.0.0 | `themes[]`, `languages[]` and `languagesStyles[]` are stored in their own envelope (`theme` / `language` / `highlightStyle`, see [§2](#2-the-envelope)). Entries without one are read as theme schema 2, language schema 1 and style schema 1. `docforge.config.json` got the `project` envelope. Tags: `settings.tags` (default `[]`) and per entry `tagExpression` (`''`), `inheritTags` and `propagateTags` (`true`) |
+| 5 | 3.0.0 | `themes[]`, `languages[]` and `languagesStyles[]` are stored in their own envelope (`theme` / `language` / `highlightStyle`, see [§2](#2-the-envelope)). Entries without one are read as theme schema 2, language schema 1 and style schema 1. `docforge.config.json` got the `project` envelope. Tags: `settings.tags` (default `[]`) and per entry `tagExpression` (`''`), `inheritTags` and `propagateTags` (`true`). `exportProfiles[]` (default `[]`, `exportProfile` envelopes), in folder projects `docforge.exports.json` |
 
 ### Doc theme (`.dftheme`) — `ThemeMigration.js`
 
@@ -489,6 +528,12 @@ Since 2.3.0 an exported language can carry `styles` (see 3.3).
 The bare style inside a project (`highlightStyle` envelope) uses the same schema version. Its
 steps are in `migrateHighlightStyle()`, the steps of the package around it in
 `migrateLanguageStyle()`.
+
+### Export profile (`exportProfiles[]`, `docforge.exports.json`) — `ExportProfileMigration.js`
+
+| Schema | App version | Change |
+|---|---|---|
+| 1 | 3.0.0 | New format |
 
 ### App theme (`.dfapptheme`) — `AppThemeMigration.js`
 

@@ -25,6 +25,8 @@ export const UI_STATE_SCHEMA_VERSION = 2;
 
 export const APP_THEME_SCHEMA_VERSION = 1;
 
+export const EXPORT_PROFILE_SCHEMA_VERSION = 1;
+
 // ─── Folder-project layout ──────────────────────────────────────────────────
 //
 // A 'folder' project on disk looks like this:
@@ -32,6 +34,7 @@ export const APP_THEME_SCHEMA_VERSION = 1;
 //   <projectFolder>/
 //     docforge.config.json   <- FILE_EXTENSION_PROJECT_CONFIG (project meta + tab/node tree, no content)
 //     docforge.README.md     <- FORMAT_GUIDE_FILE (generated, only if settings.formatGuide.enabled)
+//     docforge.exports.json  <- PROJECT_EXPORTS_FILE (export profiles, once there were any)
 //     themes/                <- PROJECT_THEMES_DIR, one file per project theme
 //       <theme name>.dftheme
 //     languages/             <- PROJECT_LANGUAGES_DIR, one file per custom language
@@ -53,6 +56,7 @@ export const FILE_EXTENSION_PROJECT_CONFIG = 'docforge.config.json';
 export const PROJECT_THEMES_DIR = `themes`;
 export const PROJECT_LANGUAGES_DIR = 'languages';
 export const PROJECT_TABS_DIR = 'tabs';
+export const PROJECT_EXPORTS_FILE = 'docforge.exports.json';
 // generated format description next to the config (project.settings.formatGuide),
 // only DocForge-written files (starting with the marker) are ever deleted
 export const FORMAT_GUIDE_FILE = 'docforge.README.md';

@@ -118,6 +118,11 @@ export default {
         en: 'link',
         de: 'Link'
       },
+
+      exportProfile: {
+        en: 'export profile',
+        de: 'Export-Profil'
+      },
     },
 
     nounsPlural: {
@@ -150,6 +155,11 @@ export default {
       link: {
         en: 'links',
         de: 'Links'
+      },
+
+      exportProfile: {
+        en: 'export profiles',
+        de: 'Export-Profile'
       },
     },
   },

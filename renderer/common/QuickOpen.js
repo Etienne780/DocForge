@@ -28,7 +28,7 @@ export const QUICK_OPEN_PREFIX = {
  *
  * Commands (see @core/CommandRegistry.js) can have sub-commands: choosing one shows its list, with
  * its label as breadcrumb in front of the (then empty) search field. Backspace in the empty field
- * goes one level back, Escape closes the bar. Looks like the EntryPicker list (.entry-picker__*).
+ * goes one level back, Escape closes the bar. Looks like the EntryPicker list (.popup-panel--search).
  *
  * Keyboard: Up / Down, Enter opens, Escape closes.
  */
@@ -72,16 +72,16 @@ export class QuickOpen {
     this._levels = [];
 
     this._panel = document.createElement('div');
-    this._panel.className = 'quick-open entry-picker__panel hidden';
+    this._panel.className = 'quick-open popup-panel popup-panel--search hidden';
     this._panel.innerHTML = `
       <div class="quick-open__search-row">
         <span class="quick-open__crumbs hidden"></span>
-        <input type="text" class="entry-picker__search quick-open__search" autocomplete="off" spellcheck="false">
+        <input type="text" class="popup-panel__search quick-open__search" autocomplete="off" spellcheck="false">
       </div>
-      <div class="entry-picker__list" role="listbox"></div>`;
+      <div class="popup-panel__list" role="listbox"></div>`;
     this._crumbs = this._panel.querySelector('.quick-open__crumbs');
-    this._search = this._panel.querySelector('.entry-picker__search');
-    this._list = this._panel.querySelector('.entry-picker__list');
+    this._search = this._panel.querySelector('.popup-panel__search');
+    this._list = this._panel.querySelector('.popup-panel__list');
 
     this._search.addEventListener('input', () => this._render());
     this._panel.addEventListener('keydown', event => this._onKeyDown(event));
@@ -321,18 +321,18 @@ export class QuickOpen {
     if (!this._results.length) {
       const { query } = this._parseQuery();
       const message = this._lineMessage ?? t(query ? 'common.quickOpen.noMatches' : 'common.quickOpen.empty');
-      this._list.innerHTML = `<div class="entry-picker__empty">${escapeHTML(message)}</div>`;
+      this._list.innerHTML = `<div class="popup-empty">${escapeHTML(message)}</div>`;
       this._highlighted = -1;
       return;
     }
 
     // line between the recent entries and the others
     const separator = (item, index) => index > 0 && !item.entry?.recent && this._results[index - 1].entry?.recent
-      ? '<div class="quick-open__separator" role="separator"></div>'
+      ? '<div class="popup-separator" role="separator"></div>'
       : '';
 
     this._list.innerHTML = this._results.map((item, index) => `${separator(item, index)}
-      <div class="entry-picker__item entry-picker__row--selectable${item.command?.danger ? ' quick-open__item--danger' : ''}" role="option" data-quick-index="${index}">
+      <div class="popup-row popup-row--selectable${item.command?.danger ? ' popup-row--danger' : ''}" role="option" data-quick-index="${index}">
         ${this._rowContentHTML(item)}
       </div>`).join('');
     this._highlight(0, true);
@@ -356,8 +356,8 @@ export class QuickOpen {
       const command = item.command;
       const combo = this._shortcutEntry(command)?.displayCombo ?? '';
       const hint = command.hint?.() ?? '';
-      return `<span class="entry-picker__name">${escapeHTML(command.label())}</span>
-        ${hint ? `<span class="entry-picker__hint">${escapeHTML(hint)}</span>` : ''}
+      return `<span class="popup-row__name">${escapeHTML(command.label())}</span>
+        ${hint ? `<span class="popup-row__hint">${escapeHTML(hint)}</span>` : ''}
         ${combo ? `<kbd class="quick-open__key">${escapeHTML(combo)}</kbd>` : ''}
         ${command.items ? '<span class="quick-open__more" aria-hidden="true">›</span>' : ''}`;
     }
@@ -366,27 +366,27 @@ export class QuickOpen {
       const label = item.column
         ? t('common.quickOpen.goToLineColumn', { line: item.line, column: item.column })
         : t('common.quickOpen.goToLine', { line: item.line });
-      return `<span class="entry-picker__name">${escapeHTML(label)}</span>
-        <span class="entry-picker__hint">${escapeHTML(t('common.quickOpen.lineRange', { count: item.lineCount }))}</span>`;
+      return `<span class="popup-row__name">${escapeHTML(label)}</span>
+        <span class="popup-row__hint">${escapeHTML(t('common.quickOpen.lineRange', { count: item.lineCount }))}</span>`;
     }
 
     if (item.kind === 'tab') {
       const active = item.tab.id === this._getActiveTabId();
       const hint = t('common.quickOpen.tab') + (active ? ` · ${t('common.quickOpen.currentTab')}` : '');
-      return `<span class="entry-picker__name">${escapeHTML(item.tab.name)}</span>
-        <span class="entry-picker__hint">${escapeHTML(hint)}</span>`;
+      return `<span class="popup-row__name">${escapeHTML(item.tab.name)}</span>
+        <span class="popup-row__hint">${escapeHTML(hint)}</span>`;
     }
 
     const entry = item.entry;
-    return `<span class="entry-picker__name">${escapeHTML(entry.name)}</span>
-      <span class="entry-picker__hint">${escapeHTML([entry.tabName, ...entry.path].join(' › '))}${entry.recent ? ` · ${escapeHTML(t('common.quickOpen.recent'))}` : ''}</span>`;
+    return `<span class="popup-row__name">${escapeHTML(entry.name)}</span>
+      <span class="popup-row__hint">${escapeHTML([entry.tabName, ...entry.path].join(' › '))}${entry.recent ? ` · ${escapeHTML(t('common.quickOpen.recent'))}` : ''}</span>`;
   }
 
   _highlight(index, scroll) {
-    this._list.querySelector('.entry-picker__row--highlighted')?.classList.remove('entry-picker__row--highlighted');
+    this._list.querySelector('.popup-row--highlighted')?.classList.remove('popup-row--highlighted');
     this._highlighted = index;
     const row = this._list.querySelector(`[data-quick-index="${index}"]`);
-    row?.classList.add('entry-picker__row--highlighted');
+    row?.classList.add('popup-row--highlighted');
     if (scroll)
       row?.scrollIntoView({ block: 'nearest' });
   }

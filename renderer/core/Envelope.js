@@ -4,6 +4,7 @@ import {
   SYNTAX_DEFINITION_SCHEMA_VERSION,
   LANGUAGE_STYLE_SCHEMA_VERSION,
   APP_THEME_SCHEMA_VERSION,
+  EXPORT_PROFILE_SCHEMA_VERSION,
 } from '@core/AppMeta.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -24,6 +25,8 @@ const FILE_KIND_VERSIONS = {
   languageStyle:  LANGUAGE_STYLE_SCHEMA_VERSION,  // .dflangstyle package / style entry of a .dflang
   highlightStyle: LANGUAGE_STYLE_SCHEMA_VERSION,  // bare style inside a project
   appTheme:       APP_THEME_SCHEMA_VERSION,
+  exportProfile:  EXPORT_PROFILE_SCHEMA_VERSION,   // profile inside a project
+  exportProfiles: EXPORT_PROFILE_SCHEMA_VERSION,   // docforge.exports.json
 };
 
 export function wrapEntity(kind, entityVersion, data) {

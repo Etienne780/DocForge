@@ -33,7 +33,7 @@ const MAX_HISTORY_CHARS = 150_000_000;
 /** Every change event the views listen to; a restore emits all of them. */
 const RESTORE_EXTENSIONS = [
   'tabs', 'tabs:name', 'tabs:nodes', 'tabs:nodes:name', 'tabs:nodes:type',
-  'links', 'themes', 'themes:entries', 'languages', 'settings',
+  'links', 'themes', 'themes:entries', 'languages', 'settings', 'exportProfiles',
 ];
 
 /** Fields of the project that are not part of the history (where it is stored). */
@@ -623,6 +623,10 @@ export function describeChange(a, b) {
   const links = _describeList(a.links, b.links, 'link', { getName: link => link.slug, compare: link => link && { ...link, refs: undefined } });
   if (links)
     return { label: links.label, target: null };
+
+  const profiles = _describeList(a.exportProfiles, b.exportProfiles, 'exportProfile');
+  if (profiles)
+    return { label: profiles.label, target: null };
 
   if (a.name !== b.name)
     return { label: t('data.history.renameProject', { name: _quote(b.name) }), target: null };

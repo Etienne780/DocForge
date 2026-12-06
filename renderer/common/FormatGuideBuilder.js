@@ -10,6 +10,7 @@ import {
   PROJECT_TABS_DIR,
   FORMAT_GUIDE_FILE,
   FORMAT_GUIDE_MARKER,
+  PROJECT_EXPORTS_FILE,
 } from '@core/AppMeta.js';
 import {
   NODE_TYPE,
@@ -104,6 +105,7 @@ function _buildLayout() {
 <project folder>/
   ${FILE_EXTENSION_PROJECT_CONFIG}   project settings, links, tabs and the entry tree (no content)
   ${FORMAT_GUIDE_FILE}     this file (generated)
+  ${PROJECT_EXPORTS_FILE}  saved export settings (export profiles, edited in ${APP_NAME})
   ${PROJECT_TABS_DIR}/
     <tab>/               one folder per tab
       <entry>.md         one file per entry, all flat - the nesting lives in the config

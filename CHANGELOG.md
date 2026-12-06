@@ -23,6 +23,7 @@
   - The eye button in the editor toolbar filters the preview by tags, so you can see what an export with these tags would contain; parts that are left out are dimmed in the editor, greyed out in the sidebar and skipped by find and replace
   - Exports can contain only the parts for some tags, chosen in the export window
 - The export window shows a live preview next to its settings, and an HTML export can leave out tabs, contain only one tab or be just the page of one entry without navigation
+- Export settings can be saved as export profiles in the project and loaded again in the export window, the preview filter can use the tags of a profile
 - An HTML export can be split into one file per tab or per entry, saved together as a ZIP file with an optional index page, links between the files keep working
 - Links to entries or parts left out of an export become plain text, and the export window warns about them and about tag problems before exporting
 - When a new hotkey is already taken, you can now take it and give the other shortcut a new key right away, the hotkey list jumps to it
@@ -43,6 +44,7 @@
 - `F2` is now one rename shortcut for the whole app: it renames the open entry in the doc editor, the open tab in the tab manager and the selected state or rule in the language editor
 - Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
 - The keys for the quick open search are now one setting for the whole app in the hotkey preferences instead of one per area, your own keys are kept
+- Dropdowns, selection lists and menus now look the same everywhere in the app
 
 ### Fixes
 - Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview
@@ -72,8 +74,9 @@
 - Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/`, state key `tutorialsSeen`, texts in the new i18n file `Tutorial.js`
 - Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`, `rewriteTagMarkers()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`, `renameTagInProject()` / `removeTagFromProject()`), `setProjectTags()`, `@common/TagColors.js`, texts in the new i18n file `Tags.js`
 - New editor highlighting token `tag` (`--editor-color-tag`)
-- Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()` / `getExportWarnings()` (`exportLinks` on the export copies), `collectTagIssues()`, `removeLinksLostByFilter()`, new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed
+- Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()` / `getExportWarnings()` (`exportLinks` on the export copies), `collectTagIssues()`, `removeLinksLostByFilter()`, export profiles `@data/ExportProfileManager.js` (`project.exportProfiles`, `exportProfile` envelopes, `EXPORT_PROFILE_SCHEMA_VERSION` 1, folder projects: `docforge.exports.json`), `setModalCloseGuard()` / `setModalSaveHandler()` in `ModalBuilder.js`, `@common/ItemMenu.js` (examples, export profiles), new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed
 - i18n files in `core/i18n/strings/` start with a capital letter (`ExportModals.js`), the keys stay the same
+- Dropdown base classes `@common/Dropdown.js` / `SearchDropdown.js` (extended by `SearchSelect`, `EntryPicker`, `ItemMenu`), shared CSS `.dropdown-button` / `.popup-panel` / `.popup-row` instead of `.entry-picker__*` / `.dropdown-item--*`
 
 ## Version 2.5.0 — 2026-11-28
 

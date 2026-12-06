@@ -225,6 +225,14 @@ export default {
       en: 'Shows what an export with these tags contains. Content without tags is always shown.',
       de: 'Zeigt, was ein Export mit diesen Tags enthält. Inhalt ohne Tags wird immer gezeigt.'
     },
+    profile: {
+      en: 'Tags of an export profile:',
+      de: 'Tags eines Export-Profils:'
+    },
+    profileNone: {
+      en: 'None',
+      de: 'Keins'
+    },
     excluded: {
       en: 'This entry is not included with the current preview filter.',
       de: 'Dieser Eintrag ist mit dem aktuellen Vorschau-Filter nicht enthalten.'

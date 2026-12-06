@@ -1333,21 +1333,6 @@ export default {
       de: 'Wird auf den Sprach-Karten gezeigt'
     },
 
-    rename: {
-      en: 'Rename',
-      de: 'Umbenennen'
-    },
-
-    duplicate: {
-      en: 'Duplicate',
-      de: 'Duplizieren'
-    },
-
-    delete: {
-      en: 'Delete',
-      de: 'Löschen'
-    },
-
     deleteTitle: {
       en: 'Delete example',
       de: 'Beispiel löschen'

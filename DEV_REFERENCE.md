@@ -197,7 +197,7 @@ Emitted automatically by `state.set()` / `session.set()` / `.notify()` - never e
 | `state:change:<key>` | `{ value, previousValue }` |
 | `session:change` | `{ key, value, previousValue }` |
 | `session:change:<key>` | `{ value, previousValue }` |
-| `session:change:openProject:<extension>` | Fired by `notifyOpenProjectChange` / `notifyProjectChange`, e.g. `:tabs`, `:tabs:nodes`, `:tabs:nodes:name`, `:tabs:nodes:type`, `:name`, `:themes`, `:settings`, `:languages`, `:languagesStyles` |
+| `session:change:openProject:<extension>` | Fired by `notifyOpenProjectChange` / `notifyProjectChange`, e.g. `:tabs`, `:tabs:nodes`, `:tabs:nodes:name`, `:tabs:nodes:type`, `:name`, `:themes`, `:settings`, `:languages`, `:languagesStyles`, `:exportProfiles` |
 
 `state:change` also schedules a debounced autosave (800 ms) in `StorageManager`.
 
@@ -383,7 +383,7 @@ renameProjectPreset(id, name) / removeProjectPreset(id)
 ```js
 cleanSaveProject(project)    // strips `session` only
 cleanExportProject(project)  // strips id, session, createdAt, sourcePath, sourceKind; deep-copies tabs/nodes
-wrapProjectEntries(project)  // themes / languages / languagesStyles each in their own envelope (stored form)
+wrapProjectEntries(project)  // themes / languages / languagesStyles / exportProfiles each in their own envelope (stored form)
 wrapStoredProject(project)   // wrapEntity('project', PROJECT_SCHEMA_VERSION, wrapProjectEntries(project))
 ```
 
@@ -627,6 +627,28 @@ The editor preview posts `{ source: 'doc-preview', type: 'ref', nodeId, anchor }
 
 The `deleted*` / `renamed*` bookkeeping in `project.session` tells the folder
 save which files on disk it must delete or rename. See §15.
+
+### Export Profiles (`@data/ExportProfileManager.js`)
+
+Saved settings of the export dialog in `project.exportProfiles` (shape: FILE_FORMATS.md §3.1). Stored as
+`exportProfile` envelopes in a `.dfproj`, in folder projects as `docforge.exports.json` (`exportProfiles`
+envelope, profiles inside without own envelope). Migration: `migration/ExportProfileMigration.js`
+(`EXPORT_PROFILE_SCHEMA_VERSION`).
+
+```js
+createExportProfile(name, settings?)          // -> normalized profile with a new id
+normalizeExportProfile(raw)                   // defaults for unknown values, tags / excludedTabIds sorted
+getExportProfiles(project) / findExportProfile(project, id)
+addExportProfile(project, profile) / updateExportProfile(project, id, changes) / removeExportProfile(project, id)
+                                              // tracked changes (undo), event session:change:openProject:exportProfiles
+resolveExportProfileScope(project, scope)     // deleted tab / entry -> whole project, deleted tabs leave excludedTabIds
+```
+
+Export dialog: profile row at the top, an `ItemMenu` (pick, rename, duplicate, delete, "New profile" from the
+current settings, renamed right away) and a save button for changes; a profile also sets the file name; "changed" hint (and `*` after the name) when the settings differ from the selected profile.
+Closing the dialog (or exporting) with such changes asks to save them in the profile (`setModalCloseGuard`).
+The save shortcut saves the profile there (without one: new profile), not the project (`setModalSaveHandler`). The preview filter lists the
+profiles too (`ItemMenu` without actions) and takes their tags.
 
 ### Undo / Redo (`@data/ProjectHistory.js`)
 
@@ -1142,13 +1164,39 @@ Clicking a non-current segment emits its `event` with its `props`. Node segments
 | `docEditor` | Appearance | `navigate:appearanceManager` |
 | `appearanceManager` | Editor | `navigate:docEditor` |
 
+### Dropdowns (`@common/Dropdown.js`, `@common/SearchDropdown.js`)
+
+All select-like controls share one base, the variants extend it:
+
+```
+Dropdown            button + floating panel
+├─ SearchDropdown   + search field, keyboard list (Up / Down, Enter)
+│  ├─ SearchSelect  options, groups, create a typed name
+│  └─ EntryPicker   entries of the project grouped by tab
+└─ ItemMenu         manage a list: rename, duplicate, delete, footer actions
+```
+
+`Dropdown`: plain class, no component, works inside modals. The panel is appended to `document.body`
+(z-index above modals) on open, placed below the button (above if there is more room); closes on outside
+click, scroll outside the panel, resize, Escape (stopped, so the modal stays open) and Tab. Options:
+`{ id, className, panelClassName, iconHTML, popup, minWidth, fixedWidth }`. Public: `button`, `isOpen()`,
+`open()`, `close({ focusButton })`, `setDisabled(bool)`, `destroy()`. Hooks for subclasses: `_renderPanel()`,
+`_onOpen()`, `_onClose()`, `_onKeyDown(event)` (capture phase while open), `_setLabel(text, empty)`.
+
+`SearchDropdown` adds the search field and the list: subclasses give `_buildItems(query)` (items
+`{ label, hint?, hintError?, isGroup?, selectable, depth? }`), `_pick(item)`, `_renderButton()` and optionally
+`_isSelected(item)`, `_emptyText(query)`, `_firstIndex(query)`; `refresh()` re-reads the items.
+
+Shared CSS in `main.global.css` (base classes, the variants add their own): `.dropdown-button` (looks like a
+`<select>`), `.popup-panel` (also QuickOpen and the MenuManager menus `.dropdown`), `.popup-panel--search`,
+`.popup-row` (`--selectable`, `--highlighted`, `--selected`, `--disabled`, `--danger`, `__name`, `__hint`),
+`.popup-group`, `.popup-header`, `.popup-separator`, `.popup-empty`. Native `<select>` stays (styled with the
+same colors). Plain choices use a `<select>`, a long or searchable list `SearchSelect`.
+
 ### EntryPicker (`@common/EntryPicker.js`)
 
 Use it wherever an entry (or a place in the tree) is chosen, instead of a `<select>` with all entries.
-A select-like button opens a panel with a search field and the entries grouped by tab (tree, while
-searching flat with their path). Plain class, no component: works inside modals. The panel is appended
-to `document.body` (z-index above modals), closes on outside click, scroll, resize, Escape (stopped, so
-the modal stays open) and Tab. Keyboard: Up / Down, Enter. Styles: `.entry-picker__*` in `main.global.css`.
+A `SearchDropdown` with the entries grouped by tab (tree, while searching flat with their path).
 
 ```js
 const picker = new EntryPicker(container, {
@@ -1177,8 +1225,8 @@ the doc sidebar tree, the tab manager and the language editor tree have their ow
 
 ### SearchSelect (`@common/SearchSelect.js`)
 
-Generic select with a search field, same look and behavior as EntryPicker (`.entry-picker__*` styles, panel in
-`document.body`, keyboard). Options can be grouped; with `create` a typed name that is no option yet can be picked.
+Generic select with a search field (`SearchDropdown`, like EntryPicker). Options can be grouped; with `create` a
+typed name that is no option yet can be picked.
 
 ```js
 const select = new SearchSelect(container, {
@@ -1193,6 +1241,28 @@ select.button  // the button element
 
 Used in the language editor (preview style, token types, states).
 
+### ItemMenu (`@common/ItemMenu.js`)
+
+`Dropdown` to manage a list of named items: pick, rename inline (`startInlineRename`), duplicate, delete (buttons
+on hover), actions below a separator (e.g. "New"). Own styles `.item-menu__*`. Pass `null` for an action to hide
+its button.
+
+```js
+const menu = new ItemMenu(container, {
+  getItems: () => [{ id, name, meta?, badgeHTML? }],   // meta: right, hidden on hover
+  getCurrentId: () => id | null,
+  onSelect: id => {},                                  // null: the noneLabel row
+  header: 'Examples', iconHTML, emptyLabel, noneLabel,  // optional
+  getLabel: item => text,                              // optional, button text
+  onRename: (id, name) => {}, onDuplicate: id => {}, onDelete: id => {},
+  footer: [{ id, label, iconHTML?, isEnabled?: () => bool, onClick, keepOpen? }],
+});
+menu.render() / menu.open() / menu.close() / menu.isOpen() / menu.startRename(id) / menu.destroy()
+```
+
+Used for the examples of the language editor (`ExampleMenu`) and the export profiles (export dialog, preview filter).
+Plain choices stay a `<select>` or `SearchSelect`.
+
 ### QuickOpen / command bar (`@common/QuickOpen.js`)
 
 App-wide command bar near the top of the window, created once by `initCommands()` (`init/InitCommands.js`,
@@ -1200,7 +1270,7 @@ called in `Bootstrap` after the shortcuts) and opened by `quickOpen:open`: `Navi
 `Navigate:quickOpenTabs` / `Navigate:quickOpenEntries` (no key by default; these three only act in `PROJECT_VIEWS`),
 `Navigate:commands` (Ctrl+Shift+P); all four in the context `global`, one key for the whole app (user keys of the
 per-view shortcuts of 2.5.0 move to `global` on start, `_migrateOverrides()` in `InitHotkeys.js`, which also drops the keys of removed shortcuts, `REMOVED_SHORTCUTS`) and the "Search entries…" field centered in the `Titlebar`
-(shown only in `docEditor`; elsewhere the bar opens centered near the top). Closes on every `activeView` change. Reuses the `.entry-picker__*` styles
+(shown only in `docEditor`; elsewhere the bar opens centered near the top). Closes on every `activeView` change. Reuses the search list styles (`.popup-panel--search`, `.popup-row`)
 (`.quick-open` on the panel).
 
 Modes like in VS Code: the first character of the query (`QUICK_OPEN_PREFIX`) picks it, it is part of the
@@ -1348,6 +1418,9 @@ buildConfirmModal(overlayId,  { title, message, footerHTML, confirmLabel = 'Dele
 openModal(overlay) / closeModal(overlay) / closeModals(query?) / isModalOpen(overlay)
 isAnyModalOpen()   // any .modal-overlay--open; openModal() emits modal:open
 onModalClose(overlay, cb)                   // cb on every close (button, backdrop, Escape); returns stop fn. Use it to abort async work
+setModalCloseGuard(overlay, guard)          // guard() -> boolean|Promise: asked before the user closes (buttons, backdrop, Escape);
+                                            // closeModal() is not guarded. requestCloseModal(overlay) / requestCloseModals() (Escape)
+setModalSaveHandler(overlay, handler)       // save shortcut (SaveOpenProject) while it is the top modal, instead of saving the project
 ```
 
 Loading spinner for any container (`@common/UIUtils.js`), e.g. while its content is fetched or built:
@@ -2211,7 +2284,7 @@ applyExportScope(project, scope)                    // scope: { mode: 'project',
                                                     //   | { mode: 'entry', tabId, nodeId } (with its children); null: all
 ```
 
-Export dialog (`core/modal/export/ExportProjectModal.js`, `show:modal:exportProject`): settings left (format,
+Export dialog (`core/modal/export/ExportProjectModal.js`, `show:modal:exportProject`): settings left (profile, format,
 file name, scope for HTML only, tags via `TagSelection`, starts with the preview filter), live preview right
 (HTML: the built document, debounced, opens the active entry; project / folder: the exported entries).
 The exports get the prepared copy. Scope "one entry" exports only its page (`singlePage`); a folder can't be chosen there.
@@ -2277,6 +2350,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
   languages:       [ /* SyntaxDefinition, ... */ ],// project-specific languages
   languagesStyles: [ /* HighlightStyle, ... */ ],  // project-specific styles (any language)
   links:           [ /* Link, ... */ ],            // reference links (see §5 Reference Links)
+  exportProfiles:  [ /* ExportProfile, ... */ ],   // saved export settings (see §5 Export Profiles)
   settings: {
     isThemePreset:  true,          // true -> currentThemeId refers to a built-in preset
     currentThemeId: 'theme_Dark',  // null = fallback theme
@@ -2478,6 +2552,7 @@ their names, made filesystem-safe with `uniqueSlug()` (collisions become
                               { id, name, settings, languagesStyles, links, tabs: [{ id, name, folderName,
                                 nodes: [{ id, name, fileName, type, mergeDescendants?, tagExpression?, inheritTags?, propagateTags?, children }] }] }  - no content
   docforge.README.md       <- FORMAT_GUIDE_FILE, only if settings.formatGuide.enabled (generated, never read)
+  docforge.exports.json    <- PROJECT_EXPORTS_FILE, exportProfiles envelope { profiles }, written once there were profiles
   themes/                  <- PROJECT_THEMES_DIR, one <slug>.dftheme per project.themes[]
   languages/               <- PROJECT_LANGUAGES_DIR, one <slug>.dflang per project.languages[]
   tabs/                    <- PROJECT_TABS_DIR

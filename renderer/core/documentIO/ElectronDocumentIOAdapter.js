@@ -11,6 +11,7 @@ import {
   RECENT_PROJECT_SOURCE_TYPE_FILE,
   RECENT_PROJECT_SOURCE_TYPE_FOLDER,
   FORMAT_GUIDE_FILE,
+  PROJECT_EXPORTS_FILE,
 } from '@core/AppMeta.js'
 import { wrapEntity, isEnvelope } from '@core/Envelope.js';
 import { uniqueSlug } from '@core/DocumentManager.js';
@@ -110,8 +111,22 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
     const themes = await this._readThemes(folderPath);
     const languages = await this._readLanguages(folderPath);
     const __nodeContents = await this._readAllTabFolders(folderPath);
+    const exportProfiles = await this._readExportProfiles(folderPath);
 
-    return JSON.stringify({ project: config, themes, languages, __nodeContents });
+    return JSON.stringify({ project: config, themes, languages, exportProfiles, __nodeContents });
+  }
+
+  /** docforge.exports.json as stored (envelope), null if missing or unreadable. */
+  async _readExportProfiles(folderPath) {
+    const filePath = await window.electronAPI.joinPath(folderPath, PROJECT_EXPORTS_FILE);
+    const result = await window.electronAPI.readFile(filePath);
+    if (!result.ok)
+      return null;
+    try {
+      return JSON.parse(result.data);
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -230,7 +245,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   // ─── Folder write ───────────────────────────────────────────────────────
 
   async _writeFolder(folderPath, jsonString) {
-    const { project, themes, languages, __nodeContents, __deletedTabFolders, __deletedNodeFiles, __formatGuide } = JSON.parse(jsonString);
+    const { project, themes, languages, exportProfiles, __nodeContents, __deletedTabFolders, __deletedNodeFiles, __formatGuide } = JSON.parse(jsonString);
 
     await window.electronAPI.mkdir(folderPath);
 
@@ -246,8 +261,19 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
     allOk = await this._deleteExplicit(folderPath, __deletedTabFolders ?? [], __deletedNodeFiles ?? []) && allOk;
     allOk = await this._writeTabFolders(folderPath, project.tabs ?? [], __nodeContents ?? {}) && allOk;
     allOk = await this._writeFormatGuide(folderPath, __formatGuide ?? null) && allOk;
+    allOk = await this._writeExportProfiles(folderPath, exportProfiles ?? null) && allOk;
 
     return allOk;
+  }
+
+  /** docforge.exports.json; not created for a project that never had profiles. */
+  async _writeExportProfiles(folderPath, file) {
+    if (!file)
+      return true;
+    const filePath = await window.electronAPI.joinPath(folderPath, PROJECT_EXPORTS_FILE);
+    if (!file.data?.profiles?.length && !(await window.electronAPI.readFile(filePath)).ok)
+      return true;
+    return (await window.electronAPI.writeFile(filePath, JSON.stringify(file, null, 2))).ok;
   }
 
   /**

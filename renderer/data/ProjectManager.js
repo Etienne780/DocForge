@@ -3,6 +3,7 @@ import {
   THEME_SCHEMA_VERSION,
   SYNTAX_DEFINITION_SCHEMA_VERSION,
   LANGUAGE_STYLE_SCHEMA_VERSION,
+  EXPORT_PROFILE_SCHEMA_VERSION,
   FILE_EXTENSION_PROJECT,
   FILE_EXTENSION_PROJECT_CONFIG,
   RECENT_PROJECT_SOURCE_TYPE_FILE,
@@ -70,6 +71,7 @@ export function createProject(name) {
     languages: [],        // all custome langs
     languagesStyles: [],  // all custome language styles
     links: [],            // reference links, see @data/LinkManager.js
+    exportProfiles: [],   // saved export settings, see @data/ExportProfileManager.js
     // only a new project takes the tab size of the preferences, loaded ones keep theirs (or the default)
     settings: { ...createProjectSettings(), tabSize: normalizeTabSize(getStateNumber('defaultTabSize')) },
 
@@ -299,6 +301,7 @@ export function wrapProjectEntries(project) {
     themes:          (project.themes ?? []).map(theme => wrapEntity('theme', THEME_SCHEMA_VERSION, theme)),
     languages:       (project.languages ?? []).map(lang => wrapEntity('language', SYNTAX_DEFINITION_SCHEMA_VERSION, lang)),
     languagesStyles: (project.languagesStyles ?? []).map(style => wrapEntity('highlightStyle', LANGUAGE_STYLE_SCHEMA_VERSION, style)),
+    exportProfiles:  (project.exportProfiles ?? []).map(profile => wrapEntity('exportProfile', EXPORT_PROFILE_SCHEMA_VERSION, profile)),
   };
 }
 

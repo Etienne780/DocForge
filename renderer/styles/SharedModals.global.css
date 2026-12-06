@@ -541,13 +541,27 @@
   flex-direction: column;
   gap: var(--spacing-xxs);
   flex-shrink: 0;
-  width: 320px;
+  width: 340px;
   padding: var(--spacing-m);
   border-right: 1px solid var(--border-color);
   overflow-y: auto;
 }
 .export-modal_settings > * {
   flex-shrink: 0;
+}
+
+.export-modal_profile-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+}
+.export-modal_profile-menu {
+  flex: 1;
+  min-width: 0;
+}
+
+.export-modal_profile-changed {
+  color: var(--text-warning);
 }
 
 .export-modal_scope-panel {
@@ -673,6 +687,19 @@
   font-size: var(--font-size-s);
   color: var(--text-warning);
   overflow-wrap: anywhere;
+}
+
+/* ── Preview filter: export profiles above the tag selection ── */
+
+.preview-filter_profiles {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-s);
+}
+.preview-filter_profile-menu {
+  flex: 1;
+  min-width: 0;
 }
 
 /* ── Tag selection (common/TagSelection.js) ─────────────── */

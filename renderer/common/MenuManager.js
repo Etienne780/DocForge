@@ -137,7 +137,7 @@ function _openPanel(items, depth, rect, placement) {
   _closePanelsFrom(depth);
 
   const panel = document.createElement('div');
-  panel.className = panelClassName ? `dropdown ${panelClassName}` : 'dropdown';
+  panel.className = panelClassName ? `popup-panel dropdown ${panelClassName}` : 'popup-panel dropdown';
   panel.setAttribute('role', 'menu');
   for (const item of items)
     panel.append(_createItem(item, depth));
@@ -155,7 +155,7 @@ function _closePanelsFrom(depth) {
 function _createItem(item, depth) {
   if (item.divider) {
     const divider = document.createElement('div');
-    divider.className = 'dropdown-divider';
+    divider.className = 'popup-separator';
     return divider;
   }
 
@@ -163,14 +163,14 @@ function _createItem(item, depth) {
     return _createGroup(item, depth);
 
   const element = document.createElement('div');
-  element.className = 'dropdown-item';
+  element.className = 'popup-row dropdown-item';
   element.setAttribute('role', 'menuitem');
   if (item.description)
     element.title = item.description;
   if (item.danger)
-    element.classList.add('dropdown-item--danger');
+    element.classList.add('popup-row--danger');
   if (item.disabled) {
-    element.classList.add('dropdown-item--disabled');
+    element.classList.add('popup-row--disabled');
     element.setAttribute('aria-disabled', 'true');
   }
 
@@ -204,7 +204,7 @@ function _createGroup(item, depth) {
   group.dataset.group = item.name;
 
   const label = document.createElement('div');
-  label.className = 'dropdown-group-label';
+  label.className = 'popup-row dropdown-group-label';
   label.setAttribute('role', 'menuitem');
 
   const labelText = document.createElement('span');

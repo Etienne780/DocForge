@@ -3,6 +3,7 @@ import {
   THEME_SCHEMA_VERSION,
   SYNTAX_DEFINITION_SCHEMA_VERSION,
   LANGUAGE_STYLE_SCHEMA_VERSION,
+  EXPORT_PROFILE_SCHEMA_VERSION,
 } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import {
@@ -336,6 +337,13 @@ async function _absorbNewDiskContent(project) {
   return project;
 }
 
+/** docforge.exports.json -> profile envelopes (migrated by migrateProject); none without the file. */
+function _unpackExportProfiles(file) {
+  if (!isEnvelope(file) || !Array.isArray(file.data?.profiles))
+    return [];
+  return file.data.profiles.map(profile => wrapEntity('exportProfile', file.storageVersion, profile));
+}
+
 function _collectFileNames(nodes) {
   return (nodes ?? []).flatMap(node => [node.fileName ?? node.name, ..._collectFileNames(node.children)]);
 }
@@ -475,6 +483,8 @@ export function serializeProject(project, kind) {
     __deletedNodeFiles: Object.values(project.session?.deletedNodeIds ?? {}),
     // null -> the adapter removes a previously generated guide
     __formatGuide: isFormatGuideEnabled(project) ? buildFormatGuide(project) : null,
+    // docforge.exports.json, the profiles in the file's version
+    exportProfiles: wrapEntity('exportProfiles', EXPORT_PROFILE_SCHEMA_VERSION, { profiles: project.exportProfiles ?? [] }),
   };
 }
 
@@ -592,5 +602,6 @@ function _reconcileFolderProject(parsed) {
     tabs,
     themes: parsed.themes ?? [],
     languages: parsed.languages ?? [],
+    exportProfiles: _unpackExportProfiles(parsed.exportProfiles),
   };
 }

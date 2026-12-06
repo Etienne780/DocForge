@@ -1,7 +1,7 @@
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
-import { closeModals } from '@core/ModalBuilder.js';
+import { requestCloseModals, runModalSaveHandler } from '@core/ModalBuilder.js';
 import { toggleDeveloperTools, zoomWindow } from '@core/Platform.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { undoProjectChange, redoProjectChange } from '@data/ProjectHistory.js';
@@ -86,7 +86,7 @@ export function registerKeyboardShortcuts() {
   shortcutManager.register('escape', () => {
     if (document.querySelector('select:open'))
       return false;
-    closeModals();
+    requestCloseModals();
   }, {
     context: 'global',
     name: 'closemodal',
@@ -175,7 +175,11 @@ export function registerKeyboardShortcuts() {
 
   // ─── docEditor ──────────────────────────────────────────────────────────────
   // Ctrl+S - Save projects
-  shortcutManager.register('ctrl+s', () => eventBus.emit('save:request:openProject'), {
+  // a modal with its own save (export dialog: its profile) handles it instead
+  shortcutManager.register('ctrl+s', () => {
+    if (!runModalSaveHandler())
+      eventBus.emit('save:request:openProject');
+  }, {
     context: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor'],
     name: 'SaveOpenProject',
     description: desc('SaveOpenProject'),
