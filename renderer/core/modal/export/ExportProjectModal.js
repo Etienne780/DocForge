@@ -5,7 +5,7 @@ import { session } from '@core/SessionState.js';
 import { buildDocument, buildPageDocument } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getNodeType, NODE_TYPE } from '@data/NodeTypes.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
-import { exportProjectAsHTML, exportProjectAsJSON, exportProjectAsFolder, prepareExportProject } from '@common/ExportHelper';
+import { exportProjectAsHTML, exportProjectAsJSON, exportProjectAsFolder, prepareExportProject, getExportUnits } from '@common/ExportHelper';
 import { normalizeFileName, escapeHTML, setIframeContent } from '@common/Common.js';
 import { addCheckboxEventListener, createLoadingOverlay } from '@common/UIUtils.js';
 import { TagSelection } from '@common/TagSelection.js';
@@ -41,6 +41,10 @@ class ExportProjectDialog {
     this._project = null;
     this._format = FORMAT.PROJECT;
     this._scope = { mode: 'project', excludedTabIds: new Set(), tabId: null, entry: null };
+    this._split = 'single';
+    this._includeIndex = false;
+    this._previewPath = null;
+    this._units = [];
     this._tabCleanups = [];
     this._buildController = null;
     this._previewTimer = null;
@@ -78,10 +82,30 @@ class ExportProjectDialog {
               </div>
             </div>
 
+            <div data-role="split-section">
+              <div class="form-section-label">${tx('project.split')}</div>
+              <div class="segmented" role="radiogroup">
+                <button type="button" class="segmented__button" data-split="single" role="radio">${tx('project.splitSingle')}</button>
+                <button type="button" class="segmented__button" data-split="perTab" role="radio">${tx('project.splitPerTab')}</button>
+                <button type="button" class="segmented__button" data-split="perEntry" role="radio">${tx('project.splitPerEntry')}</button>
+              </div>
+              <div class="export-modal_scope-panel" data-role="split-options">
+                <span class="export-modal_hint">${tx('project.splitZipHint')}</span>
+                <div class="export-modal_check" data-role="index-row">
+                  <button type="button" class="checkbox-element checkbox-element--small" data-checkbox="false" data-role="index" aria-label="${tx('project.includeIndex')}"></button>
+                  <span>${tx('project.includeIndex')}</span>
+                </div>
+              </div>
+            </div>
+
             <div class="form-section-label">${tx('project.tags')}</div>
             <div data-role="tags"></div>
           </div>
           <div class="export-modal_preview" data-role="preview">
+            <div class="export-modal_preview-bar hidden" data-role="preview-bar">
+              <span class="export-modal_hint" data-role="file-count"></span>
+              <div class="export-modal_file-select" data-role="file-select"></div>
+            </div>
             <div class="export-modal_overview hidden" data-role="overview"></div>
             <p class="export-modal_message hidden" data-role="message"></p>
           </div>
@@ -96,6 +120,11 @@ class ExportProjectDialog {
     this._nameInput = q('name');
     this._nameError = q('name-error');
     this._scopeSection = q('scope-section');
+    this._splitSection = q('split-section');
+    this._splitOptions = q('split-options');
+    this._indexBox = q('index');
+    this._previewBar = q('preview-bar');
+    this._fileCount = q('file-count');
     this._tabsList = q('tabs');
     this._overview = q('overview');
     this._message = q('message');
@@ -105,7 +134,7 @@ class ExportProjectDialog {
     const preview = q('preview');
     this._frame = document.createElement('iframe');
     this._frame.className = 'export-modal_frame';
-    preview.prepend(this._frame);
+    this._previewBar.after(this._frame);
     this._loading = createLoadingOverlay(preview, { label: t('exportModals.project.building') });
 
     this._tagSelection = new TagSelection(q('tags'), {
@@ -120,6 +149,13 @@ class ExportProjectDialog {
       onChange: tabId => {
         this._scope.tabId = tabId;
         this._schedulePreview();
+      },
+    });
+    this._fileSelect = new SearchSelect(q('file-select'), {
+      getOptions: () => this._units.map(unit => ({ value: unit.path, label: unit.path })),
+      onChange: path => {
+        this._previewPath = path;
+        this._updatePreview();
       },
     });
     this._entryPicker = new EntryPicker(q('entry-select'), {
@@ -149,6 +185,20 @@ class ExportProjectDialog {
         this._schedulePreview();
       });
     });
+    this.overlay.querySelectorAll('[data-split]').forEach(button => {
+      button.addEventListener('click', () => {
+        this._split = button.dataset.split;
+        this._renderScope();
+        this._schedulePreview();
+      });
+    });
+    addCheckboxEventListener(this._indexBox, checked => {
+      this._includeIndex = checked;
+    });
+    q('index-row').addEventListener('click', event => {
+      if (!event.target.closest('.checkbox-element'))
+        this._indexBox.click();
+    });
 
     onModalClose(this.overlay, () => this._stopPreview());
   }
@@ -175,6 +225,7 @@ class ExportProjectDialog {
       tabId: tabId ?? project.tabs?.[0]?.id ?? null,
       entry: tabId && nodeId ? { tabId, nodeId } : null,
     };
+    this._previewPath = null;
     this._tabSelect.setValue(this._scope.tabId);
     this._entryPicker.setValue(this._scope.entry);
     this._renderTabs();
@@ -204,6 +255,14 @@ class ExportProjectDialog {
     this.overlay.querySelectorAll('[data-scope-panel]').forEach(panel => {
       panel.classList.toggle('hidden', panel.dataset.scopePanel !== this._scope.mode);
     });
+
+    this._splitSection.classList.toggle('hidden', !isHtml || this._scope.mode === 'entry');
+    this.overlay.querySelectorAll('[data-split]').forEach(button => {
+      const active = button.dataset.split === this._split;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-checked', String(active));
+    });
+    this._splitOptions.classList.toggle('hidden', this._split === 'single');
   }
 
   /** Checked tabs are exported (scope "project"). */
@@ -297,6 +356,7 @@ class ExportProjectDialog {
     const isHtml = this._format === FORMAT.HTML;
     this._frame.classList.toggle('hidden', !isHtml);
     this._overview.classList.toggle('hidden', isHtml);
+    this._previewBar.classList.add('hidden');
 
     const scopeError = this._getScopeError();
     const project = scopeError ? null : this._getExportProject();
@@ -321,11 +381,12 @@ class ExportProjectDialog {
     const isStale = () => controller.signal.aborted;
     this._loading.show();
 
-    const singlePage = this._isSinglePage();
+    const unit = this._choosePreviewUnit(project);
+    const singlePage = unit.singlePage;
     let result;
     try {
       const build = singlePage ? buildPageDocument : buildDocument;
-      result = await build(project, ResolveProjectTheme(project), { signal: controller.signal });
+      result = await build(unit.project, ResolveProjectTheme(project), { signal: controller.signal });
     } catch (err) {
       if (err?.name !== 'AbortError' && !isStale())
         this._showPreviewError(err?.message ?? err);
@@ -343,6 +404,23 @@ class ExportProjectDialog {
     else
       _navigateToNode(this._frame, session.get('activeNodeId'), isStale, () => this._loading.hide());
     setIframeContent(this._frame, result.doc);
+  }
+
+  /** The file shown in the preview: the chosen one, else the one with the active entry. */
+  _choosePreviewUnit(project) {
+    this._units = getExportUnits(project, { split: this._split, singlePage: this._isSinglePage() });
+    const nodeId = session.get('activeNodeId');
+    // a page file holds the subtree of its entry: its own file first
+    const unit = this._units.find(unit => unit.path === this._previewPath)
+      ?? this._units.find(unit => unit.singlePage && unit.project.tabs[0].nodes[0].id === nodeId)
+      ?? this._units.find(unit => _containsNode(unit.project, nodeId))
+      ?? this._units[0];
+
+    const several = this._units.length > 1;
+    this._previewBar.classList.toggle('hidden', !several);
+    this._fileCount.textContent = t('exportModals.project.fileCount', { count: this._units.length });
+    this._fileSelect.setValue(unit.path);
+    return unit;
   }
 
   _showPreviewError(message) {
@@ -382,7 +460,8 @@ class ExportProjectDialog {
     const name = this._nameInput.value;
     this._exportButton.disabled = true;
     try {
-      if (await _exportProject(project, name, this._format, { singlePage: this._isSinglePage() }))
+      const options = { singlePage: this._isSinglePage(), split: this._split, includeIndex: this._includeIndex };
+      if (await _exportProject(project, name, this._format, options))
         closeModal(this.overlay);
     } finally {
       this._exportButton.disabled = false;
@@ -391,7 +470,7 @@ class ExportProjectDialog {
 }
 
 /** @returns {Promise<boolean>} exported (false when cancelled or failed) */
-async function _exportProject(project, name, format, { singlePage = false } = {}) {
+async function _exportProject(project, name, format, htmlOptions = {}) {
   const toast = (message, success) => eventBus.emit('toast:show', { message, type: success ? 'success' : 'error' });
 
   switch (format) {
@@ -409,7 +488,7 @@ async function _exportProject(project, name, format, { singlePage = false } = {}
   case FORMAT.HTML:
   case FORMAT.FOLDER: {
     const result = format === FORMAT.HTML
-      ? await exportProjectAsHTML(project, name, { singlePage })
+      ? await exportProjectAsHTML(project, name, htmlOptions)
       : await exportProjectAsFolder(project, name);
     if (result.message !== 'UserAbort')
       toast(result.message, result.success);
@@ -419,6 +498,11 @@ async function _exportProject(project, name, format, { singlePage = false } = {}
     toast(t('exportModals.project.invalidType', { name: project.name, type: format }), false);
     return false;
   }
+}
+
+function _containsNode(project, nodeId) {
+  const walk = nodes => (nodes ?? []).some(node => node.id === nodeId || walk(node.children));
+  return Boolean(nodeId) && project.tabs.some(tab => walk(tab.nodes));
 }
 
 /** Opens the node once the document script is ready, then calls onReveal. */

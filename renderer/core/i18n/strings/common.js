@@ -352,6 +352,11 @@ export default {
       en: 'HTML exported.',
       de: 'HTML exportiert.'
     },
+    zipExported: {
+      vars: ['count'],
+      en: 'ZIP with {count} files exported.',
+      de: 'ZIP mit {count} Dateien exportiert.'
+    },
   },
 
   invalidProjectStructure: {

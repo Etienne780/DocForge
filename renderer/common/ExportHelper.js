@@ -1,9 +1,11 @@
 import { exportWithSaveDialog } from '@core/Platform.js';
-import { exportProjectAsFolder as writeProjectFolder } from '@core/DocumentManager.js';
+import { zipSync, strToU8 } from 'fflate';
+import { exportProjectAsFolder as writeProjectFolder, uniqueSlug } from '@core/DocumentManager.js';
 import { cleanExportProject, wrapStoredProject } from '@data/ProjectManager.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
 import { filterProjectByTags } from '@data/TagManager.js';
-import { normalizeFileName } from '@common/Common.js';
+import { resolveExportTree } from '@data/NodeTypes.js';
+import { normalizeFileName, escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import {
   buildDocument,
@@ -117,16 +119,79 @@ export function exportProjectAsJSON(project) {
 }
 
 /**
- * Generates and triggers the download of a standalone HTML export
- * for the entire active project — all tabs in one self-contained file.
+ * @typedef {Object} ExportUnit - one file of an HTML export
+ * @property {string} path - in the ZIP, e.g. "Guide.html" or "Guide/Install.html"
+ * @property {Object} project - the part of the project in this file
+ * @property {boolean} singlePage - only the page of its entry (buildPageDocument), else a full document
+ */
+
+/**
+ * Splits the export into its files: 'single' one document, 'perTab' one document per tab,
+ * 'perEntry' the page of every entry (folders have none, merged children are in their parent's page).
+ * @param {Object} project - prepared (prepareExportProject)
+ * @param {{ split?: 'single'|'perTab'|'perEntry', singlePage?: boolean }} [options]
+ * @returns {ExportUnit[]} in the order of the project
+ */
+export function getExportUnits(project, { split = 'single', singlePage = false } = {}) {
+  const tabs = getPopulatedTabs(project);
+  if (!tabs.length)
+    return [];
+  if (split === 'single' || singlePage)
+    return [{ path: `${uniqueSlug(project.name, new Set())}.html`, project, singlePage }];
+
+  const usedTabNames = new Set();
+  if (split === 'perTab')
+    return tabs.map(tab => ({ path: `${uniqueSlug(tab.name, usedTabNames)}.html`, project: { ...project, tabs: [tab] }, singlePage: false }));
+
+  return tabs.flatMap(tab => {
+    const folder = uniqueSlug(tab.name, usedTabNames);
+    const usedNames = new Set();
+    return resolveExportTree(tab.nodes).pages.map(page => ({
+      path: `${folder}/${uniqueSlug(page.node.name, usedNames)}.html`,
+      project: { ...project, tabs: [{ ...tab, nodes: [page.node] }] },
+      singlePage: true,
+    }));
+  });
+}
+
+/**
+ * Builds one file of the export as standalone HTML (CSS and script inlined).
+ * @param {ExportUnit} unit
+ * @param {Object} theme
+ * @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<{ html: string|null, msg: string|null }>}
+ */
+export async function buildExportUnitHtml(unit, theme, { signal = null } = {}) {
+  const { project, singlePage } = unit;
+  const result = singlePage
+    ? await buildPageDocument(project, theme, { signal })
+    : await buildDocument(project, theme, { signal });
+  if (!result.doc)
+    return { html: null, msg: result.msg };
+
+  // same tabs as buildDocument, so the fresh script built there is reused
+  const script = singlePage
+    ? getCachedPageScriptContent().data
+    : getCachedThemeScriptContent(getPopulatedTabs(project), project).data;
+
+  const html = _inlineBlobScripts(_inlineBlobStylesheets(result.doc, project, theme), script);
+  return { html, msg: null };
+}
+
+/**
+ * Generates and saves a standalone HTML export: one .html file, or a .zip when the
+ * export is split into several files.
  *
- * @param {object}      project
+ * @param {object}      project - prepared (prepareExportProject)
  * @param {string|null} fileName
- * @param {{ singlePage?: boolean }} [options] - only the page of the first entry (buildPageDocument)
+ * @param {Object} [options]
+ * @param {boolean} [options.singlePage] - only the page of the first entry (buildPageDocument)
+ * @param {'single'|'perTab'|'perEntry'} [options.split]
+ * @param {boolean} [options.includeIndex] - index.html with links to all files (only in a ZIP)
  *
  * @returns {{ success: boolean, message: string }}
  */
-export async function exportProjectAsHTML(project, fileName = null, { singlePage = false } = {}) {
+export async function exportProjectAsHTML(project, fileName = null, { singlePage = false, split = 'single', includeIndex = false } = {}) {
   if (!project)
     return { success: false, message: t('common.export.invalidProject') };
 
@@ -134,29 +199,64 @@ export async function exportProjectAsHTML(project, fileName = null, { singlePage
   if (!theme)
     return { success: false, message: t('common.export.noTheme') };
 
-  const result = singlePage ? await buildPageDocument(project, theme) : await buildDocument(project, theme);
-  if (!result.doc)
-    return { success: false, message: t('common.export.failed', { message: result.msg }) };
+  const units = getExportUnits(project, { split, singlePage });
+  if (!units.length)
+    return { success: false, message: t('common.export.failed', { message: 'nothing to export' }) };
 
-  // same tabs as buildDocument, so the fresh script built there is reused
-  const script = singlePage
-    ? getCachedPageScriptContent().data
-    : getCachedThemeScriptContent(getPopulatedTabs(project), project).data;
-
-  let html = result.doc;
-  html = _inlineBlobStylesheets(html, project, theme);
-  html = _inlineBlobScripts(html, script);
+  const files = [];
+  for (const unit of units) {
+    const result = await buildExportUnitHtml(unit, theme);
+    if (!result.html)
+      return { success: false, message: t('common.export.failed', { message: result.msg }) };
+    files.push({ path: unit.path, html: result.html });
+  }
 
   const safeName = normalizeFileName(fileName ?? project.name);
 
-  const ok = await exportWithSaveDialog(
-    html,
-    safeName,
-    '.html',
-    'text/html',
-  );
+  if (files.length === 1) {
+    const ok = await exportWithSaveDialog(files[0].html, safeName, '.html', 'text/html');
+    return { success: ok, message: ok ? t('common.export.htmlExported') : 'UserAbort' };
+  }
 
-  return { success: ok, message: ok ? t('common.export.htmlExported') : 'UserAbort' };
+  if (includeIndex)
+    files.unshift({ path: 'index.html', html: _buildIndexHtml(project, files, theme) });
+
+  const zip = zipSync(Object.fromEntries(files.map(file => [file.path, strToU8(file.html)])));
+  const ok = await exportWithSaveDialog(zip, safeName, '.zip', 'application/zip');
+  return { success: ok, message: ok ? t('common.export.zipExported', { count: files.length }) : 'UserAbort' };
+}
+
+/** index.html of a ZIP: links to all files, grouped by folder. */
+function _buildIndexHtml(project, files, theme) {
+  const groups = new Map();
+  for (const file of files) {
+    const slash = file.path.indexOf('/');
+    const group = slash === -1 ? '' : file.path.slice(0, slash);
+    const name = (slash === -1 ? file.path : file.path.slice(slash + 1)).replace(/\.html$/, '');
+    if (!groups.has(group))
+      groups.set(group, []);
+    groups.get(group).push(`<li><a href="${escapeHTML(file.path.split('/').map(encodeURIComponent).join('/'))}">${escapeHTML(name)}</a></li>`);
+  }
+
+  const lists = [...groups].map(([group, items]) =>
+    `${group ? `<h2>${escapeHTML(group)}</h2>` : ''}<ul>${items.join('')}</ul>`).join('\n');
+
+  const css = getCachedThemeStyleContent(theme);
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHTML(project.name)}</title>
+<style>${css}</style>
+</head>
+<body class="preview-root">
+  <div class="dynamic-content preview-root main">
+    <h1>${escapeHTML(project.name)}</h1>
+    ${lists}
+  </div>
+</body>
+</html>`;
 }
 
 /**

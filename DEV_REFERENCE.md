@@ -2191,7 +2191,12 @@ buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true
 ```js
 await exportProjectAsFolder(project, folderName?)   // -> { success, message }
 exportProjectAsJSON(project)                        // .dfproj string (wrapped envelope)
-await exportProjectAsHTML(project, fileName?, { singlePage? })  // singlePage: buildPageDocument
+await exportProjectAsHTML(project, fileName?, { singlePage?, split?, includeIndex? })  // one .html, or a .zip (fflate)
+                                                    // for several files, optional index.html with links
+getExportUnits(project, { split, singlePage })      // -> [{ path, project, singlePage }]: 'single' one document,
+                                                    // 'perTab' '<Tab>.html' (full document of the tab), 'perEntry'
+                                                    // '<Tab>/<Entry>.html' (page only, folders none); names via uniqueSlug
+await buildExportUnitHtml(unit, theme, { signal })  // -> { html, msg } standalone (CSS + script inlined)
 prepareExportProject(project, { tags, scope })      // filterProjectByTags, then applyExportScope -> copy to export
 applyExportScope(project, scope)                    // scope: { mode: 'project', excludedTabIds } | { mode: 'tab', tabId }
                                                     //   | { mode: 'entry', tabId, nodeId } (with its children); null: all
@@ -2201,6 +2206,8 @@ Export dialog (`core/modal/export/ExportProjectModal.js`, `show:modal:exportProj
 file name, scope for HTML only, tags via `TagSelection`, starts with the preview filter), live preview right
 (HTML: the built document, debounced, opens the active entry; project / folder: the exported entries).
 The exports get the prepared copy. Scope "one entry" exports only its page (`singlePage`); a folder can't be chosen there.
+Split (HTML, not with "one entry"): one file / per tab / per entry, optional index.html; with several files the
+preview has a file select (starts with the file of the active entry) and builds only that file.
 
 ### FormatGuideBuilder (`@common/FormatGuideBuilder.js`)
 

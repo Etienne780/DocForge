@@ -91,6 +91,42 @@ export default {
       de: 'Nur die Seite des Eintrags, ohne Kopfzeile, Navigation und Inhaltsverzeichnis.'
     },
 
+    split: {
+      en: 'Files',
+      de: 'Dateien'
+    },
+
+    splitSingle: {
+      en: 'One file',
+      de: 'Eine Datei'
+    },
+
+    splitPerTab: {
+      en: 'Per tab',
+      de: 'Pro Tab'
+    },
+
+    splitPerEntry: {
+      en: 'Per entry',
+      de: 'Pro Eintrag'
+    },
+
+    splitZipHint: {
+      en: 'Several files are saved as one ZIP file. A file per entry is only its page, without navigation.',
+      de: 'Mehrere Dateien werden als eine ZIP-Datei gespeichert. Eine Datei pro Eintrag ist nur seine Seite, ohne Navigation.'
+    },
+
+    includeIndex: {
+      en: 'Add an index.html with links to all files',
+      de: 'index.html mit Links auf alle Dateien hinzufügen'
+    },
+
+    fileCount: {
+      vars: ['count'],
+      en: '{count} files, preview of:',
+      de: '{count} Dateien, Vorschau von:'
+    },
+
     folderNoPage: {
       en: 'A folder has no page of its own.',
       de: 'Ein Ordner hat keine eigene Seite.'

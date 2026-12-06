@@ -603,6 +603,28 @@
   min-height: 0;
 }
 
+.export-modal_check {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.export-modal_preview-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-s) var(--spacing-m) 0;
+}
+
+.export-modal_file-select {
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+}
+
 .export-modal_frame {
   flex: 1;
   margin: var(--spacing-m);
