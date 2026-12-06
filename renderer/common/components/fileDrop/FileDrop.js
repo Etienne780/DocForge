@@ -45,9 +45,13 @@ export default class FileDrop extends Component {
         this._setVisible(false);
     };
 
+    // drags over the preview iframe don't reach the window, its runtime reports them (SharedRuntime)
+    this._onFrameDragEnter = () => this._setVisible(true);
+
     window.addEventListener('dragenter', this._onDragEnter);
     window.addEventListener('dragover', this._onDragOver);
     window.addEventListener('drop', this._onDrop);
+    window.addEventListener('app:file-dragenter', this._onFrameDragEnter);
     this._overlay.addEventListener('dragleave', this._onDragLeave);
   }
 
@@ -55,6 +59,7 @@ export default class FileDrop extends Component {
     window.removeEventListener('dragenter', this._onDragEnter);
     window.removeEventListener('dragover', this._onDragOver);
     window.removeEventListener('drop', this._onDrop);
+    window.removeEventListener('app:file-dragenter', this._onFrameDragEnter);
   }
 
   // ─── Private ──────────────────────────────────────────────────────────────

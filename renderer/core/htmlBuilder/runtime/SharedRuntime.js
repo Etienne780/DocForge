@@ -192,8 +192,9 @@ function initStickyTableHead(scrollEl) {
  * synchronously (same-origin blob iframe), so a shortcut that prevents the
  * forwarded event also prevents the original one. Presses (pointerdown /
  * mousedown, no click) are dispatched on the iframe element, so the app's
- * outside-press handlers close open menus and popups. Does nothing when the
- * page is not embedded (exported HTML).
+ * outside-press handlers close open menus and popups. A file drag entering the
+ * iframe fires `app:file-dragenter` on it (shows the app's file drop overlay).
+ * Does nothing when the page is not embedded (exported HTML).
  */
 function initKeyForward() {
   if (window.parent === window)
@@ -245,4 +246,13 @@ function initKeyForward() {
   }
   window.addEventListener('pointerdown', forwardPress, true);
   window.addEventListener('mousedown', forwardPress, true);
+
+  window.addEventListener('dragenter', function (e) {
+    var frame = window.frameElement;
+    if (!frame || !e.dataTransfer || e.dataTransfer.types.indexOf('Files') === -1)
+      return;
+    try {
+      frame.dispatchEvent(new window.parent.CustomEvent('app:file-dragenter', { bubbles: true }));
+    } catch (err) {}
+  });
 }

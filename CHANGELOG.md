@@ -37,6 +37,7 @@
 - The keys for the quick open search are now one setting for the whole app in the hotkey preferences instead of one per area, your own keys are kept
 
 ### Fixes
+- Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview
 - Copying a language in the appearance manager now also copies its styles
 - Closing the window of a language or language style in the appearance manager without changes no longer marks the project as unsaved
 - The code preview on language cards without a style no longer indents the first line
