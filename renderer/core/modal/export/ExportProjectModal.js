@@ -5,7 +5,8 @@ import { session } from '@core/SessionState.js';
 import { buildDocument, buildPageDocument } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getNodeType, NODE_TYPE } from '@data/NodeTypes.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
-import { exportProjectAsHTML, exportProjectAsJSON, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportLinkWarnings } from '@common/ExportHelper';
+import { exportProjectAsHTML, exportProjectAsJSON, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportWarnings } from '@common/ExportHelper';
+import { removeLinksLostByFilter } from '@data/LinkManager.js';
 import { normalizeFileName, escapeHTML, setIframeContent } from '@common/Common.js';
 import { addCheckboxEventListener, createLoadingOverlay } from '@common/UIUtils.js';
 import { TagSelection } from '@common/TagSelection.js';
@@ -387,6 +388,7 @@ class ExportProjectDialog {
 
     if (!isHtml) {
       this._renderOverview(project);
+      this._renderWarnings(getExportWarnings(this._project, project, { tags: this._tagSelection.getValue() }));
       return;
     }
 
@@ -396,7 +398,11 @@ class ExportProjectDialog {
     this._loading.show();
 
     const unit = this._choosePreviewUnit(project);
-    this._renderWarnings(getExportLinkWarnings(this._units));
+    this._renderWarnings(getExportWarnings(this._project, project, {
+      tags: this._tagSelection.getValue(),
+      scope: this._getScope(),
+      units: this._units,
+    }));
     const singlePage = unit.singlePage;
     // target of a clicked link to another file
     const hash = this._previewHash;
@@ -494,10 +500,13 @@ class ExportProjectDialog {
     if (!this._validateName() || this._getScopeError() || !this._project)
       return;
 
-    const project = this._getExportProject();
+    let project = this._getExportProject();
     if (this._getExportProblem(project))
       return;
     const name = this._nameInput.value;
+    // HTML handles them per file (exportLinks)
+    if (this._format !== FORMAT.HTML)
+      project = removeLinksLostByFilter(project, this._project);
     this._exportButton.disabled = true;
     try {
       const options = { singlePage: this._isSinglePage(), split: this._split, includeIndex: this._includeIndex, sourceProject: this._project };

@@ -38,6 +38,12 @@ export default {
     de: 'Ungültiger Tag-Ausdruck: {reason}. Der Bereich fehlt in gefilterten Exporten.'
   },
 
+  invalidEntryExpression: {
+    vars: ['reason'],
+    en: 'Invalid tag expression: {reason}. The entry is left out in filtered exports.',
+    de: 'Ungültiger Tag-Ausdruck: {reason}. Der Eintrag fehlt in gefilterten Exporten.'
+  },
+
   missingEnd: {
     en: 'Missing end "<!-- /tag -->", the section runs to the end of the entry',
     de: 'Fehlendes Ende „<!-- /tag -->“, der Bereich geht bis zum Ende des Eintrags'

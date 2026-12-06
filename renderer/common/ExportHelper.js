@@ -3,9 +3,12 @@ import { zipSync, strToU8 } from 'fflate';
 import { exportProjectAsFolder as writeProjectFolder, uniqueSlug } from '@core/DocumentManager.js';
 import { cleanExportProject, wrapStoredProject } from '@data/ProjectManager.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
-import { filterProjectByTags } from '@data/TagManager.js';
+import { filterProjectByTags, collectTagIssues } from '@data/TagManager.js';
 import { resolveExportTree } from '@data/NodeTypes.js';
-import { getLinkStatus, findLinkBySlug, findLinkUsagesInContent, findNodeInProject, getLinkAnchorElementId } from '@data/LinkManager.js';
+import {
+  getLinkStatus, findLinkBySlug, findLinkUsagesInContent, findAnchorsInContent, findNodeInProject, getLinkAnchorElementId,
+  getLinksLostByFilter,
+} from '@data/LinkManager.js';
 import { normalizeFileName, escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import {
@@ -179,17 +182,21 @@ function _getUnitNodes(unit) {
   });
 }
 
-/** @returns {Map<string, string>} node id -> path of the file that shows it (folders: their first page) */
+/**
+ * @returns {Map<string, { path: string, node: Object }>} node id -> file that shows it and the exported
+ *   node (folders: the file of their first page)
+ */
 function _getLinkTargets(units, tabs) {
   const targets = new Map();
   for (const unit of units) {
     for (const node of _getUnitNodes(unit))
-      targets.set(node.id, unit.path);
+      targets.set(node.id, { path: unit.path, node });
   }
   for (const tab of tabs) {
-    for (const [nodeId, alias] of Object.entries(resolveExportTree(tab.nodes).aliases)) {
+    const tree = resolveExportTree(tab.nodes);
+    for (const [nodeId, alias] of Object.entries(tree.aliases)) {
       if (!targets.has(nodeId) && targets.has(alias.pageId))
-        targets.set(nodeId, targets.get(alias.pageId));
+        targets.set(nodeId, { path: targets.get(alias.pageId).path, node: null });
     }
   }
   return targets;
@@ -205,9 +212,11 @@ function _resolveExportLink(link, fromPath, targets, sourceProject) {
     return { broken: status.reason };
 
   const { nodeId, anchor } = link.target;
-  const path = targets.get(nodeId);
-  if (!path)
+  const target = targets.get(nodeId);
+  // anchor filtered out by tags
+  if (!target || (anchor && !findAnchorsInContent(target.node?.content).includes(anchor)))
     return { missing: true };
+  const path = target.path;
   if (path === fromPath)
     return null;
 
@@ -238,19 +247,60 @@ function _relativePath(fromPath, toPath) {
  * @returns {string[]} one message per entry and link
  */
 export function getExportLinkWarnings(units) {
+  return _getLinkWarnings(units.map(unit => ({
+    nodes: _getUnitNodes(unit),
+    project: unit.project,
+    isLost: link => Boolean(unit.project.exportLinks(link)?.missing),
+  })));
+}
+
+function _getLinkWarnings(parts) {
   const warnings = new Map();
-  for (const unit of units) {
-    for (const node of _getUnitNodes(unit)) {
+  for (const { nodes, project, isLost } of parts) {
+    for (const node of nodes) {
       for (const { slug } of findLinkUsagesInContent(node.content)) {
-        const link = findLinkBySlug(unit.project, slug);
+        const link = findLinkBySlug(project, slug);
         const key = `${node.id}|${link?.id}`;
-        if (!link || warnings.has(key) || !unit.project.exportLinks(link)?.missing)
+        if (!link || warnings.has(key) || !isLost(link))
           continue;
         warnings.set(key, t('common.export.linkNotExported', { link: link.name, entry: node.name }));
       }
     }
   }
   return [...warnings.values()];
+}
+
+/**
+ * Everything to know before exporting: tag problems (only with a tag filter) and links whose
+ * target isn't exported.
+ * @param {Object} sourceProject
+ * @param {Object} project - prepared (prepareExportProject)
+ * @param {{ tags?: string[]|null, scope?: ExportScope|null, units?: ExportUnit[]|null }} [options] - as for
+ *   prepareExportProject; units: HTML, else the links of the project (JSON / folder, removeLinksLostByFilter)
+ * @returns {string[]}
+ */
+export function getExportWarnings(sourceProject, project, { tags = null, scope = null, units = null } = {}) {
+  const tagWarnings = tags === null ? [] : _getTagWarnings(applyExportScope(sourceProject, scope), project);
+  if (units)
+    return [...tagWarnings, ...getExportLinkWarnings(units)];
+
+  const lost = new Set(getLinksLostByFilter(project, sourceProject));
+  const nodes = (project.tabs ?? []).flatMap(tab => _flatten(tab.nodes));
+  return [...tagWarnings, ..._getLinkWarnings([{ nodes, project, isLost: link => lost.has(link) }])];
+}
+
+/** Problems of the exported entries, and of entries left out because of their own expression. */
+function _getTagWarnings(scopedSource, project) {
+  const exported = new Set((project.tabs ?? []).flatMap(tab => _flatten(tab.nodes).map(node => node.id)));
+  return collectTagIssues(scopedSource)
+    .filter(issue => exported.has(issue.node.id) || issue.line === null)
+    .map(({ node, line, message }) => (line === null
+      ? t('common.export.tagIssueEntry', { entry: node.name, issue: message })
+      : t('common.export.tagIssueLine', { entry: node.name, line, issue: message })));
+}
+
+function _flatten(nodes) {
+  return (nodes ?? []).flatMap(node => [node, ..._flatten(node.children)]);
 }
 
 /**

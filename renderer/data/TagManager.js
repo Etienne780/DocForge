@@ -8,7 +8,8 @@ import {
   renameTagInExpression,
   removeTagFromExpression,
 } from '@core/tags/TagExpression.js';
-import { findTagRanges, rewriteTagMarkers, applyTagFilter } from '@core/tags/TagFilter.js';
+import { findTagRanges, rewriteTagMarkers, applyTagFilter, TAG_ISSUE } from '@core/tags/TagFilter.js';
+import { t } from '@core/i18n/I18n.js';
 
 // Tag list (settings.tags: { id, name, color: '#rrggbb' | '' = default, description })
 // and entry conditions (tagExpression, inheritTags, propagateTags).
@@ -245,4 +246,55 @@ export function collectUsedTagNames(project) {
       parseTagExpression(node.tagExpression).names.forEach(name => names.add(name));
   });
   return [...names].sort();
+}
+
+/**
+ * @typedef {Object} TagIssue
+ * @property {Object} node
+ * @property {number|null} line - 1-based, null: the entry's own expression
+ * @property {string} message
+ */
+
+/**
+ * All tag problems of the project: invalid or unknown expressions of entries and markers,
+ * missing or extra ends, regions that break a ::: section.
+ * Unknown names only count if the project has a tag list.
+ * @returns {TagIssue[]} in tree order, per entry its own expression first
+ */
+export function collectTagIssues(project) {
+  const issues = [];
+  const hasList = getProjectTags(project).length > 0;
+  const unknownOf = names => (hasList ? names.filter(name => !findProjectTagByName(project, name)) : []);
+  const unknownMessages = names => unknownOf(names).map(name => t('tags.unknownTag', { name }));
+  const reasonOf = error => t(`tags.expressionErrors.${error.code}`);
+
+  _forEachNode(project, node => {
+    const add = (line, message) => issues.push({ node, line, message });
+
+    if (hasNodeTagExpression(node)) {
+      const parsed = parseTagExpression(node.tagExpression);
+      if (parsed.error)
+        add(null, t('tags.invalidEntryExpression', { reason: reasonOf(parsed.error) }));
+      else
+        unknownMessages(parsed.names).forEach(message => add(null, message));
+    }
+
+    const scan = findTagRanges(node.content ?? '');
+    const found = [
+      ...scan.issues.map(issue => ({ line: issue.line, start: issue.start, message: _tagIssueMessage(issue, reasonOf) })),
+      ...scan.ranges.filter(range => !range.parsed.error).flatMap(range =>
+        unknownMessages(range.parsed.names).map(message => ({ line: range.open.line, start: range.open.start, message }))),
+    ];
+    found.sort((a, b) => a.start - b.start).forEach(issue => add(issue.line + 1, issue.message));
+  });
+  return issues;
+}
+
+function _tagIssueMessage(issue, reasonOf) {
+  switch (issue.code) {
+  case TAG_ISSUE.INVALID_EXPRESSION: return t('tags.invalidExpression', { reason: reasonOf(issue.error) });
+  case TAG_ISSUE.MISSING_END:        return t('tags.missingEnd');
+  case TAG_ISSUE.ORPHAN_END:         return t('tags.orphanEnd');
+  default:                           return t('tags.crossesSection');
+  }
 }

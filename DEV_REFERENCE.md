@@ -549,6 +549,8 @@ filterProjectByTags(project, activeTags)     // copy: excluded entries / text pa
                                   // a child that doesn't inherit takes its removed parent's place; null -> the project itself
 renameTagInProject(project, oldName, newName) / removeTagFromProject(project, name)  // all markers + entry conditions, mutate, -> changed entries
 collectUsedTagNames(project)      // lower-cased names used in markers and entry conditions (suggestions without tag list)
+collectTagIssues(project)         // -> [{ node, line (1-based, null: entry condition), message }]: invalid / unknown
+                                  // expressions, missing / extra ends, broken ::: sections (export warnings)
 
 // @data/ProjectManager.js
 setProjectTags(project, tags, operations = [])  // one undo step: operations ({ type: 'rename', oldName, newName } |
@@ -615,6 +617,8 @@ rebuildLinkUsages(project)                // all refs (DocEditorView mount + ext
 updateLinkUsagesForNode(project, nodeId)  // after an edit (DocEditorArea)
 getBacklinks(project, nodeId)             // -> [{ nodeId, name, tabName, links }] entries using a link to nodeId ("Linked from" in the contents tab)
 removeNodeIdsFromLinkRefs(project, ids)   // inside node/tab deletion (removeNodeById / removeTabById)
+getLinksLostByFilter(copy, source)        // links that work in source but not in its filtered export copy
+removeLinksLostByFilter(copy, source)     // copy: their uses become plain text, definitions removed, refs cleaned (JSON / folder export)
 ```
 
 Changes are emitted as `session:change:openProject:links` (a slug rename with `updateUsages` as `:tabs:nodes`).
@@ -2199,6 +2203,8 @@ getExportUnits(project, { split, singlePage, sourceProject })  // -> [{ path, pr
                                                     // 'perTab' '<Tab>.html' (full document of the tab), 'perEntry'
                                                     // '<Tab>/<Entry>.html' (page only, folders none); names via uniqueSlug
 getExportLinkWarnings(units)                        // -> string[]: links whose target isn't exported
+getExportWarnings(source, prepared, { tags, scope, units })  // -> string[]: tag issues (only with tags) + lost links
+                                                    // (units: HTML, else the prepared project's links)
 await buildExportUnitHtml(unit, theme, { signal })  // -> { html, msg } standalone (CSS + script inlined)
 prepareExportProject(project, { tags, scope })      // filterProjectByTags, then applyExportScope -> copy to export
 applyExportScope(project, scope)                    // scope: { mode: 'project', excludedTabIds } | { mode: 'tab', tabId }
@@ -2214,11 +2220,13 @@ preview has a file select (starts with the file of the active entry) and builds 
 
 Links in the export: every unit's project gets `exportLinks(link)` (never stored), which `parseReferenceLinks`
 asks first. It returns `null` (target in the same file, normal link), `{ broken }` (status in `sourceProject`,
-the project before tags and scope), `{ missing: true }` (target not exported: plain text, warning) or
+the project before tags and scope), `{ missing: true }` (target or its anchor not exported: plain text, warning) or
 `{ href, file, hash, title }` (other file: `<a class="doc-ref" href="../Tab/Entry.html#hash" data-ref-file data-ref-hash>`).
 `hash` is the node id or the anchor's element id (`a-<nodeId>-<anchor>`); `DocumentRuntime` `resolveTarget()` also
-resolves anchor ids. In the dialog the warnings are listed under the settings, and clicking such a link in the
-preview switches to that file.
+resolves anchor ids. Clicking such a link in the preview switches to that file.
+
+Warnings (`getExportWarnings`) are listed live under the settings, for every format. JSON / folder get the tag
+filtered copy (markers and entry conditions removed, tag list kept) passed through `removeLinksLostByFilter`.
 
 ### FormatGuideBuilder (`@common/FormatGuideBuilder.js`)
 

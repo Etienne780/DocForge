@@ -360,8 +360,20 @@ export default {
 
     linkNotExported: {
       vars: ['link', 'entry'],
-      en: 'Link \'{link}\' in \'{entry}\' points to an entry that isn\'t exported, it becomes plain text.',
-      de: 'Link \'{link}\' in \'{entry}\' zeigt auf einen Eintrag, der nicht exportiert wird, er wird zu normalem Text.'
+      en: 'Link \'{link}\' in \'{entry}\' points to an entry or a part of it that isn\'t exported, it becomes plain text.',
+      de: 'Link \'{link}\' in \'{entry}\' zeigt auf einen Eintrag oder einen Teil davon, der nicht exportiert wird, er wird zu normalem Text.'
+    },
+
+    tagIssueEntry: {
+      vars: ['entry', 'issue'],
+      en: '\'{entry}\', tags of the entry: {issue}',
+      de: '\'{entry}\', Tags des Eintrags: {issue}'
+    },
+
+    tagIssueLine: {
+      vars: ['entry', 'line', 'issue'],
+      en: '\'{entry}\', line {line}: {issue}',
+      de: '\'{entry}\', Zeile {line}: {issue}'
     },
   },
 
