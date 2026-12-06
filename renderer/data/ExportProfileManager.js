@@ -1,11 +1,20 @@
 import { generateId } from '@common/Common.js';
 import { notifyProjectChange } from '@data/ProjectManager.js';
+import { getDocThemes, getPresetDocThemes } from '@data/DocThemeManager.js';
 
 // Export profiles (project.exportProfiles): saved settings of the export dialog.
 // Stored in .dfproj as 'exportProfile' envelopes, in folder projects in docforge.exports.json.
 
-export const EXPORT_PROFILE_FORMATS = Object.freeze(['project', 'html', 'folder']);
+export const EXPORT_PROFILE_FORMATS = Object.freeze(['project', 'html', 'pdf', 'folder']);
 export const EXPORT_SPLITS = Object.freeze(['single', 'perTab', 'perEntry']);
+export const PDF_PAGE_SIZES = Object.freeze(['A4', 'A5', 'A3', 'Letter', 'Legal']);
+/** Page margins in mm. */
+export const PDF_MARGIN_PRESETS = Object.freeze({
+  narrow: Object.freeze({ top: 10, right: 10, bottom: 10, left: 10 }),
+  normal: Object.freeze({ top: 20, right: 15, bottom: 20, left: 15 }),
+  wide: Object.freeze({ top: 25, right: 25, bottom: 25, left: 25 }),
+});
+const MAX_MARGIN = 100;
 const SCOPE_MODES = ['project', 'tab', 'entry'];
 
 /**
@@ -13,11 +22,25 @@ const SCOPE_MODES = ['project', 'tab', 'entry'];
  * @property {string} id
  * @property {string} name
  * @property {string} fileName - without extension, '' = default name
- * @property {'project'|'html'|'folder'} format
+ * @property {'project'|'html'|'pdf'|'folder'} format
  * @property {string[]|null} tags - null: unfiltered
+ * @property {{ id: string, isPreset: boolean }|null} theme - doc theme of an HTML / PDF export, null: the project's
  * @property {{ mode: 'project'|'tab'|'entry', excludedTabIds?: string[], tabId?: string, nodeId?: string }} scope
  * @property {'single'|'perTab'|'perEntry'} split
- * @property {{ includeIndex: boolean }} options
+ * @property {ExportProfileOptions} options
+ */
+
+/**
+ * @typedef {Object} ExportProfileOptions
+ * @property {boolean} includeIndex - HTML: index.html in a ZIP
+ * @property {string} pageSize - PDF: one of PDF_PAGE_SIZES
+ * @property {boolean} landscape
+ * @property {{ top: number, right: number, bottom: number, left: number }} margins - mm
+ * @property {boolean} header - project name at the top
+ * @property {boolean} footer - page number "x / y"
+ * @property {boolean} toc - table of contents (with page numbers on desktop)
+ * @property {boolean} pageBreakPerEntry
+ * @property {boolean} printBackground
  */
 
 export function generateExportProfileId() {
@@ -46,12 +69,50 @@ export function normalizeExportProfile(raw) {
     fileName: typeof profile.fileName === 'string' ? profile.fileName : '',
     format: EXPORT_PROFILE_FORMATS.includes(profile.format) ? profile.format : 'html',
     tags: Array.isArray(profile.tags) ? [...new Set(strings(profile.tags))].sort() : null,
+    theme: typeof profile.theme?.id === 'string' && profile.theme.id
+      ? { id: profile.theme.id, isPreset: Boolean(profile.theme.isPreset) }
+      : null,
     scope: mode === 'project'
       ? { mode, excludedTabIds: [...new Set(strings(scope.excludedTabIds))].sort() }
       : { mode, tabId: typeof scope.tabId === 'string' ? scope.tabId : null, ...(mode === 'entry' ? { nodeId: typeof scope.nodeId === 'string' ? scope.nodeId : null } : {}) },
     split: EXPORT_SPLITS.includes(profile.split) ? profile.split : 'single',
-    options: { includeIndex: Boolean(profile.options?.includeIndex) },
+    options: normalizeExportOptions(profile.options),
   };
+}
+
+/** @returns {ExportProfileOptions} */
+export function normalizeExportOptions(raw) {
+  const options = raw && typeof raw === 'object' ? raw : {};
+  const flag = (key, fallback) => (typeof options[key] === 'boolean' ? options[key] : fallback);
+  const margin = key => {
+    const value = Number(options.margins?.[key]);
+    return Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), MAX_MARGIN) : PDF_MARGIN_PRESETS.normal[key];
+  };
+  return {
+    includeIndex: flag('includeIndex', false),
+    pageSize: PDF_PAGE_SIZES.includes(options.pageSize) ? options.pageSize : 'A4',
+    landscape: flag('landscape', false),
+    margins: { top: margin('top'), right: margin('right'), bottom: margin('bottom'), left: margin('left') },
+    header: flag('header', false),
+    footer: flag('footer', true),
+    toc: flag('toc', true),
+    pageBreakPerEntry: flag('pageBreakPerEntry', true),
+    printBackground: flag('printBackground', true),
+  };
+}
+
+/** Preset name of the margins, 'custom' if none matches. */
+export function getPdfMarginPreset(margins) {
+  const same = preset => ['top', 'right', 'bottom', 'left'].every(key => preset[key] === margins?.[key]);
+  return Object.keys(PDF_MARGIN_PRESETS).find(name => same(PDF_MARGIN_PRESETS[name])) ?? 'custom';
+}
+
+/** The profile's theme if it still exists, else null (the project's). */
+export function resolveExportProfileTheme(project, theme) {
+  if (!theme)
+    return null;
+  const list = theme.isPreset ? getPresetDocThemes() : getDocThemes(project);
+  return list.some(item => item.id === theme.id) ? theme : null;
 }
 
 /** @returns {ExportProfile[]} */

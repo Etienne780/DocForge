@@ -18,7 +18,8 @@ import { revealOpenProject, getOpenProject } from '@data/ProjectManager.js';
 import { undoProjectChange, redoProjectChange, canUndo, canRedo, getUndoLabel, getRedoLabel } from '@data/ProjectHistory.js';
 import { openPreferences, PREFERENCE_SECTIONS } from '@common/PreferencesNav.js';
 import { setHTML } from '@common/Common.js'
-import { openMenu, closeMenu, isMenuOpenFor } from '@common/MenuManager.js';
+import { openMenu, closeMenu, isMenuOpenFor, toggleMenu } from '@common/MenuManager.js';
+import { exportProgress } from '@core/ExportProgress.js';
 import { t } from '@core/i18n/I18n.js';
 import { hasTutorial, startTutorial, resetTutorialsSeen } from '@common/tutorial/TutorialManager.js';
 
@@ -249,6 +250,8 @@ export default class Titlebar extends Component {
     this.subscribe('save:complete:openProject', () => this._flashAutosaveIndicator());
     this.subscribe('save:complete:projectPresets', () => this._flashAutosaveIndicator());
     this.subscribe('save:complete:themePresets', () => this._flashAutosaveIndicator());
+    this.subscribe('export:progress', state => this._renderExportProgress(state));
+    this._renderExportProgress(exportProgress.getState());
   }
 
   // ─── Private ─────────────────────────────────────────────────────────────
@@ -294,6 +297,12 @@ export default class Titlebar extends Component {
   _setupElementEvents() {
     // ── quick open (Navigate:quickOpen, init/InitCommands.js) ─────────────
     this.element('quick-open').addEventListener('click', () => eventBus.emit('quickOpen:open'));
+
+    // ── background export ─────────────────────────────────────────────────
+    const exportButton = this.element('export-progress');
+    exportButton.addEventListener('click', () => toggleMenu(exportButton, () => [
+      { name: t('titlebar.exportCancel'), danger: true, action: () => exportProgress.cancel() },
+    ], 'end'));
 
     // ── brand button  ──────────────────────────────────────────────────────
     this.element('brand-button').addEventListener('click', () => {
@@ -409,6 +418,25 @@ export default class Titlebar extends Component {
 
     return result;
   };
+
+  /** Ring with the percent of the background export, click: cancel. */
+  _renderExportProgress(state) {
+    const button = this.element('export-progress');
+    button.classList.toggle('hidden', !state);
+    if (!state) {
+      if (isMenuOpenFor(button))
+        closeMenu();
+      return;
+    }
+    const ring = this.element('export-ring');
+    const length = 2 * Math.PI * Number(ring.getAttribute('r'));
+    ring.style.strokeDasharray = String(length);
+    ring.style.strokeDashoffset = String(length * (1 - state.percent / 100));
+    this.element('export-percent').textContent = `${state.percent} %`;
+    const title = t('titlebar.exportProgress', { label: state.label, percent: state.percent });
+    button.title = title;
+    button.setAttribute('aria-label', title);
+  }
 
   _flashAutosaveIndicator() {
     const indicator = this.element('autosave-indicator');

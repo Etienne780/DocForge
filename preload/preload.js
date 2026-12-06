@@ -137,6 +137,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   /** Moves a file or folder to the OS trash / recycle bin. Returns { ok, error }. */
   trashPath: (targetPath) => ipcRenderer.invoke('fs:trash', targetPath),
+
+  // ─── PDF ─────────────────────────────────────────────────────
+  /** Prints a standalone HTML document to PDF (main/ipc/PdfHandler.js). Returns a Uint8Array. */
+  printToPDF: (html, options) => ipcRenderer.invoke('pdf:print', html, options),
+  /** cb({ id, fraction }) while printing (options.progressId); returns an unsubscribe fn. */
+  onPdfProgress: (cb) => {
+    const listener = (event, progress) => cb(progress);
+    ipcRenderer.on('pdf:progress', listener);
+    return () => ipcRenderer.removeListener('pdf:progress', listener);
+  },
 });
 
 // ─── Project File Watching ──────────────────────────────────────

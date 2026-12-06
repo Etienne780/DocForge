@@ -626,6 +626,31 @@
   cursor: pointer;
 }
 
+/* PDF options: paper size + orientation, margins */
+.export-modal_pdf-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-xs);
+}
+.export-modal_pdf-row > select {
+  flex: 1;
+  min-width: 0;
+}
+
+.export-modal_margins {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-xs);
+}
+
+.export-modal_margin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
 .export-modal_preview-bar {
   display: flex;
   align-items: center;
@@ -643,6 +668,12 @@
   flex: 1;
   margin: var(--spacing-m);
   border: none;
+  border-radius: var(--spacing-xxs);
+}
+
+.export-modal_pdf-preview {
+  flex: 1;
+  margin: var(--spacing-m);
   border-radius: var(--spacing-xxs);
 }
 

@@ -2462,6 +2462,40 @@ pre {
   display: none !important;
 }
 
+/* iframe of the browser print (ExportHelper, PDF in the web version) */
+.print-frame {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border: 0;
+}
+
+/* pages of a PDF (PdfPreview) */
+.pdf-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-m);
+  padding: var(--spacing-m);
+  overflow-y: auto;
+  background: var(--background-dark);
+}
+
+.pdf-preview_page {
+  flex-shrink: 0;
+  width: 100%;
+  background: var(--background-surface);
+  box-shadow: 0 2px 8px var(--background-overlay);
+}
+
+.pdf-preview_page > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .no-select {
   -webkit-user-select: none;
   -moz-user-select: none;

@@ -139,6 +139,43 @@
   -webkit-app-region: no-drag;
 }
 
+/* background export (@core/ExportProgress.js): ring + percent, click opens "Cancel" */
+.topbar__export-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--spacing-xxs);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.topbar__export-progress:hover,
+.topbar__export-progress.open {
+  background: var(--background-raised);
+  color: var(--text-primary);
+}
+.topbar__export-progress svg {
+  transform: rotate(-90deg);
+}
+.topbar__export-track,
+.topbar__export-ring {
+  fill: none;
+  stroke-width: 2.5;
+}
+.topbar__export-track {
+  stroke: var(--border-color);
+}
+.topbar__export-ring {
+  stroke: var(--accent-color);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.2s ease;
+}
+
 /* ── Window Controll ───────────────────────────────────────────── */
 .window-controls {
   display: flex;

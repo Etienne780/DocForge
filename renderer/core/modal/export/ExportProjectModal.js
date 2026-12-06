@@ -2,24 +2,27 @@ import { buildStandardModal, openModal, closeModal, onModalClose, setModalCloseG
 import { FILE_EXTENSION_PROJECT } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
-import { buildDocument, buildPageDocument } from '@core/htmlBuilder/HtmlBuilder.js';
+import { buildDocument, buildPageDocument, buildPrintDocument } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getNodeType, NODE_TYPE } from '@data/NodeTypes.js';
-import { ResolveProjectTheme } from '@data/DocThemeManager.js';
-import { exportProjectAsHTML, exportProjectAsJSON, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportWarnings } from '@common/ExportHelper';
+import { ResolveProjectTheme, getDocThemes, getPresetDocThemes } from '@data/DocThemeManager.js';
+import { exportProjectAsHTML, exportProjectAsPDF, exportProjectAsFile, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportWarnings, buildExportUnitPdf } from '@common/ExportHelper';
+import { exportProgress } from '@core/ExportProgress.js';
 import { removeLinksLostByFilter } from '@data/LinkManager.js';
-import { normalizeFileName, escapeHTML, setIframeContent } from '@common/Common.js';
+import { escapeHTML, setIframeContent } from '@common/Common.js';
+import { PdfPreview } from '@common/PdfPreview.js';
 import { addCheckboxEventListener, createLoadingOverlay, setCheckBox } from '@common/UIUtils.js';
 import { askChoice } from '@common/BaseModals.js';
 import { getSaveDiskIcon, getPlusIcon, getFileTextIcon } from '@ui/Icon.js';
 import {
   getExportProfiles, findExportProfile, addExportProfile, updateExportProfile, removeExportProfile,
-  normalizeExportProfile, resolveExportProfileScope,
+  normalizeExportProfile, resolveExportProfileScope, resolveExportProfileTheme, normalizeExportOptions,
+  getPdfMarginPreset, PDF_PAGE_SIZES, PDF_MARGIN_PRESETS,
 } from '@data/ExportProfileManager.js';
 import { TagSelection } from '@common/TagSelection.js';
 import { EntryPicker } from '@common/EntryPicker.js';
 import { SearchSelect } from '@common/SearchSelect.js';
 import { ItemMenu } from '@common/ItemMenu.js';
-import { exportWithSaveDialog, isPlatformWeb } from '@core/Platform.js';
+import { isPlatformWeb } from '@core/Platform.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`exportModals.${key}`, vars));
@@ -27,8 +30,19 @@ const tx = (key, vars) => escapeHTML(t(`exportModals.${key}`, vars));
 const FORMAT = {
   PROJECT: 'project',
   HTML: 'html',
+  PDF: 'pdf',
   FOLDER: 'folder',
 };
+
+const MARGIN_SIDES = ['top', 'right', 'bottom', 'left'];
+const THEME_PROJECT = '';
+
+/** Checkbox row of the settings. */
+const _checkRow = (role, label) => `
+  <div class="export-modal_check" data-check-row="${role}">
+    <button type="button" class="checkbox-element checkbox-element--small" data-checkbox="false" data-role="${role}" aria-label="${label}"></button>
+    <span>${label}</span>
+  </div>`;
 
 const PREVIEW_DELAY = 250;
 
@@ -47,16 +61,16 @@ export function buildExportProjectModal() {
 class ExportProjectDialog {
   constructor() {
     this._project = null;
-    this._format = FORMAT.PROJECT;
+    this._lastProjectId = null;
     this._scope = { mode: 'project', excludedTabIds: new Set(), tabId: null, entry: null };
-    this._split = 'single';
-    this._includeIndex = false;
+    this._resetSettings();
     this._previewPath = null;
     this._units = [];
     this._tabCleanups = [];
     this._buildController = null;
     this._previewTimer = null;
     this._profileId = null;
+    this._theme = null;
 
     this.overlay = buildStandardModal(modalId, {
       title: t('exportModals.project.title'),
@@ -75,12 +89,18 @@ class ExportProjectDialog {
             <select data-role="format">
               <option value="${FORMAT.PROJECT}">${tx('project.typeProject')}</option>
               <option value="${FORMAT.HTML}">${tx('project.typeHtml')}</option>
+              <option value="${FORMAT.PDF}">${tx('project.typePdf')}</option>
               ${!isPlatformWeb() ? `<option value="${FORMAT.FOLDER}">${tx('project.typeFolder')}</option>` : ''}
             </select>
 
             <div class="form-section-label">${tx('fileName')}</div>
             <input class="form-input" data-role="name" type="text" placeholder="${tx('namePlaceholder')}" spellcheck="false" />
             <span class="body-label text-error invisible" data-role="name-error">${tx('invalidName')}</span>
+
+            <div data-role="theme-section">
+              <div class="form-section-label">${tx('project.theme')}</div>
+              <div data-role="theme-select"></div>
+            </div>
 
             <div data-role="scope-section">
               <div class="form-section-label">${tx('project.scope')}</div>
@@ -108,11 +128,43 @@ class ExportProjectDialog {
               </div>
               <div class="export-modal_scope-panel" data-role="split-options">
                 <span class="export-modal_hint">${tx('project.splitZipHint')}</span>
-                <div class="export-modal_check" data-role="index-row">
-                  <button type="button" class="checkbox-element checkbox-element--small" data-checkbox="false" data-role="index" aria-label="${tx('project.includeIndex')}"></button>
-                  <span>${tx('project.includeIndex')}</span>
+                <span class="export-modal_hint" data-role="pdf-links-hint">${tx('project.pdfLinksHint')}</span>
+                ${_checkRow('index', tx('project.includeIndex'))}
+              </div>
+            </div>
+
+            <div data-role="pdf-section">
+              <div class="form-section-label">${tx('project.pdfPage')}</div>
+              <div class="export-modal_pdf-row">
+                <select data-role="page-size" aria-label="${tx('project.pageSize')}">
+                  ${PDF_PAGE_SIZES.map(size => `<option value="${size}">${size}</option>`).join('')}
+                </select>
+                <div class="segmented" role="radiogroup" aria-label="${tx('project.orientation')}">
+                  <button type="button" class="segmented__button" data-orientation="portrait" role="radio">${tx('project.portrait')}</button>
+                  <button type="button" class="segmented__button" data-orientation="landscape" role="radio">${tx('project.landscape')}</button>
                 </div>
               </div>
+              <div data-role="pdf-desktop">
+                <div class="export-modal_pdf-row">
+                  <span class="export-modal_hint">${tx('project.margins')}</span>
+                  <select data-role="margins" aria-label="${tx('project.margins')}">
+                    ${['narrow', 'normal', 'wide', 'custom'].map(name => `<option value="${name}">${tx(`project.margins${name[0].toUpperCase()}${name.slice(1)}`)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="export-modal_margins hidden" data-role="custom-margins">
+                  ${MARGIN_SIDES.map(side => `
+                    <label class="export-modal_margin">
+                      <span class="export-modal_hint">${tx(`project.margin${side[0].toUpperCase()}${side.slice(1)}`)}</span>
+                      <input class="form-input" type="number" min="0" max="100" step="1" data-margin="${side}" />
+                    </label>`).join('')}
+                </div>
+                ${_checkRow('pdf-header', tx('project.pdfHeader'))}
+                ${_checkRow('pdf-footer', tx('project.pdfFooter'))}
+                ${_checkRow('pdf-background', tx('project.pdfBackground'))}
+              </div>
+              ${_checkRow('pdf-toc', tx('project.pdfToc'))}
+              ${_checkRow('pdf-break', tx('project.pdfPageBreak'))}
+              <span class="export-modal_hint" data-role="pdf-web-hint">${tx('project.pdfWebHint')}</span>
             </div>
 
             <div class="form-section-label">${tx('project.tags')}</div>
@@ -155,12 +207,21 @@ class ExportProjectDialog {
     this._exportButton = this.overlay.querySelector('[data-modal-primary]');
     this._profileSaveButton = q('profile-save');
     this._profileChanged = q('profile-changed');
+    this._themeSection = q('theme-section');
+    this._pdfSection = q('pdf-section');
+    this._pageSizeSelect = q('page-size');
+    this._marginsSelect = q('margins');
+    this._customMarginsRow = q('custom-margins');
 
     // created directly: bodyHTML is sanitized, which strips <iframe>
     const preview = q('preview');
     this._frame = document.createElement('iframe');
     this._frame.className = 'export-modal_frame';
     this._previewBar.after(this._frame);
+    // desktop PDF: the real export output
+    this._pdfPreview = new PdfPreview(preview);
+    this._pdfPreview.element.classList.add('export-modal_pdf-preview', 'hidden');
+    this._pdfPrint = null;
     // links to other files of the export switch the previewed file
     this._frame.addEventListener('load', () => {
       this._frame.contentDocument?.addEventListener('click', event => this._onPreviewClick(event));
@@ -231,13 +292,18 @@ class ExportProjectDialog {
       this._includeIndex = checked;
       this._renderProfileState();
     });
-    q('index-row').addEventListener('click', event => {
-      if (!event.target.closest('.checkbox-element'))
-        this._indexBox.click();
+    this._bindPdfEvents(q);
+    // the whole row toggles
+    this.overlay.querySelectorAll('[data-check-row]').forEach(row => {
+      row.addEventListener('click', event => {
+        if (!event.target.closest('.checkbox-element'))
+          row.querySelector('.checkbox-element').click();
+      });
     });
 
     onModalClose(this.overlay, () => {
       this._stopPreview();
+      this._pdfPreview.clear();
       this._profileMenu.close();
     });
     setModalCloseGuard(this.overlay, () => this._confirmProfileChanges(true));
@@ -257,6 +323,12 @@ class ExportProjectDialog {
     }
 
     this._project = project;
+    // settings stay between openings, but not across projects
+    if (project.id !== this._lastProjectId) {
+      this._lastProjectId = project.id;
+      this._resetSettings();
+      setCheckBox(this._indexBox, this._includeIndex);
+    }
     const tabId = session.get('activeTabId');
     const nodeId = session.get('activeNodeId');
 
@@ -279,6 +351,9 @@ class ExportProjectDialog {
     this._renderTabs();
     this._renderScope();
     this._tagSelection.setValue(session.get('previewTagFilter')?.tags ?? null);
+    this._theme = null;
+    this._themeSelect.setValue(THEME_PROJECT);
+    this._renderPdfOptions();
     this._profileId = null;
     this._renderProfiles();
 
@@ -288,15 +363,32 @@ class ExportProjectDialog {
 
   // ─── Settings ─────────────────────────────────────────────────────────────
 
+  /** Defaults of the settings kept between openings. */
+  _resetSettings() {
+    this._format = FORMAT.PROJECT;
+    this._split = 'single';
+    this._includeIndex = false;
+    this._pdf = normalizeExportOptions(null);
+    this._customMargins = false;
+  }
+
   _validateName() {
     const valid = Boolean(this._nameInput.value.trim());
     this._nameError.classList.toggle('invisible', valid);
     return valid;
   }
 
+  /** HTML and PDF: scope, split, theme. */
+  _isDocFormat() {
+    return this._format === FORMAT.HTML || this._format === FORMAT.PDF;
+  }
+
   _renderScope() {
-    const isHtml = this._format === FORMAT.HTML;
-    this._scopeSection.classList.toggle('hidden', !isHtml);
+    const isDoc = this._isDocFormat();
+    const isPdf = this._format === FORMAT.PDF;
+    this._scopeSection.classList.toggle('hidden', !isDoc);
+    this._themeSection.classList.toggle('hidden', !isDoc);
+    this._pdfSection.classList.toggle('hidden', !isPdf);
     this.overlay.querySelectorAll('[data-scope]').forEach(button => {
       const active = button.dataset.scope === this._scope.mode;
       button.classList.toggle('is-active', active);
@@ -306,13 +398,16 @@ class ExportProjectDialog {
       panel.classList.toggle('hidden', panel.dataset.scopePanel !== this._scope.mode);
     });
 
-    this._splitSection.classList.toggle('hidden', !isHtml || this._scope.mode === 'entry');
+    // the browser prints one document
+    this._splitSection.classList.toggle('hidden', !isDoc || this._scope.mode === 'entry' || (isPdf && isPlatformWeb()));
     this.overlay.querySelectorAll('[data-split]').forEach(button => {
       const active = button.dataset.split === this._split;
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-checked', String(active));
     });
     this._splitOptions.classList.toggle('hidden', this._split === 'single');
+    this.overlay.querySelector('[data-check-row="index"]').classList.toggle('hidden', isPdf);
+    this.overlay.querySelector('[data-role="pdf-links-hint"]').classList.toggle('hidden', !isPdf);
   }
 
   /** Checked tabs are exported (scope "project"). */
@@ -339,7 +434,7 @@ class ExportProjectDialog {
 
   /** @returns {import('@common/ExportHelper').ExportScope|null} null for project / folder */
   _getScope() {
-    if (this._format !== FORMAT.HTML)
+    if (!this._isDocFormat())
       return null;
     switch (this._scope.mode) {
     case 'tab':
@@ -353,7 +448,7 @@ class ExportProjectDialog {
 
   /** @returns {string|null} why the settings can't be exported */
   _getScopeError() {
-    if (this._format !== FORMAT.HTML)
+    if (!this._isDocFormat())
       return null;
     if (this._scope.mode === 'tab' && !this._scope.tabId)
       return t('exportModals.project.chooseTab');
@@ -364,12 +459,12 @@ class ExportProjectDialog {
 
   /** HTML of one entry: only its page. */
   _isSinglePage() {
-    return this._format === FORMAT.HTML && this._scope.mode === 'entry';
+    return this._isDocFormat() && this._scope.mode === 'entry';
   }
 
   /** @returns {string|null} why the prepared project can't be exported */
   _getExportProblem(project) {
-    if (this._format !== FORMAT.HTML)
+    if (!this._isDocFormat())
       return null;
     if (!project.tabs.some(tab => tab.nodes.length))
       return t('exportModals.project.nothing');
@@ -379,7 +474,98 @@ class ExportProjectDialog {
   }
 
   _getExportProject() {
-    return prepareExportProject(this._project, { tags: this._tagSelection.getValue(), scope: this._getScope() });
+    const project = prepareExportProject(this._project, { tags: this._tagSelection.getValue(), scope: this._getScope() });
+    if (!this._isDocFormat() || !this._theme)
+      return project;
+    // the chosen theme instead of the project's
+    return { ...project, settings: { ...project.settings, currentThemeId: this._theme.id, isThemePreset: this._theme.isPreset } };
+  }
+
+  // ─── Theme and PDF options ────────────────────────────────────────────────
+
+  _bindPdfEvents(q) {
+    this._themeSelect = new SearchSelect(q('theme-select'), {
+      getOptions: () => {
+        const own = ResolveProjectTheme(this._project ?? {});
+        const option = (theme, isPreset) => ({
+          value: `${isPreset ? 'preset' : 'own'}:${theme.id}`,
+          label: theme.name,
+          group: isPreset ? t('exportModals.project.themesBuiltIn') : t('exportModals.project.themesProject'),
+        });
+        return [
+          { value: THEME_PROJECT, label: t('exportModals.project.themeOfProject', { name: own?.name ?? '' }) },
+          ...getDocThemes(this._project).map(theme => option(theme, false)),
+          ...getPresetDocThemes().map(theme => option(theme, true)),
+        ];
+      },
+      onChange: value => {
+        const [kind, ...id] = (value ?? '').split(':');
+        this._theme = value ? { id: id.join(':'), isPreset: kind === 'preset' } : null;
+        this._schedulePreview();
+      },
+    });
+
+    this._pageSizeSelect.addEventListener('change', () => {
+      this._pdf.pageSize = this._pageSizeSelect.value;
+      this._schedulePreview();
+    });
+    this.overlay.querySelectorAll('[data-orientation]').forEach(button => {
+      button.addEventListener('click', () => {
+        this._pdf.landscape = button.dataset.orientation === 'landscape';
+        this._renderPdfOptions();
+        this._schedulePreview();
+      });
+    });
+    this._marginsSelect.addEventListener('change', () => {
+      const preset = PDF_MARGIN_PRESETS[this._marginsSelect.value];
+      this._customMargins = !preset;
+      if (preset)
+        this._pdf.margins = { ...preset };
+      this._renderPdfOptions();
+      this._schedulePreview();
+    });
+    this.overlay.querySelectorAll('[data-margin]').forEach(input => {
+      input.addEventListener('input', () => {
+        this._pdf = normalizeExportOptions({ ...this._pdf, margins: { ...this._pdf.margins, [input.dataset.margin]: input.value } });
+        this._schedulePreview();
+      });
+    });
+
+    const flags = { 'pdf-header': 'header', 'pdf-footer': 'footer', 'pdf-background': 'printBackground', 'pdf-toc': 'toc', 'pdf-break': 'pageBreakPerEntry' };
+    this._pdfBoxes = {};
+    for (const [role, key] of Object.entries(flags)) {
+      this._pdfBoxes[key] = q(role);
+      addCheckboxEventListener(this._pdfBoxes[key], checked => {
+        this._pdf[key] = checked;
+        this._schedulePreview();
+      });
+    }
+
+    // the browser's print dialog has its own margins, header / footer and background setting
+    q('pdf-desktop').classList.toggle('hidden', isPlatformWeb());
+    q('pdf-web-hint').classList.toggle('hidden', !isPlatformWeb());
+  }
+
+  _renderPdfOptions() {
+    this._pageSizeSelect.value = this._pdf.pageSize;
+    this.overlay.querySelectorAll('[data-orientation]').forEach(button => {
+      const active = (button.dataset.orientation === 'landscape') === this._pdf.landscape;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-checked', String(active));
+    });
+    const preset = getPdfMarginPreset(this._pdf.margins);
+    this._marginsSelect.value = this._customMargins ? 'custom' : preset;
+    this._customMarginsRow.classList.toggle('hidden', this._marginsSelect.value !== 'custom');
+    this.overlay.querySelectorAll('[data-margin]').forEach(input => {
+      input.value = String(this._pdf.margins[input.dataset.margin]);
+    });
+    for (const [key, box] of Object.entries(this._pdfBoxes))
+      setCheckBox(box, this._pdf[key]);
+  }
+
+  /** Options of buildPrintDocument for the preview and the export. */
+  _getPrintOptions() {
+    return { ...this._pdf, tocTitle: t('common.export.tocTitle') };
   }
 
   // ─── Profiles ─────────────────────────────────────────────────────────────
@@ -388,6 +574,7 @@ class ExportProjectDialog {
     const formatLabels = {
       [FORMAT.PROJECT]: FILE_EXTENSION_PROJECT,
       [FORMAT.HTML]: 'HTML',
+      [FORMAT.PDF]: 'PDF',
       [FORMAT.FOLDER]: t('exportModals.project.typeFolder'),
     };
     this._profileMenu = new ItemMenu(q('profile'), {
@@ -448,9 +635,10 @@ class ExportProjectDialog {
       fileName: this._nameInput.value.trim(),
       format: this._format,
       tags: this._tagSelection.getValue(),
+      theme: this._theme,
       scope,
       split: this._split,
-      options: { includeIndex: this._includeIndex },
+      options: { ...this._pdf, includeIndex: this._includeIndex },
     };
   }
 
@@ -479,6 +667,11 @@ class ExportProjectDialog {
     this._split = profile.split;
     setCheckBox(this._indexBox, profile.options.includeIndex);
     this._includeIndex = profile.options.includeIndex;
+    this._pdf = normalizeExportOptions(profile.options);
+    this._customMargins = false;
+    this._renderPdfOptions();
+    this._theme = resolveExportProfileTheme(this._project, profile.theme);
+    this._themeSelect.setValue(this._theme ? `${this._theme.isPreset ? 'preset' : 'own'}:${this._theme.id}` : THEME_PROJECT);
     this._tagSelection.setValue(profile.tags);
     this._previewPath = null;
     this._renderScope();
@@ -597,9 +790,12 @@ class ExportProjectDialog {
 
   async _updatePreview() {
     this._stopPreview();
-    const isHtml = this._format === FORMAT.HTML;
-    this._frame.classList.toggle('hidden', !isHtml);
-    this._overview.classList.toggle('hidden', isHtml);
+    const isDoc = this._isDocFormat();
+    const isPdf = this._format === FORMAT.PDF;
+    const realPdf = isPdf && !isPlatformWeb();
+    this._frame.classList.toggle('hidden', !isDoc || realPdf);
+    this._pdfPreview.element.classList.toggle('hidden', !realPdf);
+    this._overview.classList.toggle('hidden', isDoc);
     this._previewBar.classList.add('hidden');
     this._renderWarnings([]);
 
@@ -610,13 +806,14 @@ class ExportProjectDialog {
 
     if (problem || !project.tabs.some(tab => tab.nodes.length)) {
       this._frame.classList.add('hidden');
+      this._pdfPreview.element.classList.add('hidden');
       this._overview.classList.add('hidden');
       this._showMessage(problem ?? t('exportModals.project.nothing'));
       return;
     }
     this._showMessage('');
 
-    if (!isHtml) {
+    if (!isDoc) {
       this._renderOverview(project);
       this._renderWarnings(getExportWarnings(this._project, project, { tags: this._tagSelection.getValue() }));
       return;
@@ -637,10 +834,22 @@ class ExportProjectDialog {
     // target of a clicked link to another file
     const hash = this._previewHash;
     this._previewHash = null;
+    if (realPdf) {
+      await this._updatePdfPreview(project, unit, controller.signal);
+      return;
+    }
+
     let result;
     try {
-      const build = singlePage ? buildPageDocument : buildDocument;
-      result = await build(unit.project, ResolveProjectTheme(project), { signal: controller.signal });
+      const theme = ResolveProjectTheme(project);
+      if (isPdf) {
+        result = await buildPrintDocument(unit.project, theme, {
+          ...this._getPrintOptions(), tocPages: false, singlePage, signal: controller.signal,
+        });
+      } else {
+        const build = singlePage ? buildPageDocument : buildDocument;
+        result = await build(unit.project, theme, { signal: controller.signal });
+      }
     } catch (err) {
       if (err?.name !== 'AbortError' && !isStale())
         this._showPreviewError(err?.message ?? err);
@@ -653,7 +862,7 @@ class ExportProjectDialog {
       return;
     }
 
-    if (singlePage) {
+    if (singlePage || isPdf) {
       this._frame.addEventListener('load', () => {
         if (isStale())
           return;
@@ -667,9 +876,43 @@ class ExportProjectDialog {
     setIframeContent(this._frame, result.doc);
   }
 
+  /** Desktop PDF: prints the file like the export and shows its pages. */
+  async _updatePdfPreview(project, unit, signal) {
+    // the main process can't abort a print: one at a time
+    const previous = this._pdfPrint;
+    const print = (async () => {
+      await previous?.catch(() => {});
+      signal.throwIfAborted();
+      return buildExportUnitPdf(unit, ResolveProjectTheme(project), {
+        pdf: this._pdf,
+        tocTitle: t('common.export.tocTitle'),
+        headerText: this._pdf.header ? project.name ?? '' : null,
+        signal,
+      });
+    })();
+    this._pdfPrint = print;
+
+    try {
+      const result = await print;
+      if (!result.data) {
+        this._showPreviewError(result.msg);
+        return;
+      }
+      await this._pdfPreview.show(result.data, { signal });
+    } catch (err) {
+      if (err?.name !== 'AbortError' && !signal.aborted)
+        this._showPreviewError(err?.message ?? err);
+      return;
+    }
+    if (!signal.aborted)
+      this._loading.hide();
+  }
+
   /** The file shown in the preview: the chosen one, else the one with the active entry. */
   _choosePreviewUnit(project) {
-    this._units = getExportUnits(project, { split: this._split, singlePage: this._isSinglePage(), sourceProject: this._project });
+    const isPdf = this._format === FORMAT.PDF;
+    const split = isPdf && isPlatformWeb() ? 'single' : this._split;
+    this._units = getExportUnits(project, { split, singlePage: this._isSinglePage(), extension: isPdf ? 'pdf' : 'html', sourceProject: this._project });
     const nodeId = session.get('activeNodeId');
     // a page file holds the subtree of its entry: its own file first
     const unit = this._units.find(unit => unit.path === this._previewPath)
@@ -702,6 +945,7 @@ class ExportProjectDialog {
   _showPreviewError(message) {
     this._loading.hide();
     this._frame.classList.add('hidden');
+    this._pdfPreview.element.classList.add('hidden');
     this._showMessage(t('exportModals.project.previewFailed', { message }));
   }
 
@@ -730,53 +974,60 @@ class ExportProjectDialog {
     if (!this._validateName() || this._getScopeError() || !this._project)
       return;
 
+    // one export at a time (it runs on after the dialog closed)
+    if (exportProgress.isRunning()) {
+      eventBus.emit('toast:show', { message: t('exportModals.project.exportRunning'), type: 'error' });
+      return;
+    }
+
     let project = this._getExportProject();
     if (this._getExportProblem(project))
       return;
     const name = this._nameInput.value;
-    // HTML handles them per file (exportLinks)
-    if (this._format !== FORMAT.HTML)
+    // HTML / PDF handle them per file (exportLinks)
+    if (!this._isDocFormat())
       project = removeLinksLostByFilter(project, this._project);
+    await this._confirmProfileChanges(false);
+
+    // after the save dialog the dialog closes, the export goes on in the background (Titlebar ring)
+    let job = null;
+    const begin = () => {
+      closeModal(this.overlay);
+      job = exportProgress.start(`${this._formatSelect.selectedOptions[0]?.textContent ?? ''} · ${name}`);
+      return job;
+    };
     this._exportButton.disabled = true;
     try {
-      const options = { singlePage: this._isSinglePage(), split: this._split, includeIndex: this._includeIndex, sourceProject: this._project };
-      if (await _exportProject(project, name, this._format, options) && await this._confirmProfileChanges(false))
-        closeModal(this.overlay);
+      const options = {
+        singlePage: this._isSinglePage(), split: this._split, includeIndex: this._includeIndex, sourceProject: this._project,
+        pdf: this._pdf, tocTitle: t('common.export.tocTitle'), begin,
+      };
+      await _exportProject(project, name, this._format, options);
     } finally {
+      job?.finish();
       this._exportButton.disabled = false;
     }
   }
 }
 
-/** @returns {Promise<boolean>} exported (false when cancelled or failed) */
-async function _exportProject(project, name, format, htmlOptions = {}) {
-  const toast = (message, success) => eventBus.emit('toast:show', { message, type: success ? 'success' : 'error' });
+/**
+ * @param {Object} options - of the export functions, with begin (ExportHelper ExportBegin)
+ * @returns {Promise<boolean>} exported (false when cancelled or failed)
+ */
+async function _exportProject(project, name, format, options = {}) {
+  const exporters = {
+    [FORMAT.PROJECT]: () => exportProjectAsFile(project, name, { begin: options.begin }),
+    [FORMAT.HTML]: () => exportProjectAsHTML(project, name, options),
+    [FORMAT.PDF]: () => exportProjectAsPDF(project, name, options),
+    [FORMAT.FOLDER]: () => exportProjectAsFolder(project, name, { begin: options.begin }),
+  };
+  const result = exporters[format]
+    ? await exporters[format]()
+    : { success: false, message: t('exportModals.project.invalidType', { name: project.name, type: format }) };
 
-  switch (format) {
-  case FORMAT.PROJECT: {
-    try {
-      const ok = await exportWithSaveDialog(exportProjectAsJSON(project), normalizeFileName(name), FILE_EXTENSION_PROJECT, 'application/json');
-      if (ok)
-        toast(t('exportModals.project.exported', { name: project.name }), true);
-      return ok;
-    } catch (error) {
-      toast(t('exportModals.project.failedError', { name: project.name, error }), false);
-      return false;
-    }
-  }
-  case FORMAT.HTML:
-  case FORMAT.FOLDER: {
-    const result = format === FORMAT.HTML
-      ? await exportProjectAsHTML(project, name, htmlOptions)
-      : await exportProjectAsFolder(project, name);
-    if (result.message !== 'UserAbort')
-      toast(result.message, result.success);
-    return result.success;
-  }
-  default:
-    toast(t('exportModals.project.invalidType', { name: project.name, type: format }), false);
-    return false;
-  }
+  if (result.message !== 'UserAbort')
+    eventBus.emit('toast:show', { message: result.message, type: result.success ? 'success' : 'error' });
+  return result.success;
 }
 
 function _containsNode(project, nodeId) {

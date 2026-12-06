@@ -317,50 +317,59 @@ export async function pickImportFolder() {
   * @param {string} extension - File extension including dot (e.g. ".json").
   * @param {string} mimeType - MIME type of the file content (e.g. "application/json").
   *
-  * @returns {Promise<void>} Resolves when the file is written or fallback download is triggered.
-  *
-  * @throws {Error} May throw if the File System Access API fails unexpectedly (handled internally).
+  * @returns {Promise<boolean>} written (false when cancelled or failed)
   */
 export async function exportWithSaveDialog(content, fileName, extension, mimeType) {
-  try {
-    const fullName = fileName + extension;
+  const target = await pickSaveTarget(fileName, extension, mimeType);
+  return target ? target.write(content) : false;
+}
 
-    // Request a file handle from the user
-    const handle = await window.showSaveFilePicker({
-      suggestedName: fullName,
-      types: [
-        {
-          description: t('data.platform.exportFile'),
-          accept: {
-            [mimeType]: [extension]
-          }
-        }
-      ]
-    });
-
-    const writable = await handle.createWritable();
-    await writable.write(content);
-    await writable.close();
-    return true;
-  }
-  catch (error) {
-    // User cancelled the dialog on purpose - do NOT fall back to a forced download
-    if (error.name === 'AbortError')
-      return false;
-
+/**
+ * Asks where to save first, writes later (e.g. after a long export in the background).
+ * Without the File System Access API the writer downloads the file instead.
+ *
+ * @param {string} fileName - Base file name without extension.
+ * @param {string} extension - File extension including dot (e.g. ".pdf").
+ * @param {string} mimeType
+ * @returns {Promise<{ write: (content: BlobPart) => Promise<boolean> }|null>} null: cancelled
+ */
+export async function pickSaveTarget(fileName, extension, mimeType) {
+  const download = async content => {
     try {
-      await blobManager.downloadOnce(
-        content,
-        mimeType,
-        fileName,
-        extension
-      );
+      await blobManager.downloadOnce(content, mimeType, fileName, extension);
       return true;
     } catch (fallbackError) {
       console.warn('[ExportHelper] Fallback download failed:', fallbackError);
       return false;
     }
+  };
+
+  let handle;
+  try {
+    handle = await window.showSaveFilePicker({
+      suggestedName: fileName + extension,
+      types: [{ description: t('data.platform.exportFile'), accept: { [mimeType]: [extension] } }],
+    });
+  } catch (error) {
+    // User cancelled the dialog on purpose - do NOT fall back to a forced download
+    if (error.name === 'AbortError')
+      return null;
+    return { write: download };
   }
+
+  return {
+    write: async content => {
+      try {
+        const writable = await handle.createWritable();
+        await writable.write(content);
+        await writable.close();
+        return true;
+      } catch (error) {
+        console.warn('[ExportHelper] Writing the file failed:', error);
+        return download(content);
+      }
+    },
+  };
 }
 
 export async function openFolder(path) {

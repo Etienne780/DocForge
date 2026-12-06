@@ -9,6 +9,17 @@ export default {
     de: 'Projekte verwalten'
   },
 
+  exportProgress: {
+    vars: ['label', 'percent'],
+    en: 'Exporting {label}: {percent} %',
+    de: 'Exportiere {label}: {percent} %'
+  },
+
+  exportCancel: {
+    en: 'Cancel export',
+    de: 'Export abbrechen'
+  },
+
   quickOpenTitle: {
     en: 'Search and open an entry',
     de: 'Einen Eintrag suchen und öffnen'

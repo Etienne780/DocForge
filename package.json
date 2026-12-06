@@ -152,6 +152,7 @@
     "chokidar": "^5.0.0",
     "dompurify": "^3.4.15",
     "electron-updater": "^6.8.3",
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.3",
+    "pdfjs-dist": "^6.5.438"
   }
 }

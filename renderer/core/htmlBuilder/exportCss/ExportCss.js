@@ -14,6 +14,7 @@ import tree from './Tree.css?raw';
 import sections from './Sections.css?raw';
 import tables from './Tables.css?raw';
 import search from './Search.css?raw';
+import print from './Print.css?raw';
 
 export const EXPORT_CSS = [
   base,
@@ -27,4 +28,5 @@ export const EXPORT_CSS = [
   sections,
   tables,
   search,
+  print,
 ].join('\n');

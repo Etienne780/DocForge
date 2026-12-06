@@ -186,16 +186,28 @@ Tags that are not in `settings.tags` are allowed.
   "id": "exportProfile_…",
   "name": "Public",
   "fileName": "Handbook",              // without extension, "" = default name
-  "format": "html",                    // "html" | "project" (.dfproj) | "folder"
+  "format": "html",                    // "html" | "pdf" | "project" (.dfproj) | "folder"
   "tags": [ "public" ],                // active tags, null = unfiltered
+  "theme": null,                       // doc theme of an HTML / PDF export: { "id", "isPreset" }, null = the project's
   "scope": { "mode": "project", "excludedTabIds": [] },
                                         // or { "mode": "tab", "tabId" } | { "mode": "entry", "tabId", "nodeId" }
-  "split": "single",                   // "single" | "perTab" | "perEntry" (HTML)
-  "options": { "includeIndex": false } // index.html in a ZIP
+  "split": "single",                   // "single" | "perTab" | "perEntry" (HTML, PDF)
+  "options": {
+    "includeIndex": false,             // HTML: index.html in a ZIP
+    "pageSize": "A4",                  // PDF: "A4" | "A5" | "A3" | "Letter" | "Legal"
+    "landscape": false,
+    "margins": { "top": 20, "right": 15, "bottom": 20, "left": 15 },   // mm, 0-100
+    "header": false,                   // project name at the top
+    "footer": true,                    // page number "x / y"
+    "toc": true,                       // table of contents
+    "pageBreakPerEntry": true,
+    "printBackground": true
+  }
 }
 ```
 
-A scope whose tab or entry no longer exists falls back to the whole project.
+A scope whose tab or entry no longer exists falls back to the whole project, a theme that no longer exists
+to the project's theme. Missing or invalid options get the defaults shown above.
 
 ### 3.2 `.dftheme` — doc theme
 

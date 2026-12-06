@@ -1,0 +1,148 @@
+/* -- Print layout (buildPrintDocument: PDF export) ----------------------------
+   Linear document without navigation: table of contents, then every entry.
+   Page size and margins come from the page stylesheet of the document
+   (@page, --print-page-width, --print-margin-*). */
+
+html.print-doc,
+html.print-doc body {
+  height: auto;
+  overflow: visible;
+}
+
+/* the background also fills the page margins (printBackground) */
+@page {
+  background: var(--bg);
+}
+
+.print-doc .print-content {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  will-change: auto;
+}
+
+.print-doc .print-entry--break {
+  break-before: page;
+}
+
+.print-doc h1,
+.print-doc h2,
+.print-doc h3,
+.print-doc h4,
+.print-doc h5,
+.print-doc h6 {
+  break-after: avoid;
+}
+
+.print-doc tr,
+.print-doc img {
+  break-inside: avoid;
+}
+
+/* long lines wrap instead of being cut at the page edge */
+.print-doc pre,
+.print-doc pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.print-doc .code-copy {
+  display: none;
+}
+
+/* ::: sections are printed open */
+.print-doc .doc-section::details-content {
+  content-visibility: visible;
+  height: auto;
+}
+
+/* link to another PDF of the export: the file name after the text */
+.doc-ref-file {
+  color: var(--muted);
+}
+
+/* -- Table of contents ------------------------------------------------------ */
+
+.print-toc {
+  break-after: page;
+}
+
+.print-toc__title {
+  margin-bottom: var(--sp-m);
+}
+
+.print-toc__list {
+  list-style: none;
+  padding: 0;
+}
+
+.print-toc__group {
+  margin-top: var(--sp-m);
+  font-weight: 600;
+  color: var(--heading-color);
+}
+
+.print-toc__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-xs);
+}
+
+.print-toc__item[data-depth="1"] { padding-left: calc(1 * var(--indent-spacing)); }
+.print-toc__item[data-depth="2"] { padding-left: calc(2 * var(--indent-spacing)); }
+.print-toc__item[data-depth="3"] { padding-left: calc(3 * var(--indent-spacing)); }
+.print-toc__item[data-depth="4"] { padding-left: calc(4 * var(--indent-spacing)); }
+.print-toc__item[data-depth="5"] { padding-left: calc(5 * var(--indent-spacing)); }
+.print-toc__item[data-depth="6"] { padding-left: calc(6 * var(--indent-spacing)); }
+
+.print-toc__item a {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: none;
+}
+
+/* folder: no page of its own */
+.print-toc__label {
+  color: var(--muted);
+}
+
+.print-toc__dots {
+  flex: 1;
+  min-width: var(--sp-m);
+  border-bottom: 1px dotted var(--brd);
+}
+
+.print-toc__page {
+  min-width: 2.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the web print has no page numbers */
+.print-toc--no-pages .print-toc__dots,
+.print-toc--no-pages .print-toc__page {
+  display: none;
+}
+
+/* -- Screen: preview in the export dialog ------------------------------------ */
+
+@media screen {
+  html.print-doc {
+    background: var(--bg);
+  }
+
+  .print-doc .print-content {
+    max-width: var(--print-page-width);
+    margin: 0 auto;
+    padding: var(--print-margin-top) var(--print-margin-right) var(--print-margin-bottom) var(--print-margin-left);
+  }
+
+  /* where a new page starts */
+  .print-doc .print-entry--break,
+  .print-doc .print-toc + .print-entry {
+    margin-top: var(--sp-xl);
+    padding-top: var(--sp-xl);
+    border-top: 1px dashed var(--brd);
+  }
+}

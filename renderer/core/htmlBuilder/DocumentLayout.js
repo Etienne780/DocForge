@@ -237,7 +237,7 @@ export async function buildDynamicContentAndTemplates(tabs, theme, project, code
  * @param {AbortSignal|null} signal
  * @returns {function(): Promise<void>}
  */
-function createBuildYielder(signal) {
+export function createBuildYielder(signal) {
   const FRAME_BUDGET_MS = 16;
   let lastYield = performance.now();
   return async () => {

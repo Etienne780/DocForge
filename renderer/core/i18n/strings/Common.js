@@ -352,6 +352,27 @@ export default {
       en: 'HTML exported.',
       de: 'HTML exportiert.'
     },
+
+    cancelled: {
+      en: 'Export cancelled.',
+      de: 'Export abgebrochen.'
+    },
+
+    pdfExported: {
+      en: 'PDF exported.',
+      de: 'PDF exportiert.'
+    },
+
+    printDialogOpened: {
+      en: 'Print dialog opened.',
+      de: 'Druckdialog geöffnet.'
+    },
+
+    tocTitle: {
+      en: 'Contents',
+      de: 'Inhalt'
+    },
+
     zipExported: {
       vars: ['count'],
       en: 'ZIP with {count} files exported.',

@@ -259,6 +259,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `zoom:changed` | `factor` | `ElectronBridge` | `InitEvents` |
 | `window:fullscreen-changed` | `isFullScreen` | `ElectronBridge` | `Titlebar` (hides the window controls) |
 | `toast:show` | `{ message, type = 'success', durationMS? }` | anywhere | `Toast` |
+| `export:progress` | `{ label, percent } \| null` (null: no export running) | `exportProgress` (`@core/ExportProgress.js`) | `Titlebar` (progress ring) |
 | `modal:open` | `{ overlay }` | `openModal()` (`@core/ModalBuilder.js`) | `EditorAutocomplete` (closes its popover, it is in the top layer above modals) |
 | `syntaxDefinitionManager:removedStyle` | `{ langId, styleIds }` | `SyntaxDefinitionManager` | `SyntaxHighlighter` |
 | `themeEditor:update:display` | - | Theme editor sidebar | `ThemeDocPreview` |
@@ -638,6 +639,9 @@ envelope, profiles inside without own envelope). Migration: `migration/ExportPro
 ```js
 createExportProfile(name, settings?)          // -> normalized profile with a new id
 normalizeExportProfile(raw)                   // defaults for unknown values, tags / excludedTabIds sorted
+normalizeExportOptions(raw)                   // options of all formats (includeIndex, PDF: pageSize, landscape, margins, ...)
+getPdfMarginPreset(margins)                   // 'narrow' | 'normal' | 'wide' | 'custom' (PDF_MARGIN_PRESETS, mm)
+resolveExportProfileTheme(project, theme)     // the profile's theme if it still exists, else null (project theme)
 getExportProfiles(project) / findExportProfile(project, id)
 addExportProfile(project, profile) / updateExportProfile(project, id, changes) / removeExportProfile(project, id)
                                               // tracked changes (undo), event session:change:openProject:exportProfiles
@@ -779,6 +783,9 @@ trashPath(path) / pathExists(path)   // -> Promise<boolean>, false on web
 readTextFile(path)     // -> Promise<string|null>, null on web
 getPathForFile(file)   // path of a dropped File, null on web
 getPendingFiles()      // -> Promise<string[]>, files the app was started with (call once), [] on web
+exportWithSaveDialog(content, fileName, extension, mimeType)   // save dialog + write -> Promise<boolean>
+pickSaveTarget(fileName, extension, mimeType)   // save dialog first -> { write(content) -> Promise<boolean> } | null (cancelled);
+                                                // without the File System Access API write() downloads the file
 ```
 
 ### FileImportManager
@@ -2243,6 +2250,12 @@ Builds both the live preview and the self-contained HTML export.
 await buildDocument(project, theme?, { signal? })             // full export HTML; aborting signal rejects with AbortError
 await buildPageDocument(project, theme?, { signal? })         // only the page of the first entry of the first tab (merged children
                                                               // included), no header / navigation / toc; no doc for a folder
+await buildPrintDocument(project, theme?, { pageSize, landscape, margins, toc, tocTitle, tocPages, pageBreakPerEntry, singlePage, signal, onProgress })
+                                                              // print layout (PDF): <html class="print-doc">, table of contents
+                                                              // (pages + folders, tab groups, `.print-toc__page[data-page-for]`
+                                                              // filled by the PDF printer), every page as `.print-entry`,
+                                                              // ::: sections open; styles exportCss/Print.css
+buildPrintPageCss({ pageSize, landscape, margins })           // @page rule + --print-page-width / --print-margin-* (blob link in the doc)
 await buildNodePreview(content, codeBlockCache, theme?, project?, nodeId?, { activeTags? })  // activeTags: tag filter
 buildThemeCSS(theme) / buildBaseCSS() / buildLanguageCssForProject(project, theme, type)
 getCachedThemeStyleUrl(theme) / revokeThemeCache(id)
@@ -2259,7 +2272,7 @@ buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true
 | Module | Content |
 |---|---|
 | `ThemeCss.js` | theme -> CSS variables, `buildBaseCSS()` (fills the generated rules into the static CSS) |
-| `exportCss/*.css` | static CSS of the export and the previews, one file per element (`Base`, `Layout`, `Text`, `CodeBlocks`, `Toc`, `Lists`, `Footnotes`, `Tree`, `Sections`, `Tables`, `Search`); `/* @generated ... */` placeholders. `exportCss/ExportCss.js` loads them with `?raw` and joins them in order (`EXPORT_CSS`); no `@import`, the CSS is written into the export / preview iframes. A new file must be added to that list. `npm run check:css` (`scripts/CheckCss.js`, also before `npm run build`) warns about duplicates: a selector with more than one block with real properties, or a custom property set twice for the same selector (same `@media` context); blocks that only set custom properties don't count, `/* allow-duplicate */` before a rule excludes it; also reports files missing in `ExportCss.js`. It also checks all `*.global.css` of the app together (a selector alone in more than one block, the same selector list twice, a custom property twice; see Scoped CSS in §8) |
+| `exportCss/*.css` | static CSS of the export and the previews, one file per element (`Base`, `Layout`, `Text`, `CodeBlocks`, `Toc`, `Lists`, `Footnotes`, `Tree`, `Sections`, `Tables`, `Search`, `Print`); `/* @generated ... */` placeholders. `exportCss/ExportCss.js` loads them with `?raw` and joins them in order (`EXPORT_CSS`); no `@import`, the CSS is written into the export / preview iframes. A new file must be added to that list. `npm run check:css` (`scripts/CheckCss.js`, also before `npm run build`) warns about duplicates: a selector with more than one block with real properties, or a custom property set twice for the same selector (same `@media` context); blocks that only set custom properties don't count, `/* allow-duplicate */` before a rule excludes it; also reports files missing in `ExportCss.js`. It also checks all `*.global.css` of the app together (a selector alone in more than one block, the same selector list twice, a custom property twice; see Scoped CSS in §8) |
 | `StyleCache.js` | theme and language style blobs, `revokeThemeCache()` |
 | `DocumentLayout.js` | HTML parts (head, header, sidebar, tab nav, toc, page templates) |
 | `DocumentScript.js` | search index, script blobs; wraps the runtime files into an IIFE |
@@ -2268,11 +2281,18 @@ buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true
 ### ExportHelper (`@common/ExportHelper.js`)
 
 ```js
-await exportProjectAsFolder(project, folderName?)   // -> { success, message }
+await exportProjectAsFolder(project, folderName?, { begin? })   // -> { success, message }
 exportProjectAsJSON(project)                        // .dfproj string (wrapped envelope)
-await exportProjectAsHTML(project, fileName?, { singlePage?, split?, includeIndex?, sourceProject? })  // one .html, or a .zip (fflate)
+await exportProjectAsFile(project, fileName?, { begin? })      // .dfproj through the save dialog
+await exportProjectAsHTML(project, fileName?, { singlePage?, split?, includeIndex?, sourceProject?, begin? })  // one .html, or a .zip (fflate)
                                                     // for several files, optional index.html with links
-getExportUnits(project, { split, singlePage, sourceProject })  // -> [{ path, project, singlePage }]: 'single' one document,
+await exportProjectAsPDF(project, fileName?, { singlePage?, split?, sourceProject?, pdf?, tocTitle?, begin? })  // desktop: one .pdf per unit
+                                                    // (electronAPI.printToPDF), several in a .zip; web: one document through
+                                                    // the browser's print dialog (hidden .print-frame), no page numbers in the toc
+await buildExportUnitPrintHtml(unit, theme, printOptions, { signal })  // -> { html, msg } print layout, CSS inlined
+await buildExportUnitPdf(unit, theme, { pdf, tocTitle, headerText, signal, onProgress })  // desktop: -> { data, msg }, one
+                                                    // PDF file like the export (layout 30 %, printToPDF 70 %)
+getExportUnits(project, { split, singlePage, extension, sourceProject })  // -> [{ path, project, singlePage }]: 'single' one document,
                                                     // 'perTab' '<Tab>.html' (full document of the tab), 'perEntry'
                                                     // '<Tab>/<Entry>.html' (page only, folders none); names via uniqueSlug
 getExportLinkWarnings(units)                        // -> string[]: links whose target isn't exported
@@ -2284,9 +2304,23 @@ applyExportScope(project, scope)                    // scope: { mode: 'project',
                                                     //   | { mode: 'entry', tabId, nodeId } (with its children); null: all
 ```
 
+All exports ask for the target first (`pickSaveTarget` / folder dialog), then call `begin()`: the export dialog closes
+and the rest runs in the background as a job of `exportProgress` (`@core/ExportProgress.js`: `start(label)` ->
+`{ signal, report(fraction), finish() }`, `isRunning()`, `getState()`, `cancel()`, one job at a time, event
+`export:progress`). The `Titlebar` shows a ring with the percent next to the window buttons, a click offers "Cancel
+export" (abort -> result `common.export.cancelled`). PDF progress: 30 % building the print layout
+(`buildPrintDocument` `onProgress`, yields to the UI), 70 % printing (`pdf:progress` events of the main process).
+A second export while one runs is refused with a toast.
+
 Export dialog (`core/modal/export/ExportProjectModal.js`, `show:modal:exportProject`): settings left (profile, format,
-file name, scope for HTML only, tags via `TagSelection`, starts with the preview filter), live preview right
-(HTML: the built document, debounced, opens the active entry; project / folder: the exported entries).
+file name, doc theme / scope / split for HTML and PDF, PDF options, tags via `TagSelection`, starts with the preview
+filter), live preview right (HTML: the built document, debounced, opens the active entry; PDF desktop: the real PDF
+(`buildExportUnitPdf`, one print at a time since main can't abort it) shown by `PdfPreview` (`@common/PdfPreview.js`:
+pdf.js legacy build in the renderer, pages drawn on canvases when scrolled into view, `show(data, { signal })`,
+`clear()`); PDF web: the print layout as HTML, pages at paper width, page breaks dashed; project / folder: the
+exported entries). The chosen theme replaces
+`settings.currentThemeId` / `isThemePreset` of the export copy. PDF in the web version: no split, only paper size,
+orientation, table of contents and page breaks (margins, header / footer and background are set in the print dialog).
 The exports get the prepared copy. Scope "one entry" exports only its page (`singlePage`); a folder can't be chosen there.
 Split (HTML, not with "one entry"): one file / per tab / per entry, optional index.html; with several files the
 preview has a file select (starts with the file of the active entry) and builds only that file.
@@ -2295,6 +2329,7 @@ Links in the export: every unit's project gets `exportLinks(link)` (never stored
 asks first. It returns `null` (target in the same file, normal link), `{ broken }` (status in `sourceProject`,
 the project before tags and scope), `{ missing: true }` (target or its anchor not exported: plain text, warning) or
 `{ href, file, hash, title }` (other file: `<a class="doc-ref" href="../Tab/Entry.html#hash" data-ref-file data-ref-hash>`).
+PDF units (`extension: 'pdf'`) return `{ fileNote }` instead: the link text plus `<span class="doc-ref-file">(Tab/Entry.pdf)</span>`.
 `hash` is the node id or the anchor's element id (`a-<nodeId>-<anchor>`); `DocumentRuntime` `resolveTarget()` also
 resolves anchor ids. Clicking such a link in the preview switches to that file.
 
@@ -2717,6 +2752,8 @@ openDialog(options)          // { type: 'file'|'folder'|'both', filters, default
 saveDialog(options)
 openFolder(path) / showInFolder(path)
 trashPath(path)              // moves to the OS trash -> { ok, error }
+printToPDF(html, options)    // -> Uint8Array, see pdf:print
+onPdfProgress(cb)            // cb({ id, fraction }) of pdf:print with options.progressId; returns unsubscribe
 send(channel, data) / receive(channel, cb)
 ```
 
@@ -2741,6 +2778,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 | fs | `fs:write`, `fs:read`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
 | updater | `updater:checkForUpdates`, `updater:download`, `updater:installNow` (+ events `updater:checking/available/notAvailable/progress/downloaded/error`) |
+| pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) reads the named destinations of the TOC links (page of every entry), the page numbers are filled into the TOC, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer). `@page { background: var(--bg) }` (Print.css) fills the page margins too |
 | watcher | `watcher:watch-project`, `watcher:unwatch-project`, `watcher:ignore-next-change`, `watcher:ignore-path-tree`, `watcher:release-path-tree`, `watcher:is-path-ignored`, `watcher:is-watching` (+ events `watcher:file-changed`, `watcher:error`) |
 
 ---

@@ -4,7 +4,7 @@ import { parseMarkdownAsync, cleanupCodeBlockCache } from '@core/markdownParser/
 import { getCachedThemeStyleUrl, buildLanguageCssForContent, buildLanguageCssForProject } from './StyleCache.js';
 import {
   buildHead, buildSearchBar, buildHeader, buildToc, buildSidebar, buildTabNav,
-  buildDynamicContentAndTemplates, buildPageSections
+  buildDynamicContentAndTemplates, buildPageSections, createBuildYielder
 } from './DocumentLayout.js';
 import { getPopulatedTabs, buildScript, buildNodePreviewScript, getCachedPageScriptContent } from './DocumentScript.js';
 import { resolveExportTree } from '@data/NodeTypes.js';
@@ -161,6 +161,149 @@ export async function buildPageDocument(project, theme = null, { signal = null }
   <script src="${getCachedPageScriptContent().url}"></script>
   </body>
   </html>`, null);
+}
+
+/** Paper sizes in mm (portrait). */
+const PRINT_PAGE_SIZES = Object.freeze({
+  A3: [297, 420],
+  A4: [210, 297],
+  A5: [148, 210],
+  Letter: [215.9, 279.4],
+  Legal: [215.9, 355.6],
+});
+
+let _pageStyleUrl = null;
+
+/**
+ * Builds the print layout of a project (PDF export): table of contents, then every page of every
+ * tab one below the other, ::: sections open, no navigation. Stylesheets are blob URLs like in
+ * buildDocument (see ExportHelper for the standalone version).
+ * @param {Object} project
+ * @param {Object|null} [theme]
+ * @param {Object} [options]
+ * @param {string} [options.pageSize='A4'] - A3, A4, A5, Letter, Legal
+ * @param {boolean} [options.landscape=false]
+ * @param {{ top: number, right: number, bottom: number, left: number }} [options.margins] - mm
+ * @param {boolean} [options.toc=true] - table of contents (only with more than one page)
+ * @param {string} [options.tocTitle]
+ * @param {boolean} [options.tocPages=true] - page number column (filled in by the PDF printer)
+ * @param {boolean} [options.pageBreakPerEntry=true]
+ * @param {boolean} [options.singlePage=false] - only the page of the first entry
+ * @param {AbortSignal} [options.signal]
+ * @param {(fraction: number) => void} [options.onProgress] - 0..1 of the pages
+ * @returns {Promise<{doc: string|null, msg: string|null}>}
+ */
+export async function buildPrintDocument(project, theme = null, {
+  pageSize = 'A4', landscape = false, margins = { top: 20, right: 15, bottom: 20, left: 15 },
+  toc = true, tocTitle = 'Contents', tocPages = true, pageBreakPerEntry = true, singlePage = false, signal = null,
+  onProgress = null,
+} = {}) {
+  const result = (doc, msg) => ({ doc, msg });
+  const tabs = getPopulatedTabs(project ?? {});
+  if (!tabs.length)
+    return result(null, 'project contains no populated tabs');
+
+  const trees = tabs.map(tab => ({ tab, tree: resolveExportTree(tab.nodes) }));
+  if (singlePage) {
+    const page = trees[0].tree.pages[0];
+    if (page?.node !== tabs[0].nodes[0])
+      return result(null, 'the entry has no page of its own');
+    trees.splice(0, trees.length, { tab: tabs[0], tree: { nav: [], pages: [page] } });
+  }
+
+  const resolvedTheme = theme ?? ResolveProjectTheme(project);
+  const yieldToUI = createBuildYielder(signal);
+  const pageCount = trees.reduce((sum, { tree }) => sum + tree.pages.length, 0);
+  const entries = [];
+  for (const { tree } of trees) {
+    for (const page of tree.pages) {
+      await yieldToUI();
+      const body = await buildPageSections(page, resolvedTheme, project, project.session.codeBlockCache);
+      const pageBreak = pageBreakPerEntry && entries.length > 0;
+      entries.push(`<article class="print-entry${pageBreak ? ' print-entry--break' : ''}" data-node-id="${page.node.id}">${body}</article>`);
+      onProgress?.(entries.length / pageCount);
+    }
+  }
+  signal?.throwIfAborted();
+  cleanupCodeBlockCache(project.session.codeBlockCache);
+
+  const tocHtml = toc && entries.length > 1 ? _buildPrintToc(trees, tocTitle, tocPages) : '';
+  // ::: sections are printed open
+  const content = (tocHtml + entries.join('\n')).replace(/<details class="doc-section"(?! open)/g, '<details class="doc-section" open');
+
+  return result(`<!-- Generated with ${APP_NAME} v${APP_VERSION} -->
+  <!DOCTYPE html>
+  <html lang="en" class="print-doc">
+  <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${escapeHTML(project.name ?? '')}</title>
+  <link rel="stylesheet" href="${getCachedThemeStyleUrl(resolvedTheme)}">
+  ${buildLanguageCssForProject(project, resolvedTheme, 'url')}
+  <link rel="stylesheet" href="${_getPageStyleUrl(buildPrintPageCss({ pageSize, landscape, margins }))}">
+  </head>
+  <body class="print-root">
+    <div class="print-content">
+    ${content}
+    </div>
+  </body>
+  </html>`, null);
+}
+
+/** @page rule and the page variables of the print layout (Print.css). */
+export function buildPrintPageCss({ pageSize = 'A4', landscape = false, margins }) {
+  const [short, long] = PRINT_PAGE_SIZES[pageSize] ?? PRINT_PAGE_SIZES.A4;
+  const width = landscape ? long : short;
+  const { top, right, bottom, left } = margins;
+  return `:root {
+  --print-page-width: ${width}mm;
+  --print-margin-top: ${top}mm;
+  --print-margin-right: ${right}mm;
+  --print-margin-bottom: ${bottom}mm;
+  --print-margin-left: ${left}mm;
+}
+@page {
+  size: ${pageSize} ${landscape ? 'landscape' : 'portrait'};
+  margin: ${top}mm ${right}mm ${bottom}mm ${left}mm;
+}`;
+}
+
+function _getPageStyleUrl(css) {
+  if (_pageStyleUrl)
+    URL.revokeObjectURL(_pageStyleUrl);
+  _pageStyleUrl = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+  return _pageStyleUrl;
+}
+
+function _hasPrintPage(nav) {
+  return (nav ?? []).some(item => item.kind === 'page' || _hasPrintPage(item.children));
+}
+
+/** Pages and folders of all tabs; tab names as groups when there are several. */
+function _buildPrintToc(trees, title, withPages) {
+  const items = [];
+  const walk = (nav, depth) => {
+    for (const item of nav) {
+      const name = escapeHTML(item.node.name);
+      const level = Math.min(depth, 6);
+      if (item.kind === 'page') {
+        items.push(`<li class="print-toc__item" data-depth="${level}"><a href="#${item.node.id}">${name}</a>`
+          + `<span class="print-toc__dots"></span><span class="print-toc__page" data-page-for="${item.node.id}"></span></li>`);
+      } else if (_hasPrintPage(item.children)) {
+        items.push(`<li class="print-toc__item" data-depth="${level}"><span class="print-toc__label">${name}</span></li>`);
+      }
+      walk(item.children ?? [], depth + 1);
+    }
+  };
+  for (const { tab, tree } of trees) {
+    if (trees.length > 1)
+      items.push(`<li class="print-toc__group">${escapeHTML(tab.name)}</li>`);
+    walk(tree.nav, 0);
+  }
+  return `<nav class="print-toc${withPages ? '' : ' print-toc--no-pages'}">
+    <h1 class="print-toc__title">${escapeHTML(title)}</h1>
+    <ul class="print-toc__list">${items.join('')}</ul>
+  </nav>`;
 }
 
 export function assembleDocument(parts) {

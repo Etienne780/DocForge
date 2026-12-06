@@ -93,6 +93,9 @@ export function parseReferenceLinks(ctx) {
     const exported = ctx.project?.exportLinks?.(link) ?? null;
     if (exported?.missing)
       return text;
+    // PDF: links between files don't work, the file is named
+    if (exported?.fileNote)
+      return `${text} <span class="doc-ref-file">(${escapeHTML(exported.fileNote)})</span>`;
     if (exported?.broken)
       return `<span class="doc-ref doc-ref--broken" title="${escapeHTML(exported.broken)}">${text}</span>`;
     if (exported?.href)

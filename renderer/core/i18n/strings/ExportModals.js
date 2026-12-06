@@ -46,6 +46,142 @@ export default {
       de: 'Ordner'
     },
 
+    typePdf: {
+      en: 'PDF (*.pdf)',
+      de: 'PDF (*.pdf)'
+    },
+
+    theme: {
+      en: 'Doc theme',
+      de: 'Doc-Theme'
+    },
+
+    themeOfProject: {
+      vars: ['name'],
+      en: 'Theme of the project ({name})',
+      de: 'Theme des Projekts ({name})'
+    },
+
+    themesProject: {
+      en: 'Project themes',
+      de: 'Themes des Projekts'
+    },
+
+    themesBuiltIn: {
+      en: 'Built-in themes',
+      de: 'Mitgelieferte Themes'
+    },
+
+    pdfLinksHint: {
+      en: 'Links between the PDF files are not clickable, they name the file. For clickable links export one file.',
+      de: 'Links zwischen den PDF-Dateien sind nicht klickbar, sie nennen die Datei. Für klickbare Links eine Datei exportieren.'
+    },
+
+    pdfPage: {
+      en: 'Page',
+      de: 'Seite'
+    },
+
+    pageSize: {
+      en: 'Paper size',
+      de: 'Papierformat'
+    },
+
+    orientation: {
+      en: 'Orientation',
+      de: 'Ausrichtung'
+    },
+
+    portrait: {
+      en: 'Portrait',
+      de: 'Hochformat'
+    },
+
+    landscape: {
+      en: 'Landscape',
+      de: 'Querformat'
+    },
+
+    margins: {
+      en: 'Margins',
+      de: 'Ränder'
+    },
+
+    marginsNarrow: {
+      en: 'Narrow',
+      de: 'Schmal'
+    },
+
+    marginsNormal: {
+      en: 'Normal',
+      de: 'Normal'
+    },
+
+    marginsWide: {
+      en: 'Wide',
+      de: 'Breit'
+    },
+
+    marginsCustom: {
+      en: 'Custom',
+      de: 'Eigene'
+    },
+
+    marginTop: {
+      en: 'Top (mm)',
+      de: 'Oben (mm)'
+    },
+
+    marginRight: {
+      en: 'Right (mm)',
+      de: 'Rechts (mm)'
+    },
+
+    marginBottom: {
+      en: 'Bottom (mm)',
+      de: 'Unten (mm)'
+    },
+
+    marginLeft: {
+      en: 'Left (mm)',
+      de: 'Links (mm)'
+    },
+
+    pdfHeader: {
+      en: 'Header with the project name',
+      de: 'Kopfzeile mit dem Projektnamen'
+    },
+
+    pdfFooter: {
+      en: 'Page numbers in the footer',
+      de: 'Seitenzahlen in der Fußzeile'
+    },
+
+    pdfBackground: {
+      en: 'Print backgrounds',
+      de: 'Hintergründe drucken'
+    },
+
+    pdfToc: {
+      en: 'Table of contents',
+      de: 'Inhaltsverzeichnis'
+    },
+
+    pdfPageBreak: {
+      en: 'Every entry on a new page',
+      de: 'Jeder Eintrag auf einer neuen Seite'
+    },
+
+    exportRunning: {
+      en: 'An export is still running. Wait for it or cancel it in the title bar.',
+      de: 'Es läuft noch ein Export. Warte darauf oder brich ihn in der Titelleiste ab.'
+    },
+
+    pdfWebHint: {
+      en: 'Opens the print dialog of the browser: choose "Save as PDF" there, margins and background are set there too.',
+      de: 'Öffnet den Druckdialog des Browsers: dort „Als PDF speichern“ wählen, Ränder und Hintergrund werden auch dort eingestellt.'
+    },
+
     profile: {
       en: 'Profile',
       de: 'Profil'

@@ -29,6 +29,15 @@
   
   <div class="topbar-right__actions">
 
+    <!-- export running in the background (@core/ExportProgress.js) -->
+    <button id="{{id:export-progress}}" class="topbar__export-progress hidden" type="button" aria-haspopup="menu">
+      <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+        <circle class="topbar__export-track" cx="10" cy="10" r="8"/>
+        <circle id="{{id:export-ring}}" class="topbar__export-ring" cx="10" cy="10" r="8"/>
+      </svg>
+      <span id="{{id:export-percent}}" class="topbar__export-percent"></span>
+    </button>
+
     <span id="{{id:autosave-indicator}}" class="autosave-indicator" aria-live="polite">●</span>
 
   </div>

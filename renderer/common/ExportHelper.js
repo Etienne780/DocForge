@@ -1,4 +1,4 @@
-import { exportWithSaveDialog } from '@core/Platform.js';
+import { pickSaveTarget, isPlatformWeb } from '@core/Platform.js';
 import { zipSync, strToU8 } from 'fflate';
 import { exportProjectAsFolder as writeProjectFolder, uniqueSlug } from '@core/DocumentManager.js';
 import { cleanExportProject, wrapStoredProject } from '@data/ProjectManager.js';
@@ -9,11 +9,14 @@ import {
   getLinkStatus, findLinkBySlug, findLinkUsagesInContent, findAnchorsInContent, findNodeInProject, getLinkAnchorElementId,
   getLinksLostByFilter,
 } from '@data/LinkManager.js';
-import { normalizeFileName, escapeHTML } from '@common/Common.js';
+import { normalizeFileName, escapeHTML, setIframeContent } from '@common/Common.js';
+import { FILE_EXTENSION_PROJECT } from '@core/AppMeta.js';
 import { t } from '@core/i18n/I18n.js';
 import {
   buildDocument,
   buildPageDocument,
+  buildPrintDocument,
+  buildPrintPageCss,
   getCachedPageScriptContent,
   buildLanguageCssForProject,
   getCachedThemeStyleContent,
@@ -22,6 +25,31 @@ import {
 } from '@core/htmlBuilder/HtmlBuilder.js';
 
 // ─── Public API ───────────────────────────────────────────────────────────────
+
+/**
+ * @typedef {Object} ExportJob - the export running in the background (@core/ExportProgress.js)
+ * @property {AbortSignal|null} signal
+ * @property {(fraction: number) => void} report - 0..1
+ */
+
+/**
+ * `begin` option of the exports: called once the target is chosen (the dialog can close), the rest runs as
+ * this job. Cancelling it ends the export with success false and the message of common.export.cancelled.
+ * @typedef {() => ExportJob} ExportBegin
+ */
+const NO_JOB = Object.freeze({ signal: null, report() {} });
+
+/** Runs the part after `begin`; an abort becomes the "cancelled" result. */
+async function _runJob(begin, run) {
+  const job = begin?.() ?? NO_JOB;
+  try {
+    return await run(job);
+  } catch (error) {
+    if (error?.name === 'AbortError')
+      return { success: false, message: t('common.export.cancelled') };
+    return { success: false, message: t('common.export.failed', { message: error?.message ?? String(error) }) };
+  }
+}
 
 /**
  * @typedef {Object} ExportScope
@@ -83,9 +111,11 @@ function _findNode(nodes, nodeId) {
  * itself is written into `<chosen path>/<project name>`.
  *
  * @param {Object} project
+ * @param {string|null} [folderName]
+ * @param {{ begin?: ExportBegin }} [options] - begin: after the folder dialog
  * @returns {Promise<{ success: boolean, message: string }>}
  */
-export async function exportProjectAsFolder(project, folderName = null) {
+export async function exportProjectAsFolder(project, folderName = null, { begin = null } = {}) {
   if (!project)
     return { success: false, message: t('common.export.invalidProject') };
 
@@ -99,12 +129,35 @@ export async function exportProjectAsFolder(project, folderName = null) {
     return { success: false, message: 'UserAbort' };
 
   const targetPath = await window.electronAPI.joinPath(filePaths[0], normalizeFileName(folderName ?? project.name));
-  const ok = await writeProjectFolder(project, targetPath);
+  return _runJob(begin, async job => {
+    const ok = await writeProjectFolder(project, targetPath);
+    job.report(1);
+    return {
+      success: ok,
+      message: ok ? t('common.export.exportedTo', { path: targetPath }) : t('common.export.folderFailed'),
+    };
+  });
+}
 
-  return {
-    success: ok,
-    message: ok ? t('common.export.exportedTo', { path: targetPath }) : t('common.export.folderFailed'),
-  };
+/**
+ * Saves the project as a .dfproj file (exportProjectAsJSON).
+ * @param {Object} project
+ * @param {string|null} fileName
+ * @param {{ begin?: ExportBegin }} [options]
+ * @returns {Promise<{ success: boolean, message: string }>}
+ */
+export async function exportProjectAsFile(project, fileName = null, { begin = null } = {}) {
+  if (!project)
+    return { success: false, message: t('common.export.invalidProject') };
+  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), FILE_EXTENSION_PROJECT, 'application/json');
+  if (!target)
+    return { success: false, message: 'UserAbort' };
+
+  return _runJob(begin, async job => {
+    const ok = await target.write(exportProjectAsJSON(project));
+    job.report(1);
+    return { success: ok, message: ok ? t('exportModals.project.exported', { name: project.name }) : t('common.export.failed', { message: '' }) };
+  });
 }
 
 /**
@@ -123,8 +176,8 @@ export function exportProjectAsJSON(project) {
 }
 
 /**
- * @typedef {Object} ExportUnit - one file of an HTML export
- * @property {string} path - in the ZIP, e.g. "Guide.html" or "Guide/Install.html"
+ * @typedef {Object} ExportUnit - one file of an HTML / PDF export
+ * @property {string} path - in the ZIP, e.g. "Guide.html" or "Guide/Install.pdf"
  * @property {Object} project - the part of the project in this file
  * @property {boolean} singlePage - only the page of its entry (buildPageDocument), else a full document
  */
@@ -133,39 +186,41 @@ export function exportProjectAsJSON(project) {
  * Splits the export into its files: 'single' one document, 'perTab' one document per tab,
  * 'perEntry' the page of every entry (folders have none, merged children are in their parent's page).
  * The project of every unit gets `exportLinks(link)` for the markdown parser: links to other
- * files become relative links, links to entries that aren't exported plain text.
+ * files become relative links (PDF: text with the file name), links to entries that aren't exported plain text.
  * @param {Object} project - prepared (prepareExportProject)
  * @param {Object} [options]
  * @param {'single'|'perTab'|'perEntry'} [options.split]
  * @param {boolean} [options.singlePage]
+ * @param {'html'|'pdf'} [options.extension]
  * @param {Object} [options.sourceProject] - before prepareExportProject: tells removed targets from broken links
  * @returns {ExportUnit[]} in the order of the project
  */
-export function getExportUnits(project, { split = 'single', singlePage = false, sourceProject = project } = {}) {
+export function getExportUnits(project, { split = 'single', singlePage = false, extension = 'html', sourceProject = project } = {}) {
   const tabs = getPopulatedTabs(project);
   if (!tabs.length)
     return [];
 
-  const units = _splitUnits(project, tabs, split, singlePage);
+  const units = _splitUnits(project, tabs, split, singlePage, extension);
   const targets = _getLinkTargets(units, tabs);
+  const isPdf = extension === 'pdf';
   for (const unit of units)
-    unit.project = { ...unit.project, exportLinks: link => _resolveExportLink(link, unit.path, targets, sourceProject) };
+    unit.project = { ...unit.project, exportLinks: link => _resolveExportLink(link, unit.path, targets, sourceProject, isPdf) };
   return units;
 }
 
-function _splitUnits(project, tabs, split, singlePage) {
+function _splitUnits(project, tabs, split, singlePage, extension) {
   if (split === 'single' || singlePage)
-    return [{ path: `${uniqueSlug(project.name, new Set())}.html`, project, singlePage }];
+    return [{ path: `${uniqueSlug(project.name, new Set())}.${extension}`, project, singlePage }];
 
   const usedTabNames = new Set();
   if (split === 'perTab')
-    return tabs.map(tab => ({ path: `${uniqueSlug(tab.name, usedTabNames)}.html`, project: { ...project, tabs: [tab] }, singlePage: false }));
+    return tabs.map(tab => ({ path: `${uniqueSlug(tab.name, usedTabNames)}.${extension}`, project: { ...project, tabs: [tab] }, singlePage: false }));
 
   return tabs.flatMap(tab => {
     const folder = uniqueSlug(tab.name, usedTabNames);
     const usedNames = new Set();
     return resolveExportTree(tab.nodes).pages.map(page => ({
-      path: `${folder}/${uniqueSlug(page.node.name, usedNames)}.html`,
+      path: `${folder}/${uniqueSlug(page.node.name, usedNames)}.${extension}`,
       project: { ...project, tabs: [{ ...tab, nodes: [page.node] }] },
       singlePage: true,
     }));
@@ -203,10 +258,10 @@ function _getLinkTargets(units, tabs) {
 }
 
 /**
- * @returns {null|{ missing: true }|{ broken: string }|{ href: string, file: string, hash: string, title: string }}
- *   null: target in the same file (normal link)
+ * @returns {null|{ missing: true }|{ broken: string }|{ fileNote: string }|{ href: string, file: string, hash: string, title: string }}
+ *   null: target in the same file (normal link); fileNote: PDF, target in another file
  */
-function _resolveExportLink(link, fromPath, targets, sourceProject) {
+function _resolveExportLink(link, fromPath, targets, sourceProject, isPdf = false) {
   const status = getLinkStatus(sourceProject, link);
   if (!status.ok)
     return { broken: status.reason };
@@ -219,6 +274,8 @@ function _resolveExportLink(link, fromPath, targets, sourceProject) {
   const path = target.path;
   if (path === fromPath)
     return null;
+  if (isPdf)
+    return { fileNote: path };
 
   const hash = anchor ? getLinkAnchorElementId(nodeId, anchor) : nodeId;
   const name = findNodeInProject(sourceProject, nodeId)?.node.name ?? '';
@@ -328,6 +385,155 @@ export async function buildExportUnitHtml(unit, theme, { signal = null } = {}) {
 }
 
 /**
+ * Builds one file of a PDF export: the print layout (buildPrintDocument), standalone (CSS inlined).
+ * @param {ExportUnit} unit
+ * @param {Object} theme
+ * @param {Object} print - options of buildPrintDocument
+ * @param {{ signal?: AbortSignal }} [options]
+ * @returns {Promise<{ html: string|null, msg: string|null }>}
+ */
+export async function buildExportUnitPrintHtml(unit, theme, print, { signal = null } = {}) {
+  const result = await buildPrintDocument(unit.project, theme, { ...print, singlePage: unit.singlePage, signal });
+  signal?.throwIfAborted();
+  if (!result.doc)
+    return { html: null, msg: result.msg };
+  const html = _inlineBlobStylesheets(result.doc, unit.project, theme, buildPrintPageCss(print));
+  return { html, msg: null };
+}
+
+/**
+ * Builds one PDF file of an export (desktop only): print layout, then printToPDF in the main process.
+ * Progress: 30 % building the layout, 70 % printing.
+ * @param {ExportUnit} unit
+ * @param {Object} theme
+ * @param {Object} options
+ * @param {import('@data/ExportProfileManager.js').ExportProfileOptions} options.pdf
+ * @param {string} [options.tocTitle]
+ * @param {string|null} [options.headerText] - null: no header
+ * @param {AbortSignal|null} [options.signal]
+ * @param {(fraction: number) => void} [options.onProgress]
+ * @returns {Promise<{ data: Uint8Array|null, msg: string|null }>}
+ */
+export async function buildExportUnitPdf(unit, theme, { pdf, tocTitle, headerText = null, signal = null, onProgress = () => {} }) {
+  const result = await buildExportUnitPrintHtml(unit, theme, {
+    ...pdf, tocTitle, tocPages: true, onProgress: fraction => onProgress(0.3 * fraction),
+  }, { signal });
+  if (!result.html)
+    return { data: null, msg: result.msg };
+
+  const progressId = `${Date.now()}-${Math.random()}`;
+  const unsubscribe = window.electronAPI.onPdfProgress(({ id, fraction }) => {
+    if (id === progressId)
+      onProgress(0.3 + 0.7 * fraction);
+  });
+  try {
+    const data = await window.electronAPI.printToPDF(result.html, {
+      pageSize: pdf.pageSize,
+      landscape: pdf.landscape,
+      margins: pdf.margins,
+      printBackground: pdf.printBackground,
+      headerText,
+      footer: pdf.footer,
+      tocPages: Boolean(pdf.toc),
+      progressId,
+    });
+    signal?.throwIfAborted();
+    return { data, msg: null };
+  } finally {
+    unsubscribe();
+  }
+}
+
+/**
+ * Generates and saves a PDF export. Desktop: one .pdf per unit (main process, printToPDF), several
+ * in a .zip. Web: only one file, through the print dialog of the browser.
+ *
+ * @param {object} project - prepared (prepareExportProject)
+ * @param {string|null} fileName
+ * @param {Object} [options]
+ * @param {boolean} [options.singlePage]
+ * @param {'single'|'perTab'|'perEntry'} [options.split] - web: only 'single'
+ * @param {Object} [options.sourceProject] - see getExportUnits
+ * @param {import('@data/ExportProfileManager.js').ExportProfileOptions} [options.pdf]
+ * @param {string} [options.tocTitle]
+ * @param {ExportBegin} [options.begin] - after the save dialog
+ * @returns {Promise<{ success: boolean, message: string }>}
+ */
+export async function exportProjectAsPDF(project, fileName = null, { singlePage = false, split = 'single', sourceProject = project, pdf = {}, tocTitle, begin = null } = {}) {
+  if (!project)
+    return { success: false, message: t('common.export.invalidProject') };
+
+  const theme = ResolveProjectTheme(project);
+  if (!theme)
+    return { success: false, message: t('common.export.noTheme') };
+
+  const web = isPlatformWeb();
+  const units = getExportUnits(project, { split: web ? 'single' : split, singlePage, extension: 'pdf', sourceProject });
+  if (!units.length)
+    return { success: false, message: t('common.export.failed', { message: 'nothing to export' }) };
+
+  const print = { ...pdf, tocTitle, tocPages: !web };
+  if (web) {
+    return _runJob(begin, async job => {
+      const result = await buildPrintDocument(units[0].project, theme, {
+        ...print, singlePage: units[0].singlePage, signal: job.signal, onProgress: job.report,
+      });
+      if (!result.doc)
+        return { success: false, message: t('common.export.failed', { message: result.msg }) };
+      await _printInBrowser(result.doc);
+      return { success: true, message: t('common.export.printDialogOpened') };
+    });
+  }
+
+  const several = units.length > 1;
+  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), several ? '.zip' : '.pdf', several ? 'application/zip' : 'application/pdf');
+  if (!target)
+    return { success: false, message: 'UserAbort' };
+
+  return _runJob(begin, async job => {
+    const share = 1 / units.length;
+    const files = [];
+    for (const [index, unit] of units.entries()) {
+      const result = await buildExportUnitPdf(unit, theme, {
+        pdf, tocTitle,
+        headerText: pdf.header ? project.name ?? '' : null,
+        signal: job.signal,
+        onProgress: fraction => job.report(share * (index + fraction)),
+      });
+      if (!result.data)
+        return { success: false, message: t('common.export.failed', { message: result.msg }) };
+      files.push({ path: unit.path, data: result.data });
+    }
+
+    if (!several) {
+      const ok = await target.write(files[0].data);
+      return { success: ok, message: ok ? t('common.export.pdfExported') : t('common.export.failed', { message: '' }) };
+    }
+    const zip = zipSync(Object.fromEntries(files.map(file => [file.path, file.data])));
+    const ok = await target.write(zip);
+    return { success: ok, message: ok ? t('common.export.zipExported', { count: files.length }) : t('common.export.failed', { message: '' }) };
+  });
+}
+
+/** Opens the print dialog of the browser for a document (hidden iframe). */
+function _printInBrowser(html) {
+  return new Promise(resolve => {
+    const frame = document.createElement('iframe');
+    frame.className = 'print-frame';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.addEventListener('load', () => {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+      // print() blocks until the dialog closes in most browsers
+      setTimeout(() => frame.remove(), 1000);
+      resolve();
+    }, { once: true });
+    document.body.append(frame);
+    setIframeContent(frame, html);
+  });
+}
+
+/**
  * Generates and saves a standalone HTML export: one .html file, or a .zip when the
  * export is split into several files.
  *
@@ -338,10 +544,10 @@ export async function buildExportUnitHtml(unit, theme, { signal = null } = {}) {
  * @param {'single'|'perTab'|'perEntry'} [options.split]
  * @param {boolean} [options.includeIndex] - index.html with links to all files (only in a ZIP)
  * @param {Object} [options.sourceProject] - see getExportUnits
- *
- * @returns {{ success: boolean, message: string }}
+ * @param {ExportBegin} [options.begin] - after the save dialog
+ * @returns {Promise<{ success: boolean, message: string }>}
  */
-export async function exportProjectAsHTML(project, fileName = null, { singlePage = false, split = 'single', includeIndex = false, sourceProject = project } = {}) {
+export async function exportProjectAsHTML(project, fileName = null, { singlePage = false, split = 'single', includeIndex = false, sourceProject = project, begin = null } = {}) {
   if (!project)
     return { success: false, message: t('common.export.invalidProject') };
 
@@ -353,27 +559,32 @@ export async function exportProjectAsHTML(project, fileName = null, { singlePage
   if (!units.length)
     return { success: false, message: t('common.export.failed', { message: 'nothing to export' }) };
 
-  const files = [];
-  for (const unit of units) {
-    const result = await buildExportUnitHtml(unit, theme);
-    if (!result.html)
-      return { success: false, message: t('common.export.failed', { message: result.msg }) };
-    files.push({ path: unit.path, html: result.html });
-  }
+  const several = units.length > 1;
+  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), several ? '.zip' : '.html', several ? 'application/zip' : 'text/html');
+  if (!target)
+    return { success: false, message: 'UserAbort' };
 
-  const safeName = normalizeFileName(fileName ?? project.name);
+  return _runJob(begin, async job => {
+    const files = [];
+    for (const [index, unit] of units.entries()) {
+      const result = await buildExportUnitHtml(unit, theme, { signal: job.signal });
+      if (!result.html)
+        return { success: false, message: t('common.export.failed', { message: result.msg }) };
+      files.push({ path: unit.path, html: result.html });
+      job.report((index + 1) / (units.length + 1));
+    }
 
-  if (files.length === 1) {
-    const ok = await exportWithSaveDialog(files[0].html, safeName, '.html', 'text/html');
-    return { success: ok, message: ok ? t('common.export.htmlExported') : 'UserAbort' };
-  }
+    if (!several) {
+      const ok = await target.write(files[0].html);
+      return { success: ok, message: ok ? t('common.export.htmlExported') : t('common.export.failed', { message: '' }) };
+    }
 
-  if (includeIndex)
-    files.unshift({ path: 'index.html', html: _buildIndexHtml(project, files, theme) });
-
-  const zip = zipSync(Object.fromEntries(files.map(file => [file.path, strToU8(file.html)])));
-  const ok = await exportWithSaveDialog(zip, safeName, '.zip', 'application/zip');
-  return { success: ok, message: ok ? t('common.export.zipExported', { count: files.length }) : 'UserAbort' };
+    if (includeIndex)
+      files.unshift({ path: 'index.html', html: _buildIndexHtml(project, files, theme) });
+    const zip = zipSync(Object.fromEntries(files.map(file => [file.path, strToU8(file.html)])));
+    const ok = await target.write(zip);
+    return { success: ok, message: ok ? t('common.export.zipExported', { count: files.length }) : t('common.export.failed', { message: '' }) };
+  });
 }
 
 /** index.html of a ZIP: links to all files, grouped by folder. */
@@ -415,12 +626,13 @@ function _buildIndexHtml(project, files, theme) {
  * @param {string} html     - The input HTML string
  * @param {Object} project  - The current project object
  * @param {Object} theme    - The current theme object
+ * @param {string} [extraCss] - e.g. the page CSS of the print layout
  * @returns {string}        - HTML with embedded CSS
  */
-function _inlineBlobStylesheets(html, project, theme) {
+function _inlineBlobStylesheets(html, project, theme, extraCss = '') {
   const cssContent = getCachedThemeStyleContent(theme);
   const langCss = buildLanguageCssForProject(project, theme, 'data');
-  const combinedCss = (cssContent + '\n' + langCss).trim();
+  const combinedCss = [cssContent, langCss, extraCss].join('\n').trim();
 
   const linkRegex = /<link\s+[^>]*rel=["']stylesheet["'][^>]*href=["'](blob:[^"']+)["'][^>]*>/gi;
 
