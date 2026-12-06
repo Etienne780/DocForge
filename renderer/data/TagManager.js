@@ -1,5 +1,14 @@
 import { generateId } from '@common/Common.js';
-import { isValidTagName, normalizeTagName, parseTagExpression, evaluateTagExpression, toActiveTagSet } from '@core/tags/TagExpression.js';
+import {
+  isValidTagName,
+  normalizeTagName,
+  parseTagExpression,
+  evaluateTagExpression,
+  toActiveTagSet,
+  renameTagInExpression,
+  removeTagFromExpression,
+} from '@core/tags/TagExpression.js';
+import { findTagRanges, rewriteTagMarkers } from '@core/tags/TagFilter.js';
 
 // ─── Tags of a project ──────────────────────────────────────────────────────
 //
@@ -180,4 +189,103 @@ function _isOwnConditionTrue(node, active) {
   if (!hasNodeTagExpression(node))
     return true;
   return evaluateTagExpression(parseTagExpression(node.tagExpression).ast, active);
+}
+
+// ─── Project wide changes ───────────────────────────────────────────────────
+
+/** Calls fn for every node of every tab. */
+function _forEachNode(project, fn) {
+  const walk = nodes => (nodes ?? []).forEach(node => {
+    fn(node);
+    walk(node.children);
+  });
+  (project?.tabs ?? []).forEach(tab => walk(tab.nodes));
+}
+
+/**
+ * Renames a tag in every text marker and entry condition of the project (whole names,
+ * ignoring case). Mutates the nodes; call it inside notifyProjectChange.
+ * @param {Object} project
+ * @param {string} oldName
+ * @param {string} newName
+ * @returns {number} number of changed entries
+ */
+export function renameTagInProject(project, oldName, newName) {
+  const key = normalizeTagName(oldName);
+  let changed = 0;
+
+  _forEachNode(project, node => {
+    let nodeChanged = false;
+
+    const content = rewriteTagMarkers(node.content ?? '', expression =>
+      parseTagExpression(expression).names.includes(key) ? renameTagInExpression(expression, oldName, newName) : undefined);
+    if (content.changed) {
+      node.content = content.text;
+      nodeChanged = true;
+    }
+
+    if (hasNodeTagExpression(node) && parseTagExpression(node.tagExpression).names.includes(key)) {
+      node.tagExpression = renameTagInExpression(node.tagExpression, oldName, newName);
+      nodeChanged = true;
+    }
+
+    if (nodeChanged)
+      changed++;
+  });
+  return changed;
+}
+
+/**
+ * Takes a tag out of every text marker and entry condition of the project. A marker
+ * without any tag left is removed with its end (the content stays), an entry condition
+ * becomes empty. Invalid expressions are not changed. Mutates the nodes.
+ * @param {Object} project
+ * @param {string} name
+ * @returns {number} number of changed entries
+ */
+export function removeTagFromProject(project, name) {
+  let changed = 0;
+
+  _forEachNode(project, node => {
+    let nodeChanged = false;
+
+    const content = rewriteTagMarkers(node.content ?? '', expression => {
+      const result = removeTagFromExpression(expression, name);
+      if (!result.changed)
+        return undefined;
+      return result.text ? result.text : null;
+    });
+    if (content.changed) {
+      node.content = content.text;
+      nodeChanged = true;
+    }
+
+    if (hasNodeTagExpression(node)) {
+      const result = removeTagFromExpression(node.tagExpression, name);
+      if (result.changed) {
+        node.tagExpression = result.text;
+        nodeChanged = true;
+      }
+    }
+
+    if (nodeChanged)
+      changed++;
+  });
+  return changed;
+}
+
+/**
+ * Tag names used anywhere in the project (text markers and entry conditions), lower-cased.
+ * @param {Object} project
+ * @returns {string[]} sorted
+ */
+export function collectUsedTagNames(project) {
+  const names = new Set();
+  _forEachNode(project, node => {
+    for (const range of findTagRanges(node.content ?? '').ranges)
+      range.parsed.names.forEach(name => names.add(name));
+    if (hasNodeTagExpression(node))
+      parseTagExpression(node.tagExpression).names.forEach(name => names.add(name));
+  });
+  return [...names].sort();
 }

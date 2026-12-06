@@ -15,6 +15,10 @@
 - New tutorials that guide you through a part of the app step by step and let you do each step yourself:
   - The language editor tutorial starts the first time you open the editor and builds a small example language with you, explaining states, rules, transitions, symbols and colors on the way
   - A tutorial can be started again at any time from the Help menu in the title bar
+- Tags: mark parts of an entry that only belong to some versions of your documentation, e.g. internal and public:
+  - Put `<!-- tag: intern -->` and `<!-- /tag -->` around any content, also in the middle of a sentence; conditions like `beta && !intern` are possible
+  - The editor shows tags in their color, marks mistakes like a missing end or an unknown tag, and suggests tag names
+  - The project settings have a list of tags with color and description; renaming or deleting a tag there can update it in the whole project
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
 - The doc theme editor and the new language editor have a back button that returns to where you came from
@@ -55,7 +59,8 @@
 - i18n: a backslash before `{` escapes a placeholder (`\{name}` is plain text), `getPlaceholderNames()`
 - Shortcuts `Navigate:quickOpen` / `quickOpenTabs` / `quickOpenEntries` moved to the context `global`, user keys are migrated
 - Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/`, state key `tutorialsSeen`, texts in the new i18n file `tutorial.js`
-- Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`)
+- Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`, `rewriteTagMarkers()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`, `renameTagInProject()` / `removeTagFromProject()`), `setProjectTags()`, `@common/TagColors.js`, texts in the new i18n file `tags.js`
+- New editor highlighting token `tag` (`--editor-color-tag`)
 
 ## Version 2.5.0 — 2026-11-28
 

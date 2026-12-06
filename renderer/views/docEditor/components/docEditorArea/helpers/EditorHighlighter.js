@@ -1,5 +1,7 @@
 import { tokenizeLine, lineStateKey, INITIAL_LINE_STATE, findUnclosedLines } from './EditorTokenizer.js';
 import { getFootnoteLabels } from './ToolbarHelper.js';
+import { findTagRanges, TAG_ISSUE } from '@core/tags/TagFilter.js';
+import { t } from '@core/i18n/I18n.js';
 
 /**
  * EditorHighlighter - syntax highlighting for a textarea.
@@ -18,10 +20,15 @@ export class EditorHighlighter {
    * @param {HTMLTextAreaElement} textarea - Its parent must be positioned (the layer is inserted before it).
    * @param {object} [options]
    * @param {(slug: string) => string|null} [options.getRefError] - Why a [[slug]] link is broken (null = fine), shown as tooltip.
+   * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo] - Tag names: unknown ones are
+   *   marked, the description is the tooltip.
    */
-  constructor(textarea, { getRefError = () => null } = {}) {
+  constructor(textarea, { getRefError = () => null, getTagInfo = () => ({ unknown: false, description: '' }) } = {}) {
     this._textarea = textarea;
     this._getRefError = getRefError;
+    this._getTagInfo = getTagInfo;
+    /** @type {Map<number, Array<string|null>>} tag marker problems per line (findTagRanges over the whole text) */
+    this._tagIssues = new Map();
 
     this._layer = document.createElement('div');
     this._layer.className = 'editor-highlight';
@@ -100,6 +107,10 @@ export class EditorHighlighter {
     this._footnoteKey = footnoteKey;
     this._footnotes = footnotes;
 
+    // missing / extra tag ends need the whole text, lines whose problems changed are rendered below
+    const previousTagIssues = this._tagIssues;
+    this._tagIssues = this._findTagIssues(value);
+
     const insertedCount = lines.length - end - start;
     const inserted = Array.from({ length: insertedCount }, () => this._createRow());
 
@@ -125,17 +136,16 @@ export class EditorHighlighter {
       if (!retokenizeAll && i >= start + insertedCount && row.startKey === startKey)
         break;
 
-      const result = tokenizeLine(lines[i], state, {
-        getRefError: this._getRefError,
-        isFootnoteValid: label => this._footnotes.has(label),
-      });
+      const result = tokenizeLine(lines[i], state, this._tokenizeOptions(i));
       row.element.innerHTML = result.html || '<br>';
+      row.tagKey = this._tagIssueKey(i);
       row.startKey = startKey;
       row.endState = result.state;
       state = result.state;
     }
 
     this._markUnclosed(lines);
+    this._markTagIssues(lines, previousTagIssues);
 
     this._syncSize();
     this._syncScroll();
@@ -229,6 +239,7 @@ export class EditorHighlighter {
     this._lines = [];
     this._value = null;
     this._unclosed = new Set();
+    this._tagIssues = new Map();
     this.update();
   }
 
@@ -249,16 +260,78 @@ export class EditorHighlighter {
       // rows render unmarked when tokenized in update(), so a still marked row needs it again too
       if (!marked && row.element.dataset.unclosed !== '1')
         continue;
-      const result = tokenizeLine(lines[i], startState(i), {
-        getRefError: this._getRefError,
-        isFootnoteValid: label => this._footnotes.has(label),
-        unclosed: marked,
-      });
+      const result = tokenizeLine(lines[i], startState(i), this._tokenizeOptions(i, marked));
       row.element.innerHTML = result.html || '<br>';
       row.element.dataset.unclosed = marked ? '1' : '';
+      row.tagKey = this._tagIssueKey(i);
     }
 
     this._unclosed = next;
+  }
+
+  /** Options of tokenizeLine for a line. */
+  _tokenizeOptions(lineIndex, unclosed = false) {
+    return {
+      getRefError: this._getRefError,
+      isFootnoteValid: label => this._footnotes.has(label),
+      getTagInfo: this._getTagInfo,
+      tagMarkerIssues: this._tagIssues.get(lineIndex) ?? null,
+      unclosed,
+    };
+  }
+
+  /**
+   * Problems of the tag markers that need the whole text: missing end, end without section.
+   * @param {string} value
+   * @returns {Map<number, Array<string|null>>} line -> problem of each marker of the line (in order)
+   */
+  _findTagIssues(value) {
+    const result = new Map();
+    if (!value.includes('<!--'))
+      return result;
+
+    const scan = findTagRanges(value);
+    const issueAt = new Map();
+    for (const issue of scan.issues) {
+      if (issue.code === TAG_ISSUE.MISSING_END)
+        issueAt.set(issue.start, t('tags.missingEnd'));
+      else if (issue.code === TAG_ISSUE.ORPHAN_END)
+        issueAt.set(issue.start, t('tags.orphanEnd'));
+    }
+    if (!issueAt.size)
+      return result;
+
+    const perLine = new Map();
+    for (const marker of scan.markers) {
+      // the tokenizer only knows markers on one line
+      if (value.slice(marker.start, marker.end).includes('\n'))
+        continue;
+      const list = perLine.get(marker.line) ?? [];
+      list.push(issueAt.get(marker.start) ?? null);
+      perLine.set(marker.line, list);
+    }
+    for (const [line, list] of perLine) {
+      if (list.some(Boolean))
+        result.set(line, list);
+    }
+    return result;
+  }
+
+  _tagIssueKey(lineIndex) {
+    return this._tagIssues.get(lineIndex)?.map(issue => issue ?? '').join('|') ?? '';
+  }
+
+  /** Renders the lines again whose tag marker problems changed without the line itself changing. */
+  _markTagIssues(lines, previous) {
+    for (const i of new Set([...previous.keys(), ...this._tagIssues.keys()])) {
+      const row = this._rows[i];
+      if (!row || i >= lines.length || row.tagKey === this._tagIssueKey(i))
+        continue;
+      const startState = (i > 0 ? this._rows[i - 1]?.endState : null) ?? INITIAL_LINE_STATE;
+      const result = tokenizeLine(lines[i], startState, this._tokenizeOptions(i, this._unclosed?.has(i) ?? false));
+      row.element.innerHTML = result.html || '<br>';
+      row.tagKey = this._tagIssueKey(i);
+    }
   }
 
   /** @returns {import('./EditorTokenizer.js').LineState} state at the start of a line */
@@ -388,7 +461,7 @@ export class EditorHighlighter {
   _createRow() {
     const element = document.createElement('div');
     element.className = 'editor-highlight__line';
-    return { element, startKey: null, endState: null };
+    return { element, startKey: null, endState: null, tagKey: '' };
   }
 
   /**

@@ -459,6 +459,11 @@ export default {
       de: 'Kommentar'
     },
 
+    tag: {
+      en: 'Tag marker',
+      de: 'Tag-Marker'
+    },
+
     list: {
       en: 'List marker',
       de: 'Listenzeichen'

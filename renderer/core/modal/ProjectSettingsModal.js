@@ -1,8 +1,9 @@
-import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
+import { buildStandardModal, openModal, closeModal, onModalClose } from '@core/ModalBuilder.js';
 import { eventBus } from '@core/EventBus.js';
 import { FORMAT_GUIDE_FILE } from '@core/AppMeta.js';
 import { exportWithSaveDialog } from '@core/Platform.js';
-import { createFormatGuideSettings, setFormatGuideSettings, setProjectTabSize } from '@data/ProjectManager.js';
+import { createFormatGuideSettings, setFormatGuideSettings, setProjectTabSize, setProjectTags } from '@data/ProjectManager.js';
+import { ProjectSettingsTags } from './ProjectSettingsTags.js';
 import { getProjectTabSize, normalizeTabSize, TAB_SIZE_RANGE } from '@common/Common.js';
 import { buildFormatGuide } from '@common/FormatGuideBuilder.js';
 import { setCheckBox, isCheckedBoxActive } from '@common/UIUtils.js';
@@ -16,6 +17,7 @@ const guideEnabledId = `${modalId}-guide_enabled`;
 const guidePreferencesId = `${modalId}-guide_preferences`;
 const guideExportId = `${modalId}-guide_export`;
 const tabSizeId = `${modalId}-tab_size`;
+const tagsId = `${modalId}-tags`;
 
 export function buildProjectSettingsModal() {
   let activeProject = null;
@@ -32,6 +34,11 @@ export function buildProjectSettingsModal() {
       <span class="body-label text-muted">
         ${tx('tabSizeHint')}
       </span>
+      <div class="form-section-label form-group--spaced">${escapeHTML(t('tags.settings.title'))}</div>
+      <span class="body-label text-muted">
+        ${escapeHTML(t('tags.settings.hint'))}
+      </span>
+      <div id="${tagsId}"></div>
       <div class="form-section-label form-group--spaced">${tx('formatGuide')}</div>
       <div class="form-row">
         <button id="${guideEnabledId}" class="checkbox-element" data-checkbox="true"></button>
@@ -56,10 +63,16 @@ export function buildProjectSettingsModal() {
 
       setFormatGuideSettings(activeProject, _readForm());
       setProjectTabSize(activeProject, _readTabSize(activeProject));
+      const tagResult = tagList.getResult();
+      if (tagResult.changed)
+        setProjectTags(activeProject, tagResult.tags, tagResult.operations);
       activeProject = null;
       closeModal(settingsModal);
     },
   });
+
+  const tagList = new ProjectSettingsTags(document.getElementById(tagsId));
+  onModalClose(settingsModal, () => tagList.close());
 
   document.getElementById(guideExportId).addEventListener('click', async () => {
     if (!activeProject)
@@ -88,6 +101,7 @@ export function buildProjectSettingsModal() {
     setCheckBox(document.getElementById(guideEnabledId), formatGuide.enabled);
     document.getElementById(guidePreferencesId).value = formatGuide.preferences;
     document.getElementById(tabSizeId).value = String(getProjectTabSize(project));
+    tagList.load(project);
 
     openModal(settingsModal);
   });

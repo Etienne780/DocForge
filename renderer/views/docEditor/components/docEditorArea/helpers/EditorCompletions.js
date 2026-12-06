@@ -1,6 +1,7 @@
 import { getProjectLinks, findNodeInProject, findAnchorsInContent, slugifyLinkName, isLinkAnchorValid } from '@data/LinkManager.js';
 import { getLanguages, getPresetLanguages } from '@data/SyntaxDefinitionManager.js';
 import { getFootnoteLabels } from './ToolbarHelper.js';
+import { getProjectTags, collectUsedTagNames } from '@data/TagManager.js';
 import { TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, TOC_STYLES, LIST_BULLETS } from '@core/markdownParser/MarkdownParser.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -13,7 +14,8 @@ import { t } from '@core/i18n/I18n.js';
  *   ```lang         -> languages (name and aliases), also after diff:
  *   [               -> snippets: [text](url), [[ reference link, [^ footnote, [toc] at the start of a line,
  *                      check marks after a list marker
- *   <               -> snippets: <!-- comment --> (multi-line at the start of a line)
+ *   <               -> snippets: <!-- comment --> (multi-line at the start of a line), tag section, end of a tag section
+ *   <!-- tag: a &&  -> tag names (project tag list, else the names used in the project)
  *   :::             -> snippet: collapsible section (when no section is open above)
  *   - / 1.          -> check marks for the first item of a list
  *   {#              -> anchor names: slug of the heading of the line, anchors that links point to but that are missing
@@ -180,7 +182,16 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
     return items.length ? _result(column, query, 0, items) : null;
   }
 
-  // '<' -> <!-- comment -->
+  // <!-- tag: a && | -> tag names (after ':', '!', '&&', '||', '(' or while typing a name)
+  const tagMarker = before.match(/(?<!\\)<!--[ \t]*tag[ \t]*:((?:(?!-->).)*)$/i);
+  if (tagMarker && !inCode) {
+    const name = tagMarker[1].match(/(?:^|&&|\|\||[!(])\s*([A-Za-z][A-Za-z0-9_-]*)?$/);
+    if (name)
+      return _result(column, name[1] ?? '', 0, _tagItems(project));
+    return null;
+  }
+
+  // '<' -> <!-- comment -->, tag sections
   const comment = before.match(/(?<!\\)<(?:!-{0,2})?$/);
   if (comment && !inCode)
     return _result(column, comment[0], 0, _commentItems(before.slice(0, comment.index), after), { passEnter: true });
@@ -431,7 +442,39 @@ function _commentItems(head, after) {
     const cursor = 5 + indent.length;
     items.push({ label: '<!-- ↵ -->', detail: t('editorTools.completions.snippets.commentBlock'), insert, select: [cursor, cursor] });
   }
+
+  // tag section: on its own lines at the start of an empty line, else inline; the cursor
+  // goes to the expression and the list of tag names opens
+  const open = '<!-- tag: ';
+  if (BLANK_REGEX.test(head) && !after.trim()) {
+    const indent = head;
+    items.push({
+      label: '<!-- tag: … ↵ -->',
+      detail: t('tags.completions.regionBlock'),
+      insert: `${open} -->\n${indent}\n${indent}<!-- /tag -->`,
+      select: [open.length, open.length],
+      reopen: true,
+    });
+  }
+  items.push(
+    {
+      label: '<!-- tag: … -->',
+      detail: t('tags.completions.region'),
+      insert: `${open} --><!-- /tag -->`,
+      select: [open.length, open.length],
+      reopen: true,
+    },
+    { label: '<!-- /tag -->', detail: t('tags.completions.end'), insert: '<!-- /tag -->' },
+  );
   return items;
+}
+
+/** Tags of the project list (description as detail); without a list the tags used in the project. */
+function _tagItems(project) {
+  const tags = getProjectTags(project);
+  if (tags.length)
+    return tags.map(tag => ({ label: tag.name, detail: tag.description, insert: tag.name }));
+  return collectUsedTagNames(project).map(name => ({ label: name, detail: t('tags.completions.used'), insert: name }));
 }
 
 /** `::: Title` + empty line + `:::`, the title selected; also with `{open}` above. */

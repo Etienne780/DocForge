@@ -306,7 +306,22 @@ Run the installer.
 ./install.sh
 \`\`\`
 :::
-\`\`\`\``;
+\`\`\`\`
+
+Tag sections mark content that only belongs to some versions of the documentation (e.g. internal / public).
+Filtered exports leave out the sections whose condition is false; without a filter everything is shown.
+
+\`\`\`md
+<!-- tag: intern -->
+Only in the internal version.
+<!-- /tag -->
+
+Text with <!-- tag: beta && !intern -->an inline part<!-- /tag --> in a sentence.
+\`\`\`
+
+- \`<!-- tag: EXPR -->\` opens a section, \`<!-- /tag -->\` closes the innermost open one. Sections can be nested and contain anything (also \`:::\` sections).
+- \`EXPR\`: tag names (\`[A-Za-z][A-Za-z0-9_-]*\`, case is ignored), \`!\` (not), \`&&\` (and), \`||\` (or) and parentheses.
+- If \`settings.tags\` is not empty, use only its names. Markers inside code are normal text.`;
 }
 
 function _buildProperties() {

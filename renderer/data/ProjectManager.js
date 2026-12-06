@@ -17,7 +17,7 @@ import { isPlatformWeb, isDevelopment, openFolder, showInFolder, trashPath, path
 import { combinePath } from '@core/Path.js';
 import { getPresetDocThemes } from '@data/DocThemeManager.js';
 import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
-import { DEFAULT_NODE_TAG_FIELDS, stripDefaultNodeTagFields } from '@data/TagManager.js';
+import { DEFAULT_NODE_TAG_FIELDS, stripDefaultNodeTagFields, normalizeTagList, getProjectTags, renameTagInProject, removeTagFromProject } from '@data/TagManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
 import { removeNodeIdsFromLinkRefs } from '@data/LinkManager.js';
@@ -176,6 +176,35 @@ export function setFormatGuideSettings(project, changes) {
   notifyProjectChange(project, p => {
     p.settings.formatGuide = { ...createFormatGuideSettings(), ...p.settings.formatGuide, ...changes };
   }, 'settings');
+}
+
+/**
+ * Sets the tag list of a project (project settings) in one undo step. The operations are
+ * applied first, in order: they rename / remove a tag in every text marker and entry
+ * condition (see renameTagInProject / removeTagFromProject in @data/TagManager.js).
+ * Emits `:settings`, and `:tabs:nodes` when content changed.
+ * @param {Object} project
+ * @param {Array<{ id, name, color, description }>} tags
+ * @param {Array<{ type: 'rename', oldName: string, newName: string } | { type: 'remove', name: string }>} [operations]
+ */
+export function setProjectTags(project, tags, operations = []) {
+  const nextTags = normalizeTagList(tags);
+  if (!operations.length && JSON.stringify(nextTags) === JSON.stringify(getProjectTags(project)))
+    return;
+
+  let changedEntries = 0;
+  notifyProjectChange(project, p => {
+    for (const operation of operations) {
+      changedEntries += operation.type === 'rename'
+        ? renameTagInProject(p, operation.oldName, operation.newName)
+        : removeTagFromProject(p, operation.name);
+    }
+    p.settings.tags = nextTags;
+  }, 'settings');
+
+  // the editor and the sidebar reload the content (no own undo step)
+  if (changedEntries)
+    session.notify('openProject', { value: project, previousValue: project }, 'tabs:nodes');
 }
 
 /**

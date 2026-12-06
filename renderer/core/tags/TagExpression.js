@@ -225,6 +225,88 @@ function _collectNames(text) {
   return [...names];
 }
 
+// ─── Rewriting ──────────────────────────────────────────────────────────────
+
+const PRECEDENCE = { or: 1, and: 2, not: 3, name: 4 };
+
+/**
+ * Writes an ast back as text, with parentheses only where they are needed.
+ * @param {TagAst|null} ast
+ * @returns {string} '' for null
+ */
+export function stringifyTagExpression(ast) {
+  if (!ast)
+    return '';
+
+  const write = (node, parentPrecedence) => {
+    const precedence = PRECEDENCE[node.type];
+    let text;
+    switch (node.type) {
+      case 'name': text = node.name; break;
+      case 'not':  text = `!${write(node.operand, precedence)}`; break;
+      case 'and':  text = node.items.map(item => write(item, precedence)).join(' && '); break;
+      case 'or':   text = node.items.map(item => write(item, precedence)).join(' || '); break;
+      default:     text = '';
+    }
+    return precedence < parentPrecedence ? `(${text})` : text;
+  };
+  return write(ast, 0);
+}
+
+/**
+ * Replaces a tag name in an expression (whole names, ignoring case). Works on invalid
+ * expressions too, everything else of the text stays as it is.
+ * @param {string} text
+ * @param {string} oldName
+ * @param {string} newName
+ * @returns {string}
+ */
+export function renameTagInExpression(text, oldName, newName) {
+  const source = String(text ?? '');
+  const key = normalizeTagName(oldName);
+  return source.replace(/[A-Za-z][A-Za-z0-9_-]*/g, (name, index) => {
+    const before = source[index - 1];
+    if (before && NAME_CHAR_REGEX.test(before))
+      return name;
+    return normalizeTagName(name) === key ? newName : name;
+  });
+}
+
+/**
+ * Takes a tag out of an expression, the rest stays valid:
+ *   `a && del` -> `a`, `(del || b) && c` -> `b && c`, `!del` -> ''
+ * Invalid expressions are returned unchanged.
+ * @param {string} text
+ * @param {string} name
+ * @returns {{ text: string, changed: boolean }} text '' when no tag is left
+ */
+export function removeTagFromExpression(text, name) {
+  const parsed = parseTagExpression(text);
+  const key = normalizeTagName(name);
+  if (parsed.error || !parsed.names.includes(key))
+    return { text: String(text ?? ''), changed: false };
+
+  const remove = (node) => {
+    switch (node.type) {
+      case 'name': return node.name === key ? null : node;
+      case 'not': {
+        const operand = remove(node.operand);
+        return operand ? { type: 'not', operand } : null;
+      }
+      case 'and':
+      case 'or': {
+        const items = node.items.map(remove).filter(Boolean);
+        if (!items.length)
+          return null;
+        return items.length === 1 ? items[0] : { type: node.type, items };
+      }
+      default: return null;
+    }
+  };
+
+  return { text: stringifyTagExpression(remove(parsed.ast)), changed: true };
+}
+
 /**
  * Turns a list / set of tag names into the set evaluateTagExpression expects.
  * @param {Iterable<string>|null|undefined} tags

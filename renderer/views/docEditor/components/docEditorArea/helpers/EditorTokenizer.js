@@ -1,4 +1,5 @@
 import { t } from '@core/i18n/I18n.js';
+import { parseTagExpression, normalizeTagName } from '@core/tags/TagExpression.js';
 /**
  * EditorTokenizer - line based Markdown tokenizer for the editor highlighting.
  *
@@ -7,6 +8,9 @@ import { t } from '@core/i18n/I18n.js';
  * has to re-tokenize changed lines. Returns HTML with `ehl-<token>` classes,
  * the token names match EDITOR_COLOR_TOKENS in @common/EditorColors.js.
  * The syntax follows @core/markdownParser/MarkdownParser.js.
+ * Tag markers (`<!-- tag: a && !b -->`, `<!-- /tag -->`, see @core/tags/TagFilter.js) are
+ * comments with their own colors: `ehl-tag`, names `ehl-tag-name` with `data-tag` (color of
+ * the tag, @common/TagColors.js).
  */
 
 /**
@@ -39,6 +43,10 @@ const PROPERTY_OPEN_REGEX = /^[ \t]*\{[ \t]*$/;
 const PROPERTY_CLOSE_REGEX = /^[ \t]*\}[ \t]*$/;
 const BLANK_REGEX = /^[ \t]*$/;
 const PROPERTY_TOKEN_REGEX = /([a-zA-Z][\w-]*)(?:(=)("[^"\n]*"|[^\s;"]+))?/g;
+// same marker syntax as @core/tags/TagFilter.js
+const TAG_OPEN_REGEX = /^(<!--[ \t]*tag[ \t]*:)([\s\S]*?)(-->)$/i;
+const TAG_CLOSE_REGEX = /^<!--[ \t]*\/[ \t]*tag[ \t]*-->$/i;
+const TAG_EXPRESSION_TOKEN_REGEX = /([A-Za-z][A-Za-z0-9_-]*)|(&&|\|\||[!()])/g;
 
 /**
  * Lines that open a block without a matching end: a code fence or comment still open at the
@@ -120,10 +128,20 @@ const INLINE_SOURCE = [
  * @param {(label: string) => boolean} [options.isFootnoteValid] - [^label] references without a definition (false) are marked
  * @param {boolean} [options.unclosed] - the line opens a block that is never closed (code fence, `:::` section,
  *   multi-line property block, comment): its opening marker is marked like a broken link (see findUnclosedLines)
+ * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo] - unknown tag names are
+ *   marked, the description is the tooltip of a name
+ * @param {Array<string|null>|null} [options.tagMarkerIssues] - problem of the n-th tag marker of the line that needs
+ *   the whole text (missing end, end without section), null = fine
  * @returns {{ html: string, state: LineState }} state at the end of the line
  */
-export function tokenizeLine(line, state, { getRefError = () => null, isFootnoteValid = () => true, unclosed = false } = {}) {
-  const ctx = { state: { ...state }, getRefError, isFootnoteValid, unclosed, table: false };
+export function tokenizeLine(line, state, {
+  getRefError = () => null,
+  isFootnoteValid = () => true,
+  unclosed = false,
+  getTagInfo = () => ({ unknown: false, description: '' }),
+  tagMarkerIssues = null,
+} = {}) {
+  const ctx = { state: { ...state }, getRefError, isFootnoteValid, unclosed, table: false, getTagInfo, tagMarkerIssues, tagMarker: 0 };
   return { html: _line(line, ctx), state: ctx.state };
 }
 
@@ -253,7 +271,8 @@ function _inline(text, ctx) {
           return html + _missingEnd('<!--', '-->') + _span('comment', text.slice(match.index + 4));
         return html + _span('comment', text.slice(match.index));
       }
-      html += _span('comment', text.slice(match.index, end + 3));
+      const comment = text.slice(match.index, end + 3);
+      html += _tagMarker(comment, ctx) ?? _span('comment', comment);
       last = end + 3;
       regex.lastIndex = last;
     } else if (groups.ticks) {
@@ -304,6 +323,59 @@ function _properties(text) {
     last = match.index + match[0].length;
   }
 
+  return html + _escape(text.slice(last));
+}
+
+/**
+ * `<!-- tag: EXPR -->` / `<!-- /tag -->`, null for other comments.
+ * @param {string} comment - a whole comment of the line
+ */
+function _tagMarker(comment, ctx) {
+  const open = comment.match(TAG_OPEN_REGEX);
+  const close = !open && TAG_CLOSE_REGEX.test(comment);
+  if (!open && !close)
+    return null;
+
+  const issue = ctx.tagMarkerIssues?.[ctx.tagMarker] ?? null;
+  ctx.tagMarker++;
+
+  if (close)
+    return issue ? _errorSpan(comment, issue) : _span('tag', comment);
+
+  const [, head, expression, end] = open;
+  return (issue ? _errorSpan(head, issue) : _span('tag', head))
+    + _tagExpression(expression, ctx)
+    + _span('tag', end);
+}
+
+/** Names (own color, description as tooltip) and operators of a tag expression. */
+function _tagExpression(text, ctx) {
+  const parsed = parseTagExpression(text);
+  if (parsed.error) {
+    const reason = t(`tags.expressionErrors.${parsed.error.code}`);
+    return _errorSpan(text, t('tags.invalidExpression', { reason }));
+  }
+
+  let html = '';
+  let last = 0;
+  for (const match of text.matchAll(TAG_EXPRESSION_TOKEN_REGEX)) {
+    html += _escape(text.slice(last, match.index));
+    last = match.index + match[0].length;
+
+    const [token, name] = match;
+    if (!name) {
+      html += _span('tag', token);
+      continue;
+    }
+
+    const info = ctx.getTagInfo(name);
+    if (info.unknown) {
+      html += _errorSpan(name, t('tags.unknownTag', { name }));
+      continue;
+    }
+    const tooltip = info.description ? ` data-tooltip="${_escape(info.description).replace(/"/g, '&quot;')}"` : '';
+    html += `<span class="ehl-tag-name" data-tag="${normalizeTagName(name)}"${tooltip}>${_escape(name)}</span>`;
+  }
   return html + _escape(text.slice(last));
 }
 

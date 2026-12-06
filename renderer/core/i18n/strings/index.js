@@ -22,6 +22,7 @@ import regexGlossary from './regexGlossary.js';
 import data from './data.js';
 import commands from './commands.js';
 import tutorial from './tutorial.js';
+import tags from './tags.js';
 
 /**
  * All texts of the app UI. One file per area, the file name is the first part of the key
@@ -52,4 +53,5 @@ export const strings = {
   data,
   commands,
   tutorial,
+  tags,
 };

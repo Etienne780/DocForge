@@ -37,6 +37,8 @@ const TOOLBAR_ICONS = {
   'footnote':       getFootnoteIcon,
 };
 import { applyEditorColors } from '@common/EditorColors.js';
+import { applyTagColors } from '@common/TagColors.js';
+import { getProjectTags, findProjectTagByName } from '@data/TagManager.js';
 import { setGoToLineTarget, getActiveEnd, getLineColumn, getLineStart, getLinePosition } from '@common/GoToLine.js';
 import { EditorHighlighter } from './helpers/EditorHighlighter.js';
 import { EditorAutocomplete } from './helpers/EditorAutocomplete.js';
@@ -95,11 +97,13 @@ export default class DocEditorArea extends Component {
 
       this._activeProject = value;
       this._applyTabSize();
+      this._refreshTags();
       this._loadActiveNode();
     });
     // tab size (project settings, also undo / redo)
     this._applyTabSize();
     this.subscribe('session:change:openProject:settings', () => {
+      this._refreshTags();
       if (this._applyTabSize()) {
         const input = this.element('editor-input');
         if (!input.disabled)
@@ -365,7 +369,17 @@ export default class DocEditorArea extends Component {
         const status = getLinkStatus(this._activeProject, link);
         return status.ok ? null : t('editor.brokenLink', { reason: status.reason });
       },
+      // unknown only when the project has a tag list
+      getTagInfo: name => {
+        const tag = findProjectTagByName(this._activeProject, name);
+        return {
+          unknown: !tag && getProjectTags(this._activeProject).length > 0,
+          description: tag?.description ?? '',
+        };
+      },
     });
+    this._tagsKey = this._getTagsKey();
+    applyTagColors(this._activeProject);
     applyEditorColors(this.element('editor-input-container'));
     this._autocomplete = new EditorAutocomplete(editorInput, this._highlighter, {
       getProject: () => this._activeProject,
@@ -488,6 +502,20 @@ export default class DocEditorArea extends Component {
 
     projectSession.entryScroll ??= new Map();
     projectSession.entryScroll.set(nodeId, { editor: this.element('editor-input').scrollTop, preview: previewTop });
+  }
+
+  _getTagsKey() {
+    return JSON.stringify(getProjectTags(this._activeProject));
+  }
+
+  /** Tag list changed (project settings, undo, other project): colors and highlighting of the markers. */
+  _refreshTags() {
+    applyTagColors(this._activeProject);
+    const key = this._getTagsKey();
+    if (key === this._tagsKey)
+      return;
+    this._tagsKey = key;
+    this._highlighter?.refresh();
   }
 
   _loadActiveNode() {

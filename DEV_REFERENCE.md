@@ -520,6 +520,9 @@ parseTagExpression(text)          // -> { ast, names, error } - names lower-case
 evaluateTagExpression(ast, activeTags)  // -> boolean, false for a null ast
 isValidTagName(name) / normalizeTagName(name) / toActiveTagSet(iterable)
 TAG_EXPRESSION_ERROR              // empty | invalidCharacter | missingOperand | missingOperator | missingClose | unexpectedClose
+stringifyTagExpression(ast)       // text with parentheses only where needed
+renameTagInExpression(text, oldName, newName)  // whole names, ignoring case, also in invalid expressions
+removeTagFromExpression(text, name)  // -> { text, changed }: `a && del` -> `a`, `!del` -> ''; invalid ones stay
 
 // @core/tags/TagFilter.js
 findTagRanges(markdown)           // -> { ranges, markers, issues, propertyComments } - offsets + 0-based lines (editor, overlay, tag view)
@@ -528,6 +531,7 @@ findTagRanges(markdown)           // -> { ranges, markers, issues, propertyComme
 getIncludedTagRanges(ranges, activeTags)  // -> boolean[] by range index (null = all)
 applyTagFilter(markdown, activeTags = null)  // -> { text, issues, lineMap } - runs before the parser
 TAG_ISSUE                         // invalidExpression | missingEnd | orphanEnd; issue: { code, start, end, line, error? }
+rewriteTagMarkers(markdown, rewrite)  // rewrite(expression, range) -> new text | null (removes marker + end, content stays) | undefined
 
 // @data/TagManager.js
 createTag(name, { color, description }) / generateTagId()   // 'tag_…'
@@ -538,7 +542,21 @@ normalizeNodeTagFields(node)      // read the fields through this: snapshots (un
 stripDefaultNodeTagFields(node)   // used by cleanSaveProject/cleanExportProject and the folder config
 hasNodeTagExpression(node)
 isNodeIncluded(node, ancestors, activeTags)  // own condition && (parent's, if node.inheritTags && parent.propagateTags)
+renameTagInProject(project, oldName, newName) / removeTagFromProject(project, name)  // all markers + entry conditions, mutate, -> changed entries
+collectUsedTagNames(project)      // lower-cased names used in markers and entry conditions (suggestions without tag list)
+
+// @data/ProjectManager.js
+setProjectTags(project, tags, operations = [])  // one undo step: operations ({ type: 'rename', oldName, newName } |
+                                  // { type: 'remove', name }) first, then settings.tags; emits :settings (+ :tabs:nodes if content changed)
+
+// @common/TagColors.js
+applyTagColors(project)           // blob stylesheet: [data-tag="<name>"] { --tag-color } for tags with own color
 ```
+
+Tag list (project settings, `core/modal/ProjectSettingsTags.js`): works on a copy, applied on Save via
+`setProjectTags`. Renaming (inline) or deleting a tag that is used in the project asks whether markers and
+entry conditions change too (checkbox, default on). Default tag color: editor token `tag` (`--editor-color-tag`),
+own colors via `applyTagColors()` (DocEditorArea on project / settings change). Texts: `strings/tags.js`.
 
 ### Reference Links (`@data/LinkManager.js`)
 
@@ -1732,16 +1750,20 @@ IME and the helpers above keep working) but its text is transparent. `.editor-hi
 the textarea's client area and moved with its scroll position. One `.editor-highlight__line` per source line.
 
 ```js
-const highlighter = new EditorHighlighter(textarea, { getRefError?(slug) -> string|null })  // inserts the layer before the textarea
+const highlighter = new EditorHighlighter(textarea, { getRefError?(slug) -> string|null, getTagInfo?(name) -> { unknown, description } })  // inserts the layer before the textarea
 highlighter.update()    // renders the changed lines; `input` events call it, after textarea.value = ... call it yourself
 highlighter.refresh()   // renders every line again (link states changed, other project)
 highlighter.destroy()
-tokenizeLine(line, state, { getRefError?, isFootnoteValid?, unclosed? }) -> { html, state }   // INITIAL_LINE_STATE, lineStateKey(state)
+tokenizeLine(line, state, { getRefError?, isFootnoteValid?, unclosed?, getTagInfo?, tagMarkerIssues? }) -> { html, state }   // INITIAL_LINE_STATE, lineStateKey(state)
 findUnclosedLines(lines, getStartState, getEndState) -> Set<lineIndex>   // openers without an end: code fence / comment open at the end,
 // multi-line { block ended by a blank line or the end, ::: Title without :::. The highlighter re-renders those lines with
 // unclosed: true after every update (_markUnclosed), the opening marker then gets ehl-ref-broken (like broken links)
 // and data-tooltip="Missing end "...""; tokens with data-tooltip set the textarea title while the mouse is over them.
 // getRefError: DocEditorArea returns "Unknown link ..." / "Broken link: <getLinkStatus reason>", the link gets ehl-ref-broken + that tooltip
+// Tag markers (comments on one line): ehl-tag, names ehl-tag-name with data-tag (color: --tag-color, see §5 Tags) and the
+// description as data-tooltip. Invalid expressions and unknown names (getTagInfo, only with a project tag list) get ehl-ref-broken.
+// Missing end / end without section need the whole text: update() runs findTagRanges() and passes tagMarkerIssues
+// (problem of the n-th marker of the line); lines whose problems changed are rendered again (_markTagIssues).
 ```
 
 `update()` compares the lines with the last ones (unchanged start and end), tokenizes the changed lines and
@@ -1889,7 +1911,8 @@ inline code or after a backslash. `EditorAutocomplete` takes `getNodeId` for the
 ` + fence, cursor in the empty line) | 1 character, after `diff:` right away |
 | `[^label` | footnote labels of the entry (definition text / "No definition yet"), adds `]`; at the start of a line it writes a definition (`label]: `) and undefined labels come first | `[^` |
 | `[` | `[toc]` at the start of a line (adds `]` if missing, letters filter it); right after `[` also `[text](url)` (`text` selected), `[[` and `[^` (both reopen their own list) and, after a list marker, `[ ]` / `[x]` | `[`, closes when nothing matches |
-| `<`, `<!`, `<!-`, `<!--` | `<!--  -->` (cursor inside); at the start of an empty line also a multi-line comment | `<` (Enter passes, see below) |
+| `<`, `<!`, `<!-`, `<!--` | `<!--  -->` (cursor inside); at the start of an empty line also a multi-line comment; tag section `<!-- tag:  --><!-- /tag -->` (on own lines at the start of an empty line too, cursor at the expression, reopens the names) and `<!-- /tag -->` | `<` (Enter passes, see below) |
+| `<!-- tag: ` and after `!`, `&&`, `\|\|`, `(` in it | tag names of `settings.tags` (description as detail), without a list the names used in the project | right away |
 | `:::` alone at the start of a line | `::: Title` + empty line + `:::`, also with `{open}` above (`Title` selected); not when a section above is still open (then it closes it) | `:::` (Enter passes) |
 | `- ` / `1. ` / `n. ` of the first item of a list | `[ ] ` / `[x] ` | right away |
 | `{#anchor` | slug of the heading of the line, anchors that links of the project point to in this entry but that are missing (names already in the entry are left out), adds `}` if missing | `{#` |
@@ -1901,7 +1924,7 @@ with `MarkdownParser.js` and the format guide (`FormatGuideBuilder.js`).
 
 ```js
 EDITOR_COLOR_TOKENS                    // [{ id, name }]: text, markup, heading, bold, italic, code, code-block, link, link-url,
-                                       // ref, ref-broken, anchor, escape, property, property-value, comment, list, quote, table, selection,
+                                       // ref, ref-broken, anchor, escape, property, property-value, comment, tag, list, quote, table, selection,
                                        // search-match, search-active, search-active-border, search-range
 applyEditorColors(element)             // removes old inline --editor-color-* variables (the colors come from the app theme)
 getEditorColorVar(id)                  // '--editor-color-<id>'

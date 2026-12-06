@@ -377,6 +377,63 @@ export function applyTagFilter(markdown, activeTags = null) {
 }
 
 /**
+ * Rewrites the expressions of all open markers (e.g. to rename or remove a tag).
+ * @param {string} markdown
+ * @param {(expression: string, range: TagRange) => string|null|undefined} rewrite -
+ *   new expression text, null removes the marker and its end (the content stays),
+ *   undefined keeps the marker as it is
+ * @returns {{ text: string, changed: boolean }}
+ */
+export function rewriteTagMarkers(markdown, rewrite) {
+  const text = String(markdown ?? '');
+  const scan = findTagRanges(text);
+  const edits = [];
+
+  for (const range of scan.ranges) {
+    const result = rewrite(range.expression, range);
+    if (result === undefined)
+      continue;
+
+    if (result === null) {
+      edits.push(_markerRemoval(text, range.open));
+      if (range.close)
+        edits.push(_markerRemoval(text, range.close));
+      continue;
+    }
+
+    // keep the whitespace around the expression
+    const expression = range.expression;
+    const lead = expression.match(/^\s*/)[0];
+    const trail = expression.match(/\s*$/)[0];
+    const next = `${lead || ' '}${result.trim()}${trail || ' '}`;
+    if (next !== expression)
+      edits.push({ start: range.open.expressionStart, end: range.open.expressionStart + expression.length, text: next });
+  }
+
+  if (!edits.length)
+    return { text, changed: false };
+
+  edits.sort((a, b) => b.start - a.start);
+  let out = text;
+  for (const edit of edits)
+    out = out.slice(0, edit.start) + edit.text + out.slice(edit.end);
+  return { text: out, changed: true };
+}
+
+/** Edit that removes a marker; a marker alone on its line takes the line with it. */
+function _markerRemoval(text, marker) {
+  if (!marker.block)
+    return { start: marker.start, end: marker.end, text: '' };
+
+  const lineStart = text.lastIndexOf('\n', marker.start - 1) + 1;
+  const lineEndIndex = text.indexOf('\n', marker.end);
+  if (lineEndIndex !== -1)
+    return { start: lineStart, end: lineEndIndex + 1, text: '' };
+  // last line: take the line break before it
+  return { start: Math.max(0, lineStart - 1), end: text.length, text: '' };
+}
+
+/**
  * Marks property blocks for removal whose element (the first line below them that
  * is not only tag markers) was removed by the filter.
  */

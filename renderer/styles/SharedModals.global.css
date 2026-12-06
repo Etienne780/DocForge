@@ -552,3 +552,81 @@
 .project-settings__number {
   width: 90px;
 }
+
+/* tag list (ProjectSettingsTags.js): "⋯" per row, with Shift held the quick actions instead */
+.project-tags {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xs);
+}
+
+.project-tags__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.project-tags__row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-radius: var(--spacing-xxs);
+}
+
+.project-tags__row:hover {
+  background: var(--background-surface);
+}
+
+.project-tags__name {
+  flex: 0 0 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-family-mono);
+}
+
+.project-tags__row .inline-rename {
+  flex: 0 0 140px;
+  min-width: 0;
+}
+
+.project-tags__description {
+  flex: 1;
+  min-width: 0;
+}
+
+.project-tags__actions {
+  display: flex;
+  gap: var(--spacing-xxs);
+  visibility: hidden;
+}
+
+.project-tags__row:hover .project-tags__actions,
+.project-tags__row:focus-within .project-tags__actions,
+.project-tags__actions:has(.open) {
+  visibility: visible;
+}
+
+.project-tags__actions .project-tags__quick-action {
+  display: none;
+}
+
+.project-tags--shift .project-tags__row:hover .project-tags__quick-action {
+  display: inline-flex;
+}
+
+.project-tags--shift .project-tags__row:hover .project-tags__more {
+  display: none;
+}
+
+.project-tags__new {
+  flex: 1;
+  font-family: var(--font-family-mono);
+}
+
+/* after the hover rules */
+.project-tags__row.is-renaming .project-tags__actions {
+  visibility: hidden;
+}
