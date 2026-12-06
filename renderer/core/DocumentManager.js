@@ -19,6 +19,7 @@ import { ElectronDocumentIOAdapter } from '@core/documentIO/ElectronDocumentIOAd
 import { WebDocumentIOAdapter } from '@core/documentIO/WebDocumentIOAdapter.js';
 import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId } from '@data/ProjectManager.js';
 import { stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
+import { stripDefaultNodeTagFields } from '@data/TagManager.js';
 import { buildFormatGuide, isFormatGuideEnabled } from '@common/FormatGuideBuilder.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { migrateTheme } from '@migration/ThemeMigration.js';
@@ -428,12 +429,16 @@ export function serializeProject(project, kind) {
     node.fileName = fileName;
     nodeContents[tabFolderName][fileName] = { id: node.id, name: node.name, content: node.content ?? '' };
     const { type, mergeDescendants } = stripUnusedNodeTypeFields(node);
+    const { tagExpression, inheritTags, propagateTags } = stripDefaultNodeTagFields(node);
     return {
       id: node.id,
       name: node.name,
       fileName,
       type,
       ...(mergeDescendants !== undefined ? { mergeDescendants } : {}),
+      ...(tagExpression !== undefined ? { tagExpression } : {}),
+      ...(inheritTags !== undefined ? { inheritTags } : {}),
+      ...(propagateTags !== undefined ? { propagateTags } : {}),
       children: stripContent(node.children, tabFolderName, usedNodeNames),
     };
   });
@@ -552,6 +557,9 @@ function _reconcileFolderProject(parsed) {
         content: file?.content ?? '',
         type: node.type,
         mergeDescendants: node.mergeDescendants,
+        tagExpression: node.tagExpression,
+        inheritTags: node.inheritTags,
+        propagateTags: node.propagateTags,
         children: mergeTree(node.children),
       };
     });

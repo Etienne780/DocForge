@@ -111,7 +111,7 @@ export function parsePropertyBlock(text) {
  * @param {number} start
  * @returns {{ end: number, properties: BlockProperties }|null} end: last line of the block
  */
-function matchPropertyBlock(lines, start) {
+export function matchPropertyBlock(lines, start) {
   const single = lines[start].match(/^[ \t]*\{(.*)\}[ \t]*$/);
   if (single) {
     const properties = parsePropertyBlock(single[1]);

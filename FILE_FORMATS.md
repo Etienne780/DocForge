@@ -115,7 +115,8 @@ IDs when it imports a project anyway.
       "isThemePreset": true,         // true: currentThemeId is a built-in theme
       "currentThemeId": "theme_Dark",// null: fallback theme
       "formatGuide": { "enabled": false, "preferences": "" },
-      "tabSize": 2                   // 1-16
+      "tabSize": 2,                  // 1-16
+      "tags": [ /* Tag */ ]          // optional list of known tags
     }
   }
 }
@@ -136,9 +137,31 @@ IDs when it imports a project anyway.
   "content": "# Getting started\n\n…",  // Markdown, LF line endings
   "type": "page",                       // "page" | "folder" | "merged"
   "mergeDescendants": "embed",          // "embed" | "separate", only for type "merged"
+  "tagExpression": "intern && !beta",   // condition of the entry, missing = "" (none)
+  "inheritTags": false,                 // also needs the parent's condition, missing = true
+  "propagateTags": false,               // children may inherit the condition, missing = true
   "children": [ /* Node */ ]
 }
 ```
+
+`tagExpression`, `inheritTags` and `propagateTags` are only written when they differ from
+their default. An entry inherits the condition of its parent when it has `inheritTags` and
+the parent has `propagateTags`.
+
+**Tag** (entry of `settings.tags`)
+
+```jsonc
+{
+  "id": "tag_…",
+  "name": "intern",          // [A-Za-z][A-Za-z0-9_-]*, unique ignoring case
+  "color": "#e06c75",        // "" = default tag color
+  "description": ""          // optional tooltip
+}
+```
+
+Tags are used in the Markdown as HTML comments, `<!-- tag: EXPR -->` … `<!-- /tag -->`.
+`EXPR` uses tag names, `!`, `&&`, `||` and parentheses. Names are compared ignoring case.
+Tags that are not in `settings.tags` are allowed.
 
 **Link** (reference link, used as `[[slug]]` in the Markdown)
 
@@ -326,6 +349,7 @@ envelope and run every project migration step on load (see [§7](#7-compatibilit
         "id": "tab_…", "name": "Documentation", "folderName": "Documentation",
         "nodes": [
           { "id": "node_…", "name": "Intro", "fileName": "Intro", "type": "page", "children": [] }
+          // + mergeDescendants, tagExpression, inheritTags, propagateTags as in .dfproj
         ]
       }
     ]
@@ -434,7 +458,7 @@ read. Projects from 1.x had to be exported as `.dfproj` and imported again; the 
 | 2 | 2.0.0 | Envelope. The theme moved into the project (`themes[]`, `settings.isThemePreset`, `settings.currentThemeId`); `languages[]` and `languagesStyles[]` were added; folder projects were introduced. Schema 1 was never written |
 | 3 | 2.3.0 | Entries got `type` (`page` \| `folder` \| `merged`, old entries become `page`) and `mergeDescendants`; projects got reference `links[]` |
 | 4 | 2.4.0 | `settings.formatGuide` (`{ enabled: false, preferences: '' }`) and `settings.tabSize` (old projects get 2) |
-| 5 | 3.0.0 | `themes[]`, `languages[]` and `languagesStyles[]` are stored in their own envelope (`theme` / `language` / `highlightStyle`, see [§2](#2-the-envelope)). Entries without one are read as theme schema 2, language schema 1 and style schema 1. `docforge.config.json` got the `project` envelope |
+| 5 | 3.0.0 | `themes[]`, `languages[]` and `languagesStyles[]` are stored in their own envelope (`theme` / `language` / `highlightStyle`, see [§2](#2-the-envelope)). Entries without one are read as theme schema 2, language schema 1 and style schema 1. `docforge.config.json` got the `project` envelope. Tags: `settings.tags` (default `[]`) and per entry `tagExpression` (`''`), `inheritTags` and `propagateTags` (`true`) |
 
 ### Doc theme (`.dftheme`) — `ThemeMigration.js`
 

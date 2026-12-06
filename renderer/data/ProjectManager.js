@@ -17,6 +17,7 @@ import { isPlatformWeb, isDevelopment, openFolder, showInFolder, trashPath, path
 import { combinePath } from '@core/Path.js';
 import { getPresetDocThemes } from '@data/DocThemeManager.js';
 import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
+import { DEFAULT_NODE_TAG_FIELDS, stripDefaultNodeTagFields } from '@data/TagManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
 import { removeNodeIdsFromLinkRefs } from '@data/LinkManager.js';
@@ -119,6 +120,7 @@ export function createNode(name, content = '', children = [], { type, mergeDesce
     content,
     type: normalizeNodeType(type),
     mergeDescendants: normalizeNodeMergeMode(mergeDescendants),
+    ...DEFAULT_NODE_TAG_FIELDS, // see @data/TagManager.js
     children,
   };
 }
@@ -135,6 +137,7 @@ export function createProjectSettings() {
     currentThemeId: presetId, // isThemePreset ? preset id : theme id
     formatGuide: createFormatGuideSettings(),
     tabSize: DEFAULT_TAB_SIZE, // createProject() sets the preferences value (defaultTabSize)
+    tags: [],                  // known tags, see @data/TagManager.js
   }
 
   return defaultSettings;
@@ -317,7 +320,7 @@ export function cleanExportProject(project) {
 }
 
 function _cleanNode(node) {
-  const rest = stripUnusedNodeTypeFields(node);
+  const rest = stripDefaultNodeTagFields(stripUnusedNodeTypeFields(node));
 
   return {
     ...rest,

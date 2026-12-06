@@ -7,6 +7,7 @@ import {
   createNode
 } from '@data/ProjectManager.js';
 import { normalizeNodeType, normalizeNodeMergeMode } from '@data/NodeTypes.js';
+import { normalizeNodeTagFields, normalizeTagList } from '@data/TagManager.js';
 import { removeUnknownProperties, normalizeLineEndings, normalizeTabSize, DEFAULT_TAB_SIZE } from '@common/Common.js';
 import { migrateTheme } from './ThemeMigration.js';
 import { migrateSyntaxDefinition } from './SyntaxDefinitionMigration.js';
@@ -90,6 +91,9 @@ const migrationSteps = {
   // (wrapEntity), so their own migrations run inside a project file too.
   // Entries without one have the schema that was current up to project schema 4.
   // Folder projects bring their themes/languages from their own files (already wrapped).
+  // Tags: settings.tags (known tags) and per entry tagExpression / inheritTags /
+  // propagateTags. Their defaults ([] / '' / true / true) are filled in by
+  // migrateProject / migrateNode, which also run for current files.
   5: (project) => ({
     ...project,
     themes:          _wrapLegacyEntries(project?.themes, 'theme', 2),
@@ -113,7 +117,7 @@ export function migrateProject(raw, storedVersion = 0) {
   const tmp = {
     ...defaultProject,
     ...project,
-    settings: { ...createProjectSettings(), ...project.settings },
+    settings: _migrateSettings(project.settings),
     session: createProjectSession(), // Always new session data
     tabs: Array.isArray(project.tabs)
       ? project.tabs.map(migrateTab)
@@ -133,6 +137,17 @@ export function migrateProject(raw, storedVersion = 0) {
   // removes old props or user added ones
   removeUnknownProperties(tmp, defaultProject);
   return tmp;
+}
+
+/**
+ * Fills missing settings with their defaults and cleans the tag list.
+ * @param {Object|undefined} settings
+ * @returns {Object}
+ */
+function _migrateSettings(settings) {
+  const merged = { ...createProjectSettings(), ...settings };
+  merged.tags = normalizeTagList(merged.tags);
+  return merged;
 }
 
 /**
@@ -184,6 +199,7 @@ export function migrateNode(node) {
     content: normalizeLineEndings(node.content ?? defaultNode.content),
     type: normalizeNodeType(node.type),
     mergeDescendants: normalizeNodeMergeMode(node.mergeDescendants),
+    ...normalizeNodeTagFields(node),
     children: Array.isArray(node.children)
       ? node.children.map(child => migrateNode(child))
       : []

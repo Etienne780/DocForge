@@ -348,7 +348,7 @@ createProject(name)            // -> Project (see §15)
 createDefaultTab()             // -> { id, name: 'Dokumentation', nodes: [createNode('New Entry', '# New Entry\n\n')] }
 createTab(tabname, project?)   // creates a tab, pushes it onto project.tabs if given
 createNode(name, content = '', children = [], { type?, mergeDescendants? } = {})  // -> Node (see §15)
-createProjectSettings()        // -> { isThemePreset: true, currentThemeId: <first doc theme preset id>, formatGuide, tabSize: DEFAULT_TAB_SIZE }
+createProjectSettings()        // -> { isThemePreset: true, currentThemeId: <first doc theme preset id>, formatGuide, tabSize: DEFAULT_TAB_SIZE, tags: [] }
                                //    (also the fallback when loading; only createProject() sets tabSize = state defaultTabSize)
 createFormatGuideSettings()    // -> { enabled: false, preferences: '' } (project.settings.formatGuide)
 createProjectSession()         // -> project.session (see §15)
@@ -494,6 +494,51 @@ getNodeExportRole(path)                // -> { type, embedded, mergedInto } for 
 ```
 
 Type changes are emitted as `session:change:openProject:tabs:nodes:type`.
+
+### Tags (`@core/tags/`, `@data/TagManager.js`)
+
+Content is marked with tag regions in the Markdown, entries with their own condition. A filter
+with a set of **active tags** leaves out what doesn't match (export / preview); without active
+tags (`null`) everything is shown and only the markers are removed.
+
+```md
+<!-- tag: intern -->            block region (marker alone on its line)
+...
+<!-- /tag -->
+Text <!-- tag: beta && !intern -->inline<!-- /tag --> text
+```
+
+- Markers are HTML comments, found with the parser's comment rules: not in code, not after `\`.
+- Expression: names `[A-Za-z][A-Za-z0-9_-]*` (compared lower-cased), `!`, `&&`, `||`, `( )` (precedence in that order).
+- Regions nest (inner = AND of all around it) and may cross `:::` sections; a region renders no HTML.
+- Invalid expression -> left out when filtering. Missing end -> runs to the end of the entry. End without region -> removed.
+- A property block belongs to the element below the markers: removed together with that element.
+
+```js
+// @core/tags/TagExpression.js
+parseTagExpression(text)          // -> { ast, names, error } - names lower-cased, also when invalid; error: { code, start, end }
+evaluateTagExpression(ast, activeTags)  // -> boolean, false for a null ast
+isValidTagName(name) / normalizeTagName(name) / toActiveTagSet(iterable)
+TAG_EXPRESSION_ERROR              // empty | invalidCharacter | missingOperand | missingOperator | missingClose | unexpectedClose
+
+// @core/tags/TagFilter.js
+findTagRanges(markdown)           // -> { ranges, markers, issues, propertyComments } - offsets + 0-based lines (editor, overlay, tag view)
+//   range: { index, open, close, start, end, contentStart, contentEnd, expression, parsed, depth, parent }
+//   marker: { type: 'open'|'close', start, end, line, block, expression?, expressionStart? }
+getIncludedTagRanges(ranges, activeTags)  // -> boolean[] by range index (null = all)
+applyTagFilter(markdown, activeTags = null)  // -> { text, issues, lineMap } - runs before the parser
+TAG_ISSUE                         // invalidExpression | missingEnd | orphanEnd; issue: { code, start, end, line, error? }
+
+// @data/TagManager.js
+createTag(name, { color, description }) / generateTagId()   // 'tag_…'
+normalizeTagList(tags) / normalizeTagColor(color)           // used by the migration
+getProjectTags(project) / findProjectTagByName(project, name)
+DEFAULT_NODE_TAG_FIELDS           // { tagExpression: '', inheritTags: true, propagateTags: true }
+normalizeNodeTagFields(node)      // read the fields through this: snapshots (undo, clone) drop default values
+stripDefaultNodeTagFields(node)   // used by cleanSaveProject/cleanExportProject and the folder config
+hasNodeTagExpression(node)
+isNodeIncluded(node, ancestors, activeTags)  // own condition && (parent's, if node.inheritTags && parent.propagateTags)
+```
 
 ### Reference Links (`@data/LinkManager.js`)
 
@@ -2153,6 +2198,9 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
       preferences: '',             // author's documentation preferences, included in the guide
     },
     tabSize:        2,             // 1-16, spaces per Tab / tab width (see §5 setProjectTabSize); new projects: state defaultTabSize
+    tags: [                        // optional list of known tags (see §5 Tags)
+      { id: 'tag_…', name: 'intern', color: '', description: '' },  // color: '#rrggbb' or '' = default color
+    ],
   },
 
   sourcePath: null,   // absolute path; null on web
@@ -2200,6 +2248,10 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
   content:  '# display\n\nThe display property...',
   type:     'page',              // 'page' | 'folder' | 'merged' (see §5 Node Types)
   mergeDescendants: 'embed',     // 'embed' | 'separate' - only used and saved for 'merged'
+  tagExpression: '',             // condition of the entry, '' = none (see §5 Tags)
+  inheritTags:   true,           // also needs the parent's condition
+  propagateTags: true,           // children may inherit this condition
+  // the three tag fields are only saved when not default
   children: [ /* Node, ... */ ],
 }
 ```
@@ -2337,7 +2389,7 @@ their names, made filesystem-safe with `uniqueSlug()` (collisions become
 <projectFolder>/
   docforge.config.json     <- FILE_EXTENSION_PROJECT_CONFIG
                               { id, name, settings, languagesStyles, links, tabs: [{ id, name, folderName,
-                                nodes: [{ id, name, fileName, type, mergeDescendants?, children }] }] }  - no content
+                                nodes: [{ id, name, fileName, type, mergeDescendants?, tagExpression?, inheritTags?, propagateTags?, children }] }] }  - no content
   docforge.README.md       <- FORMAT_GUIDE_FILE, only if settings.formatGuide.enabled (generated, never read)
   themes/                  <- PROJECT_THEMES_DIR, one <slug>.dftheme per project.themes[]
   languages/               <- PROJECT_LANGUAGES_DIR, one <slug>.dflang per project.languages[]

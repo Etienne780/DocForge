@@ -137,7 +137,8 @@ The project data sits in \`data\`. \`kind\` and \`storageVersion\` are the forma
       "isThemePreset": true,
       "currentThemeId": "theme_…",
       "formatGuide": { "enabled": true, "preferences": "" },
-      "tabSize": 2
+      "tabSize": 2,
+      "tags": []
     },
     "languagesStyles": [],
     "links": [],
@@ -169,6 +170,7 @@ The project data sits in \`data\`. \`kind\` and \`storageVersion\` are the forma
 | \`settings.currentThemeId\` | Active theme. Built-in themes: ${themeIds}. |
 | \`settings.formatGuide\` | Settings of this file: \`enabled\` and the author \`preferences\`. |
 | \`settings.tabSize\` | Tab size of the project (1 to 16): spaces the Tab key inserts, width of a tab character in code blocks, tab width in tree blocks and of \`indent=tab\`. Indent new content with this many spaces. |
+| \`settings.tags\` | Optional list of known tags: \`{ id, name, color, description }\`. \`name\` is \`[A-Za-z][A-Za-z0-9_-]*\`, unique ignoring case. \`color\` is \`#rrggbb\` or empty (default color). |
 | \`languagesStyles\` | Project highlight colors for languages. Edited in ${APP_NAME}, leave as is. |
 | \`links\` | Reference links, see [Reference links](#reference-links). |
 | \`tabs[]\` | Tabs in display order. \`folderName\` is the folder in \`${PROJECT_TABS_DIR}/\`. |
@@ -176,8 +178,11 @@ The project data sits in \`data\`. \`kind\` and \`storageVersion\` are the forma
 | \`node.fileName\` | File name of the entry in its tab folder, without \`.md\`. |
 | \`node.type\` | Entry type, see [Entry types](#entry-types). Missing = \`${DEFAULT_NODE_TYPE}\`. |
 | \`node.mergeDescendants\` | Only for \`${NODE_TYPE.MERGED}\` entries. Missing = \`${DEFAULT_NODE_MERGE_MODE}\`. |
+| \`node.tagExpression\` | Condition of the entry for filtered exports, e.g. \`intern && !beta\` (tag names, \`!\`, \`&&\`, \`\\|\\|\`, parentheses). Missing = none. |
+| \`node.inheritTags\` | \`false\`: the entry does not need the condition of its parent. Missing = \`true\`. |
+| \`node.propagateTags\` | \`false\`: the children do not inherit the condition of this entry. Missing = \`true\`. |
 
-Ids are a prefix plus random lower case letters and digits (\`tab_…\`, \`node_…\`, \`link_…\`).
+Ids are a prefix plus random lower case letters and digits (\`tab_…\`, \`node_…\`, \`link_…\`, \`tag_…\`).
 They must be unique in the project.`;
 }
 
