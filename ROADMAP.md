@@ -250,6 +250,9 @@ Last updated: 03.11.2026
 ### PRIORITY 5 — Export
 - PDF export (page break per entry)
 - Multi-page static export (one HTML file per entry, e.g. for GitHub Pages)
+- Tags: mark content and entries with tag expressions (`<!-- tag: a && !b -->`) and filter exports and the preview by active tags
+- Export scope (whole project, without some tabs, one tab, one entry) and split (one file / per tab / per entry, several files as ZIP) for HTML and PDF
+- Export profiles saved in the project
 
 ### PRIORITY 6 — Project Quality
 - Project check: empty entries, missing images, unused anchors
