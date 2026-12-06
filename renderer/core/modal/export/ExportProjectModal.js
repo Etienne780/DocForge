@@ -67,7 +67,7 @@ class ExportProjectDialog {
 
             <div data-role="scope-section">
               <div class="form-section-label">${tx('project.scope')}</div>
-              <div class="segmented" role="radiogroup">
+              <div class="segmented segmented--fill" role="radiogroup">
                 <button type="button" class="segmented__button" data-scope="project" role="radio">${tx('project.scopeProject')}</button>
                 <button type="button" class="segmented__button" data-scope="tab" role="radio">${tx('project.scopeTab')}</button>
                 <button type="button" class="segmented__button" data-scope="entry" role="radio">${tx('project.scopeEntry')}</button>
@@ -84,7 +84,7 @@ class ExportProjectDialog {
 
             <div data-role="split-section">
               <div class="form-section-label">${tx('project.split')}</div>
-              <div class="segmented" role="radiogroup">
+              <div class="segmented segmented--fill" role="radiogroup">
                 <button type="button" class="segmented__button" data-split="single" role="radio">${tx('project.splitSingle')}</button>
                 <button type="button" class="segmented__button" data-split="perTab" role="radio">${tx('project.splitPerTab')}</button>
                 <button type="button" class="segmented__button" data-split="perEntry" role="radio">${tx('project.splitPerEntry')}</button>

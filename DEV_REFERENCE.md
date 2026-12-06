@@ -1324,6 +1324,8 @@ to be unique within one file. Applies to views (`BaseView`) and components (`Com
 - Global for the whole app: `main.global.css` (with `styles/*.global.css`: theme cards, shared modals, color
   picker, theme editor settings tabs, all imported by it). Styles used by several components without a common
   parent go there.
+- Shared controls are styled once there and only adjusted by modifiers or a component class, e.g. the segment
+  switch `.segmented` > `.segmented__button` (`.is-active`; `.segmented--fill`: full width). Don't copy them.
 
 `npm run check:css` checks all `*.global.css` together for duplicates (see `scripts/CheckCss.js`); the scoped
 `X.css` files are not checked.

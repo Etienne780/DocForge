@@ -113,16 +113,16 @@ class RegexEditorModal {
   _bodyHTML() {
     const flags = this._anchoredAfter ? '' : `gd${this._caseInsensitive ? 'i' : ''}`;
     const tabs = this._example != null
-      ? `<div class="regex-editor__seg" data-role="tabs" role="tablist">
-          <button type="button" class="regex-editor__seg-button" data-tab="given" role="tab">${tx('tabGiven')}</button>
-          <button type="button" class="regex-editor__seg-button" data-tab="own" role="tab">${tx('tabOwn')}</button>
+      ? `<div class="segmented" data-role="tabs" role="tablist">
+          <button type="button" class="segmented__button" data-tab="given" role="tab">${tx('tabGiven')}</button>
+          <button type="button" class="segmented__button" data-tab="own" role="tab">${tx('tabOwn')}</button>
         </div>`
       : `<span class="regex-editor__label">${tx('example')}</span>`;
     const modes = this._anchoredAfter
       ? ''
-      : `<div class="regex-editor__seg" data-role="modes" role="radiogroup">
-          <button type="button" class="regex-editor__seg-button" data-mode="all" role="radio" title="${tx('modeAllTitle')}">${tx('modeAll')}</button>
-          <button type="button" class="regex-editor__seg-button" data-mode="lexer" role="radio" title="${tx('modeLexerTitle')}">${tx('modeLexer')}</button>
+      : `<div class="segmented" data-role="modes" role="radiogroup">
+          <button type="button" class="segmented__button" data-mode="all" role="radio" title="${tx('modeAllTitle')}">${tx('modeAll')}</button>
+          <button type="button" class="segmented__button" data-mode="lexer" role="radio" title="${tx('modeLexerTitle')}">${tx('modeLexer')}</button>
         </div>`;
 
     return `

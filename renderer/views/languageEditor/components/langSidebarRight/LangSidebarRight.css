@@ -309,37 +309,6 @@
   background: var(--background-elevated); 
 }
 
-/* segmented control */
-.lang-seg {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: calc(var(--spacing-xxs) * 0.5);
-  border-radius: var(--input-radius);
-  background: var(--background-elevated);
-  border: 1px solid var(--border-color);
-}
-
-.lang-seg__button {
-  height: 24px;
-  padding: 0 var(--spacing-s);
-  border: none;
-  border-radius: calc(var(--input-radius) - 2px);
-  background: none;
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.lang-seg__button:hover {
-  color: var(--text-primary);
-}
-
-.lang-seg__button.is-active {
-  color: var(--text-primary);
-  background: var(--background-surface);
-}
-
 /* sub card (begin / end action, capture group) */
 .lang-card {
   display: flex;

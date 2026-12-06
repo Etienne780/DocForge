@@ -34,7 +34,7 @@ export class TagSelection {
     this._root = document.createElement('div');
     this._root.className = 'tag-select';
     this._root.innerHTML = `
-      <div class="segmented" role="radiogroup">
+      <div class="segmented segmented--fill" role="radiogroup">
         <button type="button" class="segmented__button" data-mode="all" role="radio">${tx('everything')}</button>
         <button type="button" class="segmented__button" data-mode="tags" role="radio">${tx('selected')}</button>
       </div>

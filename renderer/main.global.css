@@ -1275,31 +1275,44 @@ pre {
   margin-top: 0;
 }
 
-/* Segmented switch: buttons with data-*, the active one has .is-active */
+/* Segmented switch: buttons with data-*, the active one has .is-active.
+   Used everywhere (export, tags, regex editor, language editor): change the look only here,
+   special cases as modifiers. */
 
 .segmented {
-  display: flex;
+  display: inline-flex;
+  flex-wrap: wrap;
   gap: 2px;
-  padding: 2px;
+  padding: calc(var(--spacing-xxs) * 0.5);
   border: 1px solid var(--border-color);
   border-radius: var(--input-radius);
   background: var(--background-elevated);
 }
 
 .segmented__button {
-  flex: 1;
-  height: 28px;
+  height: 24px;
+  padding: 0 var(--spacing-s);
+  border: none;
   border-radius: calc(var(--input-radius) - 2px);
+  background: none;
   font-size: var(--font-size-s);
   color: var(--text-muted);
+  cursor: pointer;
 }
 .segmented__button:hover {
   color: var(--text-primary);
 }
 .segmented__button.is-active {
   color: var(--text-primary);
-  background: var(--background-raised);
-  box-shadow: 0 0 0 1px var(--border-color);
+  background: var(--background-surface);
+}
+
+/* full width, buttons share it */
+.segmented--fill {
+  display: flex;
+}
+.segmented--fill .segmented__button {
+  flex: 1;
 }
 
 /* Top row: name input + action buttons */

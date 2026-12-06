@@ -369,35 +369,6 @@
   color: var(--text-muted);
 }
 
-.regex-editor__seg {
-  display: inline-flex;
-  gap: 2px;
-  padding: calc(var(--spacing-xxs) * 0.5);
-  border-radius: var(--input-radius);
-  background: var(--background-elevated);
-  border: 1px solid var(--border-color);
-}
-
-.regex-editor__seg-button {
-  height: 24px;
-  padding: 0 var(--spacing-s);
-  border: none;
-  border-radius: calc(var(--input-radius) - 2px);
-  background: none;
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.regex-editor__seg-button:hover {
-  color: var(--text-primary);
-}
-
-.regex-editor__seg-button.is-active {
-  color: var(--text-primary);
-  background: var(--background-surface);
-}
-
 /* info icon with the hint of the mode in its tooltip */
 .regex-editor__hint {
   display: inline-flex;

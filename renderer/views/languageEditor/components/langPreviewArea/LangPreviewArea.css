@@ -785,41 +785,22 @@ summary.lang-preview__drawer-section {
 
 /* ── Live / Debug ────────────────────────────────────────────── */
 
+/* .segmented: position in the tab bar, icon + text */
 .lang-preview__mode {
-  display: inline-flex;
   margin-left: auto;
-  align-self: center;
-  gap: 2px;
   margin-right: var(--spacing-s);
-  padding: 2px;
-  border-radius: var(--spacing-xs);
-  background: var(--background-dark);
-  border: 1px solid var(--border-color);
+  align-self: center;
 }
 
 .lang-preview__mode-button {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xxs);
-  height: 24px;
-  padding: 0 var(--spacing-s);
-  border-radius: var(--spacing-xxs);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
 }
 
 .lang-preview__mode-button svg {
   width: 14px;
   height: 14px;
-}
-
-.lang-preview__mode-button:hover {
-  color: var(--text-primary);
-}
-
-.lang-preview__mode-button.is-active {
-  background: var(--background-raised);
-  color: var(--text-primary);
 }
 
 .lang-preview__mode-button[data-mode="debug"].is-active {

@@ -361,8 +361,8 @@ export default class LangSidebarRight extends Component {
         onChange(button.dataset.value);
     });
     return `
-      <div class="lang-seg" data-key="${escapeHTML(key)}" role="radiogroup">
-        ${options.map(o => `<button type="button" class="lang-seg__button ${o.value === value ? 'is-active' : ''}" data-value="${escapeHTML(o.value)}" role="radio" aria-checked="${o.value === value}">${escapeHTML(o.label)}</button>`).join('')}
+      <div class="segmented" data-key="${escapeHTML(key)}" role="radiogroup">
+        ${options.map(o => `<button type="button" class="segmented__button ${o.value === value ? 'is-active' : ''}" data-value="${escapeHTML(o.value)}" role="radio" aria-checked="${o.value === value}">${escapeHTML(o.label)}</button>`).join('')}
       </div>`;
   }
 
