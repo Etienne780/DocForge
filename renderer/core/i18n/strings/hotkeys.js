@@ -114,6 +114,11 @@ export default {
     de: 'Hier verwenden'
   },
 
+  useHereChangeOther: {
+    en: 'Use it here, new key there',
+    de: 'Hier verwenden, dort neu belegen'
+  },
+
   contexts: {
 
     global: {
@@ -604,6 +609,16 @@ export default {
     'Editor:scrollLineDown': {
       en: 'Scroll the editor down by one line',
       de: 'Editor eine Zeile nach unten scrollen'
+    },
+
+    'Editor:moveLineUp': {
+      en: 'Move the line up',
+      de: 'Zeile nach oben verschieben'
+    },
+
+    'Editor:moveLineDown': {
+      en: 'Move the line down',
+      de: 'Zeile nach unten verschieben'
     },
 
     'View:cycle': {

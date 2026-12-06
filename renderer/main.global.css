@@ -1586,6 +1586,7 @@ pre {
 .modal__footer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--spacing-xs);
   padding: var(--spacing-s) var(--spacing-m);
@@ -1936,6 +1937,12 @@ pre {
 
 .hotkeys__row--changed .hotkeys__reset {
   visibility: visible;
+}
+
+/* lost its key ("new key there"), records the new one */
+.hotkeys__row--target {
+  background: var(--accent-bg);
+  border-radius: var(--spacing-xxs);
 }
 
 /* ── App theme modals (@common/AppThemeModal.js) ───────────── */

@@ -11,7 +11,8 @@ import { UI_LANGUAGE_IDS } from '@core/i18n/Languages.js';
  *
  * Click a key to record the next key combination (window keydown in capture, nothing else
  * reacts; Esc or a click elsewhere cancels). A key that is already used asks whether to take
- * it from the other shortcut(s), keep both (only for other contexts) or cancel.
+ * it from the other shortcut(s), take it and give the other one a new key (jumps there and records),
+ * keep both (only for other contexts) or cancel.
  */
 
 /** Contexts in list order, label: hotkeys.contexts.<context> */
@@ -77,6 +78,19 @@ export function openHotkeysModal() {
 
   search.addEventListener('input', () => _applySearch(list, search.value));
 
+  // after "use here and change the other one": that row, visible and recording
+  const jumpTo = ({ context, name }) => {
+    search.value = '';
+    render();
+    const id = _id({ context, name });
+    const row = [...list.querySelectorAll('[data-hotkey]')].find(element => element.dataset.hotkey === id);
+    if (!row)
+      return;
+    row.scrollIntoView({ block: 'center' });
+    row.classList.add('hotkeys__row--target');
+    _startRecording(state, row, context, name, render, jumpTo);
+  };
+
   overlay.querySelector('[data-reset-all]').addEventListener('click', async () => {
     const choice = await askChoice({
       title: t('hotkeys.resetAllTitle'),
@@ -99,7 +113,7 @@ export function openHotkeysModal() {
     const [context, name] = _parseId(row.dataset.hotkey);
 
     if (event.target.closest('[data-key]')) {
-      _startRecording(state, row, context, name, render);
+      _startRecording(state, row, context, name, render, jumpTo);
     } else if (event.target.closest('[data-remove]')) {
       shortcutManager.setShortcutCombo(context, name, '');
       render();
@@ -276,7 +290,7 @@ function _applySearch(list, value) {
 
 // ─── Recording a key ─────────────────────────────────────────────────────────
 
-function _startRecording(state, row, context, name, render) {
+function _startRecording(state, row, context, name, render, jumpTo) {
   state.recording?.();
   const button = row.querySelector('[data-key]');
   button.classList.add('hotkeys__key--recording');
@@ -304,8 +318,10 @@ function _startRecording(state, row, context, name, render) {
       return; // only a modifier so far
 
     stop();
-    await _assignCombo(context, name, combo);
+    const next = await _assignCombo(context, name, combo);
     render();
+    if (next)
+      jumpTo(next);
   };
 
   const onPointerDown = event => {
@@ -320,7 +336,10 @@ function _startRecording(state, row, context, name, render) {
   state.recording = stop;
 }
 
-/** Sets the combo; if other shortcuts use it, asks whether to take it from them. */
+/**
+ * Sets the combo; if other shortcuts use it, asks whether to take it from them.
+ * @returns {Promise<Object|null>} shortcut that lost the key and gets a new one ("change other")
+ */
 async function _assignCombo(context, name, combo) {
   const conflicts = shortcutManager.findConflicts(context, combo, name);
   if (conflicts.length) {
@@ -333,13 +352,17 @@ async function _assignCombo(context, name, combo) {
       choices: [
         { id: 'cancel', label: t('common.cancel') },
         ...(canKeepBoth ? [{ id: 'both', label: t('hotkeys.keepBoth') }] : []),
+        { id: 'change', label: t('hotkeys.useHereChangeOther') },
         { id: 'move', label: t('hotkeys.useHere'), style: 'primary' },
       ],
     });
     if (choice === 'cancel')
-      return;
-    if (choice === 'move')
+      return null;
+    if (choice === 'move' || choice === 'change')
       conflicts.forEach(c => shortcutManager.setShortcutCombo(c.context, c.name, ''));
+    shortcutManager.setShortcutCombo(context, name, combo);
+    return choice === 'change' ? conflicts[0] : null;
   }
   shortcutManager.setShortcutCombo(context, name, combo);
+  return null;
 }

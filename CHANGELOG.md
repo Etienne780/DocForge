@@ -21,6 +21,8 @@
   - The project settings have a list of tags with color and description; renaming or deleting a tag there can update it in the whole project
   - Whole entries can get a tag condition in their settings, also right when creating them; child entries inherit it unless switched off, and the sidebar marks entries with a condition
   - The eye button in the editor toolbar filters the preview by tags, so you can see what an export with these tags would contain; parts that are left out are dimmed in the editor, greyed out in the sidebar and skipped by find and replace
+- When a new hotkey is already taken, you can now take it and give the other shortcut a new key right away, the hotkey list jumps to it
+- Lines in the doc editor can be moved up and down with `Shift+Alt+Up` / `Shift+Alt+Down`, also several selected lines at once
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
 - The doc theme editor and the new language editor have a back button that returns to where you came from

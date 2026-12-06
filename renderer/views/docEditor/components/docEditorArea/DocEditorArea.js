@@ -59,6 +59,7 @@ import {
   getSelectedText,
   syncScrollPosition,
   toggleComment,
+  moveLines,
   toggleCheckMark,
   continueListOnEnter,
 } from './helpers/ToolbarHelper.js';
@@ -820,6 +821,8 @@ export default class DocEditorArea extends Component {
       case 'footnote':       insertFootnote(input, onChange);             break;
       case 'hr':             insertLinePrefix(input, '---\n', onChange);  break;
       case 'comment':        toggleComment(input, onChange);              break;
+      case 'move-line-up':   moveLines(input, -1, onChange);              break;
+      case 'move-line-down': moveLines(input, 1, onChange);               break;
       case 'link':           this._openLinkModal();                       break;
       case 'ref-anchor':     eventBus.emit('links:open-editor', { anchorAt: session.get('activeNodeId') }); break;
     }

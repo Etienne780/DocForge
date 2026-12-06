@@ -233,6 +233,47 @@ export function toggleComment(textarea, onChange) {
   onChange(textarea.value);
 }
 
+/**
+ * Moves the line of the cursor (or all selected lines) one line up / down, the selection moves along.
+ * @param {HTMLTextAreaElement} textarea
+ * @param {-1|1} direction
+ * @param {(value: string) => void} onChange
+ */
+export function moveLines(textarea, direction, onChange) {
+  const { value, selectionStart, selectionEnd } = textarea;
+  const start = value.lastIndexOf('\n', selectionStart - 1) + 1;
+  // a selection ending at the start of a line doesn't include that line
+  const lastPos = selectionEnd > selectionStart && value[selectionEnd - 1] === '\n' ? selectionEnd - 1 : selectionEnd;
+  const endIndex = value.indexOf('\n', lastPos);
+  const end = endIndex === -1 ? value.length : endIndex;
+  const block = value.slice(start, end);
+
+  let from, to, text, shift;
+  if (direction < 0) {
+    if (start === 0)
+      return;
+    from = value.lastIndexOf('\n', start - 2) + 1;
+    const above = value.slice(from, start - 1);
+    to = end;
+    text = `${block}\n${above}`;
+    shift = -(above.length + 1);
+  } else {
+    if (end === value.length)
+      return;
+    const nextIndex = value.indexOf('\n', end + 1);
+    to = nextIndex === -1 ? value.length : nextIndex;
+    const below = value.slice(end + 1, to);
+    from = start;
+    text = `${below}\n${block}`;
+    shift = below.length + 1;
+  }
+
+  textarea.setRangeText(text, from, to);
+  textarea.setSelectionRange(selectionStart + shift, selectionEnd + shift);
+  textarea.focus();
+  onChange(textarea.value);
+}
+
 const LIST_ITEM_REGEX = /^([ \t]*)([-*]|\d+\.|n\.) /;
 const CHECK_MARK_REGEX = /^([ \t]*(?:[-*]|\d+\.|n\.) )\[([ xX])\](?= |$)/;
 const LIST_CONTINUE_REGEX = /^([ \t]*)([-*]|\d+\.|n\.) (\[[ xX]\] )?/;

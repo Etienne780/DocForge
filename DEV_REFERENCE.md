@@ -1697,6 +1697,8 @@ getFootnoteLabels(lines) -> { defined: Map<label, text>, used: Set<label> }   //
 insertLink(textarea, text, url, onChange)
 getSelectedText(textarea)
 toggleComment(textarea, onChange)   // wraps the selected lines in <!-- --> or unwraps them (Ctrl+#)
+moveLines(textarea, direction, onChange)  // moves the cursor line / selected lines up (-1) or down (1), the selection moves along
+                                    // (format actions 'move-line-up' / 'move-line-down', Editor:moveLineUp / Down: Shift+Alt+Up / Down, only in the input)
 toggleCheckMark(textarea, onChange) // adds `[ ] ` to the selected lines (`- [ ] ` if no list item) or toggles [ ] / [x] (Ctrl+Shift+X)
 continueListOnEnter(textarea)       // Enter in a list item: next item (`3.` -> `4.`, `n.` stays, `[ ]` after a check mark), empty item ends the list; false = not handled
 syncScrollPosition(editorElement, previewIframe)

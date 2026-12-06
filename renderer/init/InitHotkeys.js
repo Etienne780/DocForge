@@ -224,6 +224,19 @@ export function registerKeyboardShortcuts() {
     });
   }
 
+  // Shift+Alt+Up / Down - Move the line (or the selected lines) up / down. Only in the editor input.
+  const moveLineShortcuts = [
+    ['shift+alt+arrowup',   'Editor:moveLineUp',   'move-line-up'],
+    ['shift+alt+arrowdown', 'Editor:moveLineDown', 'move-line-down'],
+  ];
+  for (const [combo, name, action] of moveLineShortcuts) {
+    shortcutManager.register(combo, () => {
+      if (!document.activeElement?.classList.contains('editor-input'))
+        return false;
+      eventBus.emit('editor:format', { action });
+    }, { context: 'docEditor', name, description: desc(name) });
+  }
+
   // Word wrap and view mode of the doc editor. No key by default (''): they do nothing until
   // a key is set in the preferences (Hotkeys), the toolbar tooltips show it then.
   const VIEW_MODES = ['split', 'editor', 'preview'];
