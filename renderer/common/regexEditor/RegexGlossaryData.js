@@ -1,6 +1,6 @@
 /**
  * Entries of the regex glossary (RegexGlossary.js). The texts are in i18n
- * (strings/regexGlossary.js): `regexGlossary.categories.<category>` and
+ * (strings/RegexGlossary.js): `regexGlossary.categories.<category>` and
  * `regexGlossary.entries.<id>.{ title, text, ex1, ex2, hl? }`; hl = note about the highlighter.
  *
  * Example: `pattern` is tested on `text` with the real engine (line by line, like the editor),

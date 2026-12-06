@@ -580,7 +580,7 @@ invalid expression or unknown tags (`renderTree` option `project`, refreshed on 
 Tag list (project settings, `core/modal/ProjectSettingsTags.js`): works on a copy, applied on Save via
 `setProjectTags`. Renaming (inline) or deleting a tag that is used in the project asks whether markers and
 entry conditions change too (checkbox, default on). Default tag color: editor token `tag` (`--editor-color-tag`),
-own colors via `applyTagColors()` (DocEditorArea on project / settings change). Texts: `strings/tags.js`.
+own colors via `applyTagColors()` (DocEditorArea on project / settings change). Texts: `strings/Tags.js`.
 
 ### Reference Links (`@data/LinkManager.js`)
 
@@ -904,7 +904,7 @@ Shortcut context `preferences`.
   other contexts) or cancel. Rows show the default if changed and other shortcuts with the same key.
   Styles `.hotkeys__*` in main.global.css.
 
-To add a setting: state key (+ `NUMBER_RANGES` for numbers) in `State.js`, then an entry in `SETTINGS` and its texts in `core/i18n/strings/preferences.js`.
+To add a setting: state key (+ `NUMBER_RANGES` for numbers) in `State.js`, then an entry in `SETTINGS` and its texts in `core/i18n/strings/Preferences.js`.
 
 ### App themes (`@data/AppThemeManager.js`)
 
@@ -976,8 +976,8 @@ module uses `t()`, also the ones the syntax highlight worker loads, so `initI18n
 
 - `Languages.js`: `UI_LANGUAGES` (`{ id, name }`, name in its own language), `UI_LANGUAGE_IDS`,
   `FALLBACK_UI_LANGUAGE` (`'en'`), `UI_LANGUAGE_AUTO`. No imports, `State.js` uses it for the allowed values.
-- `strings/<area>.js` (default export) holds the texts of one area, `strings/index.js` puts them together;
-  the file name is the first part of the key (`preferences.title`). A new area file must be added to `index.js`.
+- `strings/<Area>.js` (default export) holds the texts of one area, `strings/index.js` puts them together;
+  the file name is the first part of the key, capitalized (`preferences.title` -> `Preferences.js`). A new area file must be added to `index.js`.
 - An entry is an object with a text per language; one key per line, a blank line between entries:
 
 ```js
@@ -1249,7 +1249,7 @@ with an open project (`docEditor`, `appearanceManager`, `themeEditor`, `language
   run?: ({ quickOpen, view }) => void }
 ```
 
-The commands of the app are in `init/InitCommands.js` (texts: `commands.*` in `i18n/strings/commands.js`):
+The commands of the app are in `init/InitCommands.js` (texts: `commands.*` in `i18n/strings/Commands.js`):
 search modes (incl. go to line), navigation (doc editor, appearance manager and its doc themes / languages, close the project),
 doc editor (view split / editor only / preview only with the current one as hint, tab manager, new tab, new entry, find, replace;
 their own `run`, the shortcut is only shown),
@@ -1661,7 +1661,7 @@ openRegexEditor({
 - Glossary: the book button next to the pattern opens a column right of the editor (`_setGlossaryVisible()`, the modal gets
   `has-glossary` and is wider; open / closed is kept for the session). `RegexGlossary` (`new RegexGlossary(element, { onClose })`,
   `focusSearch()`) renders `REGEX_GLOSSARY` (`RegexGlossaryData.js`: categories with entries `{ id, token, hl?, examples: [{ pattern,
-  text, flags? }] }`, two examples each) as `<details>`; texts in `strings/regexGlossary.js` (`categories.<c>`, `entries.<id>.{ title,
+  text, flags? }] }`, two examples each) as `<details>`; texts in `strings/RegexGlossary.js` (`categories.<c>`, `entries.<id>.{ title,
   text, ex1, ex2, hl? }`, hl = how the highlighter handles it). Examples are matched with `findMatches()` (marks like the editor),
   the pattern can be copied. The search (words, all must occur) covers token, texts of the UI language and example patterns; with
   3 hits or fewer they are opened. A new entry needs its texts in both languages and two examples.
@@ -2713,7 +2713,7 @@ Closes on a press outside, `Escape` and scrolling outside the picker; follows th
 ### Tutorials (`@common/tutorial/`)
 
 Step-by-step guides, one per view. `TutorialManager.js` runs them, `tutorials/<View>Tutorial.js` holds the steps of one
-view, registered by `viewId` in `TUTORIALS` (lazy import). Styles: `styles/Tutorial.global.css`, texts: i18n file `tutorial`.
+view, registered by `viewId` in `TUTORIALS` (lazy import). Styles: `styles/Tutorial.global.css`, texts: i18n file `Tutorial.js`.
 
 ```js
 initTutorials()            // Bootstrap: auto start on session:change:activeView, new texts on i18n:change

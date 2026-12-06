@@ -2,7 +2,7 @@
 //
 //   npm run find:i18n data.editors.comingSoon [more keys ...]
 //
-// The first part of the key is the file in renderer/core/i18n/strings/ (see strings/index.js),
+// The first part of the key, capitalized, is the file in renderer/core/i18n/strings/ (see strings/index.js),
 // the rest is the path through the nested objects of its `export default { ... }`.
 // Strings, template literals and comments are skipped, so braces inside texts don't count.
 // Exit code 1 if a key is not found.
@@ -121,7 +121,7 @@ function findKeyLine(text, path) {
 /** @returns {boolean} found */
 function printKey(key) {
   const [fileName, ...path] = key.split('.');
-  const file = join(STRINGS_DIR, `${fileName}.js`);
+  const file = join(STRINGS_DIR, `${fileName.charAt(0).toUpperCase()}${fileName.slice(1)}.js`);
   const name = relative(ROOT, file).replaceAll('\\', '/');
 
   if (!existsSync(file)) {
