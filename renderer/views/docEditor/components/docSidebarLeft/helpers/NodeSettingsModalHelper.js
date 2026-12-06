@@ -3,9 +3,17 @@ import { addModalEnterAction } from '@common/BaseModals.js';
 import { escapeHTML, setHTML } from '@common/Common.js';
 import { getInfoIcon } from '@ui/Icon.js';
 import { EntryPicker } from '@common/EntryPicker.js';
+import { TagExpressionInput, checkTagExpression } from '@common/TagExpressionInput.js';
+import { isCheckedBoxActive, setCheckBox } from '@common/UIUtils.js';
+import { normalizeNodeTagFields } from '@data/TagManager.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = key => escapeHTML(t(`sidebar.nodeType.${key}`));
+const checkboxRow = (role, label) => `
+  <div class="node-type-modal_check" data-check-row>
+    <button type="button" class="checkbox-element checked" data-checkbox="true" data-role="${role}"></button>
+    <span>${escapeHTML(label)}</span>
+  </div>`;
 import {
   NODE_TYPE,
   NODE_TYPE_INFO,
@@ -30,10 +38,10 @@ const getSampleChildren = () => [
 ];
 
 /**
- * Modal to pick the name and/or type of an entry (create + change type).
+ * Settings of an entry: name and location (create only), type, tag condition.
  * The info button next to "Type" shows the navigation and pages the export would get.
  */
-export class NodeTypeModal {
+export class NodeSettingsModal {
 
   /**
    * @param {(localName: string) => string} elementId - instance-prefixed id builder of the owning component
@@ -44,6 +52,7 @@ export class NodeTypeModal {
     const nameId = elementId('node-type-name');
     const mergeId = elementId('node-type-merge');
     const locationId = elementId('node-type-location');
+    const tagsId = elementId('node-type-tags');
 
     this._modal = buildStandardModal(elementId('node-type-modal'), {
       title: t('sidebar.nodeType.title'),
@@ -81,6 +90,13 @@ export class NodeTypeModal {
               `<option value="${mode}">${escapeHTML(info.label)}</option>`).join('')}
           </select>
           <span class="node-type-modal_hint" data-role="merge-description"></span>
+        </div>
+        <div class="form-group form-group--spaced">
+          <label class="form-label" for="${tagsId}">${tx('tags')}</label>
+          <input type="text" class="form-input" id="${tagsId}" autocomplete="off" spellcheck="false" placeholder="${tx('tagsPlaceholder')}">
+          <span class="node-type-modal_hint" data-role="tags-message">${tx('tagsHint')}</span>
+          ${checkboxRow('inherit-tags', t('sidebar.nodeType.inheritTags'))}
+          ${checkboxRow('propagate-tags', t('sidebar.nodeType.propagateTags'))}
         </div>`,
       primaryLabel: t('common.save'),
       wide: 'm',
@@ -96,6 +112,12 @@ export class NodeTypeModal {
     this._mergeDescription = this._modal.querySelector('[data-role="merge-description"]');
     this._preview = this._modal.querySelector('[data-role="preview"]');
     this._locationGroup = this._modal.querySelector('[data-role="location-group"]');
+    this._tagsInput = this._modal.querySelector(`[id="${tagsId}"]`);
+    this._tagsMessage = this._modal.querySelector('[data-role="tags-message"]');
+    this._inheritBox = this._modal.querySelector('[data-role="inherit-tags"]');
+    this._propagateBox = this._modal.querySelector('[data-role="propagate-tags"]');
+    this._getProject = getProject;
+    this._tagsCompletion = new TagExpressionInput(this._tagsInput, { getProject });
     this._locationPicker = new EntryPicker(this._modal.querySelector('[data-role="location-picker"]'), {
       getProject,
       selectTabs: true,
@@ -113,15 +135,22 @@ export class NodeTypeModal {
       this._render();
     });
     this._nameInput.addEventListener('input', () => this._renderPreview());
+    this._tagsInput.addEventListener('input', () => this._renderTagsMessage());
+    // the label toggles too
+    this._modal.querySelectorAll('[data-check-row] span').forEach(label => {
+      label.addEventListener('click', () => label.previousElementSibling?.click());
+    });
     this._previewInfo.addEventListener('click', () => {
       this._previewVisible = !this._previewVisible;
       this._render();
     });
     addModalEnterAction(this._modal, { targetId: nameId });
+    addModalEnterAction(this._modal, { targetId: tagsId });
   }
 
   destroy() {
     this._locationPicker?.destroy();
+    this._tagsCompletion?.destroy();
     this._modal?.remove();
   }
 
@@ -131,9 +160,10 @@ export class NodeTypeModal {
    * @param {string} options.primaryLabel
    * @param {boolean} options.showName - show the name input (create)
    * @param {string} [options.name]
-   * @param {Object|null} [options.node] - existing node (its type, merge mode and children are used)
+   * @param {Object|null} [options.node] - existing node (its type, merge mode, tag fields and children are used)
    * @param {{ tabId: string, nodeId: string|null }|null} [options.location] - shows the location picker (create)
-   * @param {(result: { name: string, type: string, mergeDescendants: string, location: Object|null }) => void} options.onSubmit
+   * @param {(result: { name: string, type: string, mergeDescendants: string, location: Object|null,
+   *   tagExpression: string, inheritTags: boolean, propagateTags: boolean }) => void} options.onSubmit
    */
   open({ title, primaryLabel, showName, name = '', node = null, location = null, onSubmit }) {
     this._node = node;
@@ -151,6 +181,12 @@ export class NodeTypeModal {
     this._locationPicker.setValue(location);
     this._nameInput.value = name;
     this._mergeSelect.value = this._mergeDescendants;
+
+    const tagFields = normalizeNodeTagFields(node);
+    this._tagsInput.value = tagFields.tagExpression;
+    setCheckBox(this._inheritBox, tagFields.inheritTags);
+    setCheckBox(this._propagateBox, tagFields.propagateTags);
+    this._renderTagsMessage();
 
     this._render();
     openModal(this._modal);
@@ -172,8 +208,22 @@ export class NodeTypeModal {
     if (this._showLocation && !location)
       return;
 
+    const tagExpression = this._tagsInput.value.trim();
+    if (checkTagExpression(tagExpression, this._getProject()).error) {
+      this._tagsInput.focus();
+      return;
+    }
+
     closeModal(this._modal);
-    this._onSubmit?.({ name, type: this._type, mergeDescendants: this._mergeDescendants, location });
+    this._onSubmit?.({
+      name,
+      type: this._type,
+      mergeDescendants: this._mergeDescendants,
+      location,
+      tagExpression,
+      inheritTags: isCheckedBoxActive(this._inheritBox),
+      propagateTags: isCheckedBoxActive(this._propagateBox),
+    });
     this._onSubmit = null;
   }
 
@@ -189,6 +239,18 @@ export class NodeTypeModal {
     this._previewInfo.classList.toggle('is-active', this._previewVisible);
     this._previewInfo.setAttribute('aria-expanded', String(this._previewVisible));
     this._renderPreview();
+  }
+
+  /** Error or unknown tags of the expression, else the hint. */
+  _renderTagsMessage() {
+    const { error, unknown } = checkTagExpression(this._tagsInput.value, this._getProject());
+    const message = error
+      ? t('sidebar.nodeType.tagsInvalid', { reason: error })
+      : unknown.length ? unknown.map(name => t('tags.unknownTag', { name })).join(' ') : t('sidebar.nodeType.tagsHint');
+    this._tagsMessage.textContent = message;
+    this._tagsMessage.classList.toggle('text-error', Boolean(error));
+    this._tagsMessage.classList.toggle('text-warning', !error && unknown.length > 0);
+    this._tagsInput.classList.toggle('is-invalid', Boolean(error));
   }
 
   // ─── Preview ──────────────────────────────────────────────────────────────

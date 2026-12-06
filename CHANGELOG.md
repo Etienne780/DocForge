@@ -19,6 +19,7 @@
   - Put `<!-- tag: intern -->` and `<!-- /tag -->` around any content, also in the middle of a sentence; conditions like `beta && !intern` are possible
   - The editor shows tags in their color, marks mistakes like a missing end or an unknown tag, and suggests tag names
   - The project settings have a list of tags with color and description; renaming or deleting a tag there can update it in the whole project
+  - Whole entries can get a tag condition in their settings, also right when creating them; child entries inherit it unless switched off, and the sidebar marks entries with a condition
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
 - The doc theme editor and the new language editor have a back button that returns to where you came from
@@ -26,6 +27,7 @@
 - The app can now follow the dark or light colors of your system, set with the new color mode in the preferences
 
 ### Changes
+- "Change type" in the menu of an entry in the doc editor sidebar is now "Entry settings", with the type and the new tag settings in one dialog
 - The dark mode switch in the preferences is now a color mode selection, and the dark mode button in the title bar was removed
 - The command bar command for dark mode now opens a list to choose the color mode
 - Language names and aliases can no longer contain spaces, since they are used as code block tags; spaces in existing languages become `-`

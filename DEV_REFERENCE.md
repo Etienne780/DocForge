@@ -347,7 +347,7 @@ generateProjectId() / generateTabId() / generateNodeId()  // -> 'project_…' / 
 createProject(name)            // -> Project (see §15)
 createDefaultTab()             // -> { id, name: 'Dokumentation', nodes: [createNode('New Entry', '# New Entry\n\n')] }
 createTab(tabname, project?)   // creates a tab, pushes it onto project.tabs if given
-createNode(name, content = '', children = [], { type?, mergeDescendants? } = {})  // -> Node (see §15)
+createNode(name, content = '', children = [], { type?, mergeDescendants?, tagExpression?, inheritTags?, propagateTags? } = {})  // -> Node (see §15)
 createProjectSettings()        // -> { isThemePreset: true, currentThemeId: <first doc theme preset id>, formatGuide, tabSize: DEFAULT_TAB_SIZE, tags: [] }
                                //    (also the fallback when loading; only createProject() sets tabSize = state defaultTabSize)
 createFormatGuideSettings()    // -> { enabled: false, preferences: '' } (project.settings.formatGuide)
@@ -493,7 +493,7 @@ stripUnusedNodeTypeFields(node)         // drops mergeDescendants unless merged 
 getNodeExportRole(path)                // -> { type, embedded, mergedInto } for the last node of getNodePath()
 ```
 
-Type changes are emitted as `session:change:openProject:tabs:nodes:type`.
+Changes from the entry settings (type, merge mode, tag fields) are emitted as `session:change:openProject:tabs:nodes:type`.
 
 ### Tags (`@core/tags/`, `@data/TagManager.js`)
 
@@ -519,6 +519,7 @@ Text <!-- tag: beta && !intern -->inline<!-- /tag --> text
 parseTagExpression(text)          // -> { ast, names, error } - names lower-cased, also when invalid; error: { code, start, end }
 evaluateTagExpression(ast, activeTags)  // -> boolean, false for a null ast
 isValidTagName(name) / normalizeTagName(name) / toActiveTagSet(iterable)
+TAG_NAME_AT_END_REGEX             // name being typed at the end of an expression (suggestions)
 TAG_EXPRESSION_ERROR              // empty | invalidCharacter | missingOperand | missingOperator | missingClose | unexpectedClose
 stringifyTagExpression(ast)       // text with parentheses only where needed
 renameTagInExpression(text, oldName, newName)  // whole names, ignoring case, also in invalid expressions
@@ -551,7 +552,17 @@ setProjectTags(project, tags, operations = [])  // one undo step: operations ({ 
 
 // @common/TagColors.js
 applyTagColors(project)           // blob stylesheet: [data-tag="<name>"] { --tag-color } for tags with own color
+
+// @common/TagExpressionInput.js
+new TagExpressionInput(input, { getProject })  // tag name suggestions for a text input (.editor-suggest list); destroy()
+getTagCompletionItems(project)    // tag list, else used names (also the editor's suggestions)
+checkTagExpression(text, project) // -> { error: string|null, unknown: string[] } - empty is valid; unknown only with a tag list
 ```
+
+Entry settings (`docSidebarLeft/helpers/NodeSettingsModalHelper.js`, "⋯" menu and create dialog): type, merge mode,
+tag expression with suggestions and the switches `inheritTags` / `propagateTags`. An invalid expression blocks saving,
+unknown tags only warn. The tree shows a tag icon (tooltip: expression, switches off) for entries with a condition, red with an
+invalid expression or unknown tags (`renderTree` option `project`, refreshed on `:settings`).
 
 Tag list (project settings, `core/modal/ProjectSettingsTags.js`): works on a copy, applied on Save via
 `setProjectTags`. Renaming (inline) or deleting a tag that is used in the project asks whether markers and
@@ -1134,7 +1145,7 @@ const picker = new EntryPicker(container, {
 picker.setValue({ tabId, nodeId }) / picker.getValue() / picker.refresh() / picker.destroy()
 ```
 
-Used in: link modal (target), "Move to tab" and the create entry dialog (`NodeTypeModal` `location`).
+Used in: link modal (target), "Move to tab" and the create entry dialog (`NodeSettingsModal` `location`).
 `collectProjectEntries(project)` (same module) returns every entry in tree order with `tabId`, `tabName`,
 `path` (parent names) and `depth`.
 

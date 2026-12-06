@@ -1,7 +1,8 @@
 import { getProjectLinks, findNodeInProject, findAnchorsInContent, slugifyLinkName, isLinkAnchorValid } from '@data/LinkManager.js';
 import { getLanguages, getPresetLanguages } from '@data/SyntaxDefinitionManager.js';
 import { getFootnoteLabels } from './ToolbarHelper.js';
-import { getProjectTags, collectUsedTagNames } from '@data/TagManager.js';
+import { getTagCompletionItems } from '@common/TagExpressionInput.js';
+import { TAG_NAME_AT_END_REGEX } from '@core/tags/TagExpression.js';
 import { TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, TOC_STYLES, LIST_BULLETS } from '@core/markdownParser/MarkdownParser.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -185,9 +186,9 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
   // <!-- tag: a && | -> tag names
   const tagMarker = before.match(/(?<!\\)<!--[ \t]*tag[ \t]*:((?:(?!-->).)*)$/i);
   if (tagMarker && !inCode) {
-    const name = tagMarker[1].match(/(?:^|&&|\|\||[!(])\s*([A-Za-z][A-Za-z0-9_-]*)?$/);
+    const name = tagMarker[1].match(TAG_NAME_AT_END_REGEX);
     if (name)
-      return _result(column, name[1] ?? '', 0, _tagItems(project));
+      return _result(column, name[1] ?? '', 0, getTagCompletionItems(project));
     return null;
   }
 
@@ -469,13 +470,6 @@ function _commentItems(head, after) {
 }
 
 /** Project tag list, else the names used in the project. */
-function _tagItems(project) {
-  const tags = getProjectTags(project);
-  if (tags.length)
-    return tags.map(tag => ({ label: tag.name, detail: tag.description, insert: tag.name }));
-  return collectUsedTagNames(project).map(name => ({ label: name, detail: t('tags.completions.used'), insert: name }));
-}
-
 /** `::: Title` + empty line + `:::`, the title selected; also with `{open}` above. */
 function _sectionItems(indent) {
   const title = t('editorTools.completions.snippets.sectionTitle');

@@ -261,9 +261,25 @@
   margin-right: var(--spacing-xxs);
   color: var(--text-muted);
 }
-.project-manager-tree-node__type svg {
+.project-manager-tree-node__type svg,
+.project-manager-tree-node__tags svg {
   width: 100%;
   height: 100%;
+}
+
+/* entry with a tag condition (before the name, the actions cover the right side) */
+.project-manager-tree-node__tags {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--spacing-xxs);
+  color: var(--text-muted);
+}
+
+.project-manager-tree-node__tags--invalid {
+  color: var(--background-danger);
 }
 
 /* entries shown as a section of a merged parent page */

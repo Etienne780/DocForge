@@ -9,6 +9,9 @@ const NAME_REGEX = /^[A-Za-z][A-Za-z0-9_-]*$/;
 const NAME_START_REGEX = /[A-Za-z]/;
 const NAME_CHAR_REGEX = /[A-Za-z0-9_-]/;
 
+/** Name being typed at the end of an expression (group 1, may be missing); no match = no name expected. */
+export const TAG_NAME_AT_END_REGEX = /(?:^|&&|\|\||[!(])\s*([A-Za-z][A-Za-z0-9_-]*)?$/;
+
 /** Error codes (i18n: tags.expressionErrors.<code>). */
 export const TAG_EXPRESSION_ERROR = Object.freeze({
   EMPTY:              'empty',

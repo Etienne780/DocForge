@@ -21,7 +21,7 @@ import {
 } from '@data/ProjectManager.js';
 import { renderTree, setupDragAndDrop, findAdjacentTreeNode } from './helpers/TreeHelper.js';
 import { TabManager } from './helpers/TabManagerHelper.js';
-import { NodeTypeModal } from './helpers/NodeTypeModalHelper.js';
+import { NodeSettingsModal } from './helpers/NodeSettingsModalHelper.js';
 import { EntryPicker } from '@common/EntryPicker.js';
 import { findNodeInProject } from '@data/LinkManager.js';
 import { t } from '@core/i18n/I18n.js';
@@ -86,6 +86,7 @@ export default class DocSidebarLeft extends Component {
     this.subscribe('session:change:openProject:tabs:nodes',         refresh);
     this.subscribe('session:change:openProject:tabs:nodes:name',    () => this._refreshTree());
     this.subscribe('session:change:openProject:tabs:nodes:type',    () => this._refreshTree());
+    this.subscribe('session:change:openProject:settings',           () => this._refreshTree()); // tag list
 
     this.subscribe('session:change:activeTabId',              refresh);
     this.subscribe('session:change:activeNodeId',             () => this._refreshTree());
@@ -120,7 +121,7 @@ export default class DocSidebarLeft extends Component {
     this._resize.destroy();
     this._teardownDragAndDrop?.();
     this._tabManager?.destroy();
-    this._nodeTypeModal?.destroy();
+    this._nodeSettingsModal?.destroy();
     document.removeEventListener('keydown', this._onShiftKey);
     document.removeEventListener('keyup', this._onShiftKey);
     window.removeEventListener('blur', this._onShiftReset);
@@ -197,7 +198,7 @@ export default class DocSidebarLeft extends Component {
         case 'toggle': this._toggleNode(nodeId); break;
         case 'add-child': this._createNode({ parentId: nodeId }); break;
         case 'rename': this._startRenameNode(nodeId); break;
-        case 'type': this._openNodeTypeModal(nodeId); break;
+        case 'settings': this._openNodeSettingsModal(nodeId); break;
         case 'delete': this._confirmDeleteNode(nodeId); break;
         case 'more': toggleMenu(target, () => this._nodeMenuItems(nodeId), 'end', 'dropdown--compact'); break;
       }
@@ -249,7 +250,7 @@ export default class DocSidebarLeft extends Component {
   _nodeMenuItems(nodeId) {
     return [
       { name: t('sidebar.menu.addChild'), action: () => this._createNode({ parentId: nodeId }) },
-      { name: t('sidebar.menu.changeType'), action: () => this._openNodeTypeModal(nodeId) },
+      { name: t('sidebar.menu.settings'), action: () => this._openNodeSettingsModal(nodeId) },
       { name: t('sidebar.menu.moveToTab'), action: () => this._openMoveNodeModal(nodeId) },
       { name: t('sidebar.menu.rename'), action: () => this._startRenameNode(nodeId) },
       { name: t('sidebar.menu.delete'), danger: true, action: () => this._confirmDeleteNode(nodeId) },
@@ -312,6 +313,7 @@ export default class DocSidebarLeft extends Component {
       activeNodeId: activeNodeId,
       collapsedNodes: session.get('collapsedNodes'),
       searchQuery: session.get('projectTreeSearchQuery').toLowerCase(),
+      project: this._activeProject,
     });
 
     this._teardownDragAndDrop = setupDragAndDrop(treeContainer, (draggedId, targetId, position) => {
@@ -490,13 +492,13 @@ export default class DocSidebarLeft extends Component {
     if (!tab)
       return;
 
-    this._nodeTypeModal.open({
+    this._nodeSettingsModal.open({
       title: t(parentId ? 'sidebar.newChild' : 'sidebar.newEntry'),
       primaryLabel: t('common.create'),
       showName: true,
       name: t('sidebar.newEntryName'),
       location: { tabId: tab.id, nodeId: parentId },
-      onSubmit: ({ name: newName, type, mergeDescendants, location }) => {
+      onSubmit: ({ name: newName, location, ...settings }) => {
         const project = this._activeProject;
         const targetTab = findTab(location?.tabId, project?.tabs);
         const parent = location?.nodeId ? findNode(location.nodeId, targetTab?.nodes ?? []) : null;
@@ -504,7 +506,7 @@ export default class DocSidebarLeft extends Component {
         if (!targetList)
           return;
 
-        const node = createNode(newName, `# ${newName}\n\n`, [], { type, mergeDescendants });
+        const node = createNode(newName, `# ${newName}\n\n`, [], settings);
         notifyOpenProjectChange(() => targetList.push(node), 'tabs:nodes');
 
         if (parent)
@@ -518,23 +520,22 @@ export default class DocSidebarLeft extends Component {
     });
   }
 
-  _openNodeTypeModal(nodeId) {
+  _openNodeSettingsModal(nodeId) {
     const node = findNode(nodeId);
     if (!node)
       return;
 
-    this._nodeTypeModal.open({
-      title: t('sidebar.typeOf', { name: node.name }),
+    this._nodeSettingsModal.open({
+      title: t('sidebar.settingsOf', { name: node.name }),
       primaryLabel: t('common.save'),
       showName: false,
       node,
-      onSubmit: ({ type, mergeDescendants }) => {
+      onSubmit: ({ type, mergeDescendants, tagExpression, inheritTags, propagateTags }) => {
         notifyOpenProjectChange(() => {
           const target = findNode(nodeId);
           if (!target)
             return;
-          target.type = type;
-          target.mergeDescendants = mergeDescendants;
+          Object.assign(target, { type, mergeDescendants, tagExpression, inheritTags, propagateTags });
         }, 'tabs:nodes:type');
       },
     });
@@ -601,8 +602,8 @@ export default class DocSidebarLeft extends Component {
   // ─── Modals ───────────────────────────────────────────────────────────────
 
   _buildModals() {
-    // Create entry / change entry type
-    this._nodeTypeModal = new NodeTypeModal(localName => this.elementId(localName), {
+    // Create entry / entry settings
+    this._nodeSettingsModal = new NodeSettingsModal(localName => this.elementId(localName), {
       getProject: () => this._activeProject,
     });
 

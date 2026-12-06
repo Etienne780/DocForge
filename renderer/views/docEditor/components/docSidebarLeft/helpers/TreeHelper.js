@@ -2,7 +2,9 @@ import { DragDropHelper } from '@common/DragDropHelper.js';
 import { escapeHTML } from '@common/Common.js'
 import { nodeMatchesSearch } from '@data/ProjectManager.js';
 import { NODE_TYPE, NODE_TYPE_INFO, ROOT_EXPORT_CONTEXT, getNodeType, getChildExportContext } from '@data/NodeTypes.js';
-import { getFolderIcon, getMergedPageIcon, getNodeTypeIcon } from '@ui/Icon.js';
+import { getFolderIcon, getMergedPageIcon, getSettingsIcon, getTagIcon } from '@ui/Icon.js';
+import { normalizeNodeTagFields } from '@data/TagManager.js';
+import { checkTagExpression } from '@common/TagExpressionInput.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`sidebar.${key}`, vars));
@@ -20,14 +22,15 @@ const TYPE_ICONS = {
  * @param {string} options.activeNodeId - Currently selected node ID (highlighted)
  * @param {Object} options.collapsedNodes - Map of nodeId -> boolean
  * @param {string} options.searchQuery - Lowercase search string for filtering
+ * @param {Object|null} [options.project] - for the tag check
  * @returns {string} HTML string
  */
-export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery }) {
+export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, project = null }) {
   if (!nodes.length) {
     // **text** -> <b>text</b>
     return `<div class="project-manager-tree-empty">${tx('empty.start').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</div>`;
   }
-  const options = { activeNodeId, collapsedNodes, searchQuery };
+  const options = { activeNodeId, collapsedNodes, searchQuery, project };
   return nodes.map(node => renderNode(node, 0, options, ROOT_EXPORT_CONTEXT)).join('');
 }
 
@@ -65,6 +68,7 @@ function renderNode(node, depth, options, exportContext) {
   const typeIcon = TYPE_ICONS[type]
     ? `<span class="project-manager-tree-node__type" title="${escapeHTML(typeLabel)}">${TYPE_ICONS[type]()}</span>`
     : '';
+  const tagsIcon = renderTagsIcon(node, options.project);
   const title = exportContext.embedded ? t('sidebar.mergedTitle', { name: node.name }) : node.name;
 
   const displayName = escapeHTML(node.name);
@@ -80,11 +84,12 @@ function renderNode(node, depth, options, exportContext) {
     >
       <span class="${toggleClass}" data-node-id="${node.id}" data-action="toggle">${toggleChar}</span>
       ${typeIcon}
+      ${tagsIcon}
       <span class="project-manager-tree-node__label">${displayName}</span>
       <div class="project-manager-tree-node__actions">
         <button class="action-button project-manager-tree-node__more" data-node-id="${node.id}" data-action="more" title="${tx('menu.more')}" aria-haspopup="menu">⋯</button>
         <button class="action-button project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="add-child" title="${tx('menu.addChild')}">+</button>
-        <button class="action-button action-button--icon project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="type" title="${tx('menu.changeTypeNamed', { type: typeLabel })}">${getNodeTypeIcon()}</button>
+        <button class="action-button action-button--icon project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="settings" title="${tx('menu.settings')}">${getSettingsIcon()}</button>
         <button class="action-button project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="rename" title="${tx('menu.rename')}">✎</button>
         <button class="action-button action-button--danger project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="delete" title="${tx('menu.delete')}">✕</button>
       </div>
@@ -167,4 +172,27 @@ export function setupDragAndDrop(container, onReorder) {
   return function cleanup() {
     dnd.destroy();
   };
+}
+
+/** Tag icon if the entry has a condition or a switch off; the tooltip lists them. Red: invalid or unknown tags. */
+function renderTagsIcon(node, project) {
+  const { tagExpression, inheritTags, propagateTags } = normalizeNodeTagFields(node);
+  const expression = tagExpression.trim();
+  if (!expression && inheritTags && propagateTags)
+    return '';
+
+  const lines = [];
+  if (expression)
+    lines.push(t('sidebar.tagsTitle', { expression }));
+  if (!inheritTags)
+    lines.push(t('sidebar.nodeType.noInherit'));
+  if (!propagateTags)
+    lines.push(t('sidebar.nodeType.noPropagate'));
+
+  const { error, unknown } = checkTagExpression(expression, project);
+  if (error)
+    lines.push(t('sidebar.nodeType.tagsInvalid', { reason: error }));
+  unknown.forEach(name => lines.push(t('tags.unknownTag', { name })));
+  const invalid = error || unknown.length ? ' project-manager-tree-node__tags--invalid' : '';
+  return `<span class="project-manager-tree-node__tags${invalid}" title="${escapeHTML(lines.join('\n'))}">${getTagIcon()}</span>`;
 }

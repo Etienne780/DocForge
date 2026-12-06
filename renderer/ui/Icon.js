@@ -193,13 +193,11 @@ export function getMergedPageIcon() {
 </svg>`;
 }
 
-export function getNodeTypeIcon() {
+export function getTagIcon() {
   return `
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
-  <rect x="4" y="4" width="7" height="7" rx="1.5"/>
-  <rect x="13" y="13" width="7" height="7" rx="1.5"/>
-  <path d="M15 7h3v3"/>
-  <path d="M9 17H6v-3"/>
+  <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/>
+  <path d="M8 8h.01"/>
 </svg>`;
 }
 

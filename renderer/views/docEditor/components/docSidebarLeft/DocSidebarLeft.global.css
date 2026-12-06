@@ -194,6 +194,28 @@
   margin-top: var(--spacing-xxs);
 }
 
+.node-type-modal_hint.text-error {
+  color: var(--background-danger);
+}
+
+.node-type-modal_hint.text-warning {
+  color: var(--text-warning);
+}
+
+.form-input.is-invalid {
+  border-color: var(--background-danger);
+}
+
+/* tag switches below the expression */
+.node-type-modal_check {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xs);
+  font-size: var(--font-size-s);
+  cursor: pointer;
+}
+
 .node-type-modal_preview {
   margin: var(--spacing-xxs) 0 var(--spacing-xs);
   padding: var(--spacing-s);

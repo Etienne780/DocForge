@@ -66,15 +66,9 @@ export default {
       de: 'Untereintrag hinzufügen'
     },
 
-    changeType: {
-      en: 'Change type',
-      de: 'Typ ändern'
-    },
-
-    changeTypeNamed: {
-      vars: ['type'],
-      en: 'Change type ({type})',
-      de: 'Typ ändern ({type})'
+    settings: {
+      en: 'Entry settings',
+      de: 'Eintragseinstellungen'
     },
 
     moveToTab: {
@@ -152,10 +146,17 @@ export default {
     de: 'Eintrag erstellt.'
   },
 
-  typeOf: {
+  settingsOf: {
     vars: ['name'],
-    en: 'Type of \'{name}\'',
-    de: 'Typ von \'{name}\''
+    en: 'Settings of \'{name}\'',
+    de: 'Einstellungen von \'{name}\''
+  },
+
+  // tooltip of the tag icon in the tree
+  tagsTitle: {
+    vars: ['expression'],
+    en: 'Tags: {expression}',
+    de: 'Tags: {expression}'
   },
 
   moveFailed: {
@@ -380,6 +381,47 @@ export default {
     headingOnly: {
       en: 'heading only',
       de: 'nur Überschrift'
+    },
+
+    tags: {
+      en: 'Tags',
+      de: 'Tags'
+    },
+
+    tagsPlaceholder: {
+      en: 'e.g. web && !draft',
+      de: 'z. B. web && !draft'
+    },
+
+    tagsHint: {
+      en: 'Only included in filtered exports and previews whose tags match. Empty: always included.',
+      de: 'Nur in gefilterten Exporten und Vorschauen enthalten, deren Tags passen. Leer: immer enthalten.'
+    },
+
+    tagsInvalid: {
+      vars: ['reason'],
+      en: 'Invalid expression: {reason}',
+      de: 'Ungültiger Ausdruck: {reason}'
+    },
+
+    inheritTags: {
+      en: 'Inherit the condition of the parent entry',
+      de: 'Bedingung vom übergeordneten Eintrag erben'
+    },
+
+    propagateTags: {
+      en: 'Pass the condition on to child entries',
+      de: 'Bedingung an Untereinträge weitergeben'
+    },
+
+    noInherit: {
+      en: 'Does not inherit the condition of the parent entry',
+      de: 'Erbt die Bedingung des übergeordneten Eintrags nicht'
+    },
+
+    noPropagate: {
+      en: 'Does not pass its condition on to child entries',
+      de: 'Gibt seine Bedingung nicht an Untereinträge weiter'
     },
   },
 

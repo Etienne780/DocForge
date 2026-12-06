@@ -17,7 +17,7 @@ import { isPlatformWeb, isDevelopment, openFolder, showInFolder, trashPath, path
 import { combinePath } from '@core/Path.js';
 import { getPresetDocThemes } from '@data/DocThemeManager.js';
 import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
-import { DEFAULT_NODE_TAG_FIELDS, stripDefaultNodeTagFields, normalizeTagList, getProjectTags, renameTagInProject, removeTagFromProject } from '@data/TagManager.js';
+import { normalizeNodeTagFields, stripDefaultNodeTagFields, normalizeTagList, getProjectTags, renameTagInProject, removeTagFromProject } from '@data/TagManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
 import { removeNodeIdsFromLinkRefs } from '@data/LinkManager.js';
@@ -111,16 +111,19 @@ export function createTab(tabname, project = null) {
  * @param {Object} [options]
  * @param {string} [options.type] - see NODE_TYPE in @data/NodeTypes.js
  * @param {string} [options.mergeDescendants] - see NODE_MERGE_MODE in @data/NodeTypes.js
+ * @param {string} [options.tagExpression] - tag fields, see @data/TagManager.js
+ * @param {boolean} [options.inheritTags]
+ * @param {boolean} [options.propagateTags]
  * @returns {Object}
  */
-export function createNode(name, content = '', children = [], { type, mergeDescendants } = {}) {
+export function createNode(name, content = '', children = [], { type, mergeDescendants, ...tagFields } = {}) {
   return {
     id: generateNodeId(),
     name,
     content,
     type: normalizeNodeType(type),
     mergeDescendants: normalizeNodeMergeMode(mergeDescendants),
-    ...DEFAULT_NODE_TAG_FIELDS, // see @data/TagManager.js
+    ...normalizeNodeTagFields(tagFields),
     children,
   };
 }
