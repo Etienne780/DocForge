@@ -48,6 +48,11 @@ export default {
     de: '„<!-- /tag -->“ ohne Tag-Bereich'
   },
 
+  crossesSection: {
+    en: 'The tag section holds only the start or only the end of a ::: section, filtering it out breaks that section',
+    de: 'Der Tag-Bereich enthält nur den Anfang oder nur das Ende eines :::-Abschnitts, beim Herausfiltern geht dieser kaputt'
+  },
+
   unknownTag: {
     vars: ['name'],
     en: 'Unknown tag "{name}", it is not in the tag list of the project settings',
@@ -156,6 +161,63 @@ export default {
     pending: {
       en: 'Changes to the tags are applied when you save',
       de: 'Änderungen an den Tags werden beim Speichern übernommen'
+    },
+  },
+
+  // tag filter of the doc editor preview
+  preview: {
+    button: {
+      en: 'Preview filter: everything',
+      de: 'Vorschau-Filter: alles'
+    },
+    buttonActive: {
+      vars: ['tags'],
+      en: 'Preview filter: {tags}',
+      de: 'Vorschau-Filter: {tags}'
+    },
+    none: {
+      en: 'no tags',
+      de: 'keine Tags'
+    },
+    title: {
+      en: 'Preview filter',
+      de: 'Vorschau-Filter'
+    },
+    everything: {
+      en: 'Everything (unfiltered)',
+      de: 'Alles (ungefiltert)'
+    },
+    everythingDescription: {
+      en: 'Shows all content, only the tag markers are hidden.',
+      de: 'Zeigt den ganzen Inhalt, nur die Tag-Markierungen sind ausgeblendet.'
+    },
+    selected: {
+      en: 'Selected tags',
+      de: 'Ausgewählte Tags'
+    },
+    selectedDescription: {
+      en: 'Shows what an export with these tags contains. Content without tags is always shown.',
+      de: 'Zeigt, was ein Export mit diesen Tags enthält. Inhalt ohne Tags wird immer gezeigt.'
+    },
+    search: {
+      en: 'Search tags...',
+      de: 'Tags suchen...'
+    },
+    selectAll: {
+      en: 'All',
+      de: 'Alle'
+    },
+    selectNone: {
+      en: 'None',
+      de: 'Keine'
+    },
+    noTags: {
+      en: 'The project has no tags yet.',
+      de: 'Das Projekt hat noch keine Tags.'
+    },
+    excluded: {
+      en: 'This entry is not included with the current preview filter.',
+      de: 'Dieser Eintrag ist mit dem aktuellen Vorschau-Filter nicht enthalten.'
     },
   },
 };

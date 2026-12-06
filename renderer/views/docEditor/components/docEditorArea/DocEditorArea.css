@@ -274,6 +274,18 @@
   inset: 0;
 }
 
+.editor-highlight__dims {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* tag section left out by the preview filter: the text shines through faintly */
+.editor-highlight__dim {
+  position: absolute;
+  background: color-mix(in srgb, var(--background) 60%, transparent);
+}
+
 .editor-highlight__mark {
   position: absolute;
   border-radius: 2px;

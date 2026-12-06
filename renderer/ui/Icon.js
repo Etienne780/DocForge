@@ -201,6 +201,14 @@ export function getTagIcon() {
 </svg>`;
 }
 
+export function getEyeIcon() {
+  return `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>
+  <circle cx="12" cy="12" r="3"/>
+</svg>`;
+}
+
 export function getInfoIcon() {
   return `
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">

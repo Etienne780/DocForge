@@ -155,6 +155,7 @@ session.reset()               // resets to default
 | `activeView` | `string\|null` | `null` | `viewId` of the active view (set by `ViewManager`) |
 | `navContext` | `Object\|null` | `null` | Breadcrumb override for sub-views, see [§7.1](#71-navbar-component--navcontext) |
 | `isRightProjectEditorSidebarCollapsed` | `bool` | `false` | Doc editor right sidebar (TOC) collapsed |
+| `previewTagFilter` | `{ tags: string[] }\|null` | `null` | Tag filter of the doc editor preview (`null` = everything, tags lower-cased); reset on project open / close, not saved |
 
 ### Common Patterns
 
@@ -530,8 +531,10 @@ findTagRanges(markdown)           // -> { ranges, markers, issues, propertyComme
 //   range: { index, open, close, start, end, contentStart, contentEnd, expression, parsed, depth, parent }
 //   marker: { type: 'open'|'close', start, end, line, block, expression?, expressionStart? }
 getIncludedTagRanges(ranges, activeTags)  // -> boolean[] by range index (null = all)
+getExcludedTagSpans(ranges, activeTags)   // -> [{ start, end }] outermost excluded regions, markers included (dimming, search)
 applyTagFilter(markdown, activeTags = null)  // -> { text, issues, lineMap } - runs before the parser
-TAG_ISSUE                         // invalidExpression | missingEnd | orphanEnd; issue: { code, start, end, line, error? }
+TAG_ISSUE                         // invalidExpression | missingEnd | orphanEnd | crossesSection; issue: { code, start, end, line, error? }
+                                  // crossesSection: on both markers of a region holding only one end of a ::: section (not in code / comments)
 rewriteTagMarkers(markdown, rewrite)  // rewrite(expression, range) -> new text | null (removes marker + end, content stays) | undefined
 
 // @data/TagManager.js
@@ -561,7 +564,12 @@ checkTagExpression(text, project) // -> { error: string|null, unknown: string[] 
 
 Entry settings (`docSidebarLeft/helpers/NodeSettingsModalHelper.js`, "⋯" menu and create dialog): type, merge mode,
 tag expression with suggestions and the switches `inheritTags` / `propagateTags`. An invalid expression blocks saving,
-unknown tags only warn. The tree shows a tag icon (tooltip: expression, switches off) for entries with a condition, red with an
+unknown tags only warn.
+
+Preview filter (`docEditorArea/helpers/PreviewFilterModal.js`, eye button in the editor toolbar): sets
+`session.previewTagFilter` live ("Everything" or selected tags, the tag choice stays while "Everything" is on).
+`getPreviewActiveTags()` -> tags or null. DocEditorArea renders the preview with it (an excluded entry shows
+only a hint), the tree dims excluded entries (`renderTree` option `activeTags`). The tree shows a tag icon (tooltip: expression, switches off) for entries with a condition, red with an
 invalid expression or unknown tags (`renderTree` option `project`, refreshed on `:settings`).
 
 Tag list (project settings, `core/modal/ProjectSettingsTags.js`): works on a copy, applied on Save via
@@ -1761,9 +1769,10 @@ IME and the helpers above keep working) but its text is transparent. `.editor-hi
 the textarea's client area and moved with its scroll position. One `.editor-highlight__line` per source line.
 
 ```js
-const highlighter = new EditorHighlighter(textarea, { getRefError?(slug) -> string|null, getTagInfo?(name) -> { unknown, description } })  // inserts the layer before the textarea
+const highlighter = new EditorHighlighter(textarea, { getRefError?(slug) -> string|null, getTagInfo?(name) -> { unknown, description }, getActiveTags?() -> string[]|null })  // inserts the layer before the textarea
 highlighter.update()    // renders the changed lines; `input` events call it, after textarea.value = ... call it yourself
 highlighter.refresh()   // renders every line again (link states changed, other project)
+highlighter.updateDims() // after a preview filter change: dims the outermost excluded tag sections (getActiveTags), markers included
 highlighter.destroy()
 tokenizeLine(line, state, { getRefError?, isFootnoteValid?, unclosed?, getTagInfo?, tagMarkerIssues? }) -> { html, state }   // INITIAL_LINE_STATE, lineStateKey(state)
 findUnclosedLines(lines, getStartState, getEndState) -> Set<lineIndex>   // openers without an end: code fence / comment open at the end,
@@ -1840,9 +1849,9 @@ getMatchContext(text, match) -> { line: { number, text, start }, before, after }
 
 // @data/ProjectSearch.js
 SEARCH_SCOPES                                                   // ['selection', 'entry', 'tab', 'all']
-getScopeEntries(project, scope, { activeTabId, activeNodeId }) -> [{ tab, node }]   // tree order
-searchProject(project, options, { scope, activeTabId, activeNodeId, selection?, withReplacement? })
-  -> { error, groups: [{ tab, node, matches }], total }        // only entries with matches
+getScopeEntries(project, scope, { activeTabId, activeNodeId, activeTags? }) -> [{ tab, node }]   // tree order, without entries excluded by activeTags
+searchProject(project, options, { scope, activeTabId, activeNodeId, selection?, withReplacement?, activeTags? })
+  -> { error, groups: [{ tab, node, matches }], total }        // only entries with matches; activeTags (preview filter) also skips excluded tag regions
 
 // EditorHighlighter
 highlighter.setMarks([{ start, end, type: 'match' | 'active' | 'range' }])   // behind the text, set again after edits
@@ -2137,7 +2146,8 @@ to text (no blank line) are split out of the paragraph in `parseParagraphs`.
 `data-line="<source line, 0-based>"` to every top-level block). For `lineAnchors` the `line-markers`
 transform puts a `\x01L<n>\x01` marker line in front of every block after a blank line,
 `parseParagraphs` moves it onto the next block, code blocks get it on restore. Only
-`buildNodePreview` sets it, the export has no `data-line`.
+`buildNodePreview` sets it, the export has no `data-line`. `activeTags` (Set / array, null = unfiltered) runs
+`applyTagFilter` on the source first; `data-line` still points to the unfiltered source (`ctx.tagLineMap`).
 
 ### HtmlBuilder (`@core/htmlBuilder/HtmlBuilder.js`)
 
@@ -2145,7 +2155,7 @@ Builds both the live preview and the self-contained HTML export.
 
 ```js
 await buildDocument(project, theme?, { signal? })             // full export HTML; aborting signal rejects with AbortError
-await buildNodePreview(content, codeBlockCache, theme?, project?)
+await buildNodePreview(content, codeBlockCache, theme?, project?, nodeId?, { activeTags? })  // activeTags: tag filter
 buildThemeCSS(theme) / buildBaseCSS() / buildLanguageCssForProject(project, theme, type)
 getCachedThemeStyleUrl(theme) / revokeThemeCache(id)
 revokeScriptCache(id)   // drops the cached doc script (node list + search index) for createTabId(tabs)

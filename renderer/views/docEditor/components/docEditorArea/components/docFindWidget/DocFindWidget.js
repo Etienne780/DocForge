@@ -8,6 +8,7 @@ import { searchProject } from '@data/ProjectSearch.js';
 import { notifyOpenProjectChange } from '@data/ProjectManager.js';
 import { rebuildLinkUsages } from '@data/LinkManager.js';
 import { openReplacePreview, isReplacePreviewOpen } from '../../helpers/ReplacePreviewModal.js';
+import { getPreviewActiveTags } from '../../helpers/PreviewFilterModal.js';
 
 const MAX_MARKS = 1000;
 const MULTI_ENTRY_SCOPES = ['tab', 'all'];
@@ -64,6 +65,8 @@ export default class DocFindWidget extends Component {
     this.subscribe('session:change:activeTabId', () => this._refresh());
     const refreshLater = debounce(() => this._refresh(), 150);
     ['session:change:openProject:tabs', 'session:change:openProject:tabs:nodes'].forEach(event => this.subscribe(event, refreshLater));
+    // preview filter / entry tag conditions: other matches
+    ['session:change:previewTagFilter', 'session:change:openProject:tabs:nodes:type'].forEach(event => this.subscribe(event, refreshLater));
   }
 
   onDestroy() {
@@ -272,6 +275,7 @@ export default class DocFindWidget extends Component {
       activeTabId: session.get('activeTabId'),
       activeNodeId,
       selection: options.scope === 'selection' ? this._selection : null,
+      activeTags: getPreviewActiveTags(),
     });
 
     this._matches = this._result.groups.find(group => group.node.id === activeNodeId)?.matches ?? [];
@@ -471,6 +475,7 @@ export default class DocFindWidget extends Component {
       activeTabId: session.get('activeTabId'),
       activeNodeId: session.get('activeNodeId'),
       selection: options.scope === 'selection' ? this._selection : null,
+      activeTags: getPreviewActiveTags(),
       withReplacement: true,
     });
 

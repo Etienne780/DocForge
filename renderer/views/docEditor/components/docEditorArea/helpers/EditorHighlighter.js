@@ -1,6 +1,6 @@
 import { tokenizeLine, lineStateKey, INITIAL_LINE_STATE, findUnclosedLines } from './EditorTokenizer.js';
 import { getFootnoteLabels } from './ToolbarHelper.js';
-import { findTagRanges, TAG_ISSUE } from '@core/tags/TagFilter.js';
+import { findTagRanges, getExcludedTagSpans, TAG_ISSUE } from '@core/tags/TagFilter.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -21,11 +21,14 @@ export class EditorHighlighter {
    * @param {object} [options]
    * @param {(slug: string) => string|null} [options.getRefError] - Why a [[slug]] link is broken (null = fine), shown as tooltip.
    * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo]
+   * @param {() => string[]|null} [options.getActiveTags] - preview tag filter: dims excluded tag sections
    */
-  constructor(textarea, { getRefError = () => null, getTagInfo = () => ({ unknown: false, description: '' }) } = {}) {
+  constructor(textarea, { getRefError = () => null, getTagInfo = () => ({ unknown: false, description: '' }), getActiveTags = () => null } = {}) {
     this._textarea = textarea;
     this._getRefError = getRefError;
     this._getTagInfo = getTagInfo;
+    this._getActiveTags = getActiveTags;
+    this._tagScan = null;
     /** @type {Map<number, Array<string|null>>} line -> problem per tag marker */
     this._tagIssues = new Map();
 
@@ -37,7 +40,10 @@ export class EditorHighlighter {
     // search marks, behind the lines
     this._marksLayer = document.createElement('div');
     this._marksLayer.className = 'editor-highlight__marks';
-    this._content.append(this._marksLayer);
+    // tag sections left out by the preview filter, over the lines
+    this._dimLayer = document.createElement('div');
+    this._dimLayer.className = 'editor-highlight__dims';
+    this._content.append(this._marksLayer, this._dimLayer);
     this._layer.append(this._content);
     textarea.before(this._layer);
 
@@ -147,8 +153,15 @@ export class EditorHighlighter {
     this._markTagIssues(lines, previousTagIssues);
 
     this._syncSize();
+    this._renderDims();
     this._syncScroll();
     this._notifyLayout('lines');
+  }
+
+  /** Dims the tag sections the preview filter leaves out (after a filter change). */
+  updateDims() {
+    this.update();
+    this._renderDims();
   }
 
   /**
@@ -281,16 +294,20 @@ export class EditorHighlighter {
   /** Missing end / end without section, per line and marker. */
   _findTagIssues(value) {
     const result = new Map();
+    this._tagScan = null;
     if (!value.includes('<!--'))
       return result;
 
     const scan = findTagRanges(value);
+    this._tagScan = scan;
     const issueAt = new Map();
     for (const issue of scan.issues) {
       if (issue.code === TAG_ISSUE.MISSING_END)
         issueAt.set(issue.start, t('tags.missingEnd'));
       else if (issue.code === TAG_ISSUE.ORPHAN_END)
         issueAt.set(issue.start, t('tags.orphanEnd'));
+      else if (issue.code === TAG_ISSUE.CROSSES_SECTION)
+        issueAt.set(issue.start, t('tags.crossesSection'));
     }
     if (!issueAt.size)
       return result;
@@ -493,6 +510,40 @@ export class EditorHighlighter {
     return last ? { element, node: last, offset: last.length } : { element, node: element, offset: 0 };
   }
 
+  /** Outermost excluded sections, markers included. */
+  _renderDims() {
+    this._dimLayer.replaceChildren();
+    const spans = getExcludedTagSpans(this._tagScan?.ranges ?? [], this._getActiveTags());
+    if (!spans.length)
+      return;
+
+    const origin = this._content.getBoundingClientRect();
+    const fragment = document.createDocumentFragment();
+
+    for (const span of spans) {
+      const from = this._locate(span.start);
+      const to = this._locate(span.end);
+      if (!from || !to)
+        continue;
+
+      const domRange = document.createRange();
+      domRange.setStart(from.node, from.offset);
+      domRange.setEnd(to.node, to.offset);
+      for (const rect of domRange.getClientRects()) {
+        if (!rect.width)
+          continue;
+        const dim = document.createElement('div');
+        dim.className = 'editor-highlight__dim';
+        dim.style.left = `${rect.left - origin.left}px`;
+        dim.style.top = `${rect.top - origin.top}px`;
+        dim.style.width = `${rect.width}px`;
+        dim.style.height = `${rect.height}px`;
+        fragment.append(dim);
+      }
+    }
+    this._dimLayer.append(fragment);
+  }
+
   _renderMarks() {
     // the positions refer to the current textarea value (first: update() can render the marks itself)
     this.update();
@@ -542,6 +593,7 @@ export class EditorHighlighter {
       this._size = size;
       if (this._marks.length)
         this._renderMarks();
+      this._renderDims();
       this._notifyLayout('size');
     }
   }

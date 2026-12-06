@@ -41,6 +41,8 @@ const DEFAULT_SESSION = {
   activeView: null,// gets set through the view manager
   navContext: null, // { path: [{label, event?, props?}, ...] } – set by Sub-Views
   isRightProjectEditorSidebarCollapsed: false,
+  // tag filter of the doc editor preview: null = everything, { tags: string[] } = active tags (lower-cased);
+  previewTagFilter: null,
 };
 
 /**

@@ -493,6 +493,7 @@ export function openProject(project, options = { addToRecents: true }) {
     } 
   }
 
+  session.set('previewTagFilter', null);
   session.set('openProject', projToOpen);
   eventBus.emit('navigate:docEditor');
 }
@@ -516,6 +517,7 @@ export function closeProject() {
   session.set('openProject', null);
   session.set('activeTabId', null);
   session.set('activeNodeId', null);
+  session.set('previewTagFilter', null);
   eventBus.emit('navigate:projectHub');
 }
 

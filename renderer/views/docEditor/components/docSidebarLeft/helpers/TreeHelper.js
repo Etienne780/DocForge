@@ -3,7 +3,7 @@ import { escapeHTML } from '@common/Common.js'
 import { nodeMatchesSearch } from '@data/ProjectManager.js';
 import { NODE_TYPE, NODE_TYPE_INFO, ROOT_EXPORT_CONTEXT, getNodeType, getChildExportContext } from '@data/NodeTypes.js';
 import { getFolderIcon, getMergedPageIcon, getSettingsIcon, getTagIcon } from '@ui/Icon.js';
-import { normalizeNodeTagFields } from '@data/TagManager.js';
+import { normalizeNodeTagFields, isNodeIncluded } from '@data/TagManager.js';
 import { checkTagExpression } from '@common/TagExpressionInput.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -23,15 +23,16 @@ const TYPE_ICONS = {
  * @param {Object} options.collapsedNodes - Map of nodeId -> boolean
  * @param {string} options.searchQuery - Lowercase search string for filtering
  * @param {Object|null} [options.project] - for the tag check
+ * @param {string[]|null} [options.activeTags] - preview tag filter: dims excluded entries
  * @returns {string} HTML string
  */
-export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, project = null }) {
+export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, project = null, activeTags = null }) {
   if (!nodes.length) {
     // **text** -> <b>text</b>
     return `<div class="project-manager-tree-empty">${tx('empty.start').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</div>`;
   }
-  const options = { activeNodeId, collapsedNodes, searchQuery, project };
-  return nodes.map(node => renderNode(node, 0, options, ROOT_EXPORT_CONTEXT)).join('');
+  const options = { activeNodeId, collapsedNodes, searchQuery, project, activeTags };
+  return nodes.map(node => renderNode(node, 0, options, ROOT_EXPORT_CONTEXT, [])).join('');
 }
 
 /**
@@ -47,7 +48,7 @@ export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, p
  * `exportContext` (see @data/NodeTypes.js) marks entries that are merged into
  * a parent page in the export.
  */
-function renderNode(node, depth, options, exportContext) {
+function renderNode(node, depth, options, exportContext, ancestors) {
   const { activeNodeId, collapsedNodes, searchQuery } = options;
 
   if (!nodeMatchesSearch(node, searchQuery)) 
@@ -62,6 +63,7 @@ function renderNode(node, depth, options, exportContext) {
   const rootClass = depth === 0 ? ' project-manager-tree-node--root' : '';
   const activeClass = isActive ? ' project-manager-tree-node--active' : '';
   const sectionClass = exportContext.embedded ? ' project-manager-tree-node--section' : '';
+  const excludedClass = isNodeIncluded(node, ancestors, options.activeTags) ? '' : ' project-manager-tree-node--excluded';
 
   const type = getNodeType(node);
   const typeLabel = NODE_TYPE_INFO[type].label;
@@ -76,7 +78,7 @@ function renderNode(node, depth, options, exportContext) {
 
   let html = `
     <div
-      class="project-manager-tree-node-element project-manager-tree-node${rootClass}${activeClass}${sectionClass} ${depthClass}"
+      class="project-manager-tree-node-element project-manager-tree-node${rootClass}${activeClass}${sectionClass}${excludedClass} ${depthClass}"
       draggable="true"
       data-node-id="${node.id}"
       data-action="select"
@@ -98,7 +100,7 @@ function renderNode(node, depth, options, exportContext) {
   if (hasChildren && isExpanded) {
     const childContext = getChildExportContext(node, exportContext);
     html += node.children
-      .map(child => renderNode(child, depth + 1, options, childContext))
+      .map(child => renderNode(child, depth + 1, options, childContext, [...ancestors, node]))
       .join('');
   }
 

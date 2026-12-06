@@ -282,6 +282,13 @@
   color: var(--background-danger);
 }
 
+/* left out by the preview tag filter */
+.project-manager-tree-node--excluded > .project-manager-tree-node__label,
+.project-manager-tree-node--excluded > .project-manager-tree-node__type,
+.project-manager-tree-node--excluded > .project-manager-tree-node__tags {
+  opacity: 0.4;
+}
+
 /* entries shown as a section of a merged parent page */
 .project-manager-tree-node--section .project-manager-tree-node__label {
   font-style: italic;

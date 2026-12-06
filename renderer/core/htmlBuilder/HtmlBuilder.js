@@ -28,7 +28,8 @@ export {
 
 // ─── Document Assembly ───────────────────────────────────────────────────────
 
-export async function buildNodePreview(content, codeBlockCache, theme = null, project = null, nodeId = null) {
+/** @param {{ activeTags?: Set<string>|string[]|null }} [options] - tag filter, null: unfiltered */
+export async function buildNodePreview(content, codeBlockCache, theme = null, project = null, nodeId = null, { activeTags = null } = {}) {
   const resolvedTheme = (theme && typeof theme === 'object') ? 
     theme : 
     (getFallbackTheme() ?? {});
@@ -38,6 +39,7 @@ export async function buildNodePreview(content, codeBlockCache, theme = null, pr
     codeBlockCache: codeBlockCache,
     nodeId: nodeId,
     lineAnchors: true,
+    activeTags,
   }
   const bodyHTML = await parseMarkdownAsync(content ?? '', resolvedTheme, project, options);
   cleanupCodeBlockCache(codeBlockCache);

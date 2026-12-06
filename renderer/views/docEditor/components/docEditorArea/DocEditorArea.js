@@ -17,7 +17,7 @@ import { addTabIndenting, addLineBreakIndenting } from '@common/UIUtils.js';
 import {
   getWordWrapIcon, getInlineCodeIcon, getCodeBlockIcon, getUnorderedListIcon, getOrderedListIcon, getCheckMarkIcon,
   getBlockquoteIcon, getLinkIcon, getAnchorIcon, getHorizontalRuleIcon, getFootnoteIcon, getTableIcon, getTreeIcon,
-  getSectionIcon
+  getSectionIcon, getEyeIcon
 } from '@ui/Icon.js';
 
 // SVG icons of the toolbar buttons (data-toolbar-action -> icon); the others show text (H1, B, I, ...)
@@ -38,7 +38,8 @@ const TOOLBAR_ICONS = {
 };
 import { applyEditorColors } from '@common/EditorColors.js';
 import { applyTagColors } from '@common/TagColors.js';
-import { getProjectTags, findProjectTagByName } from '@data/TagManager.js';
+import { getProjectTags, findProjectTagByName, isNodeIncluded } from '@data/TagManager.js';
+import { PreviewFilterModal, getPreviewActiveTags } from './helpers/PreviewFilterModal.js';
 import { setGoToLineTarget, getActiveEnd, getLineColumn, getLineStart, getLinePosition } from '@common/GoToLine.js';
 import { EditorHighlighter } from './helpers/EditorHighlighter.js';
 import { EditorAutocomplete } from './helpers/EditorAutocomplete.js';
@@ -153,7 +154,11 @@ export default class DocEditorArea extends Component {
     window.addEventListener('message', this._onPreviewMessage);
 
     // type changes and moves can change how the entry is exported
-    this.subscribe('session:change:openProject:tabs:nodes:type', () => this._updateContentNotice());
+    this.subscribe('session:change:openProject:tabs:nodes:type', () => {
+      this._updateContentNotice();
+      if (getPreviewActiveTags())
+        this._rerenderPreview(); // tag condition of the entry
+    });
     // also reloads content changed elsewhere (e.g. renamed link slugs in usages)
     this.subscribe('session:change:openProject:tabs:nodes', () => this._loadActiveNode());
     this.subscribe('state:change:projectEditorMode', ({ value }) => {
@@ -171,6 +176,7 @@ export default class DocEditorArea extends Component {
     if (this._findWidget)
       componentLoader.destroy(this._findWidget.instanceId);
     this._linkModal?.remove();
+    this._previewFilterModal?.destroy();
     this._resize.destroy();
     this._autocomplete.destroy();
     this._structureEdit.destroy();
@@ -377,6 +383,7 @@ export default class DocEditorArea extends Component {
           description: tag?.description ?? '',
         };
       },
+      getActiveTags: getPreviewActiveTags,
     });
     this._tagsKey = this._getTagsKey();
     applyTagColors(this._activeProject);
@@ -467,6 +474,37 @@ export default class DocEditorArea extends Component {
     wordWrapBtn.addEventListener('click', () => {
       state.set('docEditorWordWrapEnabled', !state.get('docEditorWordWrapEnabled'));
     });
+
+    // ── Preview tag filter ─────────────────────────────────────────────────
+    const filterBtn = this.element('preview-filter-btn');
+    filterBtn.innerHTML = getEyeIcon();
+    this._previewFilterModal = new PreviewFilterModal(this.elementId('preview-filter-modal'), {
+      getProject: () => this._activeProject,
+    });
+
+    const applyFilter = () => {
+      const tags = getPreviewActiveTags();
+      const label = tags
+        ? t('tags.preview.buttonActive', { tags: tags.join(', ') || t('tags.preview.none') })
+        : t('tags.preview.button');
+      filterBtn.classList.toggle('editor-mode-button--active', Boolean(tags));
+      filterBtn.title = label;
+      filterBtn.setAttribute('aria-label', label);
+    };
+    applyFilter();
+    this.subscribe('session:change:previewTagFilter', () => {
+      applyFilter();
+      this._highlighter.updateDims();
+      this._rerenderPreview();
+    });
+    filterBtn.addEventListener('click', () => this._previewFilterModal.open());
+  }
+
+  /** Renders the preview of the open entry again (e.g. other filter). */
+  _rerenderPreview() {
+    const input = this.element('editor-input');
+    if (!input.disabled)
+      this._renderPreview(input.value);
   }
 
   /**
@@ -659,12 +697,22 @@ export default class DocEditorArea extends Component {
 
     const theme = getCurrentTheme(this._activeProject);
     const nodeId = session.get('activeNodeId');
+
+    // filtered: an excluded entry shows only a hint
+    let activeTags = getPreviewActiveTags();
+    const path = activeTags && nodeId ? getNodePath(nodeId) : null;
+    if (path && !isNodeIncluded(path[path.length - 1], path.slice(0, -1), activeTags)) {
+      markdown = `*${t('tags.preview.excluded')}*`;
+      activeTags = null;
+    }
+
     const html = await buildNodePreview(
       markdown,
       this._activeProject.session.codeBlockCache,
       theme,
       this._activeProject,
-      nodeId
+      nodeId,
+      { activeTags }
     );
 
     const reveal = () => {

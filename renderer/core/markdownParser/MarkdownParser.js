@@ -9,6 +9,7 @@ import { parseUnorderedLists, parseOrderedLists } from './Lists.js';
 import { SECTION_CLOSE_HTML, extractSections, buildSections } from './Sections.js';
 import { extractTocs, buildTocs } from './Toc.js';
 import { extractFootnoteDefinitions, buildFootnotes, appendFootnotes } from './Footnotes.js';
+import { applyTagFilter } from '@core/tags/TagFilter.js';
 import { parseInlineFormatting, parseLinks, parseLinkAnchors, parseReferenceLinks, parseCheckMarks } from './Inline.js';
 
 // Entry point of the parser: context, pipeline and public API. The transforms
@@ -30,6 +31,7 @@ export { ESCAPE_REGEX } from './ParserUtils.js';
  * @property {{ code: string, langName: string|null }[]} inlineCodes - Extracted inline code spans
  * @property {Object|null} theme     - Optional DocTheme object for context-aware parsing
  * @property {number[]|null} lineMap - Source line of every line left after removing comments
+ * @property {number[]|null} tagLineMap - Source line of every line left by the tag filter
  * @property {BlockProperties[]} properties - Property blocks of non-code elements
  */
 
@@ -48,6 +50,7 @@ function createContext(source, theme = null, project = null, options = null) {
     project: project,
     tabSize: getProjectTabSize(project), // project.settings.tabSize
     lineMap: null,
+    tagLineMap: null,
     properties: [], // BlockProperties, referenced by \x03P<i>\x03 placeholder lines
     tocs: [],       // BlockProperties|null of [toc] blocks, referenced by \x04TOC<i>\x04 placeholder lines
     footnoteLabels: [], // labels of [^label]: definitions, referenced by \x05FN<i>\x05 line prefixes
@@ -110,8 +113,9 @@ function insertLineMarkers(ctx) {
   if (!ctx.lineAnchors)
     return ctx;
 
-  // lines removed with comments are not counted in sourceLine
-  const toSourceLine = line => ctx.lineMap?.[line] ?? line;
+  // lines removed with comments / by the tag filter are not counted in sourceLine
+  const toFilteredLine = line => ctx.lineMap?.[line] ?? line;
+  const toSourceLine = line => ctx.tagLineMap?.[toFilteredLine(line)] ?? toFilteredLine(line);
   const out = [];
   let sourceLine = 0;
 
@@ -314,15 +318,26 @@ const SYNC_TRANSFORM_PIPELINE  = [
  * @param {Map} [options.codeBlockCache] - Cache for rendered code blocks.
  * @param {string} [options.nodeId] - Node being parsed (unique link anchor ids).
  * @param {boolean} [options.lineAnchors] - Adds data-line (source line, 0-based) to every top-level block.
+ * @param {Set<string>|string[]|null} [options.activeTags] - Tag filter (@core/tags/TagFilter.js), null: unfiltered
  * @returns {Promise<string>} The generated HTML.
  */
 export async function parseMarkdownAsync(source, theme = null, project = null, options = null) {
   if (!source) 
     return '';
 
+  let tagLineMap = null;
+  if (options?.activeTags) {
+    const filtered = applyTagFilter(source, options.activeTags);
+    source = filtered.text;
+    tagLineMap = filtered.lineMap;
+    if (!source)
+      return '';
+  }
+
   const resolvedTheme = theme ?? getPresetDocThemes()?.[0];
   
   let ctx = createContext(source, resolvedTheme, project, options);
+  ctx.tagLineMap = tagLineMap;
   for (const transform of SYNC_TRANSFORM_PIPELINE) {
     ctx = transform.fn(ctx);
   }

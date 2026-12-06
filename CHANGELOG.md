@@ -17,9 +17,10 @@
   - A tutorial can be started again at any time from the Help menu in the title bar
 - Tags: mark parts of an entry that only belong to some versions of your documentation, e.g. internal and public:
   - Put `<!-- tag: intern -->` and `<!-- /tag -->` around any content, also in the middle of a sentence; conditions like `beta && !intern` are possible
-  - The editor shows tags in their color, marks mistakes like a missing end or an unknown tag, and suggests tag names
+  - The editor shows tags in their color, marks mistakes like a missing end, an unknown tag or a tag section that cuts through a `:::` section, and suggests tag names
   - The project settings have a list of tags with color and description; renaming or deleting a tag there can update it in the whole project
   - Whole entries can get a tag condition in their settings, also right when creating them; child entries inherit it unless switched off, and the sidebar marks entries with a condition
+  - The eye button in the editor toolbar filters the preview by tags, so you can see what an export with these tags would contain; parts that are left out are dimmed in the editor, greyed out in the sidebar and skipped by find and replace
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
 - The doc theme editor and the new language editor have a back button that returns to where you came from

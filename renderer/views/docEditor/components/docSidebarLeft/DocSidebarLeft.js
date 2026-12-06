@@ -87,6 +87,7 @@ export default class DocSidebarLeft extends Component {
     this.subscribe('session:change:openProject:tabs:nodes:name',    () => this._refreshTree());
     this.subscribe('session:change:openProject:tabs:nodes:type',    () => this._refreshTree());
     this.subscribe('session:change:openProject:settings',           () => this._refreshTree()); // tag list
+    this.subscribe('session:change:previewTagFilter',         () => this._refreshTree());
 
     this.subscribe('session:change:activeTabId',              refresh);
     this.subscribe('session:change:activeNodeId',             () => this._refreshTree());
@@ -314,6 +315,7 @@ export default class DocSidebarLeft extends Component {
       collapsedNodes: session.get('collapsedNodes'),
       searchQuery: session.get('projectTreeSearchQuery').toLowerCase(),
       project: this._activeProject,
+      activeTags: session.get('previewTagFilter')?.tags ?? null,
     });
 
     this._teardownDragAndDrop = setupDragAndDrop(treeContainer, (draggedId, targetId, position) => {

@@ -11,10 +11,12 @@ export const TAG_ISSUE = Object.freeze({
   INVALID_EXPRESSION: 'invalidExpression', // left out when filtering
   MISSING_END:        'missingEnd',        // runs to the end of the text
   ORPHAN_END:         'orphanEnd',         // end without region, removed
+  CROSSES_SECTION:    'crossesSection',    // holds only the start or the end of a ::: section
 });
 
 const OPEN_MARKER_REGEX = /^<!--[ \t]*tag[ \t]*:([\s\S]*?)-->$/i;
 const CLOSE_MARKER_REGEX = /^<!--[ \t]*\/[ \t]*tag[ \t]*-->$/i;
+const SECTION_LINE_REGEX = /^[ \t]*:::(?!:)[ \t]*(.*?)[ \t]*$/; // as in markdownParser/Sections.js
 
 // fenced code | inline code | escape | comment, like the parser (\4: after the three fence groups)
 const MARKER_SCAN_REGEX = new RegExp(`${FENCED_CODE_REGEX.source}|(\`+)[^\\n]*?\\4(?!\`)|${ESCAPE_REGEX.source}|<!--[\\s\\S]*?-->`, 'g');
@@ -106,9 +108,12 @@ export function findTagRanges(markdown) {
 
   const lineStarts = getLineStarts(text);
   const stack = [];
+  const skipped = []; // code and comments: their ::: lines don't count
 
   for (const match of text.matchAll(MARKER_SCAN_REGEX)) {
     const comment = match[0];
+    if (!comment.startsWith('\\'))
+      skipped.push([match.index, match.index + comment.length]);
     if (!comment.startsWith('<!--'))
       continue; // code or escape
 
@@ -175,6 +180,7 @@ export function findTagRanges(markdown) {
   for (const range of stack)
     result.issues.push({ code: TAG_ISSUE.MISSING_END, start: range.open.start, end: range.open.end, line: range.open.line });
 
+  _addSectionIssues(text, lineStarts, skipped, result);
   result.issues.sort((a, b) => a.start - b.start);
   return result;
 }
@@ -195,6 +201,21 @@ export function getIncludedTagRanges(ranges, activeTags) {
     included[range.index] = parentIncluded && evaluateTagExpression(range.parsed.ast, active);
   }
   return included;
+}
+
+/**
+ * Outermost excluded regions, markers included (editor dimming, search).
+ * @param {TagRange[]} ranges
+ * @param {Set<string>|Iterable<string>|null} activeTags - null: none
+ * @returns {Array<{ start: number, end: number }>} sorted, not overlapping
+ */
+export function getExcludedTagSpans(ranges, activeTags) {
+  if (activeTags === null || activeTags === undefined || !ranges.length)
+    return [];
+  const included = getIncludedTagRanges(ranges, activeTags);
+  return ranges
+    .filter(range => !included[range.index] && (range.parent === null || included[range.parent]))
+    .map(range => ({ start: range.start, end: range.end }));
 }
 
 /** Spans to remove: excluded regions and all markers (removed: sorted, merged). */
@@ -410,5 +431,32 @@ function _dropPropertiesOfRemovedElements(text, sourceLines, lineStarts, lines, 
       lines[line].drop = true;
       lines[line].touched = true;
     }
+  }
+}
+
+/** Ranges that hold only one end of a ::: section get CROSSES_SECTION on their markers. */
+function _addSectionIssues(text, lineStarts, skipped, result) {
+  if (!result.ranges.length || !text.includes(':::'))
+    return;
+
+  const isSkipped = offset => skipped.some(([start, end]) => offset >= start && offset < end);
+  const sections = [];
+  const open = [];
+  text.split('\n').forEach((line, i) => {
+    const match = line.match(SECTION_LINE_REGEX);
+    if (!match || isSkipped(lineStarts[i]))
+      return;
+    if (match[1])
+      open.push(lineStarts[i]);
+    else if (open.length)
+      sections.push([open.pop(), lineStarts[i]]);
+  });
+
+  for (const range of result.ranges) {
+    const inside = offset => offset >= range.start && offset < range.end;
+    if (!sections.some(([start, end]) => inside(start) !== inside(end)))
+      continue;
+    for (const marker of [range.open, range.close].filter(Boolean))
+      result.issues.push({ code: TAG_ISSUE.CROSSES_SECTION, start: marker.start, end: marker.end, line: marker.line });
   }
 }
