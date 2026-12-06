@@ -68,6 +68,16 @@ export class ProjectSettingsTags {
     });
 
     this._list.addEventListener('click', event => this._onClick(event));
+    // F2 renames the focused row (the global F2 is off in modals)
+    this._list.addEventListener('keydown', event => {
+      const row = event.target.closest('[data-tag-id]');
+      const tag = row && this._findTag(row.dataset.tagId);
+      if (event.key !== 'F2' || !tag || row.classList.contains('is-renaming'))
+        return;
+      event.preventDefault();
+      event.stopPropagation();
+      this._rename(tag, row);
+    });
     this._list.addEventListener('input', event => {
       const input = event.target.closest('[data-tag-description]');
       const tag = input && this._findTag(input.closest('[data-tag-id]')?.dataset.tagId);
@@ -153,7 +163,7 @@ export class ProjectSettingsTags {
     }
 
     this._list.innerHTML = this._tags.map(tag => `
-      <div class="project-tags__row" data-tag-id="${escapeHTML(tag.id)}">
+      <div class="project-tags__row" data-tag-id="${escapeHTML(tag.id)}" tabindex="0">
         <button type="button" class="color-swatch" data-tag-color title="${tx('color')}" aria-label="${tx('color')}"></button>
         <span class="project-tags__name" data-tag-name>${escapeHTML(tag.name)}</span>
         <input type="text" class="form-input project-tags__description" data-tag-description
@@ -229,22 +239,21 @@ export class ProjectSettingsTags {
               { id: 'rename', label: t('tags.settings.rename'), style: 'primary' },
             ],
           });
-          if (choice !== 'rename') {
-            this._render();
+          if (choice !== 'rename')
             return;
-          }
           inProject = checked.includes('project');
         }
 
         tag.name = name;
+        nameEl.textContent = name;
         if (inProject)
           this._operations.push({ type: 'rename', oldName, newName: name });
-        this._render();
       },
-      onEnd: saved => {
-        if (!saved)
-          this._render();
-      },
+      // no render: a click that ended the rename would hit a replaced row
+      onEnd: () => setTimeout(() => {
+        if (row.isConnected && (!document.activeElement || document.activeElement === document.body))
+          row.focus();
+      }),
     });
   }
 

@@ -149,6 +149,7 @@
   min-width: 0;
   height: 22px;
   padding: 0 var(--spacing-xxs);
+  margin-right: var(--spacing-xxs);
   font: inherit;
   font-size: var(--font-size-s);
   color: var(--text-primary);

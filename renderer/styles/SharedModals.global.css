@@ -575,8 +575,13 @@
   border-radius: var(--spacing-xxs);
 }
 
-.project-tags__row:hover {
+.project-tags__row:hover,
+.project-tags__row:focus-within {
   background: var(--background-raised);
+}
+
+.project-tags__row:focus {
+  outline: none;
 }
 
 .project-tags__name {
