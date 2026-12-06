@@ -30,17 +30,26 @@ function _isTextFieldFocused() {
 /** shortcuts of the entry / tab search: one global key, only active in the views with a project */
 const QUICK_OPEN_SEARCH = ['Navigate:quickOpen', 'Navigate:quickOpenTabs', 'Navigate:quickOpenEntries'];
 
+/** shortcuts removed in 3.0.0, their user keys are dropped */
+const REMOVED_SHORTCUTS = ['docEditor:PreviewExport'];
+
 /**
  * The entry / tab search had a key per view (2.5.0): a user key moves to the global shortcut
- * (the one of the doc editor first) and is saved.
+ * (the one of the doc editor first) and is saved. Keys of removed shortcuts are dropped.
  * @param {Object<string, string>|null} overrides - "context:name" -> combo
  * @returns {Object<string, string>|null}
  */
-function _migrateQuickOpenOverrides(overrides) {
+function _migrateOverrides(overrides) {
   if (!overrides)
     return overrides;
   const next = { ...overrides };
   let changed = false;
+  for (const key of REMOVED_SHORTCUTS) {
+    if (key in next) {
+      delete next[key];
+      changed = true;
+    }
+  }
   for (const name of QUICK_OPEN_SEARCH) {
     for (const context of PROJECT_VIEWS) {
       const key = `${context}:${name}`;
@@ -59,7 +68,7 @@ function _migrateQuickOpenOverrides(overrides) {
 
 export function registerKeyboardShortcuts() {
   // user keys from the preferences, applied by register(); changes are saved right away
-  shortcutManager.setOverrides(_migrateQuickOpenOverrides(state.get('shortcutOverrides')));
+  shortcutManager.setOverrides(_migrateOverrides(state.get('shortcutOverrides')));
   shortcutManager.onChange(overrides => state.set('shortcutOverrides', overrides));
 
     // ─── global ──────────────────────────────────────────────────────────────
@@ -184,13 +193,6 @@ export function registerKeyboardShortcuts() {
     context: 'docEditor',
     name: 'ExportProject',
     description: desc('ExportProject'),
-  });
-
-  // Ctrl+shift+alt+p - Preview exported HTML (like Export, Ctrl+P is quick open)
-  shortcutManager.register('ctrl+shift+alt+p',() => eventBus.emit('show:modal:exportPreview', { project: getOpenProject() }), {
-    context: 'docEditor',
-    name: 'PreviewExport',
-    description: desc('PreviewExport'),
   });
 
   // Markdown formatting in the editor input. Names are 'Format:<toolbar action>'

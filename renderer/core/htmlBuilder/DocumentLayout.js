@@ -251,15 +251,19 @@ function createBuildYielder(signal) {
 }
 
 async function buildPageTemplate(page, tabId, theme, project, codeBlockCache) {
+  return `<template id="tmpl-${page.node.id}">
+  <div class="main" data-node-id="${page.node.id}" data-tab-id="${tabId}">
+    ${await buildPageSections(page, theme, project, codeBlockCache)}
+  </div>
+</template>`;
+}
+
+/** HTML of all sections of a page (resolveExportTree().pages[i]). */
+export async function buildPageSections(page, theme, project, codeBlockCache) {
   const sectionsHtml = [];
   for (const section of page.sections)
     sectionsHtml.push(await buildSectionHtml(section, theme, project, codeBlockCache));
-
-  return `<template id="tmpl-${page.node.id}">
-  <div class="main" data-node-id="${page.node.id}" data-tab-id="${tabId}">
-    ${sectionsHtml.join('\n')}
-  </div>
-</template>`;
+  return sectionsHtml.join('\n');
 }
 
 /**

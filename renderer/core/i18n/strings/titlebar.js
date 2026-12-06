@@ -110,16 +110,6 @@ export default {
       de: 'Exportiert das Projekt'
     },
 
-    previewExport: {
-      en: 'Preview Export',
-      de: 'Export-Vorschau'
-    },
-
-    previewExportDescription: {
-      en: 'Preview the exported HTML',
-      de: 'Vorschau des exportierten HTML'
-    },
-
     projectSettings: {
       en: 'Project Settings',
       de: 'Projekteinstellungen'

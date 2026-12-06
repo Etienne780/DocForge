@@ -76,14 +76,6 @@ export const FILE_DROP_DOWN_ITEMS = [
     shortcut: 'ExportProject',
     shortcutContext: 'docEditor',
   },
-  {
-    name: tr('file.previewExport'),
-    description: tr('file.previewExportDescription'),
-    platform: 'any',
-    views: ['docEditor'],
-    shortcut: 'PreviewExport',
-    shortcutContext: 'docEditor',
-  },
   { divider: true },
   {
     name: tr('file.projectSettings'),

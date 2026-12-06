@@ -265,28 +265,4 @@ export default {
       de: 'Diese Version setzt mindestens Version {min} voraus. Deine aktuelle Version ({current}) ist für ein automatisches Update zu alt. Bitte lade die neue Version manuell herunter.'
     },
   },
-
-  exportPreview: {
-
-    title: {
-      en: 'Export Preview',
-      de: 'Export-Vorschau'
-    },
-
-    building: {
-      en: 'Building preview…',
-      de: 'Vorschau wird erstellt…'
-    },
-
-    noProject: {
-      en: 'No project open to preview.',
-      de: 'Kein Projekt für die Vorschau geöffnet.'
-    },
-
-    failed: {
-      vars: ['message'],
-      en: 'Failed to build export preview: {message}',
-      de: 'Die Export-Vorschau konnte nicht erstellt werden: {message}'
-    },
-  },
 };

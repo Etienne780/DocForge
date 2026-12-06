@@ -192,7 +192,6 @@ const COMMANDS = [
     shortcut: 'Edit:redo', shortcutContext: 'global', run: () => redoProjectChange(),
   },
   { id: 'project-export',         label: tr('project.export'),        views: ['docEditor'], shortcut: 'ExportProject' },
-  { id: 'project-preview-export', label: tr('project.previewExport'), views: ['docEditor'], shortcut: 'PreviewExport' },
   {
     id: 'project-save-template', label: tr('project.saveAsTemplate'), views: ['docEditor'],
     run: () => eventBus.emit('show:modal:createTemplate', { project: getOpenProject() }),

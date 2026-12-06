@@ -1,12 +1,14 @@
 import { APP_NAME, APP_VERSION } from '@core/AppMeta.js';
 import { getThemeValue, ResolveProjectTheme, getFallbackTheme } from '@data/DocThemeManager.js';
 import { parseMarkdownAsync, cleanupCodeBlockCache } from '@core/markdownParser/MarkdownParser.js';
-import { getCachedThemeStyleUrl, buildLanguageCssForContent } from './StyleCache.js';
+import { getCachedThemeStyleUrl, buildLanguageCssForContent, buildLanguageCssForProject } from './StyleCache.js';
 import {
   buildHead, buildSearchBar, buildHeader, buildToc, buildSidebar, buildTabNav,
-  buildDynamicContentAndTemplates
+  buildDynamicContentAndTemplates, buildPageSections
 } from './DocumentLayout.js';
-import { getPopulatedTabs, buildScript, buildNodePreviewScript } from './DocumentScript.js';
+import { getPopulatedTabs, buildScript, buildNodePreviewScript, getCachedPageScriptContent } from './DocumentScript.js';
+import { resolveExportTree } from '@data/NodeTypes.js';
+import { escapeHTML } from '@common/Common.js';
 
 // Entry point of the builder: assembles the documents and re-exports the parts
 // of this folder: ThemeCss (theme -> CSS, exportCss/), StyleCache (theme /
@@ -19,11 +21,12 @@ export {
 } from './StyleCache.js';
 export {
   buildHead, buildSearchBar, buildHeader, buildToc, buildSidebar, buildTabNav,
-  buildDynamicContentAndTemplates, shiftMarkdownHeadings
+  buildDynamicContentAndTemplates, buildPageSections, shiftMarkdownHeadings
 } from './DocumentLayout.js';
 export {
   createTabId, createScript, getCachedScriptEntry, getPopulatedTabs, revokeScriptCache,
-  getCachedThemeScriptContent, buildScript, getCachedPreviewNodeScriptConent, buildNodePreviewScript
+  getCachedThemeScriptContent, buildScript, getCachedPreviewNodeScriptConent, buildNodePreviewScript,
+  getCachedPageScriptContent
 } from './DocumentScript.js';
 
 // ─── Document Assembly ───────────────────────────────────────────────────────
@@ -115,6 +118,49 @@ export async function buildDocument(project, theme = null, { signal = null } = {
     documentClass: hasHeader ? '' : ' no-header',
   };
   return result(assembleDocument(parts), null);
+}
+
+/**
+ * Builds the export HTML of one entry: only its page (merged children included), no header,
+ * navigation or table of contents. The entry is the first node of the first tab.
+ * @param {Object} project - e.g. cut to the entry by applyExportScope()
+ * @param {Object|null} [theme]
+ * @param {Object} [options]
+ * @param {AbortSignal} [options.signal]
+ * @returns {Promise<{doc: string|null, msg: string|null}>} no doc for a folder (it has no page)
+ */
+export async function buildPageDocument(project, theme = null, { signal = null } = {}) {
+  const result = (doc, msg) => ({ doc, msg });
+  const node = project?.tabs?.[0]?.nodes?.[0];
+  if (!node)
+    return result(null, 'no entry');
+
+  const page = resolveExportTree([node]).pages[0];
+  if (page?.node !== node)
+    return result(null, 'the entry has no page of its own');
+
+  const resolvedTheme = theme ?? ResolveProjectTheme(project);
+  const body = await buildPageSections(page, resolvedTheme, project, project.session.codeBlockCache);
+  signal?.throwIfAborted();
+  cleanupCodeBlockCache(project.session.codeBlockCache);
+
+  return result(`<!-- Generated with ${APP_NAME} v${APP_VERSION} -->
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${escapeHTML(node.name)}</title>
+  <link rel="stylesheet" href="${getCachedThemeStyleUrl(resolvedTheme)}">
+  ${buildLanguageCssForProject(project, resolvedTheme, 'url')}
+  </head>
+  <body class="preview-root">
+    <div class="dynamic-content preview-root main" data-node-id="${node.id}">
+    ${body}
+    </div>
+  <script src="${getCachedPageScriptContent().url}"></script>
+  </body>
+  </html>`, null);
 }
 
 export function assembleDocument(parts) {

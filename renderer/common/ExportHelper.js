@@ -2,10 +2,13 @@ import { exportWithSaveDialog } from '@core/Platform.js';
 import { exportProjectAsFolder as writeProjectFolder } from '@core/DocumentManager.js';
 import { cleanExportProject, wrapStoredProject } from '@data/ProjectManager.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
+import { filterProjectByTags } from '@data/TagManager.js';
 import { normalizeFileName } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import {
   buildDocument,
+  buildPageDocument,
+  getCachedPageScriptContent,
   buildLanguageCssForProject,
   getCachedThemeStyleContent,
   getCachedThemeScriptContent,
@@ -13,6 +16,60 @@ import {
 } from '@core/htmlBuilder/HtmlBuilder.js';
 
 // ─── Public API ───────────────────────────────────────────────────────────────
+
+/**
+ * @typedef {Object} ExportScope
+ * @property {'project'|'tab'|'entry'} mode
+ * @property {string[]} [excludedTabIds] - mode project
+ * @property {string} [tabId] - mode tab / entry
+ * @property {string} [nodeId] - mode entry, with its children
+ */
+
+/**
+ * The project as it is exported: filtered by tags, then cut to the scope.
+ * @param {Object} project
+ * @param {{ tags?: string[]|null, scope?: ExportScope|null }} [options] - tags null: unfiltered
+ * @returns {Object} a copy (or the project itself without tags and scope)
+ */
+export function prepareExportProject(project, { tags = null, scope = null } = {}) {
+  return applyExportScope(filterProjectByTags(project, tags), scope);
+}
+
+/**
+ * @param {Object} project
+ * @param {ExportScope|null} scope - null: everything
+ * @returns {Object}
+ */
+export function applyExportScope(project, scope) {
+  if (!project || !scope)
+    return project;
+
+  const tabs = project.tabs ?? [];
+  switch (scope.mode) {
+  case 'tab':
+    return { ...project, tabs: tabs.filter(tab => tab.id === scope.tabId) };
+  case 'entry': {
+    const tab = tabs.find(tab => tab.id === scope.tabId);
+    const node = tab ? _findNode(tab.nodes, scope.nodeId) : null;
+    return { ...project, tabs: node ? [{ ...tab, nodes: [node] }] : [] };
+  }
+  default: {
+    const excluded = new Set(scope.excludedTabIds ?? []);
+    return excluded.size ? { ...project, tabs: tabs.filter(tab => !excluded.has(tab.id)) } : project;
+  }
+  }
+}
+
+function _findNode(nodes, nodeId) {
+  for (const node of nodes ?? []) {
+    if (node.id === nodeId)
+      return node;
+    const found = _findNode(node.children, nodeId);
+    if (found)
+      return found;
+  }
+  return null;
+}
 
 /**
  * Exports the project as a browsable folder structure (same layout used for
@@ -65,10 +122,11 @@ export function exportProjectAsJSON(project) {
  *
  * @param {object}      project
  * @param {string|null} fileName
- * 
+ * @param {{ singlePage?: boolean }} [options] - only the page of the first entry (buildPageDocument)
+ *
  * @returns {{ success: boolean, message: string }}
  */
-export async function exportProjectAsHTML(project, fileName = null) {
+export async function exportProjectAsHTML(project, fileName = null, { singlePage = false } = {}) {
   if (!project)
     return { success: false, message: t('common.export.invalidProject') };
 
@@ -76,13 +134,18 @@ export async function exportProjectAsHTML(project, fileName = null) {
   if (!theme)
     return { success: false, message: t('common.export.noTheme') };
 
-  const result = await buildDocument(project, theme);
+  const result = singlePage ? await buildPageDocument(project, theme) : await buildDocument(project, theme);
   if (!result.doc)
     return { success: false, message: t('common.export.failed', { message: result.msg }) };
 
+  // same tabs as buildDocument, so the fresh script built there is reused
+  const script = singlePage
+    ? getCachedPageScriptContent().data
+    : getCachedThemeScriptContent(getPopulatedTabs(project), project).data;
+
   let html = result.doc;
   html = _inlineBlobStylesheets(html, project, theme);
-  html = _inlineBlobScripts(html, project);
+  html = _inlineBlobScripts(html, script);
 
   const safeName = normalizeFileName(fileName ?? project.name);
 
@@ -121,16 +184,13 @@ function _inlineBlobStylesheets(html, project, theme) {
 }
 /**
  * Replaces all blob-based <script src="blob:..."> tags with inline <script> tags.
- * 
+ *
  * @param {string} html     - The input HTML string
- * @param {Object} project  - The current project object
+ * @param {string} script   - JavaScript of the document
  * @returns {string}        - HTML with embedded JavaScript
  */
-function _inlineBlobScripts(html, project) {
-  // same tabs as buildDocument, so the fresh script built there is reused
-  const jsEntry = getCachedThemeScriptContent(getPopulatedTabs(project), project);
-
+function _inlineBlobScripts(html, script) {
   const scriptRegex = /<script\s+[^>]*src=["'](blob:[^"']+)["'][^>]*>\s*<\/script>/gi;
 
-  return html.replace(scriptRegex, () => `<script>${jsEntry.data}</script>`);
+  return html.replace(scriptRegex, () => `<script>${script}</script>`);
 }

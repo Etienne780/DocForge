@@ -1275,6 +1275,33 @@ pre {
   margin-top: 0;
 }
 
+/* Segmented switch: buttons with data-*, the active one has .is-active */
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+  background: var(--background-elevated);
+}
+
+.segmented__button {
+  flex: 1;
+  height: 28px;
+  border-radius: calc(var(--input-radius) - 2px);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+.segmented__button:hover {
+  color: var(--text-primary);
+}
+.segmented__button.is-active {
+  color: var(--text-primary);
+  background: var(--background-raised);
+  box-shadow: 0 0 0 1px var(--border-color);
+}
+
 /* Top row: name input + action buttons */
 
 .form-top-column {

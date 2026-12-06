@@ -46,9 +46,91 @@ export default {
       de: 'Ordner'
     },
 
-    includeTheme: {
-      en: 'Include theme:',
-      de: 'Theme einschließen:'
+    format: {
+      en: 'Format',
+      de: 'Format'
+    },
+
+    scope: {
+      en: 'Scope',
+      de: 'Umfang'
+    },
+
+    scopeProject: {
+      en: 'Project',
+      de: 'Projekt'
+    },
+
+    scopeTab: {
+      en: 'One tab',
+      de: 'Ein Tab'
+    },
+
+    scopeEntry: {
+      en: 'One entry',
+      de: 'Ein Eintrag'
+    },
+
+    scopeTabsHint: {
+      en: 'Exported tabs:',
+      de: 'Exportierte Tabs:'
+    },
+
+    chooseTab: {
+      en: 'Choose a tab',
+      de: 'Tab auswählen'
+    },
+
+    chooseEntry: {
+      en: 'Choose an entry',
+      de: 'Eintrag auswählen'
+    },
+
+    scopeEntryHint: {
+      en: 'Only the page of the entry, without header, navigation and table of contents.',
+      de: 'Nur die Seite des Eintrags, ohne Kopfzeile, Navigation und Inhaltsverzeichnis.'
+    },
+
+    folderNoPage: {
+      en: 'A folder has no page of its own.',
+      de: 'Ein Ordner hat keine eigene Seite.'
+    },
+
+    tags: {
+      en: 'Tags',
+      de: 'Tags'
+    },
+
+    tagsEverythingHint: {
+      en: 'Exports all content, only the tag markers are removed.',
+      de: 'Exportiert den ganzen Inhalt, nur die Tag-Markierungen werden entfernt.'
+    },
+
+    tagsSelectedHint: {
+      en: 'Exports only what matches these tags. Content without tags is always exported.',
+      de: 'Exportiert nur, was zu diesen Tags passt. Inhalt ohne Tags wird immer exportiert.'
+    },
+
+    nothing: {
+      en: 'Nothing to export with these settings.',
+      de: 'Mit diesen Einstellungen gibt es nichts zu exportieren.'
+    },
+
+    overviewCount: {
+      vars: ['count'],
+      en: '{count} entries are exported:',
+      de: '{count} Einträge werden exportiert:'
+    },
+
+    building: {
+      en: 'Building preview…',
+      de: 'Vorschau wird erstellt…'
+    },
+
+    previewFailed: {
+      vars: ['message'],
+      en: 'Failed to build the preview: {message}',
+      de: 'Die Vorschau konnte nicht erstellt werden: {message}'
     },
 
     untitled: {
@@ -62,20 +144,9 @@ export default {
       de: '{name}_export'
     },
 
-    failedNamed: {
-      vars: ['name'],
-      en: 'Failed to export project \'{name}\'',
-      de: 'Das Projekt \'{name}\' konnte nicht exportiert werden'
-    },
-
     notFound: {
       en: 'Failed to open export modal, project was null!',
       de: 'Das Export-Fenster konnte nicht geöffnet werden, es gibt kein Projekt!'
-    },
-
-    failed: {
-      en: 'Failed to export project',
-      de: 'Das Projekt konnte nicht exportiert werden'
     },
 
     exported: {

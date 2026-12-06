@@ -164,6 +164,34 @@ export default {
     },
   },
 
+  // tag selection list (common/TagSelection.js)
+  select: {
+    everything: {
+      en: 'Everything (unfiltered)',
+      de: 'Alles (ungefiltert)'
+    },
+    selected: {
+      en: 'Selected tags',
+      de: 'Ausgewählte Tags'
+    },
+    search: {
+      en: 'Search tags...',
+      de: 'Tags suchen...'
+    },
+    selectAll: {
+      en: 'All',
+      de: 'Alle'
+    },
+    selectNone: {
+      en: 'None',
+      de: 'Keine'
+    },
+    noTags: {
+      en: 'The project has no tags yet.',
+      de: 'Das Projekt hat noch keine Tags.'
+    },
+  },
+
   // tag filter of the doc editor preview
   preview: {
     button: {
@@ -183,37 +211,13 @@ export default {
       en: 'Preview filter',
       de: 'Vorschau-Filter'
     },
-    everything: {
-      en: 'Everything (unfiltered)',
-      de: 'Alles (ungefiltert)'
-    },
     everythingDescription: {
       en: 'Shows all content, only the tag markers are hidden.',
       de: 'Zeigt den ganzen Inhalt, nur die Tag-Markierungen sind ausgeblendet.'
     },
-    selected: {
-      en: 'Selected tags',
-      de: 'Ausgewählte Tags'
-    },
     selectedDescription: {
       en: 'Shows what an export with these tags contains. Content without tags is always shown.',
       de: 'Zeigt, was ein Export mit diesen Tags enthält. Inhalt ohne Tags wird immer gezeigt.'
-    },
-    search: {
-      en: 'Search tags...',
-      de: 'Tags suchen...'
-    },
-    selectAll: {
-      en: 'All',
-      de: 'Alle'
-    },
-    selectNone: {
-      en: 'None',
-      de: 'Keine'
-    },
-    noTags: {
-      en: 'The project has no tags yet.',
-      de: 'Das Projekt hat noch keine Tags.'
     },
     excluded: {
       en: 'This entry is not included with the current preview filter.',

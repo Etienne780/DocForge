@@ -311,7 +311,6 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `BackupManagerModal` | `show:modal:backupManager` | - | `application-backup_manager-modal` |
 | `ProjectSettingsModal` | `show:modal:projectSettings` | `{ project }` | `application-project_settings-modal` |
 | `ExportProjectModal` | `show:modal:exportProject` | `{ project }` | `application-export_project-modal` |
-| `ExportPreviewModal` | `show:modal:exportPreview` | `{ project }` | `application-export_preview-modal` |
 | `ImportProjectModal` | `show:modal:importProject` | `{ data?, filePath? }` | `application-import_project-modal` |
 | `ExportDocThemeModal` | `show:modal:exportDocTheme` | `{ project, themeId }` | `application-export_doc_theme-modal` |
 | `ExportLanguageModal` | `show:modal:exportLanguage` | `{ project, langId }` | `application-export_language-modal` |
@@ -546,6 +545,8 @@ normalizeNodeTagFields(node)      // read the fields through this: snapshots (un
 stripDefaultNodeTagFields(node)   // used by cleanSaveProject/cleanExportProject and the folder config
 hasNodeTagExpression(node)
 isNodeIncluded(node, ancestors, activeTags)  // own condition && (parent's, if node.inheritTags && parent.propagateTags)
+filterProjectByTags(project, activeTags)     // copy: excluded entries / text parts, markers and entry conditions removed;
+                                  // a child that doesn't inherit takes its removed parent's place; null -> the project itself
 renameTagInProject(project, oldName, newName) / removeTagFromProject(project, name)  // all markers + entry conditions, mutate, -> changed entries
 collectUsedTagNames(project)      // lower-cased names used in markers and entry conditions (suggestions without tag list)
 
@@ -555,6 +556,10 @@ setProjectTags(project, tags, operations = [])  // one undo step: operations ({ 
 
 // @common/TagColors.js
 applyTagColors(project)           // blob stylesheet: [data-tag="<name>"] { --tag-color } for tags with own color
+
+// @common/TagSelection.js
+new TagSelection(container, { getProject, everythingHint, selectedHint, onChange })  // "Everything" / tag list switch;
+                                  // getValue() / setValue(tags|null) (sorted names, null = everything), destroy()
 
 // @common/TagExpressionInput.js
 new TagExpressionInput(input, { getProject })  // tag name suggestions for a text input (.editor-suggest list); destroy()
@@ -566,7 +571,7 @@ Entry settings (`docSidebarLeft/helpers/NodeSettingsModalHelper.js`, "⋯" menu 
 tag expression with suggestions and the switches `inheritTags` / `propagateTags`. An invalid expression blocks saving,
 unknown tags only warn.
 
-Preview filter (`docEditorArea/helpers/PreviewFilterModal.js`, eye button in the editor toolbar): sets
+Preview filter (`docEditorArea/helpers/PreviewFilterModal.js`, eye button in the editor toolbar, a `TagSelection`): sets
 `session.previewTagFilter` live ("Everything" or selected tags, the tag choice stays while "Everything" is on).
 `getPreviewActiveTags()` -> tags or null. DocEditorArea renders the preview with it (an excluded entry shows
 only a hint), the tree dims excluded entries (`renderTree` option `activeTags`). The tree shows a tag icon (tooltip: expression, switches off) for entries with a condition, red with an
@@ -1190,7 +1195,7 @@ App-wide command bar near the top of the window, created once by `initCommands()
 called in `Bootstrap` after the shortcuts) and opened by `quickOpen:open`: `Navigate:quickOpen` (Ctrl+P),
 `Navigate:quickOpenTabs` / `Navigate:quickOpenEntries` (no key by default; these three only act in `PROJECT_VIEWS`),
 `Navigate:commands` (Ctrl+Shift+P); all four in the context `global`, one key for the whole app (user keys of the
-per-view shortcuts of 2.5.0 move to `global` on start, `_migrateQuickOpenOverrides()` in `InitHotkeys.js`) and the "Search entries…" field centered in the `Titlebar`
+per-view shortcuts of 2.5.0 move to `global` on start, `_migrateOverrides()` in `InitHotkeys.js`, which also drops the keys of removed shortcuts, `REMOVED_SHORTCUTS`) and the "Search entries…" field centered in the `Titlebar`
 (shown only in `docEditor`; elsewhere the bar opens centered near the top). Closes on every `activeView` change. Reuses the `.entry-picker__*` styles
 (`.quick-open` on the panel).
 
@@ -2157,6 +2162,8 @@ Builds both the live preview and the self-contained HTML export.
 
 ```js
 await buildDocument(project, theme?, { signal? })             // full export HTML; aborting signal rejects with AbortError
+await buildPageDocument(project, theme?, { signal? })         // only the page of the first entry of the first tab (merged children
+                                                              // included), no header / navigation / toc; no doc for a folder
 await buildNodePreview(content, codeBlockCache, theme?, project?, nodeId?, { activeTags? })  // activeTags: tag filter
 buildThemeCSS(theme) / buildBaseCSS() / buildLanguageCssForProject(project, theme, type)
 getCachedThemeStyleUrl(theme) / revokeThemeCache(id)
@@ -2177,15 +2184,23 @@ buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true
 | `StyleCache.js` | theme and language style blobs, `revokeThemeCache()` |
 | `DocumentLayout.js` | HTML parts (head, header, sidebar, tab nav, toc, page templates) |
 | `DocumentScript.js` | search index, script blobs; wraps the runtime files into an IIFE |
-| `runtime/*.js` | browser code of the export (`DocumentRuntime.js`) and the node preview (`PreviewRuntime.js`), shared parts (`SharedRuntime.js`: `revealInSections()`, `initCodeCopy()`, `initTocLinks()`, ...). Not modules: loaded with `?raw`, data (`allNodes`, `searchIndex`, `scrollEl`, ...) is injected as variables in front |
+| `runtime/*.js` | browser code of the export (`DocumentRuntime.js`), the node preview (`PreviewRuntime.js`) and a single exported page (`PageRuntime.js`: `[[links]]` scroll inside the page), shared parts (`SharedRuntime.js`: `revealInSections()`, `initCodeCopy()`, `initTocLinks()`, ...). Not modules: loaded with `?raw`, data (`allNodes`, `searchIndex`, `scrollEl`, ...) is injected as variables in front |
 
 ### ExportHelper (`@common/ExportHelper.js`)
 
 ```js
 await exportProjectAsFolder(project, folderName?)   // -> { success, message }
 exportProjectAsJSON(project)                        // .dfproj string (wrapped envelope)
-await exportProjectAsHTML(project, fileName?)
+await exportProjectAsHTML(project, fileName?, { singlePage? })  // singlePage: buildPageDocument
+prepareExportProject(project, { tags, scope })      // filterProjectByTags, then applyExportScope -> copy to export
+applyExportScope(project, scope)                    // scope: { mode: 'project', excludedTabIds } | { mode: 'tab', tabId }
+                                                    //   | { mode: 'entry', tabId, nodeId } (with its children); null: all
 ```
+
+Export dialog (`core/modal/export/ExportProjectModal.js`, `show:modal:exportProject`): settings left (format,
+file name, scope for HTML only, tags via `TagSelection`, starts with the preview filter), live preview right
+(HTML: the built document, debounced, opens the active entry; project / folder: the exported entries).
+The exports get the prepared copy. Scope "one entry" exports only its page (`singlePage`); a folder can't be chosen there.
 
 ### FormatGuideBuilder (`@common/FormatGuideBuilder.js`)
 

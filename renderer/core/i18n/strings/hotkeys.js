@@ -381,11 +381,6 @@ export default {
       de: 'Projekt exportieren'
     },
 
-    PreviewExport: {
-      en: 'Preview exported HTML',
-      de: 'Vorschau des exportierten HTML'
-    },
-
     'Format:bold': {
       en: 'Bold',
       de: 'Fett'

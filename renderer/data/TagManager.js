@@ -8,7 +8,7 @@ import {
   renameTagInExpression,
   removeTagFromExpression,
 } from '@core/tags/TagExpression.js';
-import { findTagRanges, rewriteTagMarkers } from '@core/tags/TagFilter.js';
+import { findTagRanges, rewriteTagMarkers, applyTagFilter } from '@core/tags/TagFilter.js';
 
 // Tag list (settings.tags: { id, name, color: '#rrggbb' | '' = default, description })
 // and entry conditions (tagExpression, inheritTags, propagateTags).
@@ -125,6 +125,32 @@ export function isNodeIncluded(node, ancestors, activeTags) {
       break;
   }
   return true;
+}
+
+/**
+ * Copy of the project with only what matches activeTags: other entries and text parts are
+ * removed, so are markers and entry conditions. A child that doesn't inherit stays in the
+ * place of its removed parent. Ids, session and the rest are shared with the project.
+ * @param {Object} project
+ * @param {Set<string>|Iterable<string>|null} activeTags - null: the project itself
+ * @returns {Object}
+ */
+export function filterProjectByTags(project, activeTags) {
+  if (!project || activeTags === null || activeTags === undefined)
+    return project;
+
+  const active = toActiveTagSet(activeTags);
+  const filterNodes = (nodes, ancestors) => (nodes ?? []).flatMap(node => {
+    const children = filterNodes(node.children, [...ancestors, node]);
+    if (!isNodeIncluded(node, ancestors, active))
+      return children;
+    return [{ ...node, ...DEFAULT_NODE_TAG_FIELDS, content: applyTagFilter(node.content, active).text, children }];
+  });
+
+  return {
+    ...project,
+    tabs: (project.tabs ?? []).map(tab => ({ ...tab, nodes: filterNodes(tab.nodes, []) })),
+  };
 }
 
 function _inherits(node, parent) {

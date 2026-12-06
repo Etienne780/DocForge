@@ -515,28 +515,247 @@
   margin-bottom: var(--spacing-xxs);
 }
 
-/* Export preview modal */
+/* ── Export modal (modal/export/ExportProjectModal.js) ────── */
 
-#application-export_preview-modal .modal {
+#application-export_project-modal .modal {
   height: calc(100vh - 80px);
 }
 
-#application-export_preview-modal .modal__body {
+#application-export_project-modal .modal__body {
   display: flex;
-  flex-direction: column;
   flex: 1;
   min-height: 0;
   padding: 0;
   overflow: hidden;
 }
 
-.export-preview-modal_frame {
+.export-modal {
+  display: flex;
   flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.export-modal_settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  flex-shrink: 0;
+  width: 320px;
+  padding: var(--spacing-m);
+  border-right: 1px solid var(--border-color);
+  overflow-y: auto;
+}
+.export-modal_settings > * {
+  flex-shrink: 0;
+}
+
+.export-modal_scope-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  margin-top: var(--spacing-xs);
+}
+
+.export-modal_hint {
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+.export-modal_tabs {
+  display: flex;
+  flex-direction: column;
+  max-height: 160px;
+  padding: var(--spacing-xxs);
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+  background: var(--background-elevated);
+  overflow-y: auto;
+}
+
+.export-modal_tab {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  padding: 3px var(--spacing-xs);
+  border-radius: var(--spacing-xxs);
+  cursor: pointer;
+}
+.export-modal_tab:hover {
+  background: var(--background-raised);
+}
+
+.export-modal_tab-name {
   overflow: hidden;
-  width: calc(100% - (var(--spacing-m) * 2));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+}
+
+.export-modal_preview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.export-modal_frame {
+  flex: 1;
   margin: var(--spacing-m);
   border: none;
   border-radius: var(--spacing-xxs);
+}
+
+.export-modal_overview {
+  flex: 1;
+  padding: var(--spacing-m);
+  overflow-y: auto;
+}
+
+.export-modal_overview-tab {
+  margin-top: var(--spacing-s);
+}
+
+.export-modal_overview-tab-name {
+  font-size: var(--font-size-s);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
+}
+
+.export-modal_tree {
+  margin: 2px 0 0;
+  padding-left: var(--spacing-m);
+  list-style: none;
+}
+
+.export-modal_entry {
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+}
+
+.export-modal_message {
+  margin: auto;
+  padding: var(--spacing-m);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ── Tag selection (common/TagSelection.js) ─────────────── */
+
+.tag-select_hint {
+  margin: var(--spacing-xs) 0 var(--spacing-s);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+/* fixed height: the modal keeps its size with many tags */
+.tag-select_box {
+  display: flex;
+  flex-direction: column;
+  height: 280px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+  background: var(--background-elevated);
+  overflow: hidden;
+  transition: opacity 0.12s;
+}
+.tag-select_box.is-inactive .tag-select_list {
+  opacity: 0.5;
+}
+.tag-select_box.is-empty .tag-select_toolbar {
+  display: none;
+}
+
+.tag-select_toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tag-select_search {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 var(--spacing-xxs);
+  font: inherit;
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  outline: none;
+}
+
+.tag-select_link {
+  flex-shrink: 0;
+  padding: 2px var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+.tag-select_link:hover {
+  color: var(--text-primary);
+  background: var(--background-raised);
+}
+
+.tag-select_list {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--spacing-xxs);
+}
+
+.tag-select_row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  padding: 3px var(--spacing-xs);
+  border-radius: var(--spacing-xxs);
+  cursor: pointer;
+}
+.tag-select_row:hover {
+  background: var(--background-raised);
+}
+
+.tag-select_dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tag-color, var(--editor-color-tag));
+}
+
+.tag-select_name {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+}
+
+.tag-select_description {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+.tag-select_empty {
+  display: block;
+  padding: var(--spacing-s);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
 }
 
 /* ── Project Settings Modal ─────────────────────────────────── */

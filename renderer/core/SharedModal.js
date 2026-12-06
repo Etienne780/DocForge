@@ -5,7 +5,6 @@ import { buildCreateProjectModal } from './modal/CreateProjectModal.js';
 import { buildCreateTemplateModal } from './modal/CreateTemplateModal.js';
 import { buildOverviewModal } from './modal/OverviewModal.js';
 import { buildChangelogModal } from './modal/ChangelogModal.js';
-import { buildExportPreviewModal } from './modal/ExportPreviewModal.js';
 import { buildBackupManagerModal } from './modal/BackupManagerModal.js';
 import { buildProjectSettingsModal } from './modal/ProjectSettingsModal.js';
 import { buildExportProjectModal } from './modal/export/ExportProjectModal.js';
@@ -31,7 +30,6 @@ import { buildImportLanguageStyleModal } from './modal/import/ImportLanguageStyl
   BackupModal | show:modal:backupManager | {} | application-backup_manager-modal
   ProjectSettingsModal | show:modal:projectSettings | { project } | application-project_settings-modal
   ExportProjectModal | show:modal:exportProject | { Project: Object } | application-export_project-modal
-  ExportPreviewModal | show:modal:exportPreview | { project: Object } | application-export_preview-modal
   ImportProjectModal | show:modal:importProject | { } | application-import_project-modal
   ExportDocThemeModal | show:modal:exportDocTheme | { project, themeId } | application-export_doc_theme-modal
   ExportLanguageModal | show:modal:exportLanguage | { project, langId } | application-export_language-modal
@@ -52,7 +50,6 @@ const _sharedModals = {
   backupManager: null,
   projectSettings: null,
   exportProject: null,
-  exportPreview: null,
   importProject: null,
   exportDocTheme: null,
   exportLanguage: null,
@@ -72,7 +69,6 @@ const _builders = {
   backupManager: buildBackupManagerModal,
   projectSettings: buildProjectSettingsModal,
   exportProject: buildExportProjectModal,
-  exportPreview: buildExportPreviewModal,
   importProject: buildImportProjectModal,
   exportDocTheme: buildExportDocThemeModal,
   exportLanguage: buildExportLanguageModal,

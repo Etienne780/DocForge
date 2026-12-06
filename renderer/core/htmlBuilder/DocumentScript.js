@@ -6,11 +6,13 @@ import { normalizeLineEndings } from '@common/Common.js';
 import sharedRuntimeRaw from './runtime/SharedRuntime.js?raw';
 import documentRuntimeRaw from './runtime/DocumentRuntime.js?raw';
 import previewRuntimeRaw from './runtime/PreviewRuntime.js?raw';
+import pageRuntimeRaw from './runtime/PageRuntime.js?raw';
 
 // line endings depend on the checkout (git autocrlf), the output must not
 const sharedRuntime = normalizeLineEndings(sharedRuntimeRaw);
 const documentRuntime = normalizeLineEndings(documentRuntimeRaw);
 const previewRuntime = normalizeLineEndings(previewRuntimeRaw);
+const pageRuntime = normalizeLineEndings(pageRuntimeRaw);
 
 const HTML_BUILDER_SCRIPT_BLOB_SECTION = 'html_builder-blob_section';
 
@@ -128,6 +130,24 @@ var searchIndex = ${JSON.stringify(searchIndex)};
 ${sharedRuntime}
 ${documentRuntime}
 })();`;
+}
+
+function createPageScript() {
+  return `(() => {
+var scrollEl = document.querySelector('.preview-root');
+if (!scrollEl)
+  return;
+${sharedRuntime}
+${pageRuntime}
+})();`;
+}
+
+/** Script of a single exported page (buildPageDocument). */
+export function getCachedPageScriptContent() {
+  return getCachedScriptEntry({
+    id: 'page-id',
+    createContent: createPageScript,
+  });
 }
 
 function createNodePreviewScript() {

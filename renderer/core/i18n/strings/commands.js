@@ -234,11 +234,6 @@ export default {
       de: 'Projekt: exportieren'
     },
 
-    previewExport: {
-      en: 'Project: export preview',
-      de: 'Projekt: Export-Vorschau'
-    },
-
     saveAsTemplate: {
       en: 'Project: save as template',
       de: 'Projekt: als Vorlage speichern'

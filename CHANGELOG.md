@@ -21,6 +21,8 @@
   - The project settings have a list of tags with color and description; renaming or deleting a tag there can update it in the whole project
   - Whole entries can get a tag condition in their settings, also right when creating them; child entries inherit it unless switched off, and the sidebar marks entries with a condition
   - The eye button in the editor toolbar filters the preview by tags, so you can see what an export with these tags would contain; parts that are left out are dimmed in the editor, greyed out in the sidebar and skipped by find and replace
+  - Exports can contain only the parts for some tags, chosen in the export window
+- The export window shows a live preview next to its settings, and an HTML export can leave out tabs, contain only one tab or be just the page of one entry without navigation
 - When a new hotkey is already taken, you can now take it and give the other shortcut a new key right away, the hotkey list jumps to it
 - Lines in the doc editor can be moved up and down with `Shift+Alt+Up` / `Shift+Alt+Down`, also several selected lines at once
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
@@ -30,6 +32,7 @@
 - The app can now follow the dark or light colors of your system, set with the new color mode in the preferences
 
 ### Changes
+- The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed
 - "Change type" in the menu of an entry in the doc editor sidebar is now "Entry settings", with the type and the new tag settings in one dialog
 - The dark mode switch in the preferences is now a color mode selection, and the dark mode button in the title bar was removed
 - The command bar command for dark mode now opens a list to choose the color mode
@@ -67,6 +70,7 @@
 - Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/`, state key `tutorialsSeen`, texts in the new i18n file `tutorial.js`
 - Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`, `rewriteTagMarkers()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`, `renameTagInProject()` / `removeTagFromProject()`), `setProjectTags()`, `@common/TagColors.js`, texts in the new i18n file `tags.js`
 - New editor highlighting token `tag` (`--editor-color-tag`)
+- Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`); `ExportPreviewModal` and the shortcut `PreviewExport` removed
 
 ## Version 2.5.0 — 2026-11-28
 
