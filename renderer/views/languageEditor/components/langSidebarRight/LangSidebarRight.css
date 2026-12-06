@@ -314,7 +314,7 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 2px;
-  padding: 2px;
+  padding: calc(var(--spacing-xxs) * 0.5);
   border-radius: var(--input-radius);
   background: var(--background-elevated);
   border: 1px solid var(--border-color);

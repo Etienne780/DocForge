@@ -23,7 +23,8 @@
   - The eye button in the editor toolbar filters the preview by tags, so you can see what an export with these tags would contain; parts that are left out are dimmed in the editor, greyed out in the sidebar and skipped by find and replace
   - Exports can contain only the parts for some tags, chosen in the export window
 - The export window shows a live preview next to its settings, and an HTML export can leave out tabs, contain only one tab or be just the page of one entry without navigation
-- An HTML export can be split into one file per tab or per entry, saved together as a ZIP file with an optional index page
+- An HTML export can be split into one file per tab or per entry, saved together as a ZIP file with an optional index page, links between the files keep working
+- Links to entries that are left out of an HTML export become plain text, and the export window lists them as warnings
 - When a new hotkey is already taken, you can now take it and give the other shortcut a new key right away, the hotkey list jumps to it
 - Lines in the doc editor can be moved up and down with `Shift+Alt+Up` / `Shift+Alt+Down`, also several selected lines at once
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
@@ -71,7 +72,7 @@
 - Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/`, state key `tutorialsSeen`, texts in the new i18n file `tutorial.js`
 - Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`, `rewriteTagMarkers()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`, `renameTagInProject()` / `removeTagFromProject()`), `setProjectTags()`, `@common/TagColors.js`, texts in the new i18n file `tags.js`
 - New editor highlighting token `tag` (`--editor-color-tag`)
-- Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()`, new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed
+- Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()` / `getExportLinkWarnings()` (`exportLinks` on the export copies), new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed
 
 ## Version 2.5.0 — 2026-11-28
 

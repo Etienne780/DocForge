@@ -667,6 +667,14 @@
   text-align: center;
 }
 
+.export-modal_warning-list {
+  margin: 0;
+  padding-left: var(--spacing-m);
+  font-size: var(--font-size-s);
+  color: var(--text-warning);
+  overflow-wrap: anywhere;
+}
+
 /* ── Tag selection (common/TagSelection.js) ─────────────── */
 
 .tag-select_hint {

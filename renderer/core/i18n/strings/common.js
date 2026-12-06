@@ -357,6 +357,12 @@ export default {
       en: 'ZIP with {count} files exported.',
       de: 'ZIP mit {count} Dateien exportiert.'
     },
+
+    linkNotExported: {
+      vars: ['link', 'entry'],
+      en: 'Link \'{link}\' in \'{entry}\' points to an entry that isn\'t exported, it becomes plain text.',
+      de: 'Link \'{link}\' in \'{entry}\' zeigt auf einen Eintrag, der nicht exportiert wird, er wird zu normalem Text.'
+    },
   },
 
   invalidProjectStructure: {

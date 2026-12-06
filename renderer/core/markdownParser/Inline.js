@@ -89,6 +89,15 @@ export function parseReferenceLinks(ctx) {
     if (!link)
       return `<span class="doc-ref doc-ref--broken" title="${escapeHTML(`Unknown link '${slug}'`)}">${text}</span>`;
 
+    // export copies (ExportHelper): targets in other files or not exported
+    const exported = ctx.project?.exportLinks?.(link) ?? null;
+    if (exported?.missing)
+      return text;
+    if (exported?.broken)
+      return `<span class="doc-ref doc-ref--broken" title="${escapeHTML(exported.broken)}">${text}</span>`;
+    if (exported?.href)
+      return `<a class="doc-ref" href="${escapeHTML(exported.href)}" data-ref-file="${escapeHTML(exported.file)}" data-ref-hash="${escapeHTML(exported.hash)}" title="${escapeHTML(exported.title)}">${text}</a>`;
+
     const status = getLinkStatus(ctx.project, link);
     if (!status.ok)
       return `<span class="doc-ref doc-ref--broken" title="${escapeHTML(status.reason)}">${text}</span>`;

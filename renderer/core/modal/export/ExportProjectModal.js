@@ -5,7 +5,7 @@ import { session } from '@core/SessionState.js';
 import { buildDocument, buildPageDocument } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getNodeType, NODE_TYPE } from '@data/NodeTypes.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
-import { exportProjectAsHTML, exportProjectAsJSON, exportProjectAsFolder, prepareExportProject, getExportUnits } from '@common/ExportHelper';
+import { exportProjectAsHTML, exportProjectAsJSON, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportLinkWarnings } from '@common/ExportHelper';
 import { normalizeFileName, escapeHTML, setIframeContent } from '@common/Common.js';
 import { addCheckboxEventListener, createLoadingOverlay } from '@common/UIUtils.js';
 import { TagSelection } from '@common/TagSelection.js';
@@ -100,6 +100,11 @@ class ExportProjectDialog {
 
             <div class="form-section-label">${tx('project.tags')}</div>
             <div data-role="tags"></div>
+
+            <div class="export-modal_warnings hidden" data-role="warnings">
+              <div class="form-section-label">${tx('project.warnings')}</div>
+              <ul class="export-modal_warning-list" data-role="warning-list"></ul>
+            </div>
           </div>
           <div class="export-modal_preview" data-role="preview">
             <div class="export-modal_preview-bar hidden" data-role="preview-bar">
@@ -128,6 +133,8 @@ class ExportProjectDialog {
     this._tabsList = q('tabs');
     this._overview = q('overview');
     this._message = q('message');
+    this._warnings = q('warnings');
+    this._warningList = q('warning-list');
     this._exportButton = this.overlay.querySelector('[data-modal-primary]');
 
     // created directly: bodyHTML is sanitized, which strips <iframe>
@@ -135,6 +142,10 @@ class ExportProjectDialog {
     this._frame = document.createElement('iframe');
     this._frame.className = 'export-modal_frame';
     this._previewBar.after(this._frame);
+    // links to other files of the export switch the previewed file
+    this._frame.addEventListener('load', () => {
+      this._frame.contentDocument?.addEventListener('click', event => this._onPreviewClick(event));
+    });
     this._loading = createLoadingOverlay(preview, { label: t('exportModals.project.building') });
 
     this._tagSelection = new TagSelection(q('tags'), {
@@ -155,6 +166,7 @@ class ExportProjectDialog {
       getOptions: () => this._units.map(unit => ({ value: unit.path, label: unit.path })),
       onChange: path => {
         this._previewPath = path;
+        this._previewHash = null;
         this._updatePreview();
       },
     });
@@ -226,6 +238,7 @@ class ExportProjectDialog {
       entry: tabId && nodeId ? { tabId, nodeId } : null,
     };
     this._previewPath = null;
+    this._previewHash = null;
     this._tabSelect.setValue(this._scope.tabId);
     this._entryPicker.setValue(this._scope.entry);
     this._renderTabs();
@@ -357,6 +370,7 @@ class ExportProjectDialog {
     this._frame.classList.toggle('hidden', !isHtml);
     this._overview.classList.toggle('hidden', isHtml);
     this._previewBar.classList.add('hidden');
+    this._renderWarnings([]);
 
     const scopeError = this._getScopeError();
     const project = scopeError ? null : this._getExportProject();
@@ -382,7 +396,11 @@ class ExportProjectDialog {
     this._loading.show();
 
     const unit = this._choosePreviewUnit(project);
+    this._renderWarnings(getExportLinkWarnings(this._units));
     const singlePage = unit.singlePage;
+    // target of a clicked link to another file
+    const hash = this._previewHash;
+    this._previewHash = null;
     let result;
     try {
       const build = singlePage ? buildPageDocument : buildDocument;
@@ -399,16 +417,23 @@ class ExportProjectDialog {
       return;
     }
 
-    if (singlePage)
-      this._frame.addEventListener('load', () => !isStale() && this._loading.hide(), { once: true });
-    else
-      _navigateToNode(this._frame, session.get('activeNodeId'), isStale, () => this._loading.hide());
+    if (singlePage) {
+      this._frame.addEventListener('load', () => {
+        if (isStale())
+          return;
+        if (hash)
+          this._frame.contentWindow.location.hash = hash;
+        this._loading.hide();
+      }, { once: true });
+    } else {
+      _navigateToNode(this._frame, hash ?? session.get('activeNodeId'), isStale, () => this._loading.hide());
+    }
     setIframeContent(this._frame, result.doc);
   }
 
   /** The file shown in the preview: the chosen one, else the one with the active entry. */
   _choosePreviewUnit(project) {
-    this._units = getExportUnits(project, { split: this._split, singlePage: this._isSinglePage() });
+    this._units = getExportUnits(project, { split: this._split, singlePage: this._isSinglePage(), sourceProject: this._project });
     const nodeId = session.get('activeNodeId');
     // a page file holds the subtree of its entry: its own file first
     const unit = this._units.find(unit => unit.path === this._previewPath)
@@ -421,6 +446,21 @@ class ExportProjectDialog {
     this._fileCount.textContent = t('exportModals.project.fileCount', { count: this._units.length });
     this._fileSelect.setValue(unit.path);
     return unit;
+  }
+
+  _onPreviewClick(event) {
+    const ref = event.target.closest?.('a[data-ref-file]');
+    if (!ref)
+      return;
+    event.preventDefault();
+    this._previewPath = ref.dataset.refFile;
+    this._previewHash = ref.dataset.refHash;
+    this._updatePreview();
+  }
+
+  _renderWarnings(warnings) {
+    this._warnings.classList.toggle('hidden', !warnings.length);
+    this._warningList.innerHTML = warnings.map(warning => `<li>${escapeHTML(warning)}</li>`).join('');
   }
 
   _showPreviewError(message) {
@@ -460,7 +500,7 @@ class ExportProjectDialog {
     const name = this._nameInput.value;
     this._exportButton.disabled = true;
     try {
-      const options = { singlePage: this._isSinglePage(), split: this._split, includeIndex: this._includeIndex };
+      const options = { singlePage: this._isSinglePage(), split: this._split, includeIndex: this._includeIndex, sourceProject: this._project };
       if (await _exportProject(project, name, this._format, options))
         closeModal(this.overlay);
     } finally {

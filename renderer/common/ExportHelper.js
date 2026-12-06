@@ -5,6 +5,7 @@ import { cleanExportProject, wrapStoredProject } from '@data/ProjectManager.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
 import { filterProjectByTags } from '@data/TagManager.js';
 import { resolveExportTree } from '@data/NodeTypes.js';
+import { getLinkStatus, findLinkBySlug, findLinkUsagesInContent, findNodeInProject, getLinkAnchorElementId } from '@data/LinkManager.js';
 import { normalizeFileName, escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import {
@@ -128,14 +129,28 @@ export function exportProjectAsJSON(project) {
 /**
  * Splits the export into its files: 'single' one document, 'perTab' one document per tab,
  * 'perEntry' the page of every entry (folders have none, merged children are in their parent's page).
+ * The project of every unit gets `exportLinks(link)` for the markdown parser: links to other
+ * files become relative links, links to entries that aren't exported plain text.
  * @param {Object} project - prepared (prepareExportProject)
- * @param {{ split?: 'single'|'perTab'|'perEntry', singlePage?: boolean }} [options]
+ * @param {Object} [options]
+ * @param {'single'|'perTab'|'perEntry'} [options.split]
+ * @param {boolean} [options.singlePage]
+ * @param {Object} [options.sourceProject] - before prepareExportProject: tells removed targets from broken links
  * @returns {ExportUnit[]} in the order of the project
  */
-export function getExportUnits(project, { split = 'single', singlePage = false } = {}) {
+export function getExportUnits(project, { split = 'single', singlePage = false, sourceProject = project } = {}) {
   const tabs = getPopulatedTabs(project);
   if (!tabs.length)
     return [];
+
+  const units = _splitUnits(project, tabs, split, singlePage);
+  const targets = _getLinkTargets(units, tabs);
+  for (const unit of units)
+    unit.project = { ...unit.project, exportLinks: link => _resolveExportLink(link, unit.path, targets, sourceProject) };
+  return units;
+}
+
+function _splitUnits(project, tabs, split, singlePage) {
   if (split === 'single' || singlePage)
     return [{ path: `${uniqueSlug(project.name, new Set())}.html`, project, singlePage }];
 
@@ -152,6 +167,90 @@ export function getExportUnits(project, { split = 'single', singlePage = false }
       singlePage: true,
     }));
   });
+}
+
+/** Nodes whose content a unit shows (pages and their sections, no folders). */
+function _getUnitNodes(unit) {
+  const tabs = unit.singlePage ? unit.project.tabs.slice(0, 1) : unit.project.tabs;
+  return tabs.flatMap(tab => {
+    const pages = resolveExportTree(tab.nodes).pages;
+    return (unit.singlePage ? pages.slice(0, 1) : pages)
+      .flatMap(page => page.sections.filter(section => section.showContent).map(section => section.node));
+  });
+}
+
+/** @returns {Map<string, string>} node id -> path of the file that shows it (folders: their first page) */
+function _getLinkTargets(units, tabs) {
+  const targets = new Map();
+  for (const unit of units) {
+    for (const node of _getUnitNodes(unit))
+      targets.set(node.id, unit.path);
+  }
+  for (const tab of tabs) {
+    for (const [nodeId, alias] of Object.entries(resolveExportTree(tab.nodes).aliases)) {
+      if (!targets.has(nodeId) && targets.has(alias.pageId))
+        targets.set(nodeId, targets.get(alias.pageId));
+    }
+  }
+  return targets;
+}
+
+/**
+ * @returns {null|{ missing: true }|{ broken: string }|{ href: string, file: string, hash: string, title: string }}
+ *   null: target in the same file (normal link)
+ */
+function _resolveExportLink(link, fromPath, targets, sourceProject) {
+  const status = getLinkStatus(sourceProject, link);
+  if (!status.ok)
+    return { broken: status.reason };
+
+  const { nodeId, anchor } = link.target;
+  const path = targets.get(nodeId);
+  if (!path)
+    return { missing: true };
+  if (path === fromPath)
+    return null;
+
+  const hash = anchor ? getLinkAnchorElementId(nodeId, anchor) : nodeId;
+  const name = findNodeInProject(sourceProject, nodeId)?.node.name ?? '';
+  return {
+    href: `${_relativePath(fromPath, path)}#${encodeURIComponent(hash)}`,
+    file: path,
+    hash,
+    title: anchor ? `${name} #${anchor}` : name,
+  };
+}
+
+/** 'A/x.html' -> 'B/y.html' gives '../B/y.html', segments URL-encoded. */
+function _relativePath(fromPath, toPath) {
+  const from = fromPath.split('/').slice(0, -1);
+  const to = toPath.split('/');
+  while (from.length && from[0] === to[0] && to.length > 1) {
+    from.shift();
+    to.shift();
+  }
+  return '../'.repeat(from.length) + to.map(encodeURIComponent).join('/');
+}
+
+/**
+ * Links whose target isn't exported (they become plain text).
+ * @param {ExportUnit[]} units - getExportUnits
+ * @returns {string[]} one message per entry and link
+ */
+export function getExportLinkWarnings(units) {
+  const warnings = new Map();
+  for (const unit of units) {
+    for (const node of _getUnitNodes(unit)) {
+      for (const { slug } of findLinkUsagesInContent(node.content)) {
+        const link = findLinkBySlug(unit.project, slug);
+        const key = `${node.id}|${link?.id}`;
+        if (!link || warnings.has(key) || !unit.project.exportLinks(link)?.missing)
+          continue;
+        warnings.set(key, t('common.export.linkNotExported', { link: link.name, entry: node.name }));
+      }
+    }
+  }
+  return [...warnings.values()];
 }
 
 /**
@@ -188,10 +287,11 @@ export async function buildExportUnitHtml(unit, theme, { signal = null } = {}) {
  * @param {boolean} [options.singlePage] - only the page of the first entry (buildPageDocument)
  * @param {'single'|'perTab'|'perEntry'} [options.split]
  * @param {boolean} [options.includeIndex] - index.html with links to all files (only in a ZIP)
+ * @param {Object} [options.sourceProject] - see getExportUnits
  *
  * @returns {{ success: boolean, message: string }}
  */
-export async function exportProjectAsHTML(project, fileName = null, { singlePage = false, split = 'single', includeIndex = false } = {}) {
+export async function exportProjectAsHTML(project, fileName = null, { singlePage = false, split = 'single', includeIndex = false, sourceProject = project } = {}) {
   if (!project)
     return { success: false, message: t('common.export.invalidProject') };
 
@@ -199,7 +299,7 @@ export async function exportProjectAsHTML(project, fileName = null, { singlePage
   if (!theme)
     return { success: false, message: t('common.export.noTheme') };
 
-  const units = getExportUnits(project, { split, singlePage });
+  const units = getExportUnits(project, { split, singlePage, sourceProject });
   if (!units.length)
     return { success: false, message: t('common.export.failed', { message: 'nothing to export' }) };
 

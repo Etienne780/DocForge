@@ -26,7 +26,14 @@ function resolveTarget(nodeId) {
     return null;
   if (allNodes.some(n => { return n.id === nodeId; }))
     return { pageId: nodeId, anchor: null };
-  return nodeAliases[nodeId] || null;
+  if (nodeAliases[nodeId] || nodeId.indexOf('a-') !== 0)
+    return nodeAliases[nodeId] || null;
+
+  // link anchor (a-<nodeId>-<anchor>, links from other files): its node's page
+  var owner = allNodes.map(n => { return n.id; }).concat(Object.keys(nodeAliases))
+    .find(id => { return nodeId.indexOf('a-' + id + '-') === 0; });
+  var page = owner ? resolveTarget(owner) : null;
+  return page ? { pageId: page.pageId, anchor: nodeId } : null;
 }
 
 function scrollToSection(anchor) {

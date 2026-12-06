@@ -147,6 +147,11 @@ export default {
       de: 'Exportiert nur, was zu diesen Tags passt. Inhalt ohne Tags wird immer exportiert.'
     },
 
+    warnings: {
+      en: 'Warnings',
+      de: 'Warnungen'
+    },
+
     nothing: {
       en: 'Nothing to export with these settings.',
       de: 'Mit diesen Einstellungen gibt es nichts zu exportieren.'

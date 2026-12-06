@@ -2184,18 +2184,19 @@ buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true
 | `StyleCache.js` | theme and language style blobs, `revokeThemeCache()` |
 | `DocumentLayout.js` | HTML parts (head, header, sidebar, tab nav, toc, page templates) |
 | `DocumentScript.js` | search index, script blobs; wraps the runtime files into an IIFE |
-| `runtime/*.js` | browser code of the export (`DocumentRuntime.js`), the node preview (`PreviewRuntime.js`) and a single exported page (`PageRuntime.js`: `[[links]]` scroll inside the page), shared parts (`SharedRuntime.js`: `revealInSections()`, `initCodeCopy()`, `initTocLinks()`, ...). Not modules: loaded with `?raw`, data (`allNodes`, `searchIndex`, `scrollEl`, ...) is injected as variables in front |
+| `runtime/*.js` | browser code of the export (`DocumentRuntime.js`), the node preview (`PreviewRuntime.js`) and a single exported page (`PageRuntime.js`: `[[links]]` scroll inside the page, `#id` in the URL reveals that element), shared parts (`SharedRuntime.js`: `revealInSections()`, `initCodeCopy()`, `initTocLinks()`, ...). Not modules: loaded with `?raw`, data (`allNodes`, `searchIndex`, `scrollEl`, ...) is injected as variables in front |
 
 ### ExportHelper (`@common/ExportHelper.js`)
 
 ```js
 await exportProjectAsFolder(project, folderName?)   // -> { success, message }
 exportProjectAsJSON(project)                        // .dfproj string (wrapped envelope)
-await exportProjectAsHTML(project, fileName?, { singlePage?, split?, includeIndex? })  // one .html, or a .zip (fflate)
+await exportProjectAsHTML(project, fileName?, { singlePage?, split?, includeIndex?, sourceProject? })  // one .html, or a .zip (fflate)
                                                     // for several files, optional index.html with links
-getExportUnits(project, { split, singlePage })      // -> [{ path, project, singlePage }]: 'single' one document,
+getExportUnits(project, { split, singlePage, sourceProject })  // -> [{ path, project, singlePage }]: 'single' one document,
                                                     // 'perTab' '<Tab>.html' (full document of the tab), 'perEntry'
                                                     // '<Tab>/<Entry>.html' (page only, folders none); names via uniqueSlug
+getExportLinkWarnings(units)                        // -> string[]: links whose target isn't exported
 await buildExportUnitHtml(unit, theme, { signal })  // -> { html, msg } standalone (CSS + script inlined)
 prepareExportProject(project, { tags, scope })      // filterProjectByTags, then applyExportScope -> copy to export
 applyExportScope(project, scope)                    // scope: { mode: 'project', excludedTabIds } | { mode: 'tab', tabId }
@@ -2208,6 +2209,14 @@ file name, scope for HTML only, tags via `TagSelection`, starts with the preview
 The exports get the prepared copy. Scope "one entry" exports only its page (`singlePage`); a folder can't be chosen there.
 Split (HTML, not with "one entry"): one file / per tab / per entry, optional index.html; with several files the
 preview has a file select (starts with the file of the active entry) and builds only that file.
+
+Links in the export: every unit's project gets `exportLinks(link)` (never stored), which `parseReferenceLinks`
+asks first. It returns `null` (target in the same file, normal link), `{ broken }` (status in `sourceProject`,
+the project before tags and scope), `{ missing: true }` (target not exported: plain text, warning) or
+`{ href, file, hash, title }` (other file: `<a class="doc-ref" href="../Tab/Entry.html#hash" data-ref-file data-ref-hash>`).
+`hash` is the node id or the anchor's element id (`a-<nodeId>-<anchor>`); `DocumentRuntime` `resolveTarget()` also
+resolves anchor ids. In the dialog the warnings are listed under the settings, and clicking such a link in the
+preview switches to that file.
 
 ### FormatGuideBuilder (`@common/FormatGuideBuilder.js`)
 

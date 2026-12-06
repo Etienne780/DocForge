@@ -16,6 +16,17 @@ document.addEventListener('click', e => {
   target.scrollIntoView({ block: 'start' });
 });
 
+// #<anchor or section id> (links from other files)
+function revealHash() {
+  var target = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+  if (!target)
+    return;
+  revealInSections(target);
+  target.scrollIntoView({ block: 'start' });
+}
+window.addEventListener('hashchange', revealHash);
+revealHash();
+
 initStickyTableHead(scrollEl);
 initStickyCodeCopy(scrollEl);
 initTableColumnHover();
