@@ -78,7 +78,9 @@ async function printHtmlToPdf(html, options, report = () => {}, cancelled = new 
     await step(window.loadFile(tempPath));
     report(0.15);
 
-    const printOptions = _getPrintOptions(options);
+    // header / footer are rendered without the page's CSS: the theme's text color, computed in the page
+    const textColor = await step(window.webContents.executeJavaScript('getComputedStyle(document.body).color'));
+    const printOptions = _getPrintOptions(options, textColor);
     let data = await step(window.webContents.printToPDF(printOptions));
     if (options.tocPages) {
       report(0.55);
@@ -97,10 +99,10 @@ async function printHtmlToPdf(html, options, report = () => {}, cancelled = new 
   }
 }
 
-function _getPrintOptions({ pageSize = 'A4', landscape = false, margins = {}, printBackground = true, headerText = null, footer = false }) {
+function _getPrintOptions({ pageSize = 'A4', landscape = false, margins = {}, printBackground = true, headerText = null, footer = false }, textColor = '#777') {
   const inch = mm => Math.max(0, Number(mm) || 0) / MM_PER_INCH;
   // the templates are rendered by Chromium without the page's CSS: inline styles, font size is required
-  const style = 'width:100%; font-size:9px; font-family:sans-serif; color:#777; padding:0 12mm;';
+  const style = `width:100%; font-size:9px; font-family:sans-serif; color:${_escapeHTML(textColor || '#777')}; padding:0 12mm;`;
   return {
     pageSize,
     landscape,
