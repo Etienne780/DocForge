@@ -1995,7 +1995,7 @@ highlighter.getLineBox(lineIndex) -> { top, height }   // in the textarea's clie
 
 ### Suggestions
 
-`helpers/EditorAutocomplete.js`: list at the cursor (popover `.editor-suggest`, positioned with
+`helpers/EditorAutocomplete.js`: list at the cursor (popover `.popup-panel.editor-suggest` with `.popup-row`s, positioned with
 `highlighter.getCaretRect()`). Opens on `input` when the context has suggestions and the query is long enough,
 or with `Ctrl+Space`. Arrow keys select, `Enter` / `Tab` insert, `Escape`, arrow left/right, a click into the
 textarea or blur close it. A list that opened by itself with an empty query (`minQuery` 0, e.g. after `{`) lets
@@ -2250,7 +2250,7 @@ Builds both the live preview and the self-contained HTML export.
 await buildDocument(project, theme?, { signal? })             // full export HTML; aborting signal rejects with AbortError
 await buildPageDocument(project, theme?, { signal? })         // only the page of the first entry of the first tab (merged children
                                                               // included), no header / navigation / toc; no doc for a folder
-await buildPrintDocument(project, theme?, { pageSize, landscape, margins, toc, tocTitle, tocPages, pageBreak, singlePage, signal, onProgress })
+await buildPrintDocument(project, theme?, { pageSize, landscape, margins, toc, tocTitle, tocPages, pageBreak, refPages, refPageFormat, singlePage, signal, onProgress })
                                                               // print layout (PDF): <html class="print-doc">, table of contents
                                                               // (pages + folders, tab groups, `.print-toc__page[data-page-for]`
                                                               // filled by the PDF printer), every page as `.print-entry`,
@@ -2258,7 +2258,9 @@ await buildPrintDocument(project, theme?, { pageSize, landscape, margins, toc, t
                                                               // pageBreak 'entry' | 'chapter' (first page of a top-level item
                                                               // and of a tab, `.print-entry--chapter`) | 'none'; headings of
                                                               // nested pages get aria-level + page depth (PDF bookmarks);
-                                                              // code blocks up to 20 lines get `.print-keep` (not split)
+                                                              // code blocks up to 20 lines get `.print-keep` (not split);
+                                                              // refPages: hidden `.print-ref-page[data-page-for]` after every
+                                                              // entry link, filled by the PDF printer (refPageFormat 'p. {page}')
 buildPrintPageCss({ pageSize, landscape, margins })           // @page rule + --print-page-width / --print-margin-* (blob link in the doc)
 await buildNodePreview(content, codeBlockCache, theme?, project?, nodeId?, { activeTags? })  // activeTags: tag filter
 buildThemeCSS(theme) / buildBaseCSS() / buildLanguageCssForProject(project, theme, type)
@@ -2786,7 +2788,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 | fs | `fs:write`, `fs:read`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
 | updater | `updater:checkForUpdates`, `updater:download`, `updater:installNow` (+ events `updater:checking/available/notAvailable/progress/downloaded/error`) |
-| pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) reads the named destinations of the TOC links (page of every entry), the page numbers are filled into the TOC, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer), `pdf:cancel` (progressId) stops it. Prints a tagged PDF with bookmarks from the headings (`generateTaggedPDF` + `generateDocumentOutline`). With `sendFirstPass` the progress event carries `firstPass` (PDF before the TOC page numbers). Print.css replaces the gradient layers of table stripes / highlights (Tables.css) by background colors: Chromium prints gradients as images (very slow). `@page { background: var(--bg) }` (Print.css) fills the page margins too |
+| pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages, refPages, bookmarks })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` / `refPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) looks up the named destination of every `[data-page-for]` id of the page (page of every entry), the numbers are filled into the TOC / after the links, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer), `pdf:cancel` (progressId) stops it. With `bookmarks` (default) a tagged PDF with bookmarks from the headings (`generateTaggedPDF` + `generateDocumentOutline`, about twice the size). Packaging leaves out everything of `pdfjs-dist` but `legacy/build/pdf.mjs` + `pdf.worker.mjs` (`build.files` in package.json); the renderer bundles its own copy. With `sendFirstPass` the progress event carries `firstPass` (PDF before the TOC page numbers). Print.css replaces the gradient layers of table stripes / highlights (Tables.css) by background colors: Chromium prints gradients as images (very slow). `@page { background: var(--bg) }` (Print.css) fills the page margins too |
 | watcher | `watcher:watch-project`, `watcher:unwatch-project`, `watcher:ignore-next-change`, `watcher:ignore-path-tree`, `watcher:release-path-tree`, `watcher:is-path-ignored`, `watcher:is-watching` (+ events `watcher:file-changed`, `watcher:error`) |
 
 ---

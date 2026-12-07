@@ -113,6 +113,16 @@ html.print-doc body {
   color: var(--muted);
 }
 
+/* page number after a link (filled in by the PDF printer, hidden until then, the space is kept) */
+.print-ref-page {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.print-ref-page--pending {
+  visibility: hidden;
+}
+
 /* -- Table of contents ------------------------------------------------------ */
 
 .print-toc {

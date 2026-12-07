@@ -41,6 +41,8 @@ const SCOPE_MODES = ['project', 'tab', 'entry'];
  * @property {boolean} header - project name at the top
  * @property {boolean} footer - page number "x / y"
  * @property {boolean} toc - table of contents (with page numbers on desktop)
+ * @property {boolean} bookmarks - PDF bookmarks from the headings (desktop)
+ * @property {boolean} refPages - page number after links to other entries (desktop)
  * @property {'entry'|'chapter'|'none'} pageBreak - one of PDF_PAGE_BREAKS
  * @property {boolean} printBackground
  */
@@ -98,6 +100,8 @@ export function normalizeExportOptions(raw) {
     header: flag('header', false),
     footer: flag('footer', true),
     toc: flag('toc', true),
+    bookmarks: flag('bookmarks', true),
+    refPages: flag('refPages', false),
     pageBreak: PDF_PAGE_BREAKS.includes(options.pageBreak) ? options.pageBreak : 'chapter',
     printBackground: flag('printBackground', true),
   };

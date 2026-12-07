@@ -11,8 +11,8 @@ const loadPdfjs = () => (pdfjsPromise ??= import('pdfjs-dist/legacy/build/pdf.mj
 
 /**
  * 'pdf:print' (html, options) -> Uint8Array: prints a standalone HTML document (export print layout)
- * to PDF in a hidden window. With tocPages the table of contents gets its page numbers: a first print
- * tells the page of every entry (named destinations of the TOC links, read with pdf.js), then the
+ * to PDF in a hidden window. With tocPages / refPages the table of contents / the links get their page numbers:
+ * a first print tells the page of every entry (named destinations of the links, read with pdf.js), then the
  * numbers are filled in and it is printed again.
  * 'pdf:cancel' (progressId): stops that print, its 'pdf:print' rejects.
  * With sendFirstPass the first print (TOC without page numbers) is sent along with the progress (firstPass).
@@ -51,6 +51,8 @@ export function registerPdfHandlers() {
  * @param {string|null} [options.headerText] - text of the header, null: no header
  * @param {boolean} [options.footer=false] - page number "x / y"
  * @param {boolean} [options.tocPages=false] - fill in the page numbers of the table of contents
+ * @param {boolean} [options.refPages=false] - fill in the page numbers after the links (.print-ref-page)
+ * @param {boolean} [options.bookmarks=true] - PDF bookmarks from the headings
  * @param {boolean} [options.sendFirstPass=false] - report the first print too (before the page numbers)
  * @param {(fraction: number, firstPass?: Uint8Array) => void} [report] - progress 0..1
  * @param {Promise<never>} [cancelled] - rejects when the print is cancelled
@@ -82,12 +84,13 @@ async function printHtmlToPdf(html, options, report = () => {}, cancelled = new 
     const textColor = await step(window.webContents.executeJavaScript('getComputedStyle(document.body).color'));
     const printOptions = _getPrintOptions(options, textColor);
     let data = await step(window.webContents.printToPDF(printOptions));
-    if (options.tocPages) {
+    if (options.tocPages || options.refPages) {
       report(0.55);
-      const pages = await step(_findEntryPages(data));
+      const names = await step(window.webContents.executeJavaScript(`(${_getPageTargets.toString()})()`));
+      const pages = await step(_findEntryPages(data, names));
       if (Object.keys(pages).length) {
         report(0.6, options.sendFirstPass ? new Uint8Array(data) : null);
-        await step(window.webContents.executeJavaScript(`(${_fillTocPages.toString()})(${JSON.stringify(pages)})`));
+        await step(window.webContents.executeJavaScript(`(${_fillPageNumbers.toString()})(${JSON.stringify(pages)})`));
         data = await step(window.webContents.printToPDF(printOptions));
       }
     }
@@ -99,7 +102,9 @@ async function printHtmlToPdf(html, options, report = () => {}, cancelled = new 
   }
 }
 
-function _getPrintOptions({ pageSize = 'A4', landscape = false, margins = {}, printBackground = true, headerText = null, footer = false }, textColor = '#777') {
+function _getPrintOptions({
+  pageSize = 'A4', landscape = false, margins = {}, printBackground = true, headerText = null, footer = false, bookmarks = true,
+}, textColor = '#777') {
   const inch = mm => Math.max(0, Number(mm) || 0) / MM_PER_INCH;
   // the templates are rendered by Chromium without the page's CSS: inline styles, font size is required
   const style = `width:100%; font-size:9px; font-family:sans-serif; color:${_escapeHTML(textColor || '#777')}; padding:0 12mm;`;
@@ -108,8 +113,8 @@ function _getPrintOptions({ pageSize = 'A4', landscape = false, margins = {}, pr
     landscape,
     printBackground,
     // bookmarks of the PDF reader from the headings (Chromium builds them only for a tagged PDF)
-    generateDocumentOutline: true,
-    generateTaggedPDF: true,
+    generateDocumentOutline: bookmarks,
+    generateTaggedPDF: bookmarks,
     margins: { top: inch(margins.top), right: inch(margins.right), bottom: inch(margins.bottom), left: inch(margins.left) },
     displayHeaderFooter: headerText !== null || footer,
     headerTemplate: headerText !== null ? `<div style="${style} text-align:left;">${_escapeHTML(headerText)}</div>` : '<span></span>',
@@ -119,19 +124,12 @@ function _getPrintOptions({ pageSize = 'A4', landscape = false, margins = {}, pr
   };
 }
 
-/** Page (1-based) of every TOC link target: node id -> page. */
-async function _findEntryPages(data) {
+/** Page (1-based) of every link target in names (named destinations): node id -> page. */
+async function _findEntryPages(data, names) {
   const pdfjs = await loadPdfjs();
   const task = pdfjs.getDocument({ data: new Uint8Array(data), isEvalSupported: false });
   const doc = await task.promise;
   try {
-    const names = new Set();
-    for (let i = 1; i <= Math.min(doc.numPages, 50); i++) {
-      for (const annotation of await (await doc.getPage(i)).getAnnotations()) {
-        if (typeof annotation.dest === 'string')
-          names.add(annotation.dest);
-      }
-    }
     const pages = {};
     for (const name of names) {
       const dest = await doc.getDestination(name);
@@ -144,10 +142,22 @@ async function _findEntryPages(data) {
   }
 }
 
+/** Runs in the print window: ids whose page is needed. */
+function _getPageTargets() {
+  return [...new Set([...document.querySelectorAll('[data-page-for]')].map(el => el.dataset.pageFor))];
+}
+
 /** Runs in the print window. */
-function _fillTocPages(pages) {
+function _fillPageNumbers(pages) {
   document.querySelectorAll('.print-toc__page[data-page-for]').forEach(el => {
     el.textContent = pages[el.dataset.pageFor] ?? '';
+  });
+  document.querySelectorAll('.print-ref-page[data-page-for]').forEach(el => {
+    const page = pages[el.dataset.pageFor];
+    if (!page)
+      return el.remove();
+    el.textContent = ` (${el.dataset.format.replace('{page}', page)})`;
+    el.classList.remove('print-ref-page--pending');
   });
 }
 

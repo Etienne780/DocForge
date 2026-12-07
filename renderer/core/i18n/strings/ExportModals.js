@@ -162,6 +162,16 @@ export default {
       de: 'Hintergründe drucken'
     },
 
+    pdfBookmarks: {
+      en: 'Bookmarks (larger file)',
+      de: 'Lesezeichen (größere Datei)'
+    },
+
+    pdfRefPages: {
+      en: 'Page number after links',
+      de: 'Seitenzahl hinter Verweisen'
+    },
+
     pdfToc: {
       en: 'Table of contents',
       de: 'Inhaltsverzeichnis'

@@ -33,7 +33,7 @@ export class EditorAutocomplete {
 
     // popover in the top layer, so the list is not clipped by the editor
     this._panel = document.createElement('div');
-    this._panel.className = 'editor-suggest';
+    this._panel.className = 'popup-panel editor-suggest';
     this._panel.setAttribute('popover', 'manual');
     this._panel.setAttribute('role', 'listbox');
     document.body.append(this._panel);
@@ -248,18 +248,18 @@ export class EditorAutocomplete {
 
     this._result.items.forEach((item, index) => {
       const element = document.createElement('div');
-      element.className = 'editor-suggest__item';
+      element.className = 'popup-row editor-suggest__item';
       element.setAttribute('role', 'option');
       element.dataset.index = index;
 
       const label = document.createElement('span');
-      label.className = 'editor-suggest__label';
+      label.className = 'popup-row__name editor-suggest__label';
       label.textContent = item.label;
       element.append(label);
 
       if (item.detail) {
         const detail = document.createElement('span');
-        detail.className = 'editor-suggest__detail';
+        detail.className = 'popup-row__hint';
         detail.textContent = item.detail;
         element.append(detail);
       }
@@ -274,7 +274,7 @@ export class EditorAutocomplete {
   _setActive(index) {
     this._activeIndex = index;
     Array.from(this._panel.children).forEach((element, i) => {
-      element.classList.toggle('editor-suggest__item--active', i === index);
+      element.classList.toggle('popup-row--highlighted', i === index);
     });
     this._panel.children[index]?.scrollIntoView({ block: 'nearest' });
   }

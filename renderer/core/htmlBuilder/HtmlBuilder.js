@@ -189,6 +189,8 @@ let _pageStyleUrl = null;
  * @param {boolean} [options.tocPages=true] - page number column (filled in by the PDF printer)
  * @param {'entry'|'chapter'|'none'} [options.pageBreak='chapter'] - new page before every entry / chapter (first page of
  *   a top-level entry or folder, and of a tab) / none
+ * @param {boolean} [options.refPages=false] - page number after links to other entries (filled in by the PDF printer)
+ * @param {string} [options.refPageFormat='p. {page}']
  * @param {boolean} [options.singlePage=false] - only the page of the first entry
  * @param {AbortSignal} [options.signal]
  * @param {(fraction: number) => void} [options.onProgress] - 0..1 of the pages
@@ -196,8 +198,8 @@ let _pageStyleUrl = null;
  */
 export async function buildPrintDocument(project, theme = null, {
   pageSize = 'A4', landscape = false, margins = { top: 20, right: 15, bottom: 20, left: 15 },
-  toc = true, tocTitle = 'Contents', tocPages = true, pageBreak = 'chapter', singlePage = false, signal = null,
-  onProgress = null,
+  toc = true, tocTitle = 'Contents', tocPages = true, pageBreak = 'chapter', refPages = false, refPageFormat = 'p. {page}',
+  singlePage = false, signal = null, onProgress = null,
 } = {}) {
   const result = (doc, msg) => ({ doc, msg });
   const tabs = getPopulatedTabs(project ?? {});
@@ -235,7 +237,9 @@ export async function buildPrintDocument(project, theme = null, {
 
   const tocHtml = toc && entries.length > 1 ? _buildPrintToc(trees, tocTitle, tocPages) : '';
   // ::: sections are printed open
-  const content = (tocHtml + entries.join('\n')).replace(/<details class="doc-section"(?! open)/g, '<details class="doc-section" open');
+  let content = (tocHtml + entries.join('\n')).replace(/<details class="doc-section"(?! open)/g, '<details class="doc-section" open');
+  if (refPages)
+    content = _addRefPages(content, refPageFormat);
 
   return result(`<!-- Generated with ${APP_NAME} v${APP_VERSION} -->
   <!DOCTYPE html>
@@ -318,6 +322,13 @@ function _markShortCodeBlocks(html) {
     const lines = (rest.match(/\n/g)?.length ?? 0) + 1;
     return lines > PRINT_KEEP_CODE_LINES ? match : `<div class="code-block-wrapper${classes} print-keep"${rest}`;
   });
+}
+
+/** Placeholder after every link to an entry: the PDF printer puts the page in (hidden until then, keeps the space). */
+function _addRefPages(html, format) {
+  const placeholder = escapeHTML(format.replace('{page}', '000'));
+  return html.replace(/(<a class="doc-ref" href="#([^"]+)" data-ref-node[\s\S]*?<\/a>)/g, (match, link, nodeId) =>
+    `${link}<span class="print-ref-page print-ref-page--pending" data-page-for="${nodeId}" data-format="${escapeHTML(format)}"> (${placeholder})</span>`);
 }
 
 function _hasPrintPage(nav) {

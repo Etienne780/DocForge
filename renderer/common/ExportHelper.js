@@ -396,7 +396,8 @@ export async function buildExportUnitHtml(unit, theme, { signal = null } = {}) {
  * @returns {Promise<{ html: string|null, msg: string|null }>}
  */
 export async function buildExportUnitPrintHtml(unit, theme, print, { signal = null, layoutCache = null } = {}) {
-  const key = JSON.stringify([unit.path, unit.singlePage, print.toc, print.tocTitle, print.tocPages, print.pageBreak]);
+  print = { refPageFormat: t('common.export.refPage', { page: '{page}' }), ...print };
+  const key = JSON.stringify([unit.path, unit.singlePage, print.toc, print.tocTitle, print.tocPages, print.pageBreak, print.refPages]);
   let doc = layoutCache?.get(key);
   if (doc) {
     print.onProgress?.(1);
@@ -455,6 +456,8 @@ export async function buildExportUnitPdf(unit, theme, {
       headerText,
       footer: pdf.footer,
       tocPages: Boolean(pdf.toc),
+      refPages: Boolean(pdf.refPages),
+      bookmarks: pdf.bookmarks !== false,
       sendFirstPass: Boolean(onFirstPass),
       progressId,
     });
@@ -497,7 +500,8 @@ export async function exportProjectAsPDF(project, fileName = null, { singlePage 
   if (!units.length)
     return { success: false, message: t('common.export.failed', { message: 'nothing to export' }) };
 
-  const print = { ...pdf, tocTitle, tocPages: !web };
+  // the browser print has no page numbers
+  const print = { ...pdf, tocTitle, tocPages: !web, refPages: !web && pdf.refPages };
   if (web) {
     return _runJob(begin, async job => {
       const result = await buildPrintDocument(units[0].project, theme, {

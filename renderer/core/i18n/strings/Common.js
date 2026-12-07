@@ -368,6 +368,12 @@ export default {
       de: 'Druckdialog geöffnet.'
     },
 
+    refPage: {
+      vars: ['page'],
+      en: 'p. {page}',
+      de: 'S. {page}'
+    },
+
     tocTitle: {
       en: 'Contents',
       de: 'Inhalt'

@@ -161,6 +161,8 @@ class ExportProjectDialog {
                 ${_checkRow('pdf-header', tx('project.pdfHeader'))}
                 ${_checkRow('pdf-footer', tx('project.pdfFooter'))}
                 ${_checkRow('pdf-background', tx('project.pdfBackground'))}
+                ${_checkRow('pdf-bookmarks', tx('project.pdfBookmarks'))}
+                ${_checkRow('pdf-ref-pages', tx('project.pdfRefPages'))}
               </div>
               ${_checkRow('pdf-toc', tx('project.pdfToc'))}
               <div class="export-modal_pdf-row">
@@ -549,7 +551,8 @@ class ExportProjectDialog {
       this._schedulePreview();
     });
 
-    const flags = { 'pdf-header': 'header', 'pdf-footer': 'footer', 'pdf-background': 'printBackground', 'pdf-toc': 'toc' };
+    const flags = { 'pdf-header': 'header', 'pdf-footer': 'footer', 'pdf-background': 'printBackground', 'pdf-toc': 'toc',
+      'pdf-bookmarks': 'bookmarks', 'pdf-ref-pages': 'refPages' };
     this._pdfBoxes = {};
     for (const [role, key] of Object.entries(flags)) {
       this._pdfBoxes[key] = q(role);
@@ -865,7 +868,7 @@ class ExportProjectDialog {
       const theme = ResolveProjectTheme(project);
       if (isPdf) {
         result = await buildPrintDocument(unit.project, theme, {
-          ...this._getPrintOptions(), tocPages: false, singlePage, signal: controller.signal,
+          ...this._getPrintOptions(), tocPages: false, refPages: false, singlePage, signal: controller.signal,
         });
       } else {
         const build = singlePage ? buildPageDocument : buildDocument;

@@ -51,7 +51,7 @@ export class TagExpressionInput {
 
     // popover in the top layer: above the modal, not clipped
     this._panel = document.createElement('div');
-    this._panel.className = 'editor-suggest';
+    this._panel.className = 'popup-panel editor-suggest';
     this._panel.setAttribute('popover', 'manual');
     this._panel.setAttribute('role', 'listbox');
     document.body.append(this._panel);
@@ -173,18 +173,18 @@ export class TagExpressionInput {
   _render() {
     this._panel.replaceChildren(...this._result.items.map((item, index) => {
       const element = document.createElement('div');
-      element.className = 'editor-suggest__item';
+      element.className = 'popup-row editor-suggest__item';
       element.setAttribute('role', 'option');
       element.dataset.index = index;
 
       const label = document.createElement('span');
-      label.className = 'editor-suggest__label';
+      label.className = 'popup-row__name editor-suggest__label';
       label.textContent = item.label;
       element.append(label);
 
       if (item.detail) {
         const detail = document.createElement('span');
-        detail.className = 'editor-suggest__detail';
+        detail.className = 'popup-row__hint';
         detail.textContent = item.detail;
         element.append(detail);
       }
@@ -195,7 +195,7 @@ export class TagExpressionInput {
 
   _setActive(index) {
     this._active = index;
-    [...this._panel.children].forEach((element, i) => element.classList.toggle('editor-suggest__item--active', i === index));
+    [...this._panel.children].forEach((element, i) => element.classList.toggle('popup-row--highlighted', i === index));
     this._panel.children[index]?.scrollIntoView({ block: 'nearest' });
   }
 

@@ -523,7 +523,7 @@ select::picker-icon {
 /* ── Dropdowns: base styles ───────────────────────────────────
    Shared look of everything that drops down, extended by the variants:
    .dropdown-button   button of Dropdown (@common/Dropdown.js), looks like a <select>
-   .popup-panel       floating panel: Dropdown panels, QuickOpen, the menus of MenuManager (.dropdown)
+   .popup-panel       floating panel: Dropdown panels, QuickOpen, the menus of MenuManager (.dropdown), suggestions (.editor-suggest)
    .popup-row         a row in it (--selectable, --highlighted, --selected, --disabled, --danger)
    .popup-group / .popup-header / .popup-separator / .popup-empty
    The native <select> picker uses the same colors. */
@@ -733,6 +733,30 @@ select::picker-icon {
 
 .popup-panel--search .popup-row {
   align-items: baseline;
+}
+
+/* Suggestions while typing (EditorAutocomplete, TagExpressionInput): .popup-panel as popover in the top layer,
+   positioned at the cursor by JS */
+.popup-panel.editor-suggest {
+  inset: auto;
+  margin: 0;
+  display: none;
+  min-width: 180px;
+  max-width: 420px;
+  max-height: 220px;
+}
+
+/* only while open: a display value would also show the closed popover (outside of the top layer) */
+.popup-panel.editor-suggest:popover-open {
+  display: flex;
+}
+
+.editor-suggest__item {
+  align-items: baseline;
+}
+
+.editor-suggest__label {
+  font-family: var(--font-family-mono);
 }
 
 /* Quick open (@common/QuickOpen.js): breadcrumb of the sub-command lists in front of the search */

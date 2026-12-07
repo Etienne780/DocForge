@@ -26,7 +26,7 @@
 - Export settings can be saved as export profiles in the project and loaded again in the export window, the preview filter can use the tags of a profile
 - An HTML export can be split into one file per tab or per entry, saved together as a ZIP file with an optional index page, links between the files keep working
 - Links to entries or parts left out of an export become plain text, and the export window warns about them and about tag problems before exporting
-- Projects can be exported as PDF with a table of contents with page numbers, bookmarks, a new page for every chapter or entry, paper size, orientation, margins, header and footer; also as one PDF per tab or per entry, the export window shows the pages as they will look
+- Projects can be exported as PDF with a table of contents with page numbers, page numbers after links, optional bookmarks, a new page for every chapter or entry, paper size, orientation, margins, header and footer; also as one PDF per tab or per entry, the export window shows the pages as they will look
 - The export window lets you choose the doc theme of an HTML or PDF export, for example a light one for printing
 - After choosing where to save, the export window closes and the export continues in the background, the title bar shows its progress and can cancel it
 - When a new hotkey is already taken, you can now take it and give the other shortcut a new key right away, the hotkey list jumps to it
@@ -80,7 +80,7 @@
 - Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()` / `getExportWarnings()` (`exportLinks` on the export copies), `collectTagIssues()`, `removeLinksLostByFilter()`, export profiles `@data/ExportProfileManager.js` (`project.exportProfiles`, `exportProfile` envelopes, `EXPORT_PROFILE_SCHEMA_VERSION` 1, folder projects: `docforge.exports.json`), `setModalCloseGuard()` / `setModalSaveHandler()` in `ModalBuilder.js`, `@common/ItemMenu.js` (examples, export profiles), new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed
 - i18n files in `core/i18n/strings/` start with a capital letter (`ExportModals.js`), the keys stay the same
 - Background exports: `@core/ExportProgress.js` (event `export:progress`), `pickSaveTarget()` in `Platform.js`, `begin` option of the `exportProjectAs*()` functions
-- PDF export: `buildPrintDocument()` (`exportCss/Print.css`), `exportProjectAsPDF()`, IPC `pdf:print` / `pdf:progress` (`main/ipc/PdfHandler.js`, `electronAPI.printToPDF`), new dependency `pdfjs-dist` (page numbers of the table of contents, `@common/PdfPreview.js` in the export preview); export profiles: format `pdf`, `theme` and the PDF options
+- PDF export: `buildPrintDocument()` (`exportCss/Print.css`), `exportProjectAsPDF()`, IPC `pdf:print` / `pdf:progress` (`main/ipc/PdfHandler.js`, `electronAPI.printToPDF`), new dependency `pdfjs-dist` (page numbers of the table of contents and links, `@common/PdfPreview.js` in the export preview; only `legacy/build` is packaged); export profiles: format `pdf`, `theme` and the PDF options
 - Dropdown base classes `@common/Dropdown.js` / `SearchDropdown.js` (extended by `SearchSelect`, `EntryPicker`, `ItemMenu`), shared CSS `.dropdown-button` / `.popup-panel` / `.popup-row` instead of `.entry-picker__*` / `.dropdown-item--*`
 
 ## Version 2.5.0 — 2026-11-28
