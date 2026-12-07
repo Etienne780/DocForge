@@ -182,6 +182,7 @@ class ExportProjectDialog {
             </div>
             <div class="export-modal_overview hidden" data-role="overview"></div>
             <p class="export-modal_message hidden" data-role="message"></p>
+            <span class="export-modal_pdf-status hidden" data-role="pdf-status"></span>
           </div>
         </div>`,
       primaryLabel: t('exportModals.export'),
@@ -222,6 +223,10 @@ class ExportProjectDialog {
     this._pdfPreview = new PdfPreview(preview);
     this._pdfPreview.element.classList.add('export-modal_pdf-preview', 'hidden');
     this._pdfPrint = null;
+    this._pdfStatus = q('pdf-status');
+    // print layouts of the current content, reused when only page options change
+    this._layoutCache = new Map();
+    this._layoutCacheKey = null;
     // links to other files of the export switch the previewed file
     this._frame.addEventListener('load', () => {
       this._frame.contentDocument?.addEventListener('click', event => this._onPreviewClick(event));
@@ -304,6 +309,8 @@ class ExportProjectDialog {
     onModalClose(this.overlay, () => {
       this._stopPreview();
       this._pdfPreview.clear();
+      this._layoutCache.clear();
+      this._layoutCacheKey = null;
       this._profileMenu.close();
     });
     setModalCloseGuard(this.overlay, () => this._confirmProfileChanges(true));
@@ -781,6 +788,8 @@ class ExportProjectDialog {
     this._buildController?.abort();
     this._buildController = null;
     this._loading.hide();
+    this._loading.setLabel(t('exportModals.project.building'));
+    this._pdfStatus.classList.add('hidden');
   }
 
   _showMessage(text) {
@@ -876,8 +885,43 @@ class ExportProjectDialog {
     setIframeContent(this._frame, result.doc);
   }
 
-  /** Desktop PDF: prints the file like the export and shows its pages. */
+  /** Print layouts of the content the settings give (scope, tags, theme, split); see buildExportUnitPrintHtml. */
+  _getLayoutCache() {
+    const key = JSON.stringify([this._getScope(), this._tagSelection.getValue(), this._theme, this._split]);
+    if (key !== this._layoutCacheKey) {
+      this._layoutCacheKey = key;
+      this._layoutCache.clear();
+    }
+    return this._layoutCache;
+  }
+
+  /**
+   * Desktop PDF: prints the file like the export and shows its pages. The first print (TOC without page
+   * numbers) is shown already, the final one replaces it.
+   */
   async _updatePdfPreview(project, unit, signal) {
+    const percent = fraction => Math.round(fraction * 100);
+    let firstShown = null;
+    let lastFraction = 0;
+    const onProgress = fraction => {
+      lastFraction = fraction;
+      if (signal.aborted)
+        return;
+      if (firstShown)
+        this._pdfStatus.textContent = t('exportModals.project.pdfPageNumbers', { percent: percent(fraction) });
+      else
+        this._loading.setLabel(t('exportModals.project.buildingPercent', { percent: percent(fraction) }));
+    };
+    const onFirstPass = data => {
+      this._pdfStatus.textContent = t('exportModals.project.pdfPageNumbers', { percent: percent(lastFraction) });
+      firstShown = this._pdfPreview.show(data, { signal }).then(() => {
+        if (signal.aborted)
+          return;
+        this._loading.hide();
+        this._pdfStatus.classList.remove('hidden');
+      });
+    };
+
     // one print at a time: the aborted previous one is cancelled in main, wait for its end
     const previous = this._pdfPrint;
     const print = (async () => {
@@ -888,12 +932,16 @@ class ExportProjectDialog {
         tocTitle: t('common.export.tocTitle'),
         headerText: this._pdf.header ? project.name ?? '' : null,
         signal,
+        onProgress,
+        onFirstPass,
+        layoutCache: this._getLayoutCache(),
       });
     })();
     this._pdfPrint = print;
 
     try {
       const result = await print;
+      await firstShown?.catch(() => {});
       if (!result.data) {
         this._showPreviewError(result.msg);
         return;
@@ -904,8 +952,10 @@ class ExportProjectDialog {
         this._showPreviewError(err?.message ?? err);
       return;
     }
-    if (!signal.aborted)
+    if (!signal.aborted) {
       this._loading.hide();
+      this._pdfStatus.classList.add('hidden');
+    }
   }
 
   /** The file shown in the preview: the chosen one, else the one with the active entry. */
@@ -944,6 +994,7 @@ class ExportProjectDialog {
 
   _showPreviewError(message) {
     this._loading.hide();
+    this._pdfStatus.classList.add('hidden');
     this._frame.classList.add('hidden');
     this._pdfPreview.element.classList.add('hidden');
     this._showMessage(t('exportModals.project.previewFailed', { message }));

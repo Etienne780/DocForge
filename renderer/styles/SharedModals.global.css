@@ -677,6 +677,19 @@
   border-radius: var(--spacing-xxs);
 }
 
+/* PDF preview: the first print is shown while the page numbers are filled in */
+.export-modal_pdf-status {
+  position: absolute;
+  right: calc(var(--spacing-m) * 2);
+  bottom: calc(var(--spacing-m) * 2);
+  padding: var(--spacing-xxs) var(--spacing-s);
+  border-radius: var(--spacing-xxs);
+  background: var(--background-elevated);
+  color: var(--text-muted);
+  font-size: var(--font-size-s);
+  pointer-events: none;
+}
+
 .export-modal_overview {
   flex: 1;
   padding: var(--spacing-m);

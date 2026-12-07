@@ -15,14 +15,15 @@ const loadPdfjs = () => (pdfjsPromise ??= import('pdfjs-dist/legacy/build/pdf.mj
  * tells the page of every entry (named destinations of the TOC links, read with pdf.js), then the
  * numbers are filled in and it is printed again.
  * 'pdf:cancel' (progressId): stops that print, its 'pdf:print' rejects.
+ * With sendFirstPass the first print (TOC without page numbers) is sent along with the progress (firstPass).
  */
 export function registerPdfHandlers() {
   const running = new Map(); // progressId -> cancel
   ipcMain.handle('pdf:print', async (event, html, options = {}) => {
     const id = options.progressId;
-    const report = fraction => {
+    const report = (fraction, firstPass = null) => {
       if (id != null && !event.sender.isDestroyed())
-        event.sender.send('pdf:progress', { id, fraction });
+        event.sender.send('pdf:progress', firstPass ? { id, fraction, firstPass } : { id, fraction });
     };
     let cancel = () => {};
     const cancelled = new Promise((resolve, reject) => {
@@ -50,7 +51,8 @@ export function registerPdfHandlers() {
  * @param {string|null} [options.headerText] - text of the header, null: no header
  * @param {boolean} [options.footer=false] - page number "x / y"
  * @param {boolean} [options.tocPages=false] - fill in the page numbers of the table of contents
- * @param {(fraction: number) => void} [report] - progress 0..1
+ * @param {boolean} [options.sendFirstPass=false] - report the first print too (before the page numbers)
+ * @param {(fraction: number, firstPass?: Uint8Array) => void} [report] - progress 0..1
  * @param {Promise<never>} [cancelled] - rejects when the print is cancelled
  * @returns {Promise<Uint8Array>}
  */
@@ -82,8 +84,8 @@ async function printHtmlToPdf(html, options, report = () => {}, cancelled = new 
       report(0.55);
       const pages = await step(_findEntryPages(data));
       if (Object.keys(pages).length) {
+        report(0.6, options.sendFirstPass ? new Uint8Array(data) : null);
         await step(window.webContents.executeJavaScript(`(${_fillTocPages.toString()})(${JSON.stringify(pages)})`));
-        report(0.6);
         data = await step(window.webContents.printToPDF(printOptions));
       }
     }

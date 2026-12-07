@@ -372,6 +372,18 @@ export default {
       de: 'Vorschau wird erstellt…'
     },
 
+    buildingPercent: {
+      vars: ['percent'],
+      en: 'Building preview… {percent} %',
+      de: 'Vorschau wird erstellt… {percent} %'
+    },
+
+    pdfPageNumbers: {
+      vars: ['percent'],
+      en: 'Filling in page numbers… {percent} %',
+      de: 'Seitenzahlen werden eingetragen… {percent} %'
+    },
+
     previewFailed: {
       vars: ['message'],
       en: 'Failed to build the preview: {message}',

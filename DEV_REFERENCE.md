@@ -1433,7 +1433,7 @@ setModalSaveHandler(overlay, handler)       // save shortcut (SaveOpenProject) w
 Loading spinner for any container (`@common/UIUtils.js`), e.g. while its content is fetched or built:
 
 ```js
-createLoadingOverlay(container, { label? })   // -> { show, hide, isShown, destroy }; starts hidden
+createLoadingOverlay(container, { label? })   // -> { show, hide, setLabel(text), isShown, destroy }; starts hidden
 await runWithLoading(container, signal => task(signal), { label?, signal? })  // shows it while task runs, removes it afterwards
 ```
 
@@ -2289,9 +2289,12 @@ await exportProjectAsHTML(project, fileName?, { singlePage?, split?, includeInde
 await exportProjectAsPDF(project, fileName?, { singlePage?, split?, sourceProject?, pdf?, tocTitle?, begin? })  // desktop: one .pdf per unit
                                                     // (electronAPI.printToPDF), several in a .zip; web: one document through
                                                     // the browser's print dialog (hidden .print-frame), no page numbers in the toc
-await buildExportUnitPrintHtml(unit, theme, printOptions, { signal })  // -> { html, msg } print layout, CSS inlined
-await buildExportUnitPdf(unit, theme, { pdf, tocTitle, headerText, signal, onProgress })  // desktop: -> { data, msg }, one
-                                                    // PDF file like the export (layout 30 %, printToPDF 70 %)
+await buildExportUnitPrintHtml(unit, theme, printOptions, { signal, layoutCache })  // -> { html, msg } print layout, CSS
+                                                    // inlined; layoutCache (Map, caller clears it on content changes):
+                                                    // reused when only paper size / margins change (page CSS only)
+await buildExportUnitPdf(unit, theme, { pdf, tocTitle, headerText, signal, onProgress, onFirstPass, layoutCache })
+                                                    // desktop: -> { data, msg }, one PDF file like the export (layout
+                                                    // 30 %, printToPDF 70 %); onFirstPass(data): print before the TOC page numbers
 getExportUnits(project, { split, singlePage, extension, sourceProject })  // -> [{ path, project, singlePage }]: 'single' one document,
                                                     // 'perTab' '<Tab>.html' (full document of the tab), 'perEntry'
                                                     // '<Tab>/<Entry>.html' (page only, folders none); names via uniqueSlug
@@ -2315,7 +2318,7 @@ A second export while one runs is refused with a toast.
 Export dialog (`core/modal/export/ExportProjectModal.js`, `show:modal:exportProject`): settings left (profile, format,
 file name, doc theme / scope / split for HTML and PDF, PDF options, tags via `TagSelection`, starts with the preview
 filter), live preview right (HTML: the built document, debounced, opens the active entry; PDF desktop: the real PDF
-(`buildExportUnitPdf`, one print at a time, a stale one is cancelled via `pdf:cancel`) shown by `PdfPreview` (`@common/PdfPreview.js`:
+(`buildExportUnitPdf`, one print at a time, a stale one is cancelled via `pdf:cancel`; percent in the loading overlay, the first print is shown while the page numbers are filled in; layouts cached per scope / tags / theme / split) shown by `PdfPreview` (`@common/PdfPreview.js`:
 pdf.js legacy build in the renderer, pages drawn on canvases when scrolled into view, `show(data, { signal })`,
 `clear()`); PDF web: the print layout as HTML, pages at paper width, page breaks dashed; project / folder: the
 exported entries). The chosen theme replaces
@@ -2779,7 +2782,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 | fs | `fs:write`, `fs:read`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
 | updater | `updater:checkForUpdates`, `updater:download`, `updater:installNow` (+ events `updater:checking/available/notAvailable/progress/downloaded/error`) |
-| pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) reads the named destinations of the TOC links (page of every entry), the page numbers are filled into the TOC, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer), `pdf:cancel` (progressId) stops it. Print.css replaces the gradient layers of table stripes / highlights (Tables.css) by background colors: Chromium prints gradients as images (very slow). `@page { background: var(--bg) }` (Print.css) fills the page margins too |
+| pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) reads the named destinations of the TOC links (page of every entry), the page numbers are filled into the TOC, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer), `pdf:cancel` (progressId) stops it. With `sendFirstPass` the progress event carries `firstPass` (PDF before the TOC page numbers). Print.css replaces the gradient layers of table stripes / highlights (Tables.css) by background colors: Chromium prints gradients as images (very slow). `@page { background: var(--bg) }` (Print.css) fills the page margins too |
 | watcher | `watcher:watch-project`, `watcher:unwatch-project`, `watcher:ignore-next-change`, `watcher:ignore-path-tree`, `watcher:release-path-tree`, `watcher:is-path-ignored`, `watcher:is-watching` (+ events `watcher:file-changed`, `watcher:error`) |
 
 ---

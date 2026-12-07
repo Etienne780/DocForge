@@ -389,15 +389,26 @@ export async function buildExportUnitHtml(unit, theme, { signal = null } = {}) {
  * @param {ExportUnit} unit
  * @param {Object} theme
  * @param {Object} print - options of buildPrintDocument
- * @param {{ signal?: AbortSignal }} [options]
+ * @param {Object} [options]
+ * @param {AbortSignal|null} [options.signal]
+ * @param {Map<string, string>|null} [options.layoutCache] - built layouts by unit + layout options; paper size and
+ *   margins are only in the page CSS, so a change of them reuses the layout. The caller clears it when the content changes.
  * @returns {Promise<{ html: string|null, msg: string|null }>}
  */
-export async function buildExportUnitPrintHtml(unit, theme, print, { signal = null } = {}) {
-  const result = await buildPrintDocument(unit.project, theme, { ...print, singlePage: unit.singlePage, signal });
-  signal?.throwIfAborted();
-  if (!result.doc)
-    return { html: null, msg: result.msg };
-  const html = _inlineBlobStylesheets(result.doc, unit.project, theme, buildPrintPageCss(print));
+export async function buildExportUnitPrintHtml(unit, theme, print, { signal = null, layoutCache = null } = {}) {
+  const key = JSON.stringify([unit.path, unit.singlePage, print.toc, print.tocTitle, print.tocPages, print.pageBreakPerEntry]);
+  let doc = layoutCache?.get(key);
+  if (doc) {
+    print.onProgress?.(1);
+  } else {
+    const result = await buildPrintDocument(unit.project, theme, { ...print, singlePage: unit.singlePage, signal });
+    signal?.throwIfAborted();
+    if (!result.doc)
+      return { html: null, msg: result.msg };
+    doc = result.doc;
+    layoutCache?.set(key, doc);
+  }
+  const html = _inlineBlobStylesheets(doc, unit.project, theme, buildPrintPageCss(print));
   return { html, msg: null };
 }
 
@@ -412,19 +423,26 @@ export async function buildExportUnitPrintHtml(unit, theme, print, { signal = nu
  * @param {string|null} [options.headerText] - null: no header
  * @param {AbortSignal|null} [options.signal]
  * @param {(fraction: number) => void} [options.onProgress]
+ * @param {(data: Uint8Array) => void} [options.onFirstPass] - the PDF before the TOC page numbers (preview)
+ * @param {Map<string, string>|null} [options.layoutCache] - see buildExportUnitPrintHtml
  * @returns {Promise<{ data: Uint8Array|null, msg: string|null }>}
  */
-export async function buildExportUnitPdf(unit, theme, { pdf, tocTitle, headerText = null, signal = null, onProgress = () => {} }) {
+export async function buildExportUnitPdf(unit, theme, {
+  pdf, tocTitle, headerText = null, signal = null, onProgress = () => {}, onFirstPass = null, layoutCache = null,
+}) {
   const result = await buildExportUnitPrintHtml(unit, theme, {
     ...pdf, tocTitle, tocPages: true, onProgress: fraction => onProgress(0.3 * fraction),
-  }, { signal });
+  }, { signal, layoutCache });
   if (!result.html)
     return { data: null, msg: result.msg };
 
   const progressId = `${Date.now()}-${Math.random()}`;
-  const unsubscribe = window.electronAPI.onPdfProgress(({ id, fraction }) => {
-    if (id === progressId)
-      onProgress(0.3 + 0.7 * fraction);
+  const unsubscribe = window.electronAPI.onPdfProgress(({ id, fraction, firstPass }) => {
+    if (id !== progressId)
+      return;
+    onProgress(0.3 + 0.7 * fraction);
+    if (firstPass)
+      onFirstPass?.(firstPass);
   });
   const cancel = () => window.electronAPI.cancelPdf(progressId);
   signal?.addEventListener('abort', cancel, { once: true });
@@ -437,6 +455,7 @@ export async function buildExportUnitPdf(unit, theme, { pdf, tocTitle, headerTex
       headerText,
       footer: pdf.footer,
       tocPages: Boolean(pdf.toc),
+      sendFirstPass: Boolean(onFirstPass),
       progressId,
     });
     signal?.throwIfAborted();

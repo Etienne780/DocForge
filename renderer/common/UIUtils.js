@@ -353,9 +353,11 @@ export function createLoadingOverlay(container, { label = t('common.loading') } 
   overlay.hidden = true;
   setHTML(overlay, `<div class="spinner"></div><span>${escapeHTML(label)}</span>`);
   container.append(overlay);
+  const labelElement = overlay.querySelector('span');
 
   return {
     show: () => { overlay.hidden = false; },
+    setLabel: text => { labelElement.textContent = text; },
     hide: () => { overlay.hidden = true; },
     isShown: () => !overlay.hidden,
     destroy: () => {
