@@ -16,7 +16,7 @@ import { getSaveDiskIcon, getPlusIcon, getFileTextIcon } from '@ui/Icon.js';
 import {
   getExportProfiles, findExportProfile, addExportProfile, updateExportProfile, removeExportProfile,
   normalizeExportProfile, resolveExportProfileScope, resolveExportProfileTheme, normalizeExportOptions,
-  getPdfMarginPreset, PDF_PAGE_SIZES, PDF_MARGIN_PRESETS,
+  getPdfMarginPreset, PDF_PAGE_SIZES, PDF_PAGE_BREAKS, PDF_MARGIN_PRESETS,
 } from '@data/ExportProfileManager.js';
 import { TagSelection } from '@common/TagSelection.js';
 import { EntryPicker } from '@common/EntryPicker.js';
@@ -163,7 +163,12 @@ class ExportProjectDialog {
                 ${_checkRow('pdf-background', tx('project.pdfBackground'))}
               </div>
               ${_checkRow('pdf-toc', tx('project.pdfToc'))}
-              ${_checkRow('pdf-break', tx('project.pdfPageBreak'))}
+              <div class="export-modal_pdf-row">
+                <span class="export-modal_hint">${tx('project.pdfPageBreak')}</span>
+                <select data-role="page-break" aria-label="${tx('project.pdfPageBreak')}">
+                  ${PDF_PAGE_BREAKS.map(mode => `<option value="${mode}">${tx(`project.pdfPageBreak${mode[0].toUpperCase()}${mode.slice(1)}`)}</option>`).join('')}
+                </select>
+              </div>
               <span class="export-modal_hint" data-role="pdf-web-hint">${tx('project.pdfWebHint')}</span>
             </div>
 
@@ -538,7 +543,13 @@ class ExportProjectDialog {
       });
     });
 
-    const flags = { 'pdf-header': 'header', 'pdf-footer': 'footer', 'pdf-background': 'printBackground', 'pdf-toc': 'toc', 'pdf-break': 'pageBreakPerEntry' };
+    this._pageBreakSelect = q('page-break');
+    this._pageBreakSelect.addEventListener('change', () => {
+      this._pdf.pageBreak = this._pageBreakSelect.value;
+      this._schedulePreview();
+    });
+
+    const flags = { 'pdf-header': 'header', 'pdf-footer': 'footer', 'pdf-background': 'printBackground', 'pdf-toc': 'toc' };
     this._pdfBoxes = {};
     for (const [role, key] of Object.entries(flags)) {
       this._pdfBoxes[key] = q(role);
@@ -555,6 +566,7 @@ class ExportProjectDialog {
 
   _renderPdfOptions() {
     this._pageSizeSelect.value = this._pdf.pageSize;
+    this._pageBreakSelect.value = this._pdf.pageBreak;
     this.overlay.querySelectorAll('[data-orientation]').forEach(button => {
       const active = (button.dataset.orientation === 'landscape') === this._pdf.landscape;
       button.classList.toggle('is-active', active);

@@ -8,6 +8,8 @@ import { getDocThemes, getPresetDocThemes } from '@data/DocThemeManager.js';
 export const EXPORT_PROFILE_FORMATS = Object.freeze(['project', 'html', 'pdf', 'folder']);
 export const EXPORT_SPLITS = Object.freeze(['single', 'perTab', 'perEntry']);
 export const PDF_PAGE_SIZES = Object.freeze(['A4', 'A5', 'A3', 'Letter', 'Legal']);
+/** New page before: every entry, every chapter (first page of a top-level entry / folder and of a tab), none. */
+export const PDF_PAGE_BREAKS = Object.freeze(['entry', 'chapter', 'none']);
 /** Page margins in mm. */
 export const PDF_MARGIN_PRESETS = Object.freeze({
   narrow: Object.freeze({ top: 10, right: 10, bottom: 10, left: 10 }),
@@ -39,7 +41,7 @@ const SCOPE_MODES = ['project', 'tab', 'entry'];
  * @property {boolean} header - project name at the top
  * @property {boolean} footer - page number "x / y"
  * @property {boolean} toc - table of contents (with page numbers on desktop)
- * @property {boolean} pageBreakPerEntry
+ * @property {'entry'|'chapter'|'none'} pageBreak - one of PDF_PAGE_BREAKS
  * @property {boolean} printBackground
  */
 
@@ -96,7 +98,7 @@ export function normalizeExportOptions(raw) {
     header: flag('header', false),
     footer: flag('footer', true),
     toc: flag('toc', true),
-    pageBreakPerEntry: flag('pageBreakPerEntry', true),
+    pageBreak: PDF_PAGE_BREAKS.includes(options.pageBreak) ? options.pageBreak : 'chapter',
     printBackground: flag('printBackground', true),
   };
 }

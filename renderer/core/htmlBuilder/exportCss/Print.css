@@ -26,6 +26,46 @@ html.print-doc body {
   break-before: page;
 }
 
+/* entries without a page break of their own */
+.print-doc .print-entry + .print-entry:not(.print-entry--break) {
+  margin-top: var(--sp-xl);
+}
+
+/* short code blocks (marked by buildPrintDocument) stay on one page */
+.print-doc .print-keep {
+  break-inside: avoid;
+}
+
+/* language tag in the flow (absolute above the block it's cut at a page break or stays
+   behind on the previous page), kept on the page of the block */
+.print-doc .code-block-wrapper:not(.code-block-wrapper--no-tag, .code-block-wrapper--numbered) {
+  margin-top: calc(var(--gap-code) - var(--font-size-code-tag) - var(--sp-xs));
+}
+
+.print-doc .code-block-wrapper:not(.code-block-wrapper--numbered) .code-language-tag {
+  position: relative;
+  top: 0;
+  z-index: 1;
+  order: -1; /* after the pre in the HTML */
+  align-self: flex-start;
+  margin-bottom: -2px;
+}
+
+.print-doc .code-language-tag {
+  break-after: avoid;
+}
+
+/* inline code broken over two lines: border and padding on both parts */
+.print-doc :not(pre) > code {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* nothing to open or close on paper (space kept, the rows stay aligned) */
+.print-doc .doc-tree__chevron {
+  visibility: hidden;
+}
+
 .print-doc h1,
 .print-doc h2,
 .print-doc h3,
@@ -98,6 +138,11 @@ html.print-doc body {
   display: flex;
   align-items: baseline;
   gap: var(--sp-xs);
+}
+
+.print-toc__item[data-depth="0"] {
+  margin-top: var(--sp-s);
+  font-weight: 600;
 }
 
 .print-toc__item[data-depth="1"] { padding-left: calc(1 * var(--indent-spacing)); }

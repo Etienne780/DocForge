@@ -168,8 +168,23 @@ export default {
     },
 
     pdfPageBreak: {
-      en: 'Every entry on a new page',
-      de: 'Jeder Eintrag auf einer neuen Seite'
+      en: 'New page',
+      de: 'Neue Seite'
+    },
+
+    pdfPageBreakEntry: {
+      en: 'For every entry',
+      de: 'Bei jedem Eintrag'
+    },
+
+    pdfPageBreakChapter: {
+      en: 'For every chapter (top level)',
+      de: 'Bei jedem Kapitel (oberste Ebene)'
+    },
+
+    pdfPageBreakNone: {
+      en: 'Never',
+      de: 'Nie'
     },
 
     exportRunning: {

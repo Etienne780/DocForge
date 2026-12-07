@@ -396,7 +396,7 @@ export async function buildExportUnitHtml(unit, theme, { signal = null } = {}) {
  * @returns {Promise<{ html: string|null, msg: string|null }>}
  */
 export async function buildExportUnitPrintHtml(unit, theme, print, { signal = null, layoutCache = null } = {}) {
-  const key = JSON.stringify([unit.path, unit.singlePage, print.toc, print.tocTitle, print.tocPages, print.pageBreakPerEntry]);
+  const key = JSON.stringify([unit.path, unit.singlePage, print.toc, print.tocTitle, print.tocPages, print.pageBreak]);
   let doc = layoutCache?.get(key);
   if (doc) {
     print.onProgress?.(1);

@@ -187,7 +187,8 @@ let _pageStyleUrl = null;
  * @param {boolean} [options.toc=true] - table of contents (only with more than one page)
  * @param {string} [options.tocTitle]
  * @param {boolean} [options.tocPages=true] - page number column (filled in by the PDF printer)
- * @param {boolean} [options.pageBreakPerEntry=true]
+ * @param {'entry'|'chapter'|'none'} [options.pageBreak='chapter'] - new page before every entry / chapter (first page of
+ *   a top-level entry or folder, and of a tab) / none
  * @param {boolean} [options.singlePage=false] - only the page of the first entry
  * @param {AbortSignal} [options.signal]
  * @param {(fraction: number) => void} [options.onProgress] - 0..1 of the pages
@@ -195,7 +196,7 @@ let _pageStyleUrl = null;
  */
 export async function buildPrintDocument(project, theme = null, {
   pageSize = 'A4', landscape = false, margins = { top: 20, right: 15, bottom: 20, left: 15 },
-  toc = true, tocTitle = 'Contents', tocPages = true, pageBreakPerEntry = true, singlePage = false, signal = null,
+  toc = true, tocTitle = 'Contents', tocPages = true, pageBreak = 'chapter', singlePage = false, signal = null,
   onProgress = null,
 } = {}) {
   const result = (doc, msg) => ({ doc, msg });
@@ -214,13 +215,18 @@ export async function buildPrintDocument(project, theme = null, {
   const resolvedTheme = theme ?? ResolveProjectTheme(project);
   const yieldToUI = createBuildYielder(signal);
   const pageCount = trees.reduce((sum, { tree }) => sum + tree.pages.length, 0);
+  const chapterStarts = new Set(trees.flatMap(({ tree }) => tree.nav.map(_firstNavPageId)));
+  const pageDepths = new Map();
+  trees.forEach(({ tree }) => _collectPageDepths(tree.nav, 0, pageDepths));
   const entries = [];
   for (const { tree } of trees) {
     for (const page of tree.pages) {
       await yieldToUI();
-      const body = await buildPageSections(page, resolvedTheme, project, project.session.codeBlockCache);
-      const pageBreak = pageBreakPerEntry && entries.length > 0;
-      entries.push(`<article class="print-entry${pageBreak ? ' print-entry--break' : ''}" data-node-id="${page.node.id}">${body}</article>`);
+      const sections = await buildPageSections(page, resolvedTheme, project, project.session.codeBlockCache);
+      const body = _levelHeadings(_markShortCodeBlocks(sections), pageDepths.get(page.node.id) ?? 0);
+      const breaks = pageBreak === 'entry' || (pageBreak === 'chapter' && chapterStarts.has(page.node.id));
+      const classes = `print-entry${breaks && entries.length > 0 ? ' print-entry--break' : ''}${breaks ? ' print-entry--chapter' : ''}`;
+      entries.push(`<article class="${classes}" data-node-id="${page.node.id}">${body}</article>`);
       onProgress?.(entries.length / pageCount);
     }
   }
@@ -273,6 +279,45 @@ function _getPageStyleUrl(css) {
     URL.revokeObjectURL(_pageStyleUrl);
   _pageStyleUrl = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
   return _pageStyleUrl;
+}
+
+/** Id of the first page in a nav item (itself or below), null if none. */
+function _firstNavPageId(item) {
+  if (item.kind === 'page')
+    return item.node.id;
+  for (const child of item.children ?? []) {
+    const id = _firstNavPageId(child);
+    if (id)
+      return id;
+  }
+  return null;
+}
+
+/** Depth of every page among pages (folders don't count): the level of its headings in the PDF bookmarks. */
+function _collectPageDepths(nav, depth, out) {
+  for (const item of nav) {
+    const isPage = item.kind === 'page';
+    if (isPage)
+      out.set(item.node.id, depth);
+    _collectPageDepths(item.children ?? [], isPage ? depth + 1 : depth, out);
+  }
+}
+
+/** Headings of a nested entry one level deeper per depth for the PDF bookmarks (aria-level, the look stays). */
+function _levelHeadings(html, depth) {
+  if (!depth)
+    return html;
+  return html.replace(/<h([1-6])(?=[\s>])/g, (match, level) => `<h${level} aria-level="${Math.min(6, Number(level) + depth)}"`);
+}
+
+// code blocks up to this many lines are not split across pages
+const PRINT_KEEP_CODE_LINES = 20;
+
+function _markShortCodeBlocks(html) {
+  return html.replace(/<div class="code-block-wrapper([^"]*)"([\s\S]*?<\/pre>)/g, (match, classes, rest) => {
+    const lines = (rest.match(/\n/g)?.length ?? 0) + 1;
+    return lines > PRINT_KEEP_CODE_LINES ? match : `<div class="code-block-wrapper${classes} print-keep"${rest}`;
+  });
 }
 
 function _hasPrintPage(nav) {

@@ -26,7 +26,7 @@
 - Export settings can be saved as export profiles in the project and loaded again in the export window, the preview filter can use the tags of a profile
 - An HTML export can be split into one file per tab or per entry, saved together as a ZIP file with an optional index page, links between the files keep working
 - Links to entries or parts left out of an export become plain text, and the export window warns about them and about tag problems before exporting
-- Projects can be exported as PDF with a table of contents with page numbers, every entry on a new page, paper size, orientation, margins, header and footer; also as one PDF per tab or per entry, the export window shows the pages as they will look
+- Projects can be exported as PDF with a table of contents with page numbers, bookmarks, a new page for every chapter or entry, paper size, orientation, margins, header and footer; also as one PDF per tab or per entry, the export window shows the pages as they will look
 - The export window lets you choose the doc theme of an HTML or PDF export, for example a light one for printing
 - After choosing where to save, the export window closes and the export continues in the background, the title bar shows its progress and can cancel it
 - When a new hotkey is already taken, you can now take it and give the other shortcut a new key right away, the hotkey list jumps to it

@@ -107,6 +107,9 @@ function _getPrintOptions({ pageSize = 'A4', landscape = false, margins = {}, pr
     pageSize,
     landscape,
     printBackground,
+    // bookmarks of the PDF reader from the headings (Chromium builds them only for a tagged PDF)
+    generateDocumentOutline: true,
+    generateTaggedPDF: true,
     margins: { top: inch(margins.top), right: inch(margins.right), bottom: inch(margins.bottom), left: inch(margins.left) },
     displayHeaderFooter: headerText !== null || footer,
     headerTemplate: headerText !== null ? `<div style="${style} text-align:left;">${_escapeHTML(headerText)}</div>` : '<span></span>',

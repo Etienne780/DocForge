@@ -200,7 +200,7 @@ Tags that are not in `settings.tags` are allowed.
     "header": false,                   // project name at the top
     "footer": true,                    // page number "x / y"
     "toc": true,                       // table of contents
-    "pageBreakPerEntry": true,
+    "pageBreak": "chapter",            // new page: "entry" | "chapter" (top level) | "none"
     "printBackground": true
   }
 }
