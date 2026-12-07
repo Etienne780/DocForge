@@ -2,7 +2,6 @@ import { BaseView } from '@core/BaseView.js';
 import { shortcutManager } from '@core/ShortcutManager';
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
-import { setCardState } from '@common/ThemeCardHelper.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { 
   getFourSquaresEmptyIcon,
@@ -11,12 +10,9 @@ import {
   getArrowDownIcon
 } from '@ui/Icon.js';
 import {
-  langSectionName,
   styleListSectionName,
   buildSectionModal,
-  openLangSectionModal,
   openStyleListSectionModal,
-  closeLangSectionModal,
 } from './components/helpers/SectionModalHelper.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -63,7 +59,6 @@ export class AppearanceManagerView extends BaseView {
 
     this.subscribe('session:change:appearanceManagerDisplay', ({ value }) => refreshDisplay(value));
 
-    this.subscribe(`appearanceManager:openModal:${langSectionName}`,  ({ id, builtIn }) => this._openSectionModal(langSectionName, id, builtIn));
     this.subscribe(`appearanceManager:openModal:${styleListSectionName}`, ({ id }) => this._openStyleListModal(id));
 
     // openAppearanceManager({ create }) from another view: open the creation dialog once. The prop is
@@ -75,7 +70,7 @@ export class AppearanceManagerView extends BaseView {
   }
 
   onDestroy() {
-    [this._langModal, this._styleModal, this._styleListModal].forEach(el => el?.remove());
+    [this._styleModal, this._styleListModal].forEach(el => el?.remove());
   }
 
   _setupElementEvents() {
@@ -141,34 +136,15 @@ export class AppearanceManagerView extends BaseView {
 
   _buildModals() {
     const modals = buildSectionModal(
-      'appearance-manager_lang-open-modal',
       'appearance-manager_lang-style-open-modal',
       'appearance-manager_lang-style-list-modal',
     );
 
-    this._langModal = modals.lang;
     this._styleModal = modals.style;
     this._styleListModal = modals.styleList;
   }
 
-  _openSectionModal(section, id, builtIn) {
-    this._setCardState(id, true);
-    closeLangSectionModal(this._langModal);
-
-    const resetCb = () => this._setCardState(id, false);
-
-    if (section === langSectionName)
-      openLangSectionModal(this._langModal, this._project, id, builtIn, resetCb);
-  }
-
   _openStyleListModal(langId) {
     openStyleListSectionModal(this._styleListModal, this._project, langId);
-  }
-
-  _setCardState(id, active) {
-    setCardState(active, this.container, [
-      `[data-theme-id="${id}"]`,
-      `[data-lang-id="${id}"]`
-    ]);
   }
 }

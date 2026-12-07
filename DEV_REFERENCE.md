@@ -267,7 +267,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `themeEditor:settings-tab` | `{ tab? , direction? }` (`tab`: `'appearance'` \| `'layout'` \| `'spacing'` \| `'mapping'`, else `direction` -1 / 1, wraps) | `ThemeEditor:tab*` shortcuts (`Ctrl+1`-`4`, `Ctrl+(Shift+)Tab`) | theme editor `ThemeSidebarLeft` (clicks the tab button) |
 | `themeEditor:preview-source` | `{ source? }` (`'showcase'` \| `'openProject'`, without it toggles) | `ThemeEditor:preview*` shortcuts (`Ctrl+Alt+P` toggle, `Ctrl+Alt+S` / `D`) | `ThemeDocPreview` (clicks the source tab) |
 | `themeEditor:preview:flash` | `{ key \| null }` | `ThemeContentAppearance` (hover over a color) | `ThemeDocPreview` (the color's CSS variable slowly pulses a bit brighter via the animated `--df-flash-amount`, mixed with white, with black for light colors (`getFlashMixColor()` in `@common/ColorFlash.js`), strength / speed from `themePreviewHighlightAmount` / `themePreviewHighlightDuration`, `getThemeColorVar()`; `null` restores it) |
-| `appearanceManager:openModal:<section>` | `{ id, builtIn }` (`lang`, `styleList`) | Language cards | `AppearanceManagerView` |
+| `appearanceManager:openModal:<section>` | `{ id }` (`styleList`) | Language cards | `AppearanceManagerView` |
 | `appTheme:applied` | - | `applyAppTheme()` (`@data/AppThemeManager.js`), once the colors of the active app theme are in effect | `PreferencesView` (flash preview reads the app colors) |
 | `appearanceManager:create` | `{ type }` (`'theme'` \| `'language'`) | `openAppearanceManager({ create })` (`@common/AppearanceNav.js`), directly or via `AppearanceManagerView` after mount | `AppearanceDocThemeCards` / `AppearanceLanguageThemeCards` (open their creation dialog) |
 | `backupManager:change` | - | `BackupManager` | `BackupManagerModal` |
@@ -823,6 +823,7 @@ const renderer = new AsyncRenderer({
   renderItemCB,            // async item => html (one root element)
   keyCB?,                  // item => stable key, enables keyed mode
   hashCB?,                 // item => value that changes when the item has to be rebuilt
+  mountItemCB?,            // (element, item) => void, once per newly built element (e.g. bind listeners)
 });
 await renderer.render();   // reads itemCB() and renders
 renderer.cancelRender() / clear() / isRendering()

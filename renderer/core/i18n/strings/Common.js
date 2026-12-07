@@ -546,19 +546,9 @@ export default {
       de: 'Ersetzt mitgelieferte'
     },
 
-    styles: {
-      en: 'Styles',
-      de: 'Stile'
-    },
-
     manageStyles: {
       en: 'Manage styles',
       de: 'Stile verwalten'
-    },
-
-    duplicateLanguage: {
-      en: 'Duplicate language',
-      de: 'Sprache duplizieren'
     },
 
     noExample: {

@@ -51,6 +51,8 @@
 - Dropdowns, selection lists and menus now look the same everywhere in the app
 - The preview in the doc theme editor no longer flickers while you change the theme, it stays visible until the updated one is ready
 - Settings in the preferences are now reset with a right click instead of the reset button next to them
+- Language cards in the appearance manager now have a "⋯" menu (also on right click) to manage styles, export, rename, duplicate or delete the language, like the doc theme cards
+- Clicking a language card in the appearance manager now opens the language editor right away, the aliases are set in its settings
 
 ### Fixes
 - Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview
@@ -85,6 +87,7 @@
 - Background exports: `@core/ExportProgress.js` (event `export:progress`), `pickSaveTarget()` in `Platform.js`, `begin` option of the `exportProjectAs*()` functions
 - PDF export: `buildPrintDocument()` (`exportCss/Print.css`), `exportProjectAsPDF()`, IPC `pdf:print` / `pdf:progress` (`main/ipc/PdfHandler.js`, `electronAPI.printToPDF`), new dependency `pdfjs-dist` (page numbers of the table of contents and links, `@common/PdfPreview.js` in the export preview; only `legacy/build` is packaged); export profiles: format `pdf`, `theme` and the PDF options
 - Dropdown base classes `@common/Dropdown.js` / `SearchDropdown.js` (extended by `SearchSelect`, `EntryPicker`, `ItemMenu`), shared CSS `.dropdown-button` / `.popup-panel` / `.popup-row` instead of `.entry-picker__*` / `.dropdown-item--*`
+- Language cards: modal of the appearance manager removed (`openLangSectionModal()`, `setCardState()`), new `mountItemCB` option of `AsyncRenderer`
 
 ## Version 2.5.0 — 2026-11-28
 

@@ -7,27 +7,31 @@ import { state } from '@core/State.js';
 import { getValidationError } from '@common/Validations.js';
 import { isNameValid } from '@common/Common.js'
 import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
-import { addModalEnterAction } from '@common/BaseModals.js';
-import { bindNoWhitespaceInput } from '@common/UIUtils.js';
+import { addModalEnterAction, buildRenameModal, buildConfirmationDeleteModal } from '@common/BaseModals.js';
+import { bindNoWhitespaceInput, createActionMenu } from '@common/UIUtils.js';
+import { addContextMenu } from '@common/MenuManager.js';
 import {
   addSyntaxDefinition, createSyntaxDefinition, openSyntaxDefinitionEditor,
   findSyntaxDefinition, getLanguages, getPresetLanguages, syntaxDefinitionMatchesSearch,
-  getHighlightStylesForLang, dublicateSyntaxDefinitionById,
+  getHighlightStylesForLang, dublicateSyntaxDefinitionById, updateSyntaxDefinition, removeSyntaxDefinition,
 } from '@data/SyntaxDefinitionManager.js';
 import { AsyncRenderer } from '@core/AsyncRenderer.js'
 import { createThemeCard, sortCardList, buildLanguageCardBody, buildLanguageCardFooter } from '@common/ThemeCardHelper.js';
-import { langSectionName, styleListSectionName } from '../helpers/SectionModalHelper.js';
+import { styleListSectionName } from '../helpers/SectionModalHelper.js';
 
 export default class AppearanceLanguageThemeCards extends Component {
 
   onLoad() {
     this._project = this.props.project;
-    this._clickTimeout = null;
+    this._renameLangId = null;
+    this._deleteLangId = null;
 
     const presets = getPresetLanguages();
     this._presetIds = new Set(presets.map(p => p.id));
 
     this._buildCreateLanguageModal();
+    this._buildRenameModal();
+    this._buildDeleteModal();
     this._setupElementEvents();
     this._setupRenderLangueThemeCards();
 
@@ -48,6 +52,8 @@ export default class AppearanceLanguageThemeCards extends Component {
 
   onDestroy() {
     this._langCreationModal?.remove();
+    this._renameModal?.remove();
+    this._deleteModal?.remove();
   }
 
   _setupElementEvents() {
@@ -56,70 +62,128 @@ export default class AppearanceLanguageThemeCards extends Component {
       eventBus.emit('show:modal:importLanguage', { projectId: this._project?.id });
     });
 
-    const container = this.element('languageThemeContainer');
-
-    container.addEventListener('click', event => {
-      const dupBtn = event.target.closest('[data-duplicate-lang]');
-      if (dupBtn) {
-        event.stopPropagation();
-        this._duplicateLanguage(dupBtn.dataset.duplicateLang);
-        return;
-      }
-
-      const stylesBtn = event.target.closest('[data-manage-styles]');
-      if (stylesBtn) {
-        event.stopPropagation();
-        eventBus.emit(`appearanceManager:openModal:${styleListSectionName}`, {
-          id: stylesBtn.dataset.manageStyles,
-        });
-        return;
-      }
-
+    this.element('languageThemeContainer').addEventListener('click', event => {
       const target = event.target.closest('[data-lang-id]');
-      if (!target || !target.dataset)
-        return;
-
-      const id = target.dataset.langId;
-      clearTimeout(this._clickTimeout);
-      this._clickTimeout = setTimeout(() => {
-        eventBus.emit(`appearanceManager:openModal:${langSectionName}`, {
-          id: id,
-          builtIn: this._presetIds.has(id)
-        });
-      }, 225);
-    });
-
-    container.addEventListener('dblclick', event => {
-      if (event.target.closest('[data-duplicate-lang]') || event.target.closest('[data-manage-styles]'))
-        return;
-
-      const target = event.target.closest('[data-lang-id]');
-      if (!target || !target.dataset)
-        return;
-
-      const id = target.dataset.langId;
-      clearTimeout(this._clickTimeout);
-
-      const lang = findSyntaxDefinition(id, this._project.languages);
-      if (!lang) {
-        eventBus.emit('toast:show', { message: t('appearance.languages.openFailed'), type: 'error' });
-        return;
-      }
-
-      if (lang.builtIn) {
-        eventBus.emit('toast:show', { message: t('appearance.languages.builtInReadOnly'), type: 'info' });
-        return;
-      }
-
-      openSyntaxDefinitionEditor(this._project, lang);
+      if (target)
+        this._openEditor(target.dataset.langId);
     });
   }
 
-  // ─── Duplication ──────────────────────────────────────────────────────────
+  // ─── Language actions ─────────────────────────────────────────────────────
 
-  /** Copy with its styles (same as the duplicate button of the language modal). */
-  _duplicateLanguage(id) {
-    dublicateSyntaxDefinitionById(this._project, id, source => t('appearance.copySuffix', { name: source.name }));
+  /** Menu items of a card, built-in languages cannot be renamed or deleted. */
+  _langMenuItems(lang) {
+    const items = [
+      { name: t('common.themeCard.manageStyles'), action: () => eventBus.emit(`appearanceManager:openModal:${styleListSectionName}`, { id: lang.id }) },
+      { name: t('appearance.export'), action: () => eventBus.emit('show:modal:exportLanguage', { project: this._project, langId: lang.id }) },
+    ];
+
+    if (!lang.builtIn)
+      items.push({ name: t('appearance.rename'), action: () => this._openRenameModal(lang.id) });
+
+    // copy with its styles
+    items.push({ name: t('appearance.duplicate'), action: () => dublicateSyntaxDefinitionById(this._project, lang.id, source => t('appearance.copySuffix', { name: source.name })) });
+
+    if (!lang.builtIn)
+      items.push({ name: t('appearance.delete'), danger: true, action: () => this._openDeleteModal(lang.id) });
+
+    return items;
+  }
+
+  _openEditor(id) {
+    const lang = findSyntaxDefinition(id, this._project.languages);
+    if (!lang) {
+      eventBus.emit('toast:show', { message: t('appearance.languages.openFailed'), type: 'error' });
+      return;
+    }
+
+    if (lang.builtIn) {
+      eventBus.emit('toast:show', { message: t('appearance.languages.builtInReadOnly'), type: 'info' });
+      return;
+    }
+
+    openSyntaxDefinitionEditor(this._project, lang);
+  }
+
+  /** "⋯" menu and context menu of a rendered card */
+  _bindCardMenu(card, lang) {
+    // looked up on open: the cached card can outlive the language object
+    const items = () => {
+      const current = findSyntaxDefinition(lang.id, this._project.languages);
+      return current ? this._langMenuItems(current) : [];
+    };
+    card.querySelector('.theme-cards_footer-actions')?.append(createActionMenu(items));
+    addContextMenu(card, items, 'dropdown--compact');
+  }
+
+  // ─── Rename modal ─────────────────────────────────────────────────────────
+
+  _buildRenameModal() {
+    this._renameModal = buildRenameModal(this.elementId('rename-modal'), {
+      inputId: this.elementId('rename-input'),
+      title: t('appearance.languages.renameTitle'),
+      placeholder: t('appearance.languages.namePlaceholder'),
+      validationType: 'LANGUAGE',
+      onPrimary: () => {
+        const value = this._renameModal.querySelector('[data-role="rename-input"]').value.trim();
+        if (!isNameValid(value, 'LANGUAGE'))
+          return;
+
+        closeModal(this._renameModal);
+        const lang = findSyntaxDefinition(this._renameLangId, this._project.languages);
+        // unchanged: no write (it would count as unsaved change of the project)
+        if (lang?.name === value)
+          return;
+
+        const ok = updateSyntaxDefinition(this._project, this._renameLangId, { name: value });
+        eventBus.emit('toast:show', ok
+          ? { message: t('appearance.languages.renamed'), type: 'success' }
+          : { message: t('appearance.languages.renameFailed'), type: 'error' });
+      },
+    });
+
+    // names are code block tags: no whitespace
+    bindNoWhitespaceInput(this._renameModal.querySelector('[data-role="rename-input"]'));
+  }
+
+  _openRenameModal(id) {
+    const lang = findSyntaxDefinition(id, this._project.languages);
+    if (!lang)
+      return;
+
+    this._renameLangId = id;
+    const input = this._renameModal.querySelector('[data-role="rename-input"]');
+    input.value = lang.name ?? '';
+    input.dispatchEvent(new Event('input'));
+    openModal(this._renameModal);
+    setTimeout(() => { input.focus(); input.select(); }, 80);
+  }
+
+  // ─── Delete modal ─────────────────────────────────────────────────────────
+
+  _buildDeleteModal() {
+    this._deleteModal = buildConfirmationDeleteModal(this.elementId('delete-modal'), {
+      title: t('appearance.languages.deleteTitle'),
+      onConfirm: () => {
+        closeModal(this._deleteModal);
+        const ok = removeSyntaxDefinition(this._project, this._deleteLangId);
+        eventBus.emit('toast:show', ok
+          ? { message: t('appearance.languages.deleted'), type: 'success' }
+          : { message: t('appearance.languages.deleteFailed'), type: 'error' });
+      },
+    });
+  }
+
+  _openDeleteModal(id) {
+    const lang = findSyntaxDefinition(id, this._project.languages);
+    if (!lang)
+      return;
+
+    this._deleteLangId = id;
+    const messageEl = this._deleteModal.querySelector('.modal__confirm-message');
+    if (messageEl)
+      messageEl.textContent = t('appearance.languages.deleteMessage', { name: lang.name });
+    openModal(this._deleteModal);
   }
 
   // ─── Creation modal ───────────────────────────────────────────────────────
@@ -219,7 +283,7 @@ export default class AppearanceLanguageThemeCards extends Component {
         dataSet: 'lang-id',
         data: lang.id,
         bodyHTML:   await buildLanguageCardBody(this._project, lang),
-        footerHTML: buildLanguageCardFooter(lang, searchQuery, { showDuplicate: !lang.builtIn }),
+        footerHTML: buildLanguageCardFooter(lang, searchQuery),
       });
     };
 
@@ -236,6 +300,7 @@ export default class AppearanceLanguageThemeCards extends Component {
       renderItemCB: renderCard,
       keyCB: lang => lang.id,
       hashCB: getHash,
+      mountItemCB: (card, lang) => this._bindCardMenu(card, lang),
     });
   }
 

@@ -1,45 +1,26 @@
 import { buildDoneModal, openModal, closeModal } from '@core/ModalBuilder.js';
 import { state } from '@core/State.js';
-import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
 import { notifyOpenProjectChange } from '@data/ProjectManager.js';
 import {
   findSyntaxDefinition,
-  getPresetLanguages,
-  updateSyntaxDefinition,
-  removeSyntaxDefinition,
-  generateSyntaxDefinitionId,
-  openSyntaxDefinitionEditor,
   findHighlightStyle,
   getHighlightStylesForLang,
   removeHighlightStyle,
   addHighlightStyle,
   isHighlightStylesBuiltIn,
   generateHighlightStyleId,
-  dublicateSyntaxDefinitionById,
-  getBuiltInLanguageOverlaps,
 } from '@data/SyntaxDefinitionManager.js';
 import { escapeHTML, isNameValid, isQueryMatchesBuiltIn } from '@common/Common.js';
-import { bindNoWhitespaceInput } from '@common/UIUtils.js';
 import { getValidationError } from '@common/Validations.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`appearance.${key}`, vars));
 
-export const langSectionName     = 'lang';
 export const styleSectionName    = 'style';
 export const styleListSectionName = 'styleList';
 
 // ─── Active data ───────────────────────────────────────────────────────────────
-
-let _activeLangId = null;
-
-let _langBuiltIn = false;
-
-let _langCloseCb = null;
-
-// Working copy of aliases — populated on open, committed on done/close
-let _aliases = [];
 
 let _activeStyleId = null;
 let _styleBuiltIn = false;
@@ -53,81 +34,17 @@ let _styleModalElement = null;
 
 /**
  * Builds all modals once. Call on init.
- * @param {string} langModalHtmlId
  * @param {string} styleModalHtmlId
  * @param {string} styleListModalHtmlId
  */
-export function buildSectionModal(langModalHtmlId, styleModalHtmlId, styleListModalHtmlId) {
+export function buildSectionModal(styleModalHtmlId, styleListModalHtmlId) {
   const styleModal = _buildStyleModal(styleModalHtmlId);
   _styleModalElement = styleModal;
 
   return {
-    lang: _buildLangModal(langModalHtmlId),
     style: styleModal,
     styleList: _buildStyleListModal(styleListModalHtmlId),
   };
-}
-
-/**
- * Opens the language modal for a given language ID.
- * @param {HTMLElement} modalElement
- * @param {Object}      project
- * @param {string}      langId
- */
-export function openLangSectionModal(modalElement, project, langId, builtIn, closeCb = null) {
-  _activeProject = project;
-  _activeLangId = langId;
-  _langBuiltIn = builtIn;
-  _langCloseCb = closeCb;
-
-  const lang = findSyntaxDefinition(langId, project?.languages ?? []);
-  if (!lang)  {
-    _resetLangData();
-    return;
-  }
-
-  _aliases = [...(lang.aliases ?? [])];
-  modalElement.querySelector('[data-lang-del]').disabled = _langBuiltIn;
-  modalElement.querySelector('[data-modal-primary]').disabled = _langBuiltIn;
-  
-  const input = modalElement.querySelector('[data-lang-name]');
-  if(input) {
-    input.disabled = _langBuiltIn; 
-    input.value = lang.name;
-  }
-
-  const errorElement = modalElement.querySelector('[data-error-msg]');
-  if(errorElement) {
-    errorElement.classList.add('hidden');
-  }
-
-  modalElement.querySelector('[data-lang-alias-add]').disabled = _langBuiltIn;
-  const aliasInput = modalElement.querySelector('[data-lang-alias-input]');
-  if(aliasInput) {
-    aliasInput.disabled = _langBuiltIn;
-    aliasInput.value = '';
-  }
-
-  _renderTags(modalElement.querySelector('[data-lang-aliases]'), _aliases);
-  openModal(modalElement);
-}
-
-/**
- * Shows which built-in languages the name/aliases being edited overlap with.
- * @param {HTMLElement} modalElement
- */
-function _updateLangOverlap(modalElement) {
-  const overlapEl = modalElement?.querySelector('[data-lang-overlap]');
-  if (!overlapEl)
-    return;
-
-  const name = modalElement.querySelector('[data-lang-name]')?.value.trim() ?? '';
-  const overlaps = _langBuiltIn ? [] : getBuiltInLanguageOverlaps(name, _aliases);
-
-  overlapEl.classList.toggle('hidden', !overlaps.length);
-  overlapEl.textContent = overlaps
-    .map(o => t('common.themeCard.overrides', { name: o.lang.name, matches: o.matches.join(', ') }))
-    .join(' · ');
 }
 
 /**
@@ -172,22 +89,9 @@ export function openStyleSectionModal(modalElement, project, styleId, builtIn, c
   openModal(modalElement);
 }
 
-export function closeLangSectionModal(el)  { 
-  _resetLangData();
-  closeModal(el); 
-}
-
 export function closeStyleSectionModal(el) {
   _resetStyleData();
   closeModal(el);
-}
-
-function _resetLangData() {
-  _langBuiltIn = false;
-  _langCloseCb?.(_activeLangId);
-  _langCloseCb = null;
-  _activeLangId = null;
-  _activeProject = null;
 }
 
 function _resetStyleData() {
@@ -196,157 +100,6 @@ function _resetStyleData() {
   _styleCloseCb = null;
   _activeStyleId = null;
   _activeProject = null;
-}
-
-// ─── Language Modal ───────────────────────────────────────────────────────────
-
-function _buildLangModal(htmlId) {
-  const element = buildDoneModal(htmlId, {
-    title: t('appearance.langModal.title'),
-    doneLabel: t('appearance.open'),
-    wide: 'm',
-    bodyHTML: `
-      <div class="form-top-row">
-        <input class="form-input" data-lang-name type="text" placeholder="${tx('langModal.namePlaceholder')}" />
-        <div class="form-top-actions">
-          <button class="button button--secondary" data-lang-export>${tx('export')}</button>
-          <button class="button button--secondary" data-lang-dup>${tx('duplicate')}</button>
-          <button class="button button--danger"    data-lang-del>${tx('delete')}</button>
-        </div>
-      </div>
-
-      <div class="form-top-column">
-        <span class="body-label text-error" data-error-msg>${getValidationError('LANGUAGE', 'NAME_MIN_LENGTH')}</span>
-        <span class="body-label text-warning hidden" data-lang-overlap></span>
-      </div>
-
-      <div class="form-section-label">${tx('langModal.aliases')}</div>
-      <div class="form-tags" data-lang-aliases></div>
-      <div class="form-top-row form-group--spaced">
-        <input class="form-input" data-lang-alias-input type="text" placeholder="${tx('langModal.addAlias')}" />
-        <button class="button button--secondary" data-lang-alias-add>${tx('langModal.add')}</button>
-      </div>`,
-  });
-
-  const nameInput = element.querySelector('[data-lang-name]');
-  const tagsEl = element.querySelector('[data-lang-aliases]');
-  const aliasInput = element.querySelector('[data-lang-alias-input]');
-  // names and aliases are code block tags: no whitespace
-  bindNoWhitespaceInput(nameInput);
-  bindNoWhitespaceInput(aliasInput);
-
-  nameInput.addEventListener('input', () => {
-    const value = nameInput.value.trim();
-    const errorElement = element.querySelector('[data-error-msg]');
-    
-    if(isNameValid(value, 'LANGUAGE')) {
-      errorElement.classList.add('hidden');
-    } else {
-      errorElement.classList.remove('hidden');
-    }
-
-    _updateLangOverlap(element);
-  });
-
-  // Adds an alias to the working copy and re-renders the tag list
-  const _addAlias = () => {
-    if(_langBuiltIn)
-      return;
-
-    const val = aliasInput.value.trim();
-    if (!val || _aliases.includes(val)) 
-      return;
-
-    _aliases.push(val);
-    aliasInput.value = '';
-    _renderTags(tagsEl, _aliases);
-  };
-
-  element.querySelector('[data-lang-alias-add]')?.addEventListener('click', _addAlias);
-  aliasInput?.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { 
-      e.preventDefault(); 
-      _addAlias(); 
-    }
-  });
-
-  const _commit = () => {
-    if(_langBuiltIn) {
-      _resetLangData();
-      return;
-    }
-
-    // only what changed: an unchanged write would still count as unsaved change of the project
-    const lang = findSyntaxDefinition(_activeLangId, _activeProject?.languages ?? []);
-    const trimmed = nameInput.value.trim();
-    const changes = {};
-    if (lang && isNameValid(trimmed, 'LANGUAGE') && trimmed !== lang.name)
-      changes.name = trimmed;
-    if (lang && JSON.stringify(_aliases) !== JSON.stringify(lang.aliases ?? []))
-      changes.aliases = [..._aliases];
-    if (Object.keys(changes).length)
-      updateSyntaxDefinition(_activeProject, _activeLangId, changes);
-    _resetLangData();
-  };
-
-  // done
-  element.querySelector('[data-modal-primary]')?.addEventListener('click', () => {
-    if(_langBuiltIn)
-      return;
-
-    const lang = findSyntaxDefinition(_activeLangId, _activeProject?.languages ?? []);
-    if (!lang)  {
-      eventBus.emit('toast:show', { message: t('appearance.languages.openFailed'), type: 'error' });
-      return;
-    }
-
-    _commit();// resets lang data
-    openSyntaxDefinitionEditor(_activeProject, lang);
-    _resetLangData();
-    closeModal(element);
-  });
-
-  // close
-  element.querySelector('[data-modal-close]')?.addEventListener('click', _commit);
-
-  // export
-  element.querySelector('[data-lang-export]')?.addEventListener('click', () => {
-    eventBus.emit('show:modal:exportLanguage', { project: _activeProject, langId: _activeLangId });
-  });
-
-  // duplicate
-  element.querySelector('[data-lang-dup]')?.addEventListener('click', () => {
-    dublicateSyntaxDefinitionById(_activeProject, _activeLangId);
-    _resetLangData();
-    closeModal(element);
-  });
-
-  // delete
-  element.querySelector('[data-lang-del]')?.addEventListener('click', () => {
-    if(_langBuiltIn)
-      return;
-
-    const lang = findSyntaxDefinition(_activeLangId, _activeProject?.languages ?? []);
-    if (!lang) {
-      eventBus.emit('toast:show', { message: t('appearance.langModal.deleteFailed'), type: 'error' });
-      return;
-    }
-
-    if(lang.builtIn) {
-      eventBus.emit('toast:show', { message: t('appearance.langModal.builtInNoDelete'), type: 'error' });
-      return;
-    }
-
-    const ok = removeSyntaxDefinition(_activeProject, _activeLangId);
-    eventBus.emit('toast:show', ok
-      ? { message: t('appearance.langModal.deleted'),      type: 'success' }
-      : { message: t('appearance.langModal.deleteFailed'), type: 'error'   }
-    );
-    _resetLangData();
-    closeModal(element);
-  });
-
-  return element;
 }
 
 // ─── Style Modal (single style: rename/duplicate/delete) ──────────────────────
@@ -655,40 +408,4 @@ function _buildStyleListModal(htmlId) {
   });
 
   return element;
-}
-
-// ─── Tag Renderer ─────────────────────────────────────────────────────────────
-
-/**
- * Re-renders the alias tag list from the current working copy.
- * Mutates the passed aliases array on remove.
- * @param {HTMLElement} tagsEl
- * @param {string[]}    aliases  - the live working array (_aliases)
- */
-function _renderTags(tagsEl, aliases) {
-  _updateLangOverlap(tagsEl.closest('.modal-overlay'));
-  tagsEl.innerHTML = '';
-
-  if (aliases.length === 0) {
-    const empty = document.createElement('span');
-    empty.className = 'form-tags-empty';
-    empty.textContent = t('appearance.langModal.noAliases');
-    tagsEl.appendChild(empty);
-    return;
-  }
-
-  aliases.forEach((alias, i) => {
-    const tag = document.createElement('span');
-    const disabled = _langBuiltIn ? 'disabled' : '';
-
-    tag.className = 'form-tag';
-    tag.innerHTML = `${escapeHTML(alias)}<button class="form-tag-remove" aria-label="${tx('langModal.remove')}" ${disabled}>✕</button>`;
-    tag.querySelector('button').addEventListener('click', () => {
-      if(_langBuiltIn)
-        return;
-      aliases.splice(i, 1);
-      _renderTags(tagsEl, aliases);
-    });
-    tagsEl.appendChild(tag);
-  });
 }

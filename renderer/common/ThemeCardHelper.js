@@ -4,20 +4,6 @@ import { getHighlightStylesForLang, getBuiltInLanguageOverlaps, getPreviewExampl
 import { darkenColor, escapeHTML, getMatchScore, sortBy, SORT_ACTION_MAP } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 
-export function setCardState(active, container, querys = []) {
-  if(!container)
-    return;
-  
-  let card = null;
-  querys.find(q => {
-    card = container.querySelector(q);
-    return card;
-  }); 
-  if(!card)
-    return;
-  card.classList.toggle('theme-cards--active', active);
-}
-
 export function sortCardList(cards, action) {
   const config = SORT_ACTION_MAP[action];
   return config ? sortBy(cards, config) : cards;
@@ -146,9 +132,9 @@ export async function buildLanguageCardBody(project, lang) {
 /**
  * Card footer
  * Accent dot + name + rule count.
- * Accent color written to data-accent, applied via applyThemeCardColors().
+ * The "⋯" menu is appended to .theme-cards_footer-actions by the caller.
  */
-export function buildLanguageCardFooter(lang, searchQuery, { showDuplicate = false } = {}) {
+export function buildLanguageCardFooter(lang, searchQuery) {
   const ruleCount = lang.states?.reduce((acc, a) => acc + (a.rules?.length ?? 0), 0) ?? 0;
   const ruleLabel = t('common.themeCard.ruleCount', { count: ruleCount });
 
@@ -162,12 +148,6 @@ export function buildLanguageCardFooter(lang, searchQuery, { showDuplicate = fal
     ? `<span class="form-tag form-tag--small form-tag--warning" title="${escapeHTML(overlapTitle)}">${escapeHTML(t('common.themeCard.overridesTag'))}</span>`
     : '';
 
-  const stylesBtn = `<button class="button button--tiny" data-manage-styles="${lang.id}" title="${escapeHTML(t('common.themeCard.manageStyles'))}">${escapeHTML(t('common.themeCard.styles'))}</button>`;
-
-  const dupBtn = showDuplicate
-    ? `<button class="icon-button icon-button--small" data-duplicate-lang="${lang.id}" title="${escapeHTML(t('common.duplicate'))}" aria-label="${escapeHTML(t('common.themeCard.duplicateLanguage'))}">⧉</button>`
-    : '';
-
   return `
     <div class="theme-cards_footer-inner">
       <div class="theme-cards_footer-row">
@@ -177,10 +157,6 @@ export function buildLanguageCardFooter(lang, searchQuery, { showDuplicate = fal
       </div>
       <div class="theme-cards_footer-actions">
         <span class="theme-cards_meta">${escapeHTML(ruleLabel)}</span>
-        <div>
-          ${stylesBtn}
-          ${dupBtn}
-        </div>
       </div>
     </div>
   `;

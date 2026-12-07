@@ -25,10 +25,6 @@
   background-color: var(--background-overlay);
 }
 
-.theme-cards--active {
-  border: 2px solid var(--accent-color) !important;
-}
-
 .theme-cards--sidebar {
   flex: unset;
   flex-grow: 0;

@@ -215,43 +215,30 @@ export default {
       en: 'New language',
       de: 'Neue Sprache'
     },
-  },
 
-  langModal: {
-
-    title: {
-      en: 'Language',
-      de: 'Sprache'
+    renameTitle: {
+      en: 'Rename language',
+      de: 'Sprache umbenennen'
     },
 
-    namePlaceholder: {
-      en: 'Language name',
-      de: 'Name der Sprache'
+    renamed: {
+      en: 'Language renamed.',
+      de: 'Sprache umbenannt.'
     },
 
-    aliases: {
-      en: 'Aliases',
-      de: 'Aliasse'
+    renameFailed: {
+      en: 'Failed to rename language.',
+      de: 'Die Sprache konnte nicht umbenannt werden.'
     },
 
-    addAlias: {
-      en: 'Add alias…',
-      de: 'Alias hinzufügen…'
+    deleteTitle: {
+      en: 'Delete language',
+      de: 'Sprache löschen'
     },
 
-    add: {
-      en: 'Add',
-      de: 'Hinzufügen'
-    },
-
-    noAliases: {
-      en: 'No aliases',
-      de: 'Keine Aliasse'
-    },
-
-    remove: {
-      en: 'Remove',
-      de: 'Entfernen'
+    deleted: {
+      en: 'Language deleted.',
+      de: 'Sprache gelöscht.'
     },
 
     deleteFailed: {
@@ -259,14 +246,10 @@ export default {
       de: 'Die Sprache konnte nicht gelöscht werden.'
     },
 
-    builtInNoDelete: {
-      en: 'Built-in languages cannot be deleted.',
-      de: 'Mitgelieferte Sprachen können nicht gelöscht werden.'
-    },
-
-    deleted: {
-      en: 'Language deleted',
-      de: 'Sprache gelöscht'
+    deleteMessage: {
+      vars: ['name'],
+      en: 'Are you sure you want to delete the language "{name}"?',
+      de: 'Möchtest du die Sprache „{name}“ wirklich löschen?'
     },
   },
 
