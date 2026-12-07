@@ -11,7 +11,7 @@ import {
 } from '@ui/Icon.js';
 import {
   styleListSectionName,
-  buildSectionModal,
+  buildStyleListModal,
   openStyleListSectionModal,
 } from './components/helpers/SectionModalHelper.js';
 import { t } from '@core/i18n/I18n.js';
@@ -70,7 +70,7 @@ export class AppearanceManagerView extends BaseView {
   }
 
   onDestroy() {
-    [this._styleModal, this._styleListModal].forEach(el => el?.remove());
+    this._styleListModal?.remove();
   }
 
   _setupElementEvents() {
@@ -135,13 +135,7 @@ export class AppearanceManagerView extends BaseView {
   // ─── Modals ───────────────────────────────────────────────────────────────
 
   _buildModals() {
-    const modals = buildSectionModal(
-      'appearance-manager_lang-style-open-modal',
-      'appearance-manager_lang-style-list-modal',
-    );
-
-    this._styleModal = modals.style;
-    this._styleListModal = modals.styleList;
+    this._styleListModal = buildStyleListModal('appearance-manager_lang-style-list-modal');
   }
 
   _openStyleListModal(langId) {

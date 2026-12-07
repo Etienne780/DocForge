@@ -515,6 +515,67 @@
   margin-bottom: var(--spacing-xxs);
 }
 
+.style-list_row {
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.style-list_row:hover {
+  background: var(--background-raised);
+}
+
+.style-list_name {
+  flex: 1;
+  min-width: 0;
+  margin-right: var(--spacing-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.style-list_row .inline-rename {
+  flex: 1;
+  min-width: 0;
+}
+
+/* only "⋯" on hover, with Shift held the quick actions instead (like the doc editor sidebar) */
+.style-list_actions {
+  display: none;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  height: 0; /* the buttons don't make the row higher */
+}
+
+.style-list_row:hover .style-list_actions,
+.style-list_row:has(.open) .style-list_actions {
+  display: flex;
+}
+
+.style-list_row.is-renaming .style-list_actions {
+  display: none;
+}
+
+.style-list_actions .icon-button svg {
+  width: 13px;
+  height: 13px;
+}
+
+.style-list_actions .style-list_quick-action {
+  display: none;
+}
+
+.style-list--shift .style-list_row:hover .style-list_quick-action {
+  display: inline-flex;
+}
+
+.style-list--shift .style-list_row:hover .style-list_more {
+  display: none;
+}
+
+.style-list_actions .style-list_quick-action:disabled {
+  opacity: 0.35;
+}
+
 /* ── Export modal (modal/export/ExportProjectModal.js) ────── */
 
 #application-export_project-modal .modal {

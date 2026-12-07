@@ -13,213 +13,29 @@ import {
 } from '@data/SyntaxDefinitionManager.js';
 import { escapeHTML, isNameValid, isQueryMatchesBuiltIn } from '@common/Common.js';
 import { getValidationError } from '@common/Validations.js';
+import { startInlineRename } from '@common/InlineRename.js';
+import { toggleMenu, addContextMenu } from '@common/MenuManager.js';
+import { getMoreIcon, getEditIcon, getCopyIcon, getExportIcon, getTrashIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`appearance.${key}`, vars));
 
-export const styleSectionName    = 'style';
 export const styleListSectionName = 'styleList';
 
 // ─── Active data ───────────────────────────────────────────────────────────────
 
-let _activeStyleId = null;
-let _styleBuiltIn = false;
-let _styleCloseCb = null;
-let _activeProject = null;
-
-// Styles-list modal state
 let _stylesListProject = null;
 let _stylesListLangId = null;
-let _styleModalElement = null;
+let _renaming = null; // { finish } of the running inline rename
 
 /**
- * Builds all modals once. Call on init.
- * @param {string} styleModalHtmlId
+ * Builds the style list modal once. Call on init.
  * @param {string} styleListModalHtmlId
+ * @returns {HTMLElement}
  */
-export function buildSectionModal(styleModalHtmlId, styleListModalHtmlId) {
-  const styleModal = _buildStyleModal(styleModalHtmlId);
-  _styleModalElement = styleModal;
-
-  return {
-    style: styleModal,
-    styleList: _buildStyleListModal(styleListModalHtmlId),
-  };
+export function buildStyleListModal(styleListModalHtmlId) {
+  return _buildStyleListModal(styleListModalHtmlId);
 }
-
-/**
- * Opens the style modal for a given style ID.
- * @param {HTMLElement} modalElement
- * @param {Object} project
- * @param {string} styleId
- * @param {bool}   builtIn
- * @param {function|null} closeCb
- */
-export function openStyleSectionModal(modalElement, project, styleId, builtIn, closeCb = null) {
-  _activeProject = project;
-  _activeStyleId = styleId;
-  _styleBuiltIn = builtIn;
-  _styleCloseCb = closeCb;
-
-  const style = findHighlightStyle(project, styleId);
-  if (!style) {
-    _resetStyleData();
-    return;
-  }
-
-  modalElement.querySelector('[data-style-del]').disabled = _styleBuiltIn;
-  modalElement.querySelector('[data-modal-primary]').disabled = _styleBuiltIn;
-
-  const input = modalElement.querySelector('[data-style-name]');
-  if (input) {
-    input.disabled = _styleBuiltIn;
-    input.value = style.name;
-  }
-
-  const errorElement = modalElement.querySelector('[data-error-msg]');
-  if (errorElement)
-    errorElement.classList.add('hidden');
-
-  const langLabel = modalElement.querySelector('[data-style-lang-label]');
-  if (langLabel) {
-    const langDef = findSyntaxDefinition(style.langId, project?.languages ?? []);
-    langLabel.textContent = langDef?.name ?? t('appearance.unknownLanguage');
-  }
-
-  openModal(modalElement);
-}
-
-export function closeStyleSectionModal(el) {
-  _resetStyleData();
-  closeModal(el);
-}
-
-function _resetStyleData() {
-  _styleBuiltIn = false;
-  _styleCloseCb?.(_activeStyleId);
-  _styleCloseCb = null;
-  _activeStyleId = null;
-  _activeProject = null;
-}
-
-// ─── Style Modal (single style: rename/duplicate/delete) ──────────────────────
-
-function _buildStyleModal(htmlId) {
-  const element = buildDoneModal(htmlId, {
-    title: t('appearance.styleModal.title'),
-    doneLabel: t('appearance.open'),
-    wide: 'm',
-    zIndex: 1001,
-    bodyHTML: `
-      <div class="body-label text-muted" data-style-lang-label>${tx('styleModal.language')}</div>
-      <div class="form-top-row">
-        <input class="form-input" data-style-name type="text" placeholder="${tx('styleModal.namePlaceholder')}" />
-        <div class="form-top-actions">
-          <button class="button button--secondary" data-style-export>${tx('export')}</button>
-          <button class="button button--secondary" data-style-dup>${tx('duplicate')}</button>
-          <button class="button button--danger"    data-style-del>${tx('delete')}</button>
-        </div>
-      </div>
-      <span class="body-label text-error" data-error-msg>${getValidationError('LANGUAGE', 'NAME_MIN_LENGTH')}</span>`,
-  });
-
-  const nameInput = element.querySelector('[data-style-name]');
-
-  nameInput.addEventListener('input', () => {
-    const value = nameInput.value.trim();
-    const errorElement = element.querySelector('[data-error-msg]');
-    if (isNameValid(value, 'LANGUAGE')) {
-      errorElement.classList.add('hidden');
-    } else {
-      errorElement.classList.remove('hidden');
-    }
-  });
-
-  const _commitName = () => {
-    if (_styleBuiltIn) {
-      _resetStyleData();
-      return;
-    }
-
-    const style = findHighlightStyle(_activeProject, _activeStyleId);
-    const trimmed = nameInput.value.trim();
-    // unchanged: no write (it would count as unsaved change of the project)
-    if (!style || !isNameValid(trimmed, 'LANGUAGE') || trimmed === style.name) {
-      _resetStyleData();
-      return;
-    }
-
-    notifyOpenProjectChange(() => {
-      style.name = trimmed;
-    }, 'languagesStyles');
-
-    _resetStyleData();
-  };
-
-  // done -> open style editor (once it exists)
-  element.querySelector('[data-modal-primary]')?.addEventListener('click', () => {
-    if (_styleBuiltIn)
-      return;
-
-    const style = findHighlightStyle(_activeProject, _activeStyleId);
-    if (!style) {
-      eventBus.emit('toast:show', { message: t('appearance.styleModal.openFailed'), type: 'error' });
-      return;
-    }
-
-    _commitName(); // resets style data
-    eventBus.emit('navigate:languageStyleEditor', { project: _activeProject, styleId: style.id, langId: style.langId });
-    closeModal(element);
-  });
-
-  // close
-  element.querySelector('[data-modal-close]')?.addEventListener('click', _commitName);
-
-  // export
-  element.querySelector('[data-style-export]')?.addEventListener('click', () => {
-    eventBus.emit('show:modal:exportLanguageStyle', { project: _activeProject, styleId: _activeStyleId });
-  });
-
-  // duplicate
-  element.querySelector('[data-style-dup]')?.addEventListener('click', () => {
-    const source = findHighlightStyle(_activeProject, _activeStyleId);
-    if (!source) {
-      eventBus.emit('toast:show', { message: t('appearance.styleModal.copyFailed'), type: 'error' });
-      return;
-    }
-
-    const copy = JSON.parse(JSON.stringify(source));
-    copy.id = generateHighlightStyleId();
-    copy.name = t('appearance.copySuffix', { name: source.name });
-
-    notifyOpenProjectChange(project => {
-      project.languagesStyles ??= [];
-      project.languagesStyles.push(copy);
-    }, 'languagesStyles');
-
-    eventBus.emit('toast:show', { message: t('appearance.styleModal.copied'), type: 'success' });
-    _resetStyleData();
-    closeModal(element);
-  });
-
-  // delete
-  element.querySelector('[data-style-del]')?.addEventListener('click', () => {
-    if (_styleBuiltIn)
-      return;
-
-    const ok = removeHighlightStyle(_activeProject, _activeStyleId);
-    eventBus.emit('toast:show', ok
-      ? { message: t('appearance.styleModal.deleted'),      type: 'success' }
-      : { message: t('appearance.styleModal.deleteFailed'), type: 'error'   }
-    );
-    _resetStyleData();
-    closeModal(element);
-  });
-
-  return element;
-}
-
-// ─── Style List Modal (per-language style manager) ────────────────────────────
 
 /**
  * Opens the style-list modal for a given language, showing every style
@@ -240,7 +56,114 @@ export function openStyleListSectionModal(modalElement, project, langId) {
   openModal(modalElement);
 }
 
+// ─── Style actions ─────────────────────────────────────────────────────────────
+
+function _openStyleEditor(modalElement, styleId) {
+  const style = findHighlightStyle(_stylesListProject, styleId);
+  if (!style) {
+    eventBus.emit('toast:show', { message: t('appearance.styleList.openFailed'), type: 'error' });
+    return;
+  }
+
+  if (isHighlightStylesBuiltIn(styleId)) {
+    eventBus.emit('toast:show', { message: t('appearance.styleList.builtInReadOnly'), type: 'info' });
+    return;
+  }
+
+  const project = _stylesListProject;
+  _closeStyleList(modalElement);
+  eventBus.emit('navigate:languageStyleEditor', { project, styleId: style.id, langId: style.langId });
+}
+
+function _duplicateStyle(modalElement, styleId) {
+  const source = findHighlightStyle(_stylesListProject, styleId);
+  if (!source) {
+    eventBus.emit('toast:show', { message: t('appearance.styleList.copyFailed'), type: 'error' });
+    return;
+  }
+
+  const copy = JSON.parse(JSON.stringify(source));
+  copy.id = generateHighlightStyleId();
+  copy.name = t('appearance.copySuffix', { name: source.name });
+
+  notifyOpenProjectChange(project => {
+    project.languagesStyles ??= [];
+    project.languagesStyles.push(copy);
+  }, 'languagesStyles');
+
+  eventBus.emit('toast:show', { message: t('appearance.styleList.copied'), type: 'success' });
+  _renderStyleList(modalElement);
+}
+
+function _deleteStyle(modalElement, styleId) {
+  if (isHighlightStylesBuiltIn(styleId))
+    return;
+
+  const ok = removeHighlightStyle(_stylesListProject, styleId);
+  eventBus.emit('toast:show', ok
+    ? { message: t('appearance.styleList.deleted'),      type: 'success' }
+    : { message: t('appearance.styleList.deleteFailed'), type: 'error'   }
+  );
+  _renderStyleList(modalElement);
+}
+
+function _exportStyle(styleId) {
+  eventBus.emit('show:modal:exportLanguageStyle', { project: _stylesListProject, styleId });
+}
+
+/** Name of the row becomes an input, Enter / blur saves. */
+function _renameStyle(modalElement, styleId) {
+  if (isHighlightStylesBuiltIn(styleId))
+    return;
+
+  const row = modalElement.querySelector(`[data-style-row="${CSS.escape(styleId)}"]`);
+  const nameEl = row?.querySelector('[data-style-name]');
+  const style = findHighlightStyle(_stylesListProject, styleId);
+  if (!nameEl || !style)
+    return;
+
+  _renaming?.finish(true);
+  _renaming = startInlineRename(nameEl, {
+    row,
+    value: style.name,
+    ariaLabel: t('appearance.rename'),
+    isValid: name => isNameValid(name, 'LANGUAGE'),
+    invalidMessage: getValidationError('LANGUAGE', 'NAME_MIN_LENGTH'),
+    onSave: name => notifyOpenProjectChange(() => {
+      style.name = name;
+    }, 'languagesStyles'),
+    onEnd: () => {
+      _renaming = null;
+      _renderStyleList(modalElement);
+    },
+  });
+}
+
+/** Menu items of a row, built-in styles can only be exported and duplicated. */
+function _styleMenuItems(modalElement, styleId) {
+  const builtIn = isHighlightStylesBuiltIn(styleId);
+  const items = [
+    { name: t('appearance.export'), action: () => _exportStyle(styleId) },
+  ];
+
+  if (!builtIn)
+    items.push({ name: t('appearance.rename'), action: () => _renameStyle(modalElement, styleId) });
+
+  items.push({ name: t('appearance.duplicate'), action: () => _duplicateStyle(modalElement, styleId) });
+
+  if (!builtIn)
+    items.push({ name: t('appearance.delete'), danger: true, action: () => _deleteStyle(modalElement, styleId) });
+
+  return items;
+}
+
+// ─── Rendering ─────────────────────────────────────────────────────────────────
+
 function _renderStyleList(modalElement) {
+  // a rename in progress keeps its row, the list is rendered in its onEnd
+  if (_renaming)
+    return;
+
   const sublabelEl = modalElement.querySelector('[data-style-list-sublabel]');
   const listEl = modalElement.querySelector('[data-style-list]');
   if (!listEl)
@@ -266,7 +189,7 @@ function _renderStyleList(modalElement) {
   listEl.innerHTML = '';
 
   if (!styles.length) {
-    listEl.appendChild(_buildStyleListGroup(null, [], t('appearance.styleList.none')));
+    listEl.appendChild(_buildStyleListGroup(modalElement, null, [], t('appearance.styleList.none')));
     return;
   }
 
@@ -274,17 +197,17 @@ function _renderStyleList(modalElement) {
   const visibleBuiltIn = builtInStyles.filter(s => matches(s, true));
 
   if (!visibleOwn.length && !visibleBuiltIn.length) {
-    listEl.appendChild(_buildStyleListGroup(null, [], t('appearance.styleList.noMatch')));
+    listEl.appendChild(_buildStyleListGroup(modalElement, null, [], t('appearance.styleList.noMatch')));
     return;
   }
 
   if (visibleOwn.length)
-    listEl.appendChild(_buildStyleListGroup(t('appearance.styleList.project', { count: visibleOwn.length }), visibleOwn));
+    listEl.appendChild(_buildStyleListGroup(modalElement, t('appearance.styleList.project', { count: visibleOwn.length }), visibleOwn));
   if (visibleBuiltIn.length)
-    listEl.appendChild(_buildStyleListGroup(t('appearance.styleList.builtIn', { count: visibleBuiltIn.length }), visibleBuiltIn));
+    listEl.appendChild(_buildStyleListGroup(modalElement, t('appearance.styleList.builtIn', { count: visibleBuiltIn.length }), visibleBuiltIn));
 }
 
-function _buildStyleListGroup(label, styles, emptyText = null) {
+function _buildStyleListGroup(modalElement, label, styles, emptyText = null) {
   const group = document.createElement('div');
   group.className = 'style-list_group';
 
@@ -309,19 +232,34 @@ function _buildStyleListGroup(label, styles, emptyText = null) {
     table.appendChild(row);
   }
 
-  styles.forEach(style => table.appendChild(_buildStyleListRow(style)));
+  styles.forEach(style => table.appendChild(_buildStyleListRow(modalElement, style)));
   group.appendChild(table);
   return group;
 }
 
-function _buildStyleListRow(style) {
+function _iconButton(action, iconHTML, label, { danger = false, quick = true, disabled = false } = {}) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = `icon-button icon-button--small ${quick ? 'style-list_quick-action' : 'style-list_more'}${danger ? ' icon-button--danger' : ''}`;
+  button.dataset.styleAction = action;
+  button.tabIndex = -1;
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.disabled = disabled;
+  button.innerHTML = iconHTML;
+  return button;
+}
+
+function _buildStyleListRow(modalElement, style) {
   const builtIn = isHighlightStylesBuiltIn(style.id);
 
   const row = document.createElement('div');
-  row.className = 'row backup-manager-list-row';
+  row.className = 'row style-list_row';
   row.dataset.styleRow = style.id;
 
-  const name = document.createElement('span');
+  const name = document.createElement('div');
+  name.className = 'style-list_name';
+  name.dataset.styleName = '';
   name.textContent = style.name;
 
   const right = document.createElement('span');
@@ -334,14 +272,32 @@ function _buildStyleListRow(style) {
     right.appendChild(tag);
   }
 
-  const arrow = document.createElement('span');
-  arrow.className = 'backup-manager-row-arrow text-muted';
-  arrow.textContent = '›';
-  right.appendChild(arrow);
+  // only "⋯", with Shift held the quick actions instead
+  const actions = document.createElement('div');
+  actions.className = 'style-list_actions';
+  actions.append(
+    _iconButton('menu', getMoreIcon(), t('appearance.styleList.moreShift'), { quick: false }),
+    _iconButton('rename', getEditIcon(), t('appearance.rename'), { disabled: builtIn }),
+    _iconButton('duplicate', getCopyIcon(), t('appearance.duplicate')),
+    _iconButton('export', getExportIcon(), t('appearance.export')),
+    _iconButton('delete', getTrashIcon(), t('appearance.delete'), { danger: true, disabled: builtIn }),
+  );
+  right.appendChild(actions);
 
   row.appendChild(name);
   row.appendChild(right);
+
+  addContextMenu(row, () => _styleMenuItems(modalElement, style.id), 'dropdown--compact');
   return row;
+}
+
+// ─── Modal ─────────────────────────────────────────────────────────────────────
+
+function _closeStyleList(modalElement) {
+  _renaming?.finish(true);
+  _stylesListProject = null;
+  _stylesListLangId = null;
+  closeModal(modalElement);
 }
 
 function _buildStyleListModal(htmlId) {
@@ -366,18 +322,30 @@ function _buildStyleListModal(htmlId) {
 
   element.querySelector('[data-style-list-search]')?.addEventListener('input', () => _renderStyleList(element));
 
-  const _close = () => {
-    _stylesListProject = null;
-    _stylesListLangId = null;
-    closeModal(element);
-  };
+  const close = () => _closeStyleList(element);
+  element.querySelector('[data-modal-primary]')?.addEventListener('click', close);
+  element.querySelector('[data-modal-close]')?.addEventListener('click', close);
 
-  element.querySelector('[data-modal-primary]')?.addEventListener('click', _close);
-  element.querySelector('[data-modal-close]')?.addEventListener('click', _close);
+  // Shift shows the quick actions of a row instead of "⋯" (like the doc editor sidebar);
+  // listeners leave with the modal (the view removes it on destroy)
+  const onShiftKey = event => {
+    if (!element.isConnected) {
+      document.removeEventListener('keydown', onShiftKey);
+      document.removeEventListener('keyup', onShiftKey);
+      window.removeEventListener('blur', onShiftReset);
+      return;
+    }
+    if (event.key === 'Shift')
+      element.classList.toggle('style-list--shift', event.type === 'keydown');
+  };
+  const onShiftReset = () => element.classList.remove('style-list--shift');
+  document.addEventListener('keydown', onShiftKey);
+  document.addEventListener('keyup', onShiftKey);
+  window.addEventListener('blur', onShiftReset);
 
   element.querySelector('[data-style-list-import]')?.addEventListener('click', () => {
     const payload = { projectId: _stylesListProject?.id, langId: _stylesListLangId };
-    _close();
+    close();
     eventBus.emit('show:modal:importLanguageStyle', payload);
   });
 
@@ -390,21 +358,35 @@ function _buildStyleListModal(htmlId) {
       dark: state.get('isDarkMode') !== false,
     });
     eventBus.emit('save:request');
-    _renderStyleList(element);
 
-    // Open the new style right away so the user can rename/configure it,
-    // same "create then configure" flow used elsewhere in this file.
-    openStyleSectionModal(_styleModalElement, _stylesListProject, style.id, false, () => _renderStyleList(element));
+    // the search could hide the new style
+    const searchInput = element.querySelector('[data-style-list-search]');
+    if (searchInput)
+      searchInput.value = '';
+    _renderStyleList(element);
+    _renameStyle(element, style.id);
   });
 
   element.querySelector('[data-style-list]')?.addEventListener('click', event => {
     const row = event.target.closest('[data-style-row]');
-    if (!row)
+    if (!row || row.classList.contains('is-renaming'))
       return;
 
     const styleId = row.dataset.styleRow;
-    const builtIn = isHighlightStylesBuiltIn(styleId);
-    openStyleSectionModal(_styleModalElement, _stylesListProject, styleId, builtIn, () => _renderStyleList(element));
+    const button = event.target.closest('[data-style-action]');
+    if (!button) {
+      _openStyleEditor(element, styleId);
+      return;
+    }
+
+    event.stopPropagation();
+    switch (button.dataset.styleAction) {
+      case 'menu':      toggleMenu(button, () => _styleMenuItems(element, styleId), 'end', 'dropdown--compact'); break;
+      case 'rename':    _renameStyle(element, styleId); break;
+      case 'duplicate': _duplicateStyle(element, styleId); break;
+      case 'export':    _exportStyle(styleId); break;
+      case 'delete':    _deleteStyle(element, styleId); break;
+    }
   });
 
   return element;

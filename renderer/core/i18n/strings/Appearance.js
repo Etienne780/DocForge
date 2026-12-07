@@ -253,49 +253,6 @@ export default {
     },
   },
 
-  styleModal: {
-
-    title: {
-      en: 'Language Style',
-      de: 'Sprachstil'
-    },
-
-    language: {
-      en: 'Language',
-      de: 'Sprache'
-    },
-
-    namePlaceholder: {
-      en: 'Style name',
-      de: 'Name des Stils'
-    },
-
-    openFailed: {
-      en: 'Failed to open style.',
-      de: 'Der Stil konnte nicht geöffnet werden.'
-    },
-
-    copyFailed: {
-      en: 'Failed to copy style.',
-      de: 'Der Stil konnte nicht kopiert werden.'
-    },
-
-    copied: {
-      en: 'Style copied',
-      de: 'Stil kopiert'
-    },
-
-    deleted: {
-      en: 'Style deleted',
-      de: 'Stil gelöscht'
-    },
-
-    deleteFailed: {
-      en: 'Failed to delete style.',
-      de: 'Der Stil konnte nicht gelöscht werden.'
-    },
-  },
-
   styleList: {
 
     title: {
@@ -338,6 +295,41 @@ export default {
     newName: {
       en: 'New Style',
       de: 'Neuer Stil'
+    },
+
+    moreShift: {
+      en: 'More actions (hold Shift for quick actions)',
+      de: 'Weitere Aktionen (Shift halten für Schnellaktionen)'
+    },
+
+    openFailed: {
+      en: 'Failed to open style.',
+      de: 'Der Stil konnte nicht geöffnet werden.'
+    },
+
+    builtInReadOnly: {
+      en: 'Built-in styles cannot be edited.',
+      de: 'Mitgelieferte Stile können nicht bearbeitet werden.'
+    },
+
+    copyFailed: {
+      en: 'Failed to copy style.',
+      de: 'Der Stil konnte nicht kopiert werden.'
+    },
+
+    copied: {
+      en: 'Style copied',
+      de: 'Stil kopiert'
+    },
+
+    deleted: {
+      en: 'Style deleted',
+      de: 'Stil gelöscht'
+    },
+
+    deleteFailed: {
+      en: 'Failed to delete style.',
+      de: 'Der Stil konnte nicht gelöscht werden.'
     },
   },
 };
