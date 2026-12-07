@@ -1774,10 +1774,11 @@ pre {
 /* hint while the content is rebuilt and the old one stays, see createLoadingStatus() */
 .loading-status {
   position: absolute;
-  right: calc(var(--spacing-m) * 2);
-  bottom: calc(var(--spacing-m) * 2);
+  right: calc(var(--spacing-s) * 2);
+  bottom: calc(var(--spacing-s) * 2);
   z-index: 1;
   padding: var(--spacing-xxs) var(--spacing-s);
+  border: 1px solid var(--border-color);
   border-radius: var(--spacing-xxs);
   background: var(--background-elevated);
   color: var(--text-muted);

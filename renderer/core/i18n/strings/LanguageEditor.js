@@ -892,6 +892,11 @@ export default {
   },
 
   preview: {
+    updating: {
+      en: 'Updating highlighting…',
+      de: 'Hervorhebung wird aktualisiert…'
+    },
+
     tabPreview: {
       en: 'Preview',
       de: 'Vorschau'

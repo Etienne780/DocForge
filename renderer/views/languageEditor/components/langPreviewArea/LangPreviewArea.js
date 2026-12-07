@@ -5,6 +5,7 @@ import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js'
 import { t } from '@core/i18n/I18n.js';
 import { escapeHTML } from '@common/Common.js';
 import { askChoice } from '@common/BaseModals.js';
+import { createLoadingStatus } from '@common/UIUtils.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import {
   findHighlightStyle,
@@ -40,6 +41,9 @@ const tx = (key, vars) => escapeHTML(t(`languageEditor.preview.${key}`, vars));
 /** Example code as the textarea has it (\r\n becomes \n there). */
 const normalize = text => (text ?? '').replace(/\r\n?/g, '\n');
 
+// the hint only shows for runs that take longer (most take a few ms: no flicker while typing)
+const STATUS_DELAY_MS = 200;
+
 /**
  * LangPreviewArea - center of the language editor: the example code with live highlighting
  * of the edited language (tooltip, Ctrl+Click selects the rule), the example list, the quick
@@ -58,6 +62,10 @@ export default class LangPreviewArea extends Component {
     this._tab = 'preview';
     this._mode = 'live';
     this._selectedRuleId = this.props.getSelection?.()?.ruleId ?? null;
+
+    // small hint bottom right while the old highlighting stays (like the theme editor)
+    this._status = createLoadingStatus(this.query('.lang-preview__body'), { label: t('languageEditor.preview.updating') });
+    this._statusTimer = null;
 
     const input = this.element('input');
     this._codeView = new PreviewCodeView({
@@ -154,6 +162,8 @@ export default class LangPreviewArea extends Component {
 
   onDestroy() {
     this._destroyed = true;
+    clearTimeout(this._statusTimer);
+    this._status?.destroy();
     if (this._mode === 'debug')
       eventBus.emit(LANG_EDITOR_EVENTS.debug, { active: false, ruleId: null });
     this._debugger?.destroy();
@@ -455,6 +465,8 @@ export default class LangPreviewArea extends Component {
 
     this._running = true;
     this._pending = false;
+    // runs one after another (pending) keep one timer
+    this._statusTimer ??= setTimeout(() => this._status.show(), STATUS_DELAY_MS);
     const text = this.element('input').value;
     // the debug data is only built while the debugger is on
     const debug = this._mode === 'debug';
@@ -486,8 +498,13 @@ export default class LangPreviewArea extends Component {
       }
     } finally {
       this._running = false;
-      if (this._pending && !this._destroyed)
+      if (this._pending && !this._destroyed) {
         this._highlight();
+      } else {
+        clearTimeout(this._statusTimer);
+        this._statusTimer = null;
+        this._status.hide();
+      }
     }
   }
 
