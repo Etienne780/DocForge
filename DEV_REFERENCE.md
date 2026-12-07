@@ -262,7 +262,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `export:progress` | `{ label, percent } \| null` (null: no export running) | `exportProgress` (`@core/ExportProgress.js`) | `Titlebar` (progress ring) |
 | `modal:open` | `{ overlay }` | `openModal()` (`@core/ModalBuilder.js`) | `EditorAutocomplete` (closes its popover, it is in the top layer above modals) |
 | `syntaxDefinitionManager:removedStyle` | `{ langId, styleIds }` | `SyntaxDefinitionManager` | `SyntaxHighlighter` |
-| `themeEditor:update:display` | - | Theme editor sidebar | `ThemeDocPreview` |
+| `themeEditor:update:display` | - | Theme editor sidebar (also the right click reset of one field: `findThemeField` / `resetThemeField` in `ThemeContentHelper.js`) | `ThemeDocPreview` (builds the preview in a hidden second iframe and swaps when it is ready, the old one stays with `createLoadingStatus`; nothing shown yet / other source or language: `createLoadingOverlay`) |
 | `themeEditor:preview:language` | `{ langId \| null }` | `ThemeContentMapping` | `ThemeDocPreview` (shows the language's example code in the showcase tab, `null` restores the showcase) |
 | `themeEditor:settings-tab` | `{ tab? , direction? }` (`tab`: `'appearance'` \| `'layout'` \| `'spacing'` \| `'mapping'`, else `direction` -1 / 1, wraps) | `ThemeEditor:tab*` shortcuts (`Ctrl+1`-`4`, `Ctrl+(Shift+)Tab`) | theme editor `ThemeSidebarLeft` (clicks the tab button) |
 | `themeEditor:preview-source` | `{ source? }` (`'showcase'` \| `'openProject'`, without it toggles) | `ThemeEditor:preview*` shortcuts (`Ctrl+Alt+P` toggle, `Ctrl+Alt+S` / `D`) | `ThemeDocPreview` (clicks the source tab) |
@@ -916,7 +916,7 @@ Shortcut context `preferences`.
   options?, unit? | unitKey?, step?, web?, apply? }`, one state key each. Texts come from
   `preferences.settings.<key>.label` / `.description` / `.options.<value>` (I18n in §6); `options` is a list of values or a
   function returning `[value, label]` pairs (language select), `unitKey` reads `preferences.units.<unitKey>`. Every change is
-  saved right away; the reset button (only shown when the value differs) sets `getStateDefault(key)`
+  saved right away; the right click menu ("Reset to default", disabled when unchanged) sets `getStateDefault(key)`
   (`State.js`). Numbers use `NUMBER_RANGES`. Changes made elsewhere update the rows (`state:change`).
 - Theme editor: below the settings a small sample (`_renderFlashPreview()`): the clicked color (background first)
   keeps pulsing with the current strength / speed while the values change (like `ThemeDocPreview`, animated
@@ -1434,6 +1434,7 @@ Loading spinner for any container (`@common/UIUtils.js`), e.g. while its content
 
 ```js
 createLoadingOverlay(container, { label? })   // -> { show, hide, setLabel(text), isShown, destroy }; starts hidden
+createLoadingStatus(container, { label? })    // small hint bottom right while the old content stays (-> { show, hide, setLabel, destroy }); starts hidden
 await runWithLoading(container, signal => task(signal), { label?, signal? })  // shows it while task runs, removes it afterwards
 ```
 

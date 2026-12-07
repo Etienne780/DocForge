@@ -14,9 +14,23 @@
   border-bottom: 1px solid var(--border-color);
 }
 
-.theme-doc-preview {
-  display: flex;
+.theme-doc-preview-frames {
+  position: relative;
   flex: 1;
   margin: var(--spacing-l);
   border: 2px solid var(--border-color-secondary);
+  border-radius: var(--spacing-xs);
+}
+
+.theme-doc-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+/* built in the background (visibility, not display: it is laid out, the scroll position can be restored) */
+.theme-doc-preview--back {
+  visibility: hidden;
 }

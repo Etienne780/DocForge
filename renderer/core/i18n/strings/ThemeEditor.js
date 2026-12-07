@@ -85,6 +85,16 @@ export default {
       de: 'Geöffnetes Projekt'
     },
 
+    building: {
+      en: 'Building preview…',
+      de: 'Vorschau wird erstellt…'
+    },
+
+    updating: {
+      en: 'Updating preview…',
+      de: 'Vorschau wird aktualisiert…'
+    },
+
     failed: {
       vars: ['message'],
       en: 'Failed to display project preview: {message}',

@@ -115,7 +115,7 @@
 
 .preferences__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 28px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--spacing-s);
   padding: var(--spacing-xs) var(--spacing-xxs);
@@ -170,25 +170,16 @@
   font-size: var(--font-size-xs);
 }
 
-.preferences__reset {
-  visibility: hidden;
-}
-
-.preferences__row--changed .preferences__reset {
-  visibility: visible;
-}
-
 /* narrow: the control moves below the label and description */
 @container (max-width: 600px) {
   .preferences__row {
-    grid-template-columns: minmax(0, 1fr) 28px;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "text    reset"
-      "control control";
+      "text"
+      "control";
   }
 
   .preferences__text    { grid-area: text; }
-  .preferences__reset   { grid-area: reset; }
   .preferences__control { grid-area: control; justify-content: flex-start; }
 }
 

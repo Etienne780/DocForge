@@ -34,6 +34,7 @@
 - Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
 - The doc theme editor and the new language editor have a back button that returns to where you came from
+- A right click on a setting in the doc theme editor or in the preferences offers to reset just this one setting
 - The info window now also shows the newest DocForge version once the app found an update, so you can see that a newer version is out
 - The app can now follow the dark or light colors of your system, set with the new color mode in the preferences
 
@@ -48,6 +49,8 @@
 - Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
 - The keys for the quick open search are now one setting for the whole app in the hotkey preferences instead of one per area, your own keys are kept
 - Dropdowns, selection lists and menus now look the same everywhere in the app
+- The preview in the doc theme editor no longer flickers while you change the theme, it stays visible until the updated one is ready
+- Settings in the preferences are now reset with a right click instead of the reset button next to them
 
 ### Fixes
 - Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview

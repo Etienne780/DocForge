@@ -4,9 +4,12 @@ import { componentLoader } from '@core/ComponentLoader.js';
 import { ResizeController } from '@core/ResizeController';
 import { buildConfirmModal, openModal, closeModal  } from '@core/ModalBuilder.js';
 import { selectTab } from '@common/UIUtils.js';
+import { openMenu } from '@common/MenuManager.js';
 import { findDocTheme, resetLanguageStyleIds } from '@data/DocThemeManager.js';
 import { getOpenProject } from '@data/ProjectManager.js';
-import { resetThemeContent, removeCheckboxEventListener } from './components/helper/ThemeContentHelper.js';
+import {
+  resetThemeContent, removeCheckboxEventListener, findThemeField, isThemeFieldDefault, resetThemeField,
+} from './components/helper/ThemeContentHelper.js';
 import { t } from '@core/i18n/I18n.js';
 
 // settings tabs in their order (data-tab-action, also the `tab-element_<name>` ids)
@@ -93,6 +96,25 @@ export default class ThemeSidebarLeft extends Component {
     this.element('theme-editor_reset-button').addEventListener('click', () => {
       this._openResetConfirmationModal();
     });
+
+    // right click on a field: reset only this one
+    for (const name of ['appearance', 'layout', 'spacing']) {
+      const content = this.element(`content-${name}`);
+      content.addEventListener('contextmenu', event => this._onFieldContextMenu(event, content));
+    }
+  }
+
+  _onFieldContextMenu(event, content) {
+    const field = findThemeField(event.target, content);
+    if (!field)
+      return;
+    event.preventDefault();
+    openMenu([{
+      name: t('themeEditor.reset'),
+      danger: true,
+      disabled: isThemeFieldDefault(field, this._activeTheme),
+      action: () => resetThemeField(field, this._activeTheme),
+    }], { x: event.clientX, y: event.clientY }, { trigger: field, className: 'dropdown--compact' });
   }
 
   /** Opens a settings tab like a click on its button (marks it active, scrolls it into view). */

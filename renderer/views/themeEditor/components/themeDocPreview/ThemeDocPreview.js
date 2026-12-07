@@ -5,7 +5,7 @@ import { getOpenProject, createProject, createNode } from '@data/ProjectManager.
 import { findSyntaxDefinition, getPreviewExampleCode } from '@data/SyntaxDefinitionManager.js';
 import { setIframeContent, debounce } from '@common/Common.js';
 import { buildDocument, revokeThemeCache, createTabId, getThemeColorVar } from '@core/htmlBuilder/HtmlBuilder.js';
-import { selectTab } from '@common/UIUtils.js';
+import { selectTab, createLoadingOverlay, createLoadingStatus } from '@common/UIUtils.js';
 import { getStateNumber } from '@core/State.js';
 import { getFlashMixColor } from '@common/ColorFlash.js';
 import { t } from '@core/i18n/I18n.js';
@@ -20,8 +20,16 @@ export default class ThemeDocPreview extends Component {
     this._openProject = getOpenProject();
     this._showcaseProject = createThemeShowcaseProject();
     this._renderToken = 0;
+    // shown frame and the one the next preview is built in, swapped when it is ready
+    this._front = this.element('preview-container');
+    this._back = this.element('preview-back');
+    this._hasContent = false;
+    this._pendingFresh = false;
+    const frames = this.element('preview-frames');
+    // nothing to show yet (first build, other source): spinner; else the old preview stays with a hint
+    this._loading = createLoadingOverlay(frames, { label: t('themeEditor.preview.building') });
+    this._status = createLoadingStatus(frames, { label: t('themeEditor.preview.updating') });
 
-    await this._displayProjectBody(this._getActiveProject());
     this._setupElementEvents();
 
     const childElement = this.element('tab-element_showcase');
@@ -64,7 +72,7 @@ export default class ThemeDocPreview extends Component {
   _applyFlash() {
     let root;
     try {
-      root = this.element('preview-container')?.contentDocument?.documentElement;
+      root = this._front?.contentDocument?.documentElement;
     } catch (e) {
       return;
     }
@@ -146,7 +154,7 @@ export default class ThemeDocPreview extends Component {
     if (this._activeSource !== 'showcase')
       return;
 
-    this._displayProjectBody(this._getActiveProject());
+    this._displayProjectBody(this._getActiveProject(), null, { fresh: true });
   }
 
   /**
@@ -188,31 +196,25 @@ export default class ThemeDocPreview extends Component {
     });
     sourceTab.classList.toggle('is-active', true);
 
-    this._displayProjectBody(this._getActiveProject());
-  }
-
-  _hideContainer(container) {
-    container.style.transition = 'none';
-    container.style.opacity = '0';
-    void container.offsetHeight;
-  }
-
-  _revealContainer(container) {
-    container.style.transition = 'opacity 0.1s ease-out';
-    container.style.opacity = '1';
+    this._displayProjectBody(this._getActiveProject(), null, { fresh: true });
   }
 
   _captureLocation() {
-    const container = this.element('preview-container');
     try {
-      return container?.contentWindow?.docNav?.getLocation() ?? null;
+      return this._front?.contentWindow?.docNav?.getLocation() ?? null;
     } catch (e) {
       return null;
     }
   }
 
-  async _displayProjectBody(project, restoreLocation = null) {
-    const container = this.element('preview-container');
+  /**
+   * Builds the preview in the hidden frame and shows it when it is ready; the old one stays until then.
+   * @param {Object} project
+   * @param {{ nodeId: string, ratio: number }|null} [restoreLocation]
+   * @param {Object} [options]
+   * @param {boolean} [options.fresh=false] - other content: the old preview is hidden, spinner instead of the hint
+   */
+  async _displayProjectBody(project, restoreLocation = null, { fresh = false } = {}) {
     if (!project)
       return;
 
@@ -221,54 +223,82 @@ export default class ThemeDocPreview extends Component {
       return;
 
     const token = ++this._renderToken;
-    this._hideContainer(container);
+    // a fresh build that is still running stays one
+    this._pendingFresh = fresh || this._pendingFresh || !this._hasContent;
+    if (this._pendingFresh) {
+      this._front.classList.add('theme-doc-preview--back');
+      this._status.hide();
+      this._loading.show();
+    } else {
+      this._status.show();
+    }
 
-    const html = await buildDocument(project, this._activeTheme);
-
+    let html;
+    try {
+      html = await buildDocument(project, this._activeTheme);
+    } catch (err) {
+      html = { doc: null, msg: err?.message ?? err };
+    }
     if (token !== this._renderToken)
       return;
 
     if (!html.doc) {
       eventBus.emit('toast:show', { message: t('themeEditor.preview.failed', { message: html.msg }), type: 'error' });
-      this._revealContainer(container);
+      this._endBuild();
       return;
     }
 
-    setIframeContent(container, html.doc);
+    const frame = this._back;
+    await this._loadFrame(frame, html.doc, token, restoreLocation);
+    if (token !== this._renderToken)
+      return;
+
+    frame.classList.remove('theme-doc-preview--back');
+    this._front.classList.add('theme-doc-preview--back');
+    this._back = this._front;
+    this._front = frame;
+    this._hasContent = true;
+    this._endBuild();
     // the new document has no brighter color yet
-    container.addEventListener('load', () => this._applyFlash(), { once: true });
+    this._applyFlash();
+  }
 
-    if (!restoreLocation?.nodeId) {
-      this._revealContainer(container);
-      return;
-    }
+  _endBuild() {
+    this._pendingFresh = false;
+    this._front.classList.remove('theme-doc-preview--back');
+    this._loading.hide();
+    this._status.hide();
+  }
 
-    const onMessage = (e) => {
-      if (token !== this._renderToken) {
+  /** Loads the document into the frame; resolves when its navigation is ready (scroll position restored). */
+  _loadFrame(frame, doc, token, restoreLocation) {
+    return new Promise(resolve => {
+      let done = false;
+      const finish = () => {
+        if (done)
+          return;
+        done = true;
         window.removeEventListener('message', onMessage);
-        return;
-      }
-      if (e.source !== container.contentWindow) 
-        return;
-      if (e.data?.source !== 'doc-nav' || e.data.type !== 'ready') 
-        return;
-
-      window.removeEventListener('message', onMessage);
-      try {
-        container.contentWindow.docNav.navigate({
-          nodeId: restoreLocation.nodeId,
-          scrollPosition: { ratio: restoreLocation.ratio },
-        });
-      } catch (err) {}
-      this._revealContainer(container);
-    };
-    window.addEventListener('message', onMessage);
-
-    setTimeout(() => {
-      if (token === this._renderToken) {
-        window.removeEventListener('message', onMessage);
-        this._revealContainer(container);
-      }
-    }, 1500);
+        clearTimeout(timer);
+        resolve();
+      };
+      const onMessage = (e) => {
+        if (e.source !== frame.contentWindow || e.data?.source !== 'doc-nav' || e.data.type !== 'ready')
+          return;
+        if (token === this._renderToken && restoreLocation?.nodeId) {
+          try {
+            frame.contentWindow.docNav.navigate({
+              nodeId: restoreLocation.nodeId,
+              scrollPosition: { ratio: restoreLocation.ratio },
+            });
+          } catch (err) {}
+        }
+        finish();
+      };
+      window.addEventListener('message', onMessage);
+      // no ready message (e.g. a script error): show it anyway
+      const timer = setTimeout(finish, 1500);
+      setIframeContent(frame, doc);
+    });
   }
 }

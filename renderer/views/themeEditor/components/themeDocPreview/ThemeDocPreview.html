@@ -3,6 +3,9 @@
         <button id="{{id:tab-element_showcase}}" class="tab-element" data-tab-action="showcase" data-shortcut-label="ThemeEditor:previewShowcase" data-shortcut-context="themeEditor" data-shortcut-target="title" data-shortcut-title="{{t:themeEditor.preview.showcase}}">{{t:themeEditor.preview.showcase}}</button>
         <button id="{{id:tab-element_project}}" class="tab-element" data-tab-action="openProject" data-shortcut-label="ThemeEditor:previewProject" data-shortcut-context="themeEditor" data-shortcut-target="title" data-shortcut-title="{{t:themeEditor.preview.project}}">{{t:themeEditor.preview.project}}</button>
     </div>
-    <iframe id="{{id:preview-container}}" class="theme-doc-preview">
-    </iframe>
+    <!-- two frames: the new preview is built in the hidden one, then they swap -->
+    <div id="{{id:preview-frames}}" class="theme-doc-preview-frames">
+        <iframe id="{{id:preview-container}}" class="theme-doc-preview"></iframe>
+        <iframe id="{{id:preview-back}}" class="theme-doc-preview theme-doc-preview--back"></iframe>
+    </div>
 </div>

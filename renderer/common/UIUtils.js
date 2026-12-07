@@ -369,6 +369,38 @@ export function createLoadingOverlay(container, { label = t('common.loading') } 
 }
 
 /**
+ * Small hint in the bottom right corner of `container` while its content is rebuilt and the old one
+ * stays visible (createLoadingOverlay: nothing to show yet). Starts hidden.
+ *
+ * @param {HTMLElement} container
+ * @param {Object} [options]
+ * @param {string} [options.label]
+ * @returns {{ show: Function, hide: Function, setLabel: (text: string) => void, destroy: Function }}
+ */
+export function createLoadingStatus(container, { label = t('common.loading') } = {}) {
+  const madeRelative = getComputedStyle(container).position === 'static';
+  if (madeRelative)
+    container.classList.add('loading-host');
+
+  const status = document.createElement('span');
+  status.className = 'loading-status';
+  status.hidden = true;
+  status.textContent = label;
+  container.append(status);
+
+  return {
+    show: () => { status.hidden = false; },
+    setLabel: text => { status.textContent = text; },
+    hide: () => { status.hidden = true; },
+    destroy: () => {
+      status.remove();
+      if (madeRelative)
+        container.classList.remove('loading-host');
+    },
+  };
+}
+
+/**
  * Shows a loading overlay over `container` while `task` runs, and removes it
  * afterwards (also when the task fails or is aborted).
  *

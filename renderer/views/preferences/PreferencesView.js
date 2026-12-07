@@ -10,6 +10,7 @@ import { getFlashMixColor } from '@common/ColorFlash.js';
 import { PREFERENCE_SECTIONS } from '@common/PreferencesNav.js';
 import { setCheckBox, isCheckedBoxActive, addCheckboxEventListener } from '@common/UIUtils.js';
 import { closeColorPicker } from '@common/ColorPicker.js';
+import { openMenu } from '@common/MenuManager.js';
 import { askChoice } from '@common/BaseModals.js';
 import { t } from '@core/i18n/I18n.js';
 import { UI_LANGUAGES, UI_LANGUAGE_AUTO } from '@core/i18n/Languages.js';
@@ -31,7 +32,7 @@ import {
 
 /**
  * Settings that are one state key each. Every change is saved right away (state.set);
- * the reset button sets the default of DEFAULT_STATE (State.js).
+ * a right click resets it to the default of DEFAULT_STATE (State.js).
  *
  * Texts: preferences.settings.<key>.label / .description / .options.<value> (core/i18n/strings)
  *
@@ -99,8 +100,6 @@ const _settingOptions = setting => typeof setting.options === 'function'
 const SECTION_DESCRIPTIONS = {
 };
 
-const RESET_ICON = '↺';
-
 /** Sample colors of the highlight preview (theme editor section), taken from the app colors. */
 const FLASH_PREVIEW_COLORS = [
   { id: 'background', source: '--background' },
@@ -130,6 +129,8 @@ export class PreferencesView extends BaseView {
   async mount() {
     this._previousRoute = viewManager.getPreviousRoute();
     this._cleanups = [];
+    // setting key -> reset to the default
+    this._resets = {};
 
     session.set('navContext', { path: [{ label: t('preferences.title') }] });
     shortcutManager.setContext('preferences');
@@ -157,6 +158,9 @@ export class PreferencesView extends BaseView {
   }
 
   async onLoad() {
+    // right click on a setting: reset it to the default
+    this.element('preferences_content').addEventListener('contextmenu', event => this._onSettingContextMenu(event));
+
     // rebuilt (props.scrollTop set by the scroll listener): back to where it was
     if (this.props.scrollTop != null) {
       this.element('preferences_content').scrollTop = this.props.scrollTop;
@@ -306,7 +310,6 @@ export class PreferencesView extends BaseView {
           ${conflict ? `<div class="preferences__conflict">${escapeHTML(conflict)}</div>` : ''}
         </div>
         <div class="preferences__control">${controlHTML}</div>
-        <button type="button" class="icon-button icon-button--small preferences__reset" data-reset title="${escapeHTML(t('preferences.reset'))}">${RESET_ICON}</button>
       </div>`;
   }
 
@@ -479,10 +482,25 @@ export class PreferencesView extends BaseView {
       });
     }
 
-    row.querySelector('[data-reset]').addEventListener('click', () => {
+    // right click menu (_onSettingContextMenu)
+    this._resets[setting.key] = () => {
       save(getStateDefault(setting.key));
       this._syncSetting(setting.key);
-    });
+    };
+  }
+
+  _onSettingContextMenu(event) {
+    const row = event.target.closest('.preferences__row[data-row]');
+    const reset = row && this._resets[row.dataset.row];
+    if (!reset)
+      return;
+    event.preventDefault();
+    openMenu([{
+      name: t('preferences.reset'),
+      danger: true,
+      disabled: !row.classList.contains('preferences__row--changed'),
+      action: reset,
+    }], { x: event.clientX, y: event.clientY }, { trigger: row, className: 'dropdown--compact' });
   }
 
   /** Shows the current value of a setting (also after it changed elsewhere). */

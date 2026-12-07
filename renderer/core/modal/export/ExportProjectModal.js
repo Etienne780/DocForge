@@ -10,7 +10,7 @@ import { exportProgress } from '@core/ExportProgress.js';
 import { removeLinksLostByFilter } from '@data/LinkManager.js';
 import { escapeHTML, setIframeContent } from '@common/Common.js';
 import { PdfPreview } from '@common/PdfPreview.js';
-import { addCheckboxEventListener, createLoadingOverlay, setCheckBox } from '@common/UIUtils.js';
+import { addCheckboxEventListener, createLoadingOverlay, createLoadingStatus, setCheckBox } from '@common/UIUtils.js';
 import { askChoice } from '@common/BaseModals.js';
 import { getSaveDiskIcon, getPlusIcon, getFileTextIcon } from '@ui/Icon.js';
 import {
@@ -189,7 +189,6 @@ class ExportProjectDialog {
             </div>
             <div class="export-modal_overview hidden" data-role="overview"></div>
             <p class="export-modal_message hidden" data-role="message"></p>
-            <span class="export-modal_pdf-status hidden" data-role="pdf-status"></span>
           </div>
         </div>`,
       primaryLabel: t('exportModals.export'),
@@ -230,7 +229,6 @@ class ExportProjectDialog {
     this._pdfPreview = new PdfPreview(preview);
     this._pdfPreview.element.classList.add('export-modal_pdf-preview', 'hidden');
     this._pdfPrint = null;
-    this._pdfStatus = q('pdf-status');
     // print layouts of the current content, reused when only page options change
     this._layoutCache = new Map();
     this._layoutCacheKey = null;
@@ -239,6 +237,8 @@ class ExportProjectDialog {
       this._frame.contentDocument?.addEventListener('click', event => this._onPreviewClick(event));
     });
     this._loading = createLoadingOverlay(preview, { label: t('exportModals.project.building') });
+    // the first print is shown while the page numbers are filled in
+    this._pdfStatus = createLoadingStatus(preview);
 
     this._tagSelection = new TagSelection(q('tags'), {
       getProject: () => this._project,
@@ -804,7 +804,7 @@ class ExportProjectDialog {
     this._buildController = null;
     this._loading.hide();
     this._loading.setLabel(t('exportModals.project.building'));
-    this._pdfStatus.classList.add('hidden');
+    this._pdfStatus.hide();
   }
 
   _showMessage(text) {
@@ -923,17 +923,17 @@ class ExportProjectDialog {
       if (signal.aborted)
         return;
       if (firstShown)
-        this._pdfStatus.textContent = t('exportModals.project.pdfPageNumbers', { percent: percent(fraction) });
+        this._pdfStatus.setLabel(t('exportModals.project.pdfPageNumbers', { percent: percent(fraction) }));
       else
         this._loading.setLabel(t('exportModals.project.buildingPercent', { percent: percent(fraction) }));
     };
     const onFirstPass = data => {
-      this._pdfStatus.textContent = t('exportModals.project.pdfPageNumbers', { percent: percent(lastFraction) });
+      this._pdfStatus.setLabel(t('exportModals.project.pdfPageNumbers', { percent: percent(lastFraction) }));
       firstShown = this._pdfPreview.show(data, { signal }).then(() => {
         if (signal.aborted)
           return;
         this._loading.hide();
-        this._pdfStatus.classList.remove('hidden');
+        this._pdfStatus.show();
       });
     };
 
@@ -969,7 +969,7 @@ class ExportProjectDialog {
     }
     if (!signal.aborted) {
       this._loading.hide();
-      this._pdfStatus.classList.add('hidden');
+      this._pdfStatus.hide();
     }
   }
 
@@ -1009,7 +1009,7 @@ class ExportProjectDialog {
 
   _showPreviewError(message) {
     this._loading.hide();
-    this._pdfStatus.classList.add('hidden');
+    this._pdfStatus.hide();
     this._frame.classList.add('hidden');
     this._pdfPreview.element.classList.add('hidden');
     this._showMessage(t('exportModals.project.previewFailed', { message }));

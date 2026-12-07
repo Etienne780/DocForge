@@ -8,7 +8,8 @@ import {
   modifyThemeValue,
   getStoredEntry,
   getThemeValue,
-  getEntry
+  getEntry,
+  getSchemaEntry
 } from '@data/DocThemeManager.js';
 
 const checkboxEventRemoveCB = [];
@@ -42,6 +43,36 @@ export function resetThemeContent(content, theme) {
   eventBus.emit('themeEditor:update:display');
 
   return true;
+}
+
+/**
+ * The theme field (element with data-key + data-type) at `target`: the field itself or,
+ * on the row of an "active" checkbox, the field that checkbox switches. null if none.
+ * @param {Element} target
+ * @param {HTMLElement} content - container of the fields
+ * @returns {HTMLElement|null}
+ */
+export function findThemeField(target, content) {
+  const field = target.closest('[data-key][data-type]');
+  if (field && content.contains(field))
+    return field;
+  const selector = target.closest('.item')?.querySelector(':scope > [data-checkbox-target]')?.dataset.checkboxTarget;
+  const switched = selector ? content.querySelector(selector) : null;
+  return switched?.matches('[data-key][data-type]') ? switched : null;
+}
+
+/** True if the field's value and active state are the defaults. */
+export function isThemeFieldDefault(field, theme) {
+  const entry = getEntry(theme, field.dataset.key);
+  const schema = getSchemaEntry(field.dataset.key);
+  return !entry || !schema || (entry.value === schema.value && entry.active === schema.active);
+}
+
+/** Resets one theme field (findThemeField) to its default and shows it. */
+export function resetThemeField(field, theme) {
+  resetThemeSettings(getOpenProject(), theme, [field.dataset.key]);
+  _updateThemeElement(field, field.dataset.key, field.dataset.type, theme);
+  eventBus.emit('themeEditor:update:display');
 }
 
 /**
