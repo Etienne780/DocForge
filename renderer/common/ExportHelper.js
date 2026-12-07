@@ -426,6 +426,8 @@ export async function buildExportUnitPdf(unit, theme, { pdf, tocTitle, headerTex
     if (id === progressId)
       onProgress(0.3 + 0.7 * fraction);
   });
+  const cancel = () => window.electronAPI.cancelPdf(progressId);
+  signal?.addEventListener('abort', cancel, { once: true });
   try {
     const data = await window.electronAPI.printToPDF(result.html, {
       pageSize: pdf.pageSize,
@@ -439,7 +441,11 @@ export async function buildExportUnitPdf(unit, theme, { pdf, tocTitle, headerTex
     });
     signal?.throwIfAborted();
     return { data, msg: null };
+  } catch (error) {
+    signal?.throwIfAborted();
+    throw error;
   } finally {
+    signal?.removeEventListener('abort', cancel);
     unsubscribe();
   }
 }

@@ -141,6 +141,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // ─── PDF ─────────────────────────────────────────────────────
   /** Prints a standalone HTML document to PDF (main/ipc/PdfHandler.js). Returns a Uint8Array. */
   printToPDF: (html, options) => ipcRenderer.invoke('pdf:print', html, options),
+  /** Stops the print with this options.progressId. */
+  cancelPdf: (progressId) => ipcRenderer.send('pdf:cancel', progressId),
   /** cb({ id, fraction }) while printing (options.progressId); returns an unsubscribe fn. */
   onPdfProgress: (cb) => {
     const listener = (event, progress) => cb(progress);

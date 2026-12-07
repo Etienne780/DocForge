@@ -878,7 +878,7 @@ class ExportProjectDialog {
 
   /** Desktop PDF: prints the file like the export and shows its pages. */
   async _updatePdfPreview(project, unit, signal) {
-    // the main process can't abort a print: one at a time
+    // one print at a time: the aborted previous one is cancelled in main, wait for its end
     const previous = this._pdfPrint;
     const print = (async () => {
       await previous?.catch(() => {});

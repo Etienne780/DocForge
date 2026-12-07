@@ -35,7 +35,6 @@ html.print-doc body {
   break-after: avoid;
 }
 
-.print-doc tr,
 .print-doc img {
   break-inside: avoid;
 }
@@ -49,6 +48,18 @@ html.print-doc body {
 
 .print-doc .code-copy {
   display: none;
+}
+
+/* table stripes / highlights as colors: Chromium prints the gradient layers of Tables.css as
+   images (a few hundred cells: a minute instead of seconds). Row layer on the row, column / cell layer on the cell. */
+.print-doc tr {
+  break-inside: avoid;
+  background-color: var(--tbl-hl-row, var(--tbl-stripe-row, transparent));
+}
+
+.print-doc td {
+  background-image: none !important;
+  background-color: var(--tbl-hl-cell, var(--tbl-hl-col, var(--tbl-stripe-col, transparent)));
 }
 
 /* ::: sections are printed open */

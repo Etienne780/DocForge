@@ -2315,7 +2315,7 @@ A second export while one runs is refused with a toast.
 Export dialog (`core/modal/export/ExportProjectModal.js`, `show:modal:exportProject`): settings left (profile, format,
 file name, doc theme / scope / split for HTML and PDF, PDF options, tags via `TagSelection`, starts with the preview
 filter), live preview right (HTML: the built document, debounced, opens the active entry; PDF desktop: the real PDF
-(`buildExportUnitPdf`, one print at a time since main can't abort it) shown by `PdfPreview` (`@common/PdfPreview.js`:
+(`buildExportUnitPdf`, one print at a time, a stale one is cancelled via `pdf:cancel`) shown by `PdfPreview` (`@common/PdfPreview.js`:
 pdf.js legacy build in the renderer, pages drawn on canvases when scrolled into view, `show(data, { signal })`,
 `clear()`); PDF web: the print layout as HTML, pages at paper width, page breaks dashed; project / folder: the
 exported entries). The chosen theme replaces
@@ -2754,6 +2754,7 @@ openFolder(path) / showInFolder(path)
 trashPath(path)              // moves to the OS trash -> { ok, error }
 printToPDF(html, options)    // -> Uint8Array, see pdf:print
 onPdfProgress(cb)            // cb({ id, fraction }) of pdf:print with options.progressId; returns unsubscribe
+cancelPdf(progressId)        // stops that pdf:print (it rejects)
 send(channel, data) / receive(channel, cb)
 ```
 
@@ -2778,7 +2779,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 | fs | `fs:write`, `fs:read`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
 | updater | `updater:checkForUpdates`, `updater:download`, `updater:installNow` (+ events `updater:checking/available/notAvailable/progress/downloaded/error`) |
-| pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) reads the named destinations of the TOC links (page of every entry), the page numbers are filled into the TOC, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer). `@page { background: var(--bg) }` (Print.css) fills the page margins too |
+| pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) reads the named destinations of the TOC links (page of every entry), the page numbers are filled into the TOC, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer), `pdf:cancel` (progressId) stops it. Print.css replaces the gradient layers of table stripes / highlights (Tables.css) by background colors: Chromium prints gradients as images (very slow). `@page { background: var(--bg) }` (Print.css) fills the page margins too |
 | watcher | `watcher:watch-project`, `watcher:unwatch-project`, `watcher:ignore-next-change`, `watcher:ignore-path-tree`, `watcher:release-path-tree`, `watcher:is-path-ignored`, `watcher:is-watching` (+ events `watcher:file-changed`, `watcher:error`) |
 
 ---

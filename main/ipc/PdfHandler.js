@@ -14,15 +14,30 @@ const loadPdfjs = () => (pdfjsPromise ??= import('pdfjs-dist/legacy/build/pdf.mj
  * to PDF in a hidden window. With tocPages the table of contents gets its page numbers: a first print
  * tells the page of every entry (named destinations of the TOC links, read with pdf.js), then the
  * numbers are filled in and it is printed again.
+ * 'pdf:cancel' (progressId): stops that print, its 'pdf:print' rejects.
  */
 export function registerPdfHandlers() {
+  const running = new Map(); // progressId -> cancel
   ipcMain.handle('pdf:print', async (event, html, options = {}) => {
+    const id = options.progressId;
     const report = fraction => {
-      if (options.progressId != null && !event.sender.isDestroyed())
-        event.sender.send('pdf:progress', { id: options.progressId, fraction });
+      if (id != null && !event.sender.isDestroyed())
+        event.sender.send('pdf:progress', { id, fraction });
     };
-    return printHtmlToPdf(html, options, report);
+    let cancel = () => {};
+    const cancelled = new Promise((resolve, reject) => {
+      cancel = () => reject(new Error('PDF print cancelled'));
+    });
+    cancelled.catch(() => {});
+    if (id != null)
+      running.set(id, cancel);
+    try {
+      return await printHtmlToPdf(html, options, report, cancelled);
+    } finally {
+      running.delete(id);
+    }
   });
+  ipcMain.on('pdf:cancel', (event, id) => running.get(id)?.());
 }
 
 /**
@@ -36,9 +51,10 @@ export function registerPdfHandlers() {
  * @param {boolean} [options.footer=false] - page number "x / y"
  * @param {boolean} [options.tocPages=false] - fill in the page numbers of the table of contents
  * @param {(fraction: number) => void} [report] - progress 0..1
+ * @param {Promise<never>} [cancelled] - rejects when the print is cancelled
  * @returns {Promise<Uint8Array>}
  */
-async function printHtmlToPdf(html, options, report = () => {}) {
+async function printHtmlToPdf(html, options, report = () => {}, cancelled = new Promise(() => {})) {
   // .html, so the window loads it as a page
   const tempPath = path.join(app.getPath('temp'), `doc-forge-print-${crypto.randomUUID()}.html`);
   const window = new BrowserWindow({
@@ -53,20 +69,22 @@ async function printHtmlToPdf(html, options, report = () => {}) {
   window.webContents.on('will-navigate', event => event.preventDefault());
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 
+  // every step ends early on cancel, the window is destroyed in finally
+  const step = promise => Promise.race([promise, cancelled]);
   try {
-    await fs.promises.writeFile(tempPath, html, 'utf8');
-    await window.loadFile(tempPath);
+    await step(fs.promises.writeFile(tempPath, html, 'utf8'));
+    await step(window.loadFile(tempPath));
     report(0.15);
 
     const printOptions = _getPrintOptions(options);
-    let data = await window.webContents.printToPDF(printOptions);
+    let data = await step(window.webContents.printToPDF(printOptions));
     if (options.tocPages) {
       report(0.55);
-      const pages = await _findEntryPages(data);
+      const pages = await step(_findEntryPages(data));
       if (Object.keys(pages).length) {
-        await window.webContents.executeJavaScript(`(${_fillTocPages.toString()})(${JSON.stringify(pages)})`);
+        await step(window.webContents.executeJavaScript(`(${_fillTocPages.toString()})(${JSON.stringify(pages)})`));
         report(0.6);
-        data = await window.webContents.printToPDF(printOptions);
+        data = await step(window.webContents.printToPDF(printOptions));
       }
     }
     report(1);
