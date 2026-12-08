@@ -91,8 +91,6 @@ export default class LangPreviewArea extends Component {
       onStop: () => this._setMode('live'),
     });
 
-    // Ctrl+Z / Ctrl+Y like in the doc editor: an own text history per example (the browser one
-    // is lost when the text is set from code, e.g. switching the example)
     this._textHistory = new EditorTextHistory(input, () => this._historyKey());
 
     this._exampleMenu = new ExampleMenu(this.element('examples'), {

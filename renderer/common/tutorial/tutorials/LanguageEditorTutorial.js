@@ -60,12 +60,14 @@ print(isLeapYear(2024), year, myfunc, funcs)
 //          finds: text the pattern must match completely, notIn: text it must not match anywhere
 //          above: rule names ('@include' = the include of general) it has to stand above
 // include: { state, include: 'general' } - an include rule of general, the last rule of the state
+// state:   { newState } - a state the user creates, first spec of the step
 
 const SPECS = {
   funcStart: [
     { state: 'root', name: 'funcStart', pattern: '\\bfunc\\b', finds: 'func', notIn: 'myfunc funcs', tokenType: TokenType.KEYWORD },
   ],
   funcHeader: [
+    { newState: 'funcHeader' },
     { state: 'root', name: 'funcStart', transition: { type: TransitionType.PUSH, target: 'funcHeader' } },
   ],
   funcName: [
@@ -73,6 +75,7 @@ const SPECS = {
       register: { type: TokenType.FUNCTION, scope: RegisterScope.GLOBAL } },
   ],
   paramsOpen: [
+    { newState: 'funcParams' },
     { state: 'funcHeader', name: 'paramsOpen', pattern: '\\(', finds: '(', tokenType: TokenType.PUNCTUATION,
       transition: { type: TransitionType.SET, target: 'funcParams' } },
   ],
@@ -81,6 +84,7 @@ const SPECS = {
       register: { type: TokenType.PARAMETER, scope: RegisterScope.STATE } },
   ],
   paramsClose: [
+    { newState: 'funcBody' },
     { state: 'funcParams', name: 'paramsClose', pattern: '\\)', finds: ')', tokenType: TokenType.PUNCTUATION,
       transition: { type: TransitionType.SET, target: 'funcBody' } },
     { state: 'funcParams', include: GENERAL },
@@ -94,10 +98,12 @@ const SPECS = {
     { state: 'root', include: GENERAL },
   ],
   ifStart: [
+    { newState: 'condition' },
     { state: 'funcBody', name: 'ifStart', pattern: '\\bif\\b', finds: 'if', notIn: 'lift iffy', tokenType: TokenType.KEYWORD,
       transition: { type: TransitionType.PUSH, target: 'condition' }, above: ['@include'] },
   ],
   condition: [
+    { newState: 'ifBody' },
     { state: 'condition', name: 'condEnd', pattern: '\\)', finds: ')', tokenType: TokenType.PUNCTUATION,
       transition: { type: TransitionType.SET, target: 'ifBody' } },
     { state: 'condition', include: GENERAL },
@@ -192,6 +198,11 @@ function specChecks(ctx, specs) {
   const add = (spec, part, label, done) => checks.push({ spec, part, label, done: !!done });
 
   for (const spec of specs) {
+    if (spec.newState) {
+      add(spec, 'state', tx('check.state', { state: spec.newState }), findState(lang, spec.newState));
+      continue;
+    }
+
     const syntaxState = findState(lang, spec.state);
 
     if (spec.include) {
@@ -244,6 +255,8 @@ function specTarget(ctx, specs) {
     return propertiesPanel();
 
   const { spec, part } = open;
+  if (part === 'state')
+    return addStateButton();
   const syntaxState = findState(lang, spec.state);
   if (!syntaxState)
     return addStateButton();
@@ -285,6 +298,10 @@ function applySpecs(ctx, specs, label) {
     };
 
     for (const spec of specs) {
+      if (spec.newState) {
+        ensureState(spec.newState);
+        continue;
+      }
       const syntaxState = ensureState(spec.state);
       if (spec.include) {
         const target = ensureState(spec.include);
@@ -325,7 +342,7 @@ function applySpecs(ctx, specs, label) {
     }
 
     // order: "above" rules before the others, includes stay last
-    for (const spec of specs) {
+    for (const spec of specs.filter(s => !s.newState)) {
       const syntaxState = findState(lang, spec.state);
       const rule = spec.name && findRule(syntaxState, spec.name);
       for (const name of spec.above ?? []) {
@@ -344,7 +361,7 @@ function applySpecs(ctx, specs, label) {
 function buildStep(key, textVars = () => ({})) {
   return {
     title: () => tx(`steps.${key}.title`),
-    text: () => tx(`steps.${key}.text`, { pattern: SPECS[key][0].pattern ?? '', ...textVars() }),
+    text: () => tx(`steps.${key}.text`, { pattern: SPECS[key].find(s => s.pattern)?.pattern ?? '', ...textVars() }),
     target: ctx => specTarget(ctx, SPECS[key]),
     checks: ctx => specChecks(ctx, SPECS[key]),
     apply: ctx => applySpecs(ctx, SPECS[key], tx(`steps.${key}.title`)),

@@ -96,6 +96,12 @@ export default {
 
     check: {
 
+      state: {
+        vars: ['state'],
+        en: 'State `{state}` created',
+        de: 'Zustand `{state}` angelegt'
+      },
+
       rule: {
         vars: ['rule', 'state'],
         en: 'Rule `{rule}` in `{state}`',
@@ -247,8 +253,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Now you create your first rule in the state `root`, the state DocForge is in at the start of the code.\n1. Click **+** on the row of `root` in the tree.\n2. Select the new rule and type `funcStart` into the name field at the top of the properties panel.\n3. In the section **Pattern**, enter `{pattern}` into the field **Regex**.\n4. In the section **Action**, choose `keyword` as **Token type**.\n\nA regex is a search pattern: letters stand for themselves, some characters have a special meaning. `\\b` means "a word starts or ends here". Without it the pattern would also find the `func` in `myfunc` and `funcs` in the last line and start a function there.\n\nThe next steps only name the section and field, e.g. **Pattern › Regex**.',
-          de: 'Jetzt legst du deine erste Regel im Zustand `root` an, dem Zustand, in dem DocForge am Anfang des Codes ist.\n1. Klicke im Baum auf **+** in der Zeile von `root`.\n2. Wähle die neue Regel aus und trage `funcStart` in das Namensfeld oben im Eigenschaften-Panel ein.\n3. Trage im Abschnitt **Muster** `{pattern}` in das Feld **Regex** ein.\n4. Wähle im Abschnitt **Aktion** `keyword` als **Token-Typ**.\n\nEine Regex ist ein Suchmuster: Buchstaben stehen für sich selbst, einige Zeichen haben eine besondere Bedeutung. `\\b` bedeutet „hier beginnt oder endet ein Wort“. Ohne `\\b` würde das Muster auch das `func` in `myfunc` und `funcs` in der letzten Zeile finden und dort eine Funktion starten.\n\nDie nächsten Schritte nennen nur noch Abschnitt und Feld, z. B. **Muster › Regex**.'
+          en: 'Now you create your first rule in the state `root`, the state DocForge is in at the start of the code.\n1. Click **Add rule** below `root` in the tree.\n2. Name the new rule `funcStart` and select it.\n3. In the section **Pattern**, enter `{pattern}` into the field **Regex**.\n4. In the section **Action**, choose `keyword` as **Token type**.\n\nA regex is a search pattern: letters stand for themselves, some characters have a special meaning. `\\b` means "a word starts or ends here". Without it the pattern would also find the `func` in `myfunc` and `funcs` in the last line and start a function there.\n\nThe next steps only name the section and field, e.g. **Pattern › Regex**.',
+          de: 'Jetzt legst du deine erste Regel im Zustand `root` an, dem Zustand, in dem DocForge am Anfang des Codes ist.\n1. Klicke im Baum unter `root` auf **Regel hinzufügen**.\n2. Nenne die neue Regel `funcStart` und wähle sie aus.\n3. Trage im Abschnitt **Muster** `{pattern}` in das Feld **Regex** ein.\n4. Wähle im Abschnitt **Aktion** `keyword` als **Token-Typ**.\n\nEine Regex ist ein Suchmuster: Buchstaben stehen für sich selbst, einige Zeichen haben eine besondere Bedeutung. `\\b` bedeutet „hier beginnt oder endet ein Wort“. Ohne `\\b` würde das Muster auch das `func` in `myfunc` und `funcs` in der letzten Zeile finden und dort eine Funktion starten.\n\nDie nächsten Schritte nennen nur noch Abschnitt und Feld, z. B. **Muster › Regex**.'
         },
       },
 
@@ -260,8 +266,8 @@ export default {
         },
 
         text: {
-          en: 'Create the state `funcHeader` (**Add state** at the top of the tree). Then select `funcStart` again and set **Action › Transition** to `push` → `funcHeader`.\n\n**push** means: switch to the new state and remember the old one, to come back to it later. For this DocForge puts the states on top of each other like a pile, the **stack**. The top one is the current state, below it lie the ones it can go back to.',
-          de: 'Lege den Zustand `funcHeader` an (**Zustand hinzufügen** oben im Baum). Wähle dann wieder `funcStart` aus und stelle **Aktion › Übergang** auf `push` → `funcHeader`.\n\n**push** heißt: Wechsle in den neuen Zustand und merke dir den alten, um später dorthin zurückzukehren. Dafür legt DocForge die Zustände wie einen Stapel übereinander, den **Stack**. Der oberste ist der aktuelle Zustand, darunter liegen die, zu denen es zurückkehren kann.'
+          en: '1. Create the state `funcHeader` (**Add state** at the top of the tree).\n2. Select `funcStart` again and set **Action › Transition** to `push` → `funcHeader`.\n\n**push** means: switch to the new state and remember the old one, to come back to it later. For this DocForge puts the states on top of each other like a pile, the **stack**. The top one is the current state, below it lie the ones it can go back to.',
+          de: '1. Lege den Zustand `funcHeader` an (**Zustand hinzufügen** oben im Baum).\n2. Wähle wieder `funcStart` aus und stelle **Aktion › Übergang** auf `push` → `funcHeader`.\n\n**push** heißt: Wechsle in den neuen Zustand und merke dir den alten, um später dorthin zurückzukehren. Dafür legt DocForge die Zustände wie einen Stapel übereinander, den **Stack**. Der oberste ist der aktuelle Zustand, darunter liegen die, zu denen es zurückkehren kann.'
         },
       },
 
@@ -301,8 +307,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Create the state `funcParams`. Then add the rule `paramsOpen` to `funcHeader`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `punctuation`\n**Action › Transition**: `set` → `funcParams`\n\nThe `\\` in front is needed because `(` has a special meaning in a regex.\n\n**set** means: switch to the new state without remembering the old one. The function head is done, the parameters come next, and DocForge never has to go back into the head. With push, `funcHeader` would stay on the stack, and at the end of the function DocForge would land in the head again.',
-          de: 'Lege den Zustand `funcParams` an. Füge dann `funcHeader` die Regel `paramsOpen` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `punctuation`\n**Aktion › Übergang**: `set` → `funcParams`\n\nDas `\\` davor ist nötig, weil `(` in einer Regex eine besondere Bedeutung hat.\n\n**set** heißt: Wechsle in den neuen Zustand, ohne dir den alten zu merken. Der Funktionskopf ist fertig, danach kommen die Parameter, und in den Kopf muss DocForge nie zurück. Mit push bliebe `funcHeader` auf dem Stack liegen, und am Ende der Funktion würde DocForge wieder im Kopf landen.'
+          en: '1. Create the state `funcParams`.\n2. Add the rule `paramsOpen` to `funcHeader`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `punctuation`\n**Action › Transition**: `set` → `funcParams`\n\nThe `\\` in front is needed because `(` has a special meaning in a regex.\n\n**set** means: switch to the new state without remembering the old one. The function head is done, the parameters come next, and DocForge never has to go back into the head. With push, `funcHeader` would stay on the stack, and at the end of the function DocForge would land in the head again.',
+          de: '1. Lege den Zustand `funcParams` an.\n2. Füge `funcHeader` die Regel `paramsOpen` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `punctuation`\n**Aktion › Übergang**: `set` → `funcParams`\n\nDas `\\` davor ist nötig, weil `(` in einer Regex eine besondere Bedeutung hat.\n\n**set** heißt: Wechsle in den neuen Zustand, ohne dir den alten zu merken. Der Funktionskopf ist fertig, danach kommen die Parameter, und in den Kopf muss DocForge nie zurück. Mit push bliebe `funcHeader` auf dem Stack liegen, und am Ende der Funktion würde DocForge wieder im Kopf landen.'
         },
       },
 
@@ -329,8 +335,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Create the state `funcBody`. Then add the rule `paramsClose` to `funcParams`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `punctuation`\n**Action › Transition**: `set` → `funcBody`\n\nThe comma is still grey: the rules of `general` only apply in states that include them. Add one more rule as the last rule of `funcParams`, set **General › Rule type** to **Include** and choose `general` under **Include › Include the rules of state**. An include takes over all rules of another state at this position.\n\nAs `funcParams` switches to `funcBody` with set, the place in the stack stays the same: the parameters are still known in the function body.',
-          de: 'Lege den Zustand `funcBody` an. Füge dann `funcParams` die Regel `paramsClose` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `punctuation`\n**Aktion › Übergang**: `set` → `funcBody`\n\nDas Komma ist noch grau: Die Regeln von `general` gelten nur in Zuständen, die sie einbinden. Füge `funcParams` noch eine Regel als letzte Regel hinzu, stelle **Allgemein › Regeltyp** auf **Include** und wähle unter **Include › Regeln dieses Zustands einbinden** `general`. Ein Include übernimmt an dieser Stelle alle Regeln eines anderen Zustands.\n\nWeil `funcParams` mit set zu `funcBody` wechselt, bleibt der Platz im Stack derselbe: Die Parameter sind auch im Funktionsrumpf noch bekannt.'
+          en: '1. Create the state `funcBody`.\n2. Add the rule `paramsClose` to `funcParams`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `punctuation`\n**Action › Transition**: `set` → `funcBody`\n\nThe comma is still grey: the rules of `general` only apply in states that include them. Add one more rule as the last rule of `funcParams`, set **General › Rule type** to **Include** and choose `general` under **Include › Include the rules of state**. An include takes over all rules of another state at this position.\n\nAs `funcParams` switches to `funcBody` with set, the place in the stack stays the same: the parameters are still known in the function body.',
+          de: '1. Lege den Zustand `funcBody` an.\n2. Füge `funcParams` die Regel `paramsClose` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `punctuation`\n**Aktion › Übergang**: `set` → `funcBody`\n\nDas Komma ist noch grau: Die Regeln von `general` gelten nur in Zuständen, die sie einbinden. Füge `funcParams` noch eine Regel als letzte Regel hinzu, stelle **Allgemein › Regeltyp** auf **Include** und wähle unter **Include › Regeln dieses Zustands einbinden** `general`. Ein Include übernimmt an dieser Stelle alle Regeln eines anderen Zustands.\n\nWeil `funcParams` mit set zu `funcBody` wechselt, bleibt der Platz im Stack derselbe: Die Parameter sind auch im Funktionsrumpf noch bekannt.'
         },
       },
 
@@ -384,8 +390,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Create the state `condition`. Then add the rule `ifStart` to `funcBody`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `keyword`\n**Action › Transition**: `push` → `condition`\n\n`if` is not recognized as keyword yet: the new rule is below the include, so the rule `identifiers` of `general` finds `if` first. Remember: the first rule that fits wins. Move `ifStart` above the include (drag it or use **Move up**).\n\npush fits here, because after the if block DocForge should go back to the function body.',
-          de: 'Lege den Zustand `condition` an. Füge dann `funcBody` die Regel `ifStart` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `keyword`\n**Aktion › Übergang**: `push` → `condition`\n\n`if` wird noch nicht als Schlüsselwort erkannt: Die neue Regel steht unter dem Include, deshalb findet die Regel `identifiers` aus `general` das `if` zuerst. Denk dran: Die erste passende Regel gewinnt. Schiebe `ifStart` über das Include (ziehen oder **Nach oben**).\n\nHier passt push, weil DocForge nach dem if-Block in den Funktionsrumpf zurückkehren soll.'
+          en: '1. Create the state `condition`.\n2. Add the rule `ifStart` to `funcBody`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `keyword`\n**Action › Transition**: `push` → `condition`\n\n`if` is not recognized as keyword yet: the new rule is below the include, so the rule `identifiers` of `general` finds `if` first. Remember: the first rule that fits wins. Move `ifStart` above the include (drag it or use **Move up**).\n\npush fits here, because after the if block DocForge should go back to the function body.',
+          de: '1. Lege den Zustand `condition` an.\n2. Füge `funcBody` die Regel `ifStart` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `keyword`\n**Aktion › Übergang**: `push` → `condition`\n\n`if` wird noch nicht als Schlüsselwort erkannt: Die neue Regel steht unter dem Include, deshalb findet die Regel `identifiers` aus `general` das `if` zuerst. Denk dran: Die erste passende Regel gewinnt. Schiebe `ifStart` über das Include (ziehen oder **Nach oben**).\n\nHier passt push, weil DocForge nach dem if-Block in den Funktionsrumpf zurückkehren soll.'
         },
       },
 
@@ -398,8 +404,8 @@ export default {
 
         text: {
           vars: ['pattern'],
-          en: 'Create the state `ifBody`. Then add the rule `condEnd` to `condition`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `punctuation`\n**Action › Transition**: `set` → `ifBody`\n\nAfter that include `general` as the last rule.\n\nCondition and block follow each other like head and body of the function, so set again.',
-          de: 'Lege den Zustand `ifBody` an. Füge dann `condition` die Regel `condEnd` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `punctuation`\n**Aktion › Übergang**: `set` → `ifBody`\n\nBinde danach `general` als letzte Regel ein.\n\nBedingung und Block folgen aufeinander wie Kopf und Rumpf der Funktion, deshalb wieder set.'
+          en: '1. Create the state `ifBody`.\n2. Add the rule `condEnd` to `condition`:\n**Pattern › Regex**: `{pattern}`\n**Action › Token type**: `punctuation`\n**Action › Transition**: `set` → `ifBody`\n\nAfter that include `general` as the last rule.\n\nCondition and block follow each other like head and body of the function, so set again.',
+          de: '1. Lege den Zustand `ifBody` an.\n2. Füge `condition` die Regel `condEnd` hinzu:\n**Muster › Regex**: `{pattern}`\n**Aktion › Token-Typ**: `punctuation`\n**Aktion › Übergang**: `set` → `ifBody`\n\nBinde danach `general` als letzte Regel ein.\n\nBedingung und Block folgen aufeinander wie Kopf und Rumpf der Funktion, deshalb wieder set.'
         },
       },
 
