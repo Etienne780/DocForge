@@ -84,28 +84,14 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 |---|---|---|---|---|
 | `isFirstLaunch` | `bool` | `true` | `state` | First launch after installation |
 | `hasViewedOverview` | `bool` | `false` | `state` | Overview modal dismissed at least once |
-| `colorMode` | `string` | `'system'` | `state` | `'system'` \| `'dark'` \| `'light'`, app color mode (preferences, command "App: color mode"); `'system'` follows `prefers-color-scheme` |
-| `isDarkMode` | `bool` | `true` | — (runtime) | Resolved `colorMode`, set only by `initColorMode()` (`@data/AppThemeManager.js`), read it for the active variant |
-| `projectEditorMode` | `string` | `'split'` | `state` | `'split'` \| `'editor'` \| `'preview'` |
+| `isDarkMode` | `bool` | `true` | — (runtime) | Resolved `settings.colorMode`, set only by `initColorMode()` (`@data/AppThemeManager.js`), read it for the active variant |
 | `appereanceSortAction` | `string` | `'none'` | `state` | Sort mode in the Appearance Manager (`SortingActions` component) |
-| `hideWebProjectLimitWarn` | `bool` | `false` | `state` | Web only: hides the warning when opening a project would exceed `MAX_NUMBER_OF_RECENT_PROJECTS` |
-| `docEditorWordWrapEnabled` | `bool` | `false` | `state` | Word wrap in the doc editor textarea |
-| `docEditorLineNumbersEnabled` | `bool` | `true` | `state` | Line numbers left of the doc editor textarea (`EditorLineNumbers`), also `Editor:lineNumbersOn` / `Off` / `Toggle` (no key) |
 | `skippedUpdateVersion` | `string\|null` | `null` | `state` | Version the user chose to skip in the update modal |
 | `latestKnownVersion` | `string\|null` | `null` | `state` | Newest version the auto-updater reported (also when skipped), the info modal shows it next to `APP_VERSION` if it is newer |
 | `editorColors` | `Object` | `{ dark: {}, light: {} }` | `state` | Legacy: doc editor colors from before app themes. If set, `initAppThemes()` turns them into the custom theme "My editor colors", selects it and empties the key |
-| `appThemeId` | `string` | `'docforge'` | `state` | Selected app theme (`@data/AppThemeManager.js`), the variant follows `isDarkMode`; an unknown id falls back to `docforge` on start |
-| `colorPickerMode` | `string` | `'sv-square'` | `state` | View of every color picker: `'sv-square'` \| `'hsl-wheel'` \| `'hsl-sliders'` \| `'rgb-sliders'` (`@common/ColorPicker.js`) |
-| `themePreviewHighlightAmount` | `number` | `10` | `state` | % white mixed into the hovered color in the theme editor preview (0 - 100, 0 = off) |
-| `themePreviewHighlightDuration` | `number` | `1200` | `state` | ms of one pulse step of that color (200 - 2000) |
-| `rememberEntryScroll` | `bool` | `true` | `state` | Doc editor: reopening an entry restores the editor / preview scroll position of its last visit (session only, `project.session.entryScroll`) |
-| `historySize` | `number` | `100` | `state` | Max undo steps of the open project (10-500, `NUMBER_RANGES`), see Undo / Redo in §5 |
-| `defaultTabSize` | `number` | `2` | `state` | `settings.tabSize` of new projects (1-16, `TAB_SIZE_RANGE`), Preferences -> Editor |
-| `uiLanguage` | `string` | `'auto'` | `state` | UI language: `'auto'` (system language, English if not supported) or an id of `UI_LANGUAGES` (`core/i18n/Languages.js`), see I18n in §6 |
 | `languageEditorPreviewWrap` / `languageEditorPreviewWhitespace` | `boolean` | `false` | `state` | Word wrap / whitespace markers of the language editor preview |
 | `languageEditorPreviewStyles` | `object` | `{}` | `state` | Style of the language editor preview per project and language: `{ "<projectId>:<langId>": styleId }` (`getPreviewStyleId()` / `setPreviewStyleId()` in `views/languageEditor/components/helpers/LangEditorHelper.js`) |
 | `tutorialsSeen` | `object` | `{}` | `state` | `{ [viewId]: true }`: tutorials that were started once, they don't start on their own again (`@common/tutorial/TutorialManager.js`, §18) |
-| `shortcutOverrides` | `object` | `{}` | `state` | User keys of the shortcuts: `{ "<context>:<name>": combo \| '' }` (`''` = no key), only the ones that differ from the registered combo. Applied by `shortcutManager.setOverrides()` in `InitHotkeys.js`, saved on every change |
 | `recentProjects` | `Array` | `[]` | `recentProjects` | See [RecentProject](#recentproject) |
 | `projectPresets` | `Array` | `[]` | `projectPresets` | See [Project Preset](#project-preset-in-stateprojectpresets) |
 | `themePresets` | `Array` | `[]` | `themePresets` | User-saved theme templates |
@@ -113,8 +99,52 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 Keys marked `state` are in `PERSISTED_KEYS` and saved together via
 `state.uiStateSnapshot()`. The others have their own `StorageManager` slot.
 
-Number keys with a range are listed in `NUMBER_RANGES` (exported, `{ key: { min, max } }`, e.g. for a
-preferences UI). Loading clamps them; read them with `getStateNumber(key)`, which clamps a value set at runtime too.
+### Settings (`@core/Settings.js`)
+
+The preferences and the user keys of the shortcuts, apart from the UI state: own `StorageManager` slot
+`settings` (desktop `<userData>/data/settings.json`), exported as `.dfsettings` (FILE_FORMATS.md 3.6).
+
+**Import:** `import { settings, getSettingDefault, getSettingNumber, NUMBER_RANGES } from '@core/Settings.js'`
+
+```js
+settings.get(key) / settings.set(key, value)   // set fires settings:change and settings:change:<key>
+settings.snapshot({ withShortcuts? })          // settings envelope (slot, export), shortcuts as nested `shortcuts` envelope
+getSettingDefault(key)                         // e.g. "reset to default" in the preferences
+getSettingNumber(key)                          // clamped into NUMBER_RANGES (also a value set at runtime)
+readSettingsData(raw) -> { values, shortcuts | null } | null   // valid values of a settings envelope
+readShortcutsData(raw) / wrapShortcuts(overrides)              // shortcuts envelope (or the plain object before 3.0.0)
+```
+
+| Key | Type | Default | Notes |
+|---|---|---|---|
+| `colorMode` | `string` | `'system'` | `'system'` \| `'dark'` \| `'light'`, app color mode (preferences, command "App: color mode"); `'system'` follows `prefers-color-scheme` |
+| `projectEditorMode` | `string` | `'split'` | `'split'` \| `'editor'` \| `'preview'` |
+| `hideWebProjectLimitWarn` | `bool` | `false` | Web only: hides the warning when opening a project would exceed `MAX_NUMBER_OF_RECENT_PROJECTS` |
+| `docEditorWordWrapEnabled` | `bool` | `false` | Word wrap in the doc editor textarea |
+| `docEditorLineNumbersEnabled` | `bool` | `true` | Line numbers left of the doc editor textarea (`EditorLineNumbers`), also `Editor:lineNumbersOn` / `Off` / `Toggle` (no key) |
+| `appThemeId` | `string` | `'docforge'` | Selected app theme (`@data/AppThemeManager.js`), the variant follows `isDarkMode`; an unknown id falls back to `docforge` on start |
+| `colorPickerMode` | `string` | `'sv-square'` | View of every color picker: `'sv-square'` \| `'hsl-wheel'` \| `'hsl-sliders'` \| `'rgb-sliders'` (`@common/ColorPicker.js`) |
+| `themePreviewHighlightAmount` | `number` | `10` | % white mixed into the hovered color in the theme editor preview (0 - 100, 0 = off) |
+| `themePreviewHighlightDuration` | `number` | `1200` | ms of one pulse step of that color (200 - 2000) |
+| `rememberEntryScroll` | `bool` | `true` | Doc editor: reopening an entry restores the editor / preview scroll position of its last visit (session only, `project.session.entryScroll`) |
+| `historySize` | `number` | `100` | Max undo steps of the open project (10-500, `NUMBER_RANGES`), see Undo / Redo in §5 |
+| `defaultTabSize` | `number` | `2` | `settings.tabSize` of new projects (1-16, `TAB_SIZE_RANGE`), Preferences -> Editor |
+| `uiLanguage` | `string` | `'auto'` | UI language: `'auto'` (system language, English if not supported) or an id of `UI_LANGUAGES` (`core/i18n/Languages.js`), see I18n in §6 |
+| `shortcutOverrides` | `object` | `{}` | User keys of the shortcuts: `{ "<context>:<name>": combo \| '' }` (`''` = no key), only the ones that differ from the registered combo. Applied by `shortcutManager.setOverrides()` in `InitHotkeys.js`, saved on every change |
+
+Before 3.0.0 these keys were part of the `state` slot: `State._migrateUIState()` hands them to
+`settings.adoptLegacy()` (any UI state version), `settings.finishLoad()` (`InitStorage.js`, after every slot is
+loaded) uses them only if there was no `settings` slot; `removeUnknownProperties` drops them from the state.
+Old `shortcutOverrides` run the `shortcuts` migration (`migrateShortcuts()` in `@migration/SettingsMigration.js`).
+
+Files (`@data/SettingsTransfer.js`, dialogs in `@common/SettingsTransferModal.js`, buttons in Preferences ->
+General / Hotkeys): `exportSettingsFile({ withShortcuts })`, `exportShortcutsFile()`, `pickSettingsFile()`,
+`pickShortcutsFile()` (also takes the shortcuts of a `.dfsettings`), `applySettingsData(data, { withShortcuts })`
+(an unknown `appThemeId` is skipped), `applyShortcuts(overrides)` (replaces all user keys). The import asks
+whether to take the shortcuts; the checkbox is greyed out if the file has none (`askChoiceWithChecks` check `disabled`).
+
+To add a setting: key in `DEFAULT_SETTINGS` (+ `ALLOWED_VALUES` / `NUMBER_RANGES`), FILE_FORMATS.md 3.6,
+an entry in `SETTINGS` of the preferences view and its texts in `core/i18n/strings/Preferences.js`.
 
 ---
 
@@ -195,11 +225,13 @@ Emitted automatically by `state.set()` / `session.set()` / `.notify()` - never e
 |---|---|
 | `state:change` | `{ key, value, previousValue }` |
 | `state:change:<key>` | `{ value, previousValue }` |
+| `settings:change` | `{ key, value, previousValue }` (`settings.set()`) |
+| `settings:change:<key>` | `{ value, previousValue }` |
 | `session:change` | `{ key, value, previousValue }` |
 | `session:change:<key>` | `{ value, previousValue }` |
 | `session:change:openProject:<extension>` | Fired by `notifyOpenProjectChange` / `notifyProjectChange`, e.g. `:tabs`, `:tabs:nodes`, `:tabs:nodes:name`, `:tabs:nodes:type`, `:name`, `:themes`, `:settings`, `:languages`, `:languagesStyles`, `:exportProfiles` |
 
-`state:change` also schedules a debounced autosave (800 ms) in `StorageManager`.
+`state:change` and `settings:change` also schedule a debounced autosave (800 ms) in `StorageManager`.
 
 ### Storage Events
 
@@ -275,7 +307,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `backupManager:change` | - | `BackupManager` | `BackupManagerModal` |
 | `project:unsavedChange` | `{ project, unsaved }` (only when the flag flips) | `notifyProjectChange`, `markProjectSaved`, `setProjectVersion` | `Navbar`, `BackupManager` |
 | `appThemes:change` | - | `@data/AppThemeManager.js` (theme added, renamed, deleted, colors changed) | `PreferencesView` |
-| `i18n:change` | `{ language }` | `initI18n()` (`state.uiLanguage` changed and the resolved language is a different one) | `InitEvents` (loads `Titlebar` / `Navbar` again and shows the current route with `force`) |
+| `i18n:change` | `{ language }` | `initI18n()` (`settings.uiLanguage` changed and the resolved language is a different one) | `InitEvents` (loads `Titlebar` / `Navbar` again and shows the current route with `force`) |
 | `preferences:show-section` | `{ section \| null }` | `openPreferences()` while the preferences are open | `PreferencesView` (scrolls to the section) |
 | `history:change` | `{ project }` | `@data/ProjectHistory.js` (step recorded / merged, undo, redo, cleared) | - (for undo / redo buttons) |
 | `updater:status` | `status` | `UpdateManager` | `UpdateModal` |
@@ -872,7 +904,7 @@ shortcutManager.register('ctrl+s', action, { context: 'global' | [...], name, de
 // 'ctrl' maps to ⌘ on macOS. App shortcuts are registered in init/InitHotkeys.js.
 // `name` is the stable id of a shortcut (labels, dispatch, user keys), `description` is shown in the preferences.
 
-// user keys (preferences -> Hotkeys), stored in state.shortcutOverrides by InitHotkeys.js
+// user keys (preferences -> Hotkeys), stored in settings.shortcutOverrides by InitHotkeys.js
 shortcutManager.setOverrides({ 'docEditor:Format:bold': 'ctrl+alt+b', 'global:Save': '' })  // also applied on register()
 shortcutManager.getOverrides()                        // only the keys that differ from the registered combo
 shortcutManager.setShortcutCombo(context, name, combo) // '' = no key; setKeyComb(oldCombo, newCombo, ctx) does the same by combo
@@ -951,17 +983,19 @@ hub if none) and a search field (filters rows and hides empty sections) above th
 Shortcut context `preferences`.
 
 - Simple settings are entries of `SETTINGS` in the view: `{ section, key, type: toggle | select | number | range,
-  options?, unit? | unitKey?, step?, web?, apply? }`, one state key each. Texts come from
+  options?, unit? | unitKey?, step?, web?, apply? }`, one key of `@core/Settings.js` each. Texts come from
   `preferences.settings.<key>.label` / `.description` / `.options.<value>` (I18n in §6); `options` is a list of values or a
   function returning `[value, label]` pairs (language select), `unitKey` reads `preferences.units.<unitKey>`. Every change is
-  saved right away; the right click menu ("Reset to default", disabled when unchanged) sets `getStateDefault(key)`
-  (`State.js`). Numbers use `NUMBER_RANGES`. Changes made elsewhere update the rows (`state:change`).
+  saved right away; the right click menu ("Reset to default", disabled when unchanged) sets `getSettingDefault(key)`
+  (`Settings.js`). Numbers use `NUMBER_RANGES`. Changes made elsewhere update the rows (`settings:change`).
+  General ends with the settings file row (Import / Export, see Settings in §2).
 - Theme editor: below the settings a small sample (`_renderFlashPreview()`): the clicked color (background first)
   keeps pulsing with the current strength / speed while the values change (like `ThemeDocPreview`, animated
   `--pref-flash-amount`), hovering another color pulses that one for a moment. It is rebuilt when the app theme or mode changes.
 - App theme: theme select (built-in / custom), Edit (built-in: "Show") colors, Duplicate, Rename,
   Delete, Import, Export; see App themes below.
-- Hotkeys: only a row with the number of changed shortcuts and "Edit hotkeys…", which opens
+- Hotkeys: a row with the number of changed shortcuts and "Edit hotkeys…" (plus the shortcut file row: Import /
+  Export `.dfshortcuts`), which opens
   `openHotkeysModal()` from `@common/HotkeysModal.js` (also File -> Preferences -> Hotkeys, as
   `openPreferences('hotkeys')` opens the modal over the current view). The modal lists the shortcuts
   grouped by context (`CONTEXT_ORDER`), inside by area with a sub title: the name family before ':'
@@ -975,7 +1009,7 @@ Shortcut context `preferences`.
   other contexts) or cancel. Rows show the default if changed and other shortcuts with the same key.
   Styles `.hotkeys__*` in main.global.css.
 
-To add a setting: state key (+ `NUMBER_RANGES` for numbers) in `State.js`, then an entry in `SETTINGS` and its texts in `core/i18n/strings/Preferences.js`.
+To add a setting: see Settings in §2.
 
 ### App themes (`@data/AppThemeManager.js`)
 
@@ -986,17 +1020,17 @@ Colors of the app UI (not the doc themes of a project). A theme:
   DocForge has no colors of its own: its values are the `[data-theme]` blocks of `main.global.css`. Any color a
   theme doesn't have falls back to its `baseId` theme, then to DocForge (read from the hidden
   `.app-theme-probe` element with `data-theme="<mode>"`).
-- `applyAppTheme()` sets the colors of the active theme (`state.appThemeId`) and variant (`state.isDarkMode`)
+- `applyAppTheme()` sets the colors of the active theme (`settings.appThemeId`) and variant (`state.isDarkMode`)
   as CSS variables in a blob stylesheet (`:root:root { --name: value }`, above the main.global.css blocks
   whatever the order; `setStyleSheet('app-theme-colors', css)` from `@core/ScopedCss.js`, no inline styles on
   `<html>`); for DocForge the sheet is removed. Values that could end the rule (`; { } < > \` and comments) are
   skipped. The sheet loads async: `applyAppTheme()` returns a promise and emits `appTheme:applied` when the
   colors are in effect, read app colors with `getComputedStyle` only after that (e.g. the flash preview in
-  the preferences). Runs on start (`initAppThemes()` in `Bootstrap.js`), on `state:change:appThemeId`
+  the preferences). Runs on start (`initAppThemes()` in `Bootstrap.js`), on `settings:change:appThemeId`
   / `isDarkMode` and after a color of the active theme changed.
-- Color mode: `initColorMode()` (Bootstrap, before `initAppThemes()`) resolves `state.colorMode` (`COLOR_MODES`:
+- Color mode: `initColorMode()` (Bootstrap, before `initAppThemes()`) resolves `settings.colorMode` (`COLOR_MODES`:
   `'system'` \| `'dark'` \| `'light'`) into `state.isDarkMode` and `<html data-theme>`, again on
-  `state:change:colorMode` and, for `'system'`, when the OS setting changes. Change it with `setColorMode(mode)`,
+  `settings:change:colorMode` and, for `'system'`, when the OS setting changes. Change it with `setColorMode(mode)`,
   never set `isDarkMode` directly.
 - `APP_THEME_GROUPS`: the editable colors, grouped (backgrounds, text, accent, borders, danger, links and
   code, scrollbars, color picker, doc editor highlighting = `--editor-color-<token>`). A new app color
@@ -1039,7 +1073,7 @@ translateTemplate(html)    // replaces {{t:key}} (escaped), used by BaseView and
 getUiLanguage()            // 'en' | 'de'
 resolveUiLanguage(setting) // 'auto' -> first supported navigator.languages entry, else 'en'
 getStringEntry(key) / hasString(key)
-initI18n(state)            // Bootstrap, after the storage is loaded; follows state.uiLanguage, sets <html lang>
+initI18n(settings)         // Bootstrap, after the storage is loaded; follows settings.uiLanguage, sets <html lang>
 ```
 
 `I18n.js` only imports `EventBus`, the strings and `Languages.js` (no `State`, `Platform`, `Common`): almost every
@@ -2861,7 +2895,7 @@ addContextMenu(element, items | () => items, className?)               // right 
 
 Closes on a press outside, `Escape`, scrolling outside the menu, resize and window blur. `className: 'dropdown--compact'` uses the smaller font of the "⋯" menus.
 
-`@common/ColorPicker.js`: own color picker, used instead of `<input type="color">`. It opens as a popup in its own top layer `popover` (like MenuManager). The views (SV square + hue, HSL wheel + lightness, HSL sliders, RGB sliders) are drawn on canvases; the dropdown at the top right switches them and stores the choice in `state.colorPickerMode`, so it applies to every picker and survives a restart. A hex field accepts any CSS color. The pipette uses the Chromium `EyeDropper` API (whole screen) and is hidden where it is missing (Firefox, Safari).
+`@common/ColorPicker.js`: own color picker, used instead of `<input type="color">`. It opens as a popup in its own top layer `popover` (like MenuManager). The views (SV square + hue, HSL wheel + lightness, HSL sliders, RGB sliders) are drawn on canvases; the dropdown at the top right switches them and stores the choice in `settings.colorPickerMode`, so it applies to every picker and survives a restart. A hex field accepts any CSS color. The pipette uses the Chromium `EyeDropper` API (whole screen) and is hidden where it is missing (Firefox, Safari).
 
 ```js
 // a color input is a <button class="color-swatch"> (styles/ColorPicker.global.css), the color is set via setSwatchColor()

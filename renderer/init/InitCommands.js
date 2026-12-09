@@ -1,6 +1,7 @@
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { registerCommands, getCommandsForView, isCommandAvailable, PROJECT_VIEWS } from '@core/CommandRegistry.js';
 import { QuickOpen, QUICK_OPEN_PREFIX } from '@common/QuickOpen.js';
 import { getGoToLineTarget } from '@common/GoToLine.js';
@@ -168,8 +169,8 @@ const COMMANDS = [
   // ─── Doc editor ──────────────────────────────────────────────────────────
   ...['split', 'editor', 'preview'].map(mode => ({
     id: `view-${mode}`, label: tr(`view.${mode}`), views: ['docEditor'], shortcut: `View:${mode}`,
-    hint: () => state.get('projectEditorMode') === mode ? t('commands.view.current') : '',
-    run: () => state.set('projectEditorMode', mode),
+    hint: () => settings.get('projectEditorMode') === mode ? t('commands.view.current') : '',
+    run: () => settings.set('projectEditorMode', mode),
   })),
   { id: 'tab-manager', label: tr('editor.tabManager'), views: ['docEditor'], shortcut: 'Tab:manager', run: () => eventBus.emit('editor:tab-manager:open') },
   { id: 'tab-new',     label: tr('editor.newTab'),     views: ['docEditor'], shortcut: 'Tab:new',     run: () => eventBus.emit('editor:new-tab') },
@@ -238,7 +239,7 @@ const COMMANDS = [
     items: () => COLOR_MODES.map(mode => ({
       id: `color-mode:${mode}`,
       label: () => t(`preferences.settings.colorMode.options.${mode}`),
-      hint: () => state.get('colorMode') === mode ? t('commands.app.colorModeCurrent') : '',
+      hint: () => settings.get('colorMode') === mode ? t('commands.app.colorModeCurrent') : '',
       run: () => setColorMode(mode),
     })),
   },

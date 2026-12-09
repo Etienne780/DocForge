@@ -33,6 +33,8 @@ Markdown entry files of folder projects.
 | `.dflang` | One syntax definition (code highlighting of a language) | `language` | 2 | 1.0.0 |
 | `.dflangstyle` | One highlight style (token colors for a language) | `languageStyle` | 1 | 2.3.0 |
 | `.dfapptheme` | One app theme (colors of the DocForge interface) | `appTheme` | 1 | 2.4.0 |
+| `.dfsettings` | The app settings, optionally with the shortcuts | `settings` | 1 | 3.0.0 |
+| `.dfshortcuts` | The user keys of the keyboard shortcuts | `shortcuts` | 1 | 3.0.0 |
 | `docforge.config.json` | Structure of a folder project | `project` (since 3.0.0) | project schema | 2.0.0 |
 | `docforge.README.md` | Generated format guide of a folder project, never read back | – | – | 2.4.0 |
 | `docforge.exports.json` | Export profiles of a folder project | `exportProfiles` | export profile schema | 3.0.0 |
@@ -342,6 +344,61 @@ dropped. A color that is missing falls back to the `baseId` theme, then to the D
 The editable variable names are listed in `APP_THEME_GROUPS` (`renderer/data/AppThemeManager.js`).
 An imported file always becomes a new custom theme with a new ID.
 
+### 3.6 `.dfsettings` — app settings
+
+`kind: "settings"`. The preferences, written by **Export…** under Preferences → General; the same
+envelope is the internal `settings` slot (see [§5](#5-internal-app-data)). Since 3.0.0.
+
+```jsonc
+{
+  "kind": "settings",
+  "storageVersion": 1,
+  "appVersion": "3.0.0",                  // only in exported files, informative
+  "data": {
+    "values": {
+      "colorMode": "system",              // 'system' | 'dark' | 'light'
+      "uiLanguage": "auto",               // 'auto' or a UI language id
+      "appThemeId": "docforge",
+      "colorPickerMode": "sv-square",
+      "hideWebProjectLimitWarn": false,
+      "projectEditorMode": "split",       // 'split' | 'editor' | 'preview'
+      "docEditorWordWrapEnabled": false,
+      "docEditorLineNumbersEnabled": true,
+      "rememberEntryScroll": true,
+      "historySize": 100,                 // 10 - 500
+      "defaultTabSize": 2,                // 1 - 16
+      "themePreviewHighlightAmount": 10,  // 0 - 100
+      "themePreviewHighlightDuration": 1200 // 200 - 2000
+    },
+    "shortcuts": { "kind": "shortcuts", "storageVersion": 1, "data": { } } // optional, see 3.7
+  }
+}
+```
+
+Unknown or invalid values are dropped (missing ones keep their current value on import, the
+default in the slot), numbers are clamped into their range. On import an `appThemeId` that is
+not installed is skipped; custom app themes themselves are `.dfapptheme` files. Without
+`shortcuts` the import can't take any shortcuts.
+
+### 3.7 `.dfshortcuts` — keyboard shortcuts
+
+`kind: "shortcuts"`. The user keys of the shortcuts, written by **Export…** under Preferences →
+Hotkeys, also nested in a `.dfsettings` file. Since 3.0.0.
+
+```jsonc
+{
+  "kind": "shortcuts",
+  "storageVersion": 1,
+  "data": {
+    "docEditor:Format:bold": "ctrl+b",    // "<context>:<name>" -> combo
+    "global:Navigate:quickOpen": ""       // '' = no key
+  }
+}
+```
+
+Only shortcuts that differ from their original key are listed. An import replaces all user keys,
+the others get their original key back. The import also accepts a `.dfsettings` file with shortcuts.
+
 ---
 
 ## 4. Folder projects
@@ -464,7 +521,8 @@ A `:` in a slot name becomes a subfolder on desktop (`backups:index` → `data/b
 
 | Slot | Envelope `kind` | Schema | Contains |
 |---|---|---|---|
-| `state` | `state` | `UI_STATE_SCHEMA_VERSION` 2 | Preferences and UI state (color mode, editor mode, app theme ID, shortcuts, …). Keys: DEV_REFERENCE §2 |
+| `state` | `state` | `UI_STATE_SCHEMA_VERSION` 2 | UI state (e.g. sort mode, tutorials seen, skipped update). Keys: DEV_REFERENCE §2 |
+| `settings` | `settings` | `SETTINGS_SCHEMA_VERSION` 1 | The preferences and the user keys of the shortcuts, same shape as `.dfsettings` (see 3.6) |
 | `recentProjects` | `recentProject` | `RECENT_PROJECT_SCHEMA_VERSION` 1 | Recent projects: `{ id, name, lastOpenedAt, sourcePath, sourceKind }`. On web `sourceKind` is `in-app` and the entry holds the whole project as a `project` envelope (with nested envelopes, see 3.1) |
 | `projectPresets` | `projectPresets` | `PRESET_PROJECT_SCHEMA_VERSION` 3 | Templates saved by the user: `{ id, name, description, createdAt, project }`. `project` is a `project` envelope (see 3.1), its `storageVersion` is the project schema the snapshot was saved with |
 | `themePresets` | `themePresets` | `PRESET_THEME_SCHEMA_VERSION` 2 | Doc themes saved by the user as templates, each a `theme` envelope |
@@ -495,7 +553,7 @@ code that upgrades old data lives in `renderer/migration/`, one file per format.
 | 2.4.0 – 2.5.0 | **4** | 2 | 1 | 1 | **1** | 1 | 1 | 2 | 1 | **2** |
 | 3.0.0 | **5** | 2 | **2** | 1 | 1 | **2** | 1 | **3** | **2** | 2 |
 
-Export profiles (schema **1**) are new in 3.0.0.
+Export profiles, settings and shortcuts (schema **1** each) are new in 3.0.0.
 
 `0` = no envelope yet. `–` = format didn't exist. Bold = changed in that version.
 
@@ -560,7 +618,9 @@ steps are in `migrateHighlightStyle()`, the steps of the package around it in
 | Format | Schema | App version | Change |
 |---|---|---|---|
 | UI state | 1 | 2.0.0 | Envelope |
-| UI state | 2 | 3.0.0 | `isDarkMode` (bool) became `colorMode` (`'system'` \| `'dark'` \| `'light'`), `isDarkMode` is no longer stored |
+| UI state | 2 | 3.0.0 | `isDarkMode` (bool) became `colorMode` (`'system'` \| `'dark'` \| `'light'`), `isDarkMode` is no longer stored. The preferences and `shortcutOverrides` moved into the new `settings` slot: taken from the UI state on the first start without one |
+| Settings | 1 | 3.0.0 | New slot / `.dfsettings` (`SettingsMigration.js`) |
+| Shortcuts | 1 | 3.0.0 | New envelope / `.dfshortcuts`. From the UI state (schema 0): keys of removed shortcuts are dropped, the entry / tab search key of a project view moves to the global shortcut |
 | Recent projects | 1 | 2.2.0 | Envelope (`RecentProjectMigration.js`) |
 | Project presets | 1 | 2.2.0 | Envelope (`PresetProjectMigration.js`) |
 | Project presets | 2 | 2.3.0 | Presets got `description`, `createdAt` and `projectVersion`; old presets run every project migration step |

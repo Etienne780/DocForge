@@ -80,6 +80,7 @@
   font-size: var(--font-size-s);
   line-height: var(--line-height-normal);
   pointer-events: auto;
+  cursor: grab;
 }
 
 .tutorial__head {
@@ -201,10 +202,6 @@
 }
 
 /* dragged anywhere except on buttons (TutorialManager _setupDrag) */
-.tutorial__bubble {
-  cursor: grab;
-}
-
 .tutorial__bubble.is-dragging {
   cursor: grabbing;
   user-select: none;

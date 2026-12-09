@@ -1,6 +1,6 @@
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
-import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { t } from '@core/i18n/I18n.js';
 import { findTagRanges } from '@core/tags/TagFilter.js';
 import {
@@ -193,7 +193,7 @@ const writeStep = {
   },
 };
 
-const editorMode = () => state.get('projectEditorMode') ?? 'split';
+const editorMode = () => settings.get('projectEditorMode') ?? 'split';
 
 const modesStep = {
   title: () => tx('steps.modes.title'),
@@ -209,7 +209,7 @@ const modesStep = {
   },
   apply: ctx => {
     ctx.sawPreview = true;
-    state.set('projectEditorMode', 'split');
+    settings.set('projectEditorMode', 'split');
   },
 };
 

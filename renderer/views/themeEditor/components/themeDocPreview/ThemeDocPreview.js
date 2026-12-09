@@ -6,7 +6,7 @@ import { findSyntaxDefinition, getPreviewExampleCode } from '@data/SyntaxDefinit
 import { setIframeContent, debounce } from '@common/Common.js';
 import { buildDocument, revokeThemeCache, createTabId, getThemeColorVar } from '@core/htmlBuilder/HtmlBuilder.js';
 import { selectTab, createLoadingOverlay, createLoadingStatus } from '@common/UIUtils.js';
-import { getStateNumber } from '@core/State.js';
+import { getSettingNumber } from '@core/Settings.js';
 import { getFlashMixColor } from '@common/ColorFlash.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -54,8 +54,8 @@ export default class ThemeDocPreview extends Component {
       this.element('tab-container_project-select').querySelector(`[data-tab-action="${target}"]`)?.click();
     });
     // strength and speed come from the preferences
-    this.subscribe('state:change:themePreviewHighlightAmount', () => this._applyFlash());
-    this.subscribe('state:change:themePreviewHighlightDuration', () => this._applyFlash());
+    this.subscribe('settings:change:themePreviewHighlightAmount', () => this._applyFlash());
+    this.subscribe('settings:change:themePreviewHighlightDuration', () => this._applyFlash());
   }
 
   /**
@@ -83,7 +83,7 @@ export default class ThemeDocPreview extends Component {
     this._flashAnimation = null;
     if (this._flashVar)
       root.style.removeProperty(this._flashVar);
-    const amount = getStateNumber('themePreviewHighlightAmount');
+    const amount = getSettingNumber('themePreviewHighlightAmount');
     this._flashVar = this._flashKey && amount > 0 ? getThemeColorVar(this._flashKey) : null;
     if (!this._flashVar)
       return;
@@ -106,7 +106,7 @@ export default class ThemeDocPreview extends Component {
     root.style.setProperty(this._flashVar, `color-mix(in srgb, ${color}, ${mix} var(${FLASH_AMOUNT_VAR}))`);
     this._flashAnimation = root.animate(
       [{ [FLASH_AMOUNT_VAR]: '0%' }, { [FLASH_AMOUNT_VAR]: `${amount}%` }],
-      { duration: getStateNumber('themePreviewHighlightDuration'), direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' },
+      { duration: getSettingNumber('themePreviewHighlightDuration'), direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' },
     );
   }
 

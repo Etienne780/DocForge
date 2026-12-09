@@ -41,6 +41,8 @@
 - The app can now follow the dark or light colors of your system, set with the new color mode in the preferences
 - Entries in the doc editor sidebar can be copied, cut and pasted with the right click menu or `Ctrl+C` / `Ctrl+X` / `Ctrl+V`, also into another project; text copied from other programs becomes a new entry
 - Values in the doc theme editor can be copied and pasted with a right click or `Ctrl+C` / `Ctrl+V`, colors also from other programs
+- Your preferences can be exported and imported as a file in the preferences, so you can take them to another computer, with or without your keyboard shortcuts
+- Keyboard shortcuts can also be exported and imported on their own in the preferences
 
 ### Changes
 - The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed
@@ -95,6 +97,7 @@
 - Language cards: language and style modal of the appearance manager removed (`openLangSectionModal()`, `openStyleSectionModal()`, `setCardState()`), `buildSectionModal()` is now `buildStyleListModal()`, new `mountItemCB` option of `AsyncRenderer`
 - Clipboard: `@core/Clipboard.js` (`clipboard` envelope, `CLIPBOARD_SCHEMA_VERSION` 1, format `web application/x-docforge+json`) and `@data/ClipboardData.js`; events `clipboard:request` / `clipboard:cut:change`, shortcuts `Edit:copy` / `Edit:cut` / `Edit:paste`
 - `moveNodeToTab()` option `afterNodeId`, `cleanCopyNode()`, `insertSyntaxStateRule()`, `insertSyntaxState()`, `remapSyntaxStateReferences()`, `setThemeField()`
+- Settings moved out of the app state into `@core/Settings.js` (own slot `settings`, events `settings:change`, `SETTINGS_SCHEMA_VERSION` 1); shortcut user keys in a `shortcuts` envelope (`SHORTCUTS_SCHEMA_VERSION` 1, migration moved from `InitHotkeys.js` to `SettingsMigration.js`); new files `.dfsettings` / `.dfshortcuts` (`@data/SettingsTransfer.js`); `askChoiceWithChecks()` checks can be `disabled`
 
 ## Version 2.5.0 — 2026-11-28
 

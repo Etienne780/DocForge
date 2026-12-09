@@ -1,7 +1,7 @@
 import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
 import { t } from '@core/i18n/I18n.js';
 import { Component } from '@core/Component.js';
-import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { session } from '@core/SessionState.js'
 import { eventBus } from '@core/EventBus.js';
 import { ResizeController } from '@core/ResizeController';
@@ -90,7 +90,7 @@ export default class DocEditorArea extends Component {
     this._setupElementEvents();
 
     this._loadActiveNode();
-    this._applyEditorMode(state.get('projectEditorMode'));
+    this._applyEditorMode(settings.get('projectEditorMode'));
 
     // ── State subscriptions ───────────────────────────────────────────────────
     this.subscribe('session:change:openProject', ({ value }) => {
@@ -162,7 +162,7 @@ export default class DocEditorArea extends Component {
     });
     // also reloads content changed elsewhere (e.g. renamed link slugs in usages)
     this.subscribe('session:change:openProject:tabs:nodes', () => this._loadActiveNode());
-    this.subscribe('state:change:projectEditorMode', ({ value }) => {
+    this.subscribe('settings:change:projectEditorMode', ({ value }) => {
       this._applyEditorMode(value);
     });
     this.subscribe('session:change:openProject', ({ value, previousValue }) => {
@@ -344,7 +344,7 @@ export default class DocEditorArea extends Component {
       }
       const modeButton = event.target.closest('[data-mode]');
       if (modeButton) {
-        state.set('projectEditorMode', modeButton.dataset.mode);
+        settings.set('projectEditorMode', modeButton.dataset.mode);
       }
     });
 
@@ -404,7 +404,7 @@ export default class DocEditorArea extends Component {
 
     let syncPending = false;
     const syncPreview = () => {
-      if (syncPending || state.get('projectEditorMode') !== 'split')
+      if (syncPending || settings.get('projectEditorMode') !== 'split')
         return;
       syncPending = true;
       requestAnimationFrame(() => {
@@ -430,8 +430,8 @@ export default class DocEditorArea extends Component {
         editorInput.focus({ preventScroll: true });
         this._highlighter.scrollToPosition(editorInput.selectionStart);
       };
-      if (state.get('projectEditorMode') === 'preview') {
-        state.set('projectEditorMode', 'split');
+      if (settings.get('projectEditorMode') === 'preview') {
+        settings.set('projectEditorMode', 'split');
         requestAnimationFrame(focus);   // the input is laid out again first
       } else {
         focus();
@@ -441,7 +441,7 @@ export default class DocEditorArea extends Component {
     // Ctrl+Up / Ctrl+Down (Editor:scrollLine*): one line, the cursor stays where it is;
     // the scroll event syncs the preview. Preview only mode: the preview by one text line
     this.subscribe('editor:scroll-line', ({ direction }) => {
-      if (state.get('projectEditorMode') === 'preview') {
+      if (settings.get('projectEditorMode') === 'preview') {
         this.element('preview-pane').contentWindow?.docPreview?.scrollByLines?.(direction);
         return;
       }
@@ -454,26 +454,26 @@ export default class DocEditorArea extends Component {
     editorInput.addEventListener('mouseup', syncPreviewToCursor);
 
     // ── Line numbers ───────────────────────────────────────────────────────
-    // follow the state, also changes from shortcuts (Editor:lineNumbers*) and the preferences
+    // follow the setting, also changes from shortcuts (Editor:lineNumbers*) and the preferences
     this._lineNumbers = new EditorLineNumbers(editorInput, this._highlighter, this.element('editor-input-container'));
-    this._lineNumbers.setEnabled(state.get('docEditorLineNumbersEnabled') !== false);
-    this.subscribe('state:change:docEditorLineNumbersEnabled', ({ value }) => this._lineNumbers.setEnabled(value !== false));
+    this._lineNumbers.setEnabled(settings.get('docEditorLineNumbersEnabled') !== false);
+    this.subscribe('settings:change:docEditorLineNumbersEnabled', ({ value }) => this._lineNumbers.setEnabled(value !== false));
 
     // ── Word wrap ──────────────────────────────────────────────────────────
     const wordWrapBtn = this.element('word-wrap-btn');
     wordWrapBtn.innerHTML = getWordWrapIcon();
 
-    // follows the state, also changes from shortcuts (Editor:wordWrap*) and the preferences
+    // follows the setting, also changes from shortcuts (Editor:wordWrap*) and the preferences
     const applyWordWrap = enabled => {
       wordWrapBtn.classList.toggle('editor-mode-button--active', enabled);
       editorInput.classList.toggle('editor-input-nowrap', !enabled);
       this._lineNumbers.refresh();   // other wrapping, same textarea size
     };
 
-    applyWordWrap(Boolean(state.get('docEditorWordWrapEnabled')));
-    this.subscribe('state:change:docEditorWordWrapEnabled', ({ value }) => applyWordWrap(Boolean(value)));
+    applyWordWrap(Boolean(settings.get('docEditorWordWrapEnabled')));
+    this.subscribe('settings:change:docEditorWordWrapEnabled', ({ value }) => applyWordWrap(Boolean(value)));
     wordWrapBtn.addEventListener('click', () => {
-      state.set('docEditorWordWrapEnabled', !state.get('docEditorWordWrapEnabled'));
+      settings.set('docEditorWordWrapEnabled', !settings.get('docEditorWordWrapEnabled'));
     });
 
     // ── Preview tag filter ─────────────────────────────────────────────────
@@ -584,7 +584,7 @@ export default class DocEditorArea extends Component {
       this._lastNodeId = nodeId;
       input.scrollTop = 0;
       // position of the last visit of this entry (session only), the preview follows on render
-      const saved = state.get('rememberEntryScroll')
+      const saved = settings.get('rememberEntryScroll')
         ? this._activeProject?.session?.entryScroll?.get(nodeId)
         : null;
       this._pendingEntryScroll = saved ?? { editor: 0, preview: 0 };
@@ -745,7 +745,7 @@ export default class DocEditorArea extends Component {
         // even if blocks above changed their height
         const entryScroll = this._pendingEntryScroll;
         this._pendingEntryScroll = null;
-        const synced = state.get('projectEditorMode') === 'split'
+        const synced = settings.get('projectEditorMode') === 'split'
           && syncScrollPosition(this.element('editor-input'), preview);
         if (!synced)
           preview.contentWindow.docPreview.setScrollPosition(entryScroll ? entryScroll.preview : prevScroll.scrollTop);

@@ -76,6 +76,7 @@ import { ElectronAdapter } from './adapters/ElectronAdapter.js';
  * | Direction | Event                  | Description                             |
  * |-----------|------------------------|-----------------------------------------|
  * | consumed  | `state:change`         | Schedules a debounced auto-save         |
+ * | consumed  | `settings:change`      | Schedules a debounced auto-save         |
  * | consumed  | `save:request`         | Triggers an immediate full flush        |
  * | consumed  | `save:request:<key>`   | Triggers an immediate single-key save   |
  * | emitted   | `save:complete`        | Fired after a successful full flush     |
@@ -111,6 +112,7 @@ export class StorageManager {
     }
 
     eventBus.on('state:change', () => this._scheduleAutoSave());
+    eventBus.on('settings:change', () => this._scheduleAutoSave());
     eventBus.on('save:request', () => this.saveNow());
     this._initCalled = true;
   }

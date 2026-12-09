@@ -1,4 +1,5 @@
 import { state } from '@core/State.js'
+import { settings } from '@core/Settings.js'
 import { storageManager } from '@core/storage/StorageManager.js'
 import { eventBus } from '@core/EventBus.js'
 import { saveOpenProject } from '@common/ProjectPersistence.js';
@@ -14,6 +15,14 @@ export async function registerStorageKeys() {
     save: () => state.uiStateSnapshot(),
     load: (data) => state.load(data),
     reset: () => state.uiStateReset(),
+    merge: null,
+  });
+
+  // own file: <userData>/data/settings.json (web: docforge:settings)
+  storageManager.subscribe('settings', {
+    save: () => settings.snapshot(),
+    load: (data) => settings.load(data),
+    reset: () => settings.reset(),
     merge: null,
   });
 
@@ -54,4 +63,6 @@ export async function registerStorageKeys() {
   });
 
   await storageManager.loadNow();
+  // settings of the app state before 3.0.0, if there was no settings slot
+  settings.finishLoad();
 }

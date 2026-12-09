@@ -10,7 +10,8 @@ import {
   RECENT_PROJECT_SOURCE_TYPE_FOLDER,
   RECENT_PROJECT_SOURCE_TYPE_IN_APP
 } from '@core/AppMeta.js';
-import { state, getStateNumber } from '@core/State.js';
+import { state } from '@core/State.js';
+import { getSettingNumber } from '@core/Settings.js';
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
 import { PROJECT_PRESETS } from '@core/presets/ProjectPresets.js';
@@ -73,7 +74,7 @@ export function createProject(name) {
     links: [],            // reference links, see @data/LinkManager.js
     exportProfiles: [],   // saved export settings, see @data/ExportProfileManager.js
     // only a new project takes the tab size of the preferences, loaded ones keep theirs (or the default)
-    settings: { ...createProjectSettings(), tabSize: normalizeTabSize(getStateNumber('defaultTabSize')) },
+    settings: { ...createProjectSettings(), tabSize: normalizeTabSize(getSettingNumber('defaultTabSize')) },
 
     sourcePath: null,   // absolute path. is null on web
     sourceKind: null,   // 'file' | 'folder' | null

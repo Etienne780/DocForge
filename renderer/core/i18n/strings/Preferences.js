@@ -564,4 +564,110 @@ export default {
       de: 'Tastenkürzel bearbeiten…'
     },
   },
+
+  // settings and shortcut files (@common/SettingsTransferModal.js)
+  transfer: {
+
+    settingsLabel: {
+      en: 'Settings file',
+      de: 'Einstellungs-Datei'
+    },
+
+    settingsDescription: {
+      vars: ['extension'],
+      en: 'Take your settings to another computer as a {extension} file, the shortcuts too if you like.',
+      de: 'Nimm deine Einstellungen als {extension}-Datei auf einen anderen Rechner mit, auf Wunsch mit den Tastenkürzeln.'
+    },
+
+    shortcutsLabel: {
+      en: 'Shortcut file',
+      de: 'Tastenkürzel-Datei'
+    },
+
+    shortcutsDescription: {
+      vars: ['extension'],
+      en: 'Only your keyboard shortcuts as a {extension} file. The import also takes the shortcuts of a settings file.',
+      de: 'Nur deine Tastenkürzel als {extension}-Datei. Der Import übernimmt auch die Tastenkürzel einer Einstellungs-Datei.'
+    },
+
+    import: {
+      en: 'Import…',
+      de: 'Importieren…'
+    },
+
+    export: {
+      en: 'Export…',
+      de: 'Exportieren…'
+    },
+
+    settingsFileName: {
+      en: 'DocForge settings',
+      de: 'DocForge-Einstellungen'
+    },
+
+    shortcutsFileName: {
+      en: 'DocForge shortcuts',
+      de: 'DocForge-Tastenkürzel'
+    },
+
+    exportTitle: {
+      en: 'Export settings',
+      de: 'Einstellungen exportieren'
+    },
+
+    exportText: {
+      en: 'Saves all preferences in a file. App themes you made yourself are not part of it, export them under App theme.',
+      de: 'Speichert alle Einstellungen in einer Datei. Eigene App-Themes gehören nicht dazu, exportiere sie unter App-Theme.'
+    },
+
+    withShortcuts: {
+      en: 'Include keyboard shortcuts',
+      de: 'Tastenkürzel mitexportieren'
+    },
+
+    importTitle: {
+      en: 'Import settings',
+      de: 'Einstellungen importieren'
+    },
+
+    importText: {
+      en: 'The settings of the file replace your current ones.',
+      de: 'Die Einstellungen aus der Datei ersetzen deine aktuellen.'
+    },
+
+    takeShortcuts: {
+      en: 'Take the keyboard shortcuts too',
+      de: 'Tastenkürzel übernehmen'
+    },
+
+    fileHasNoShortcuts: {
+      en: 'The file contains no keyboard shortcuts.',
+      de: 'Die Datei enthält keine Tastenkürzel.'
+    },
+
+    settingsImported: {
+      en: 'Settings imported',
+      de: 'Einstellungen importiert'
+    },
+
+    importShortcutsTitle: {
+      en: 'Import keyboard shortcuts',
+      de: 'Tastenkürzel importieren'
+    },
+
+    importShortcutsMessage: {
+      en: 'The shortcuts of the file replace all your current keys. Shortcuts that are not in the file get their original key back.',
+      de: 'Die Tastenkürzel aus der Datei ersetzen alle deine aktuellen Tasten. Tastenkürzel, die nicht in der Datei stehen, bekommen ihre ursprüngliche Taste zurück.'
+    },
+
+    shortcutsImported: {
+      en: 'Keyboard shortcuts imported',
+      de: 'Tastenkürzel importiert'
+    },
+
+    invalidFile: {
+      en: 'The file could not be read.',
+      de: 'Die Datei konnte nicht gelesen werden.'
+    },
+  },
 };

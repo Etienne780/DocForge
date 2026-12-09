@@ -1,6 +1,6 @@
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
-import { getStateNumber } from '@core/State.js';
+import { getSettingNumber } from '@core/Settings.js';
 import { cleanSaveProject, getOpenProject, setProjectVersion } from '@data/ProjectManager.js';
 import { rebuildLinkUsages } from '@data/LinkManager.js';
 import { t } from '@core/i18n/I18n.js';
@@ -151,7 +151,7 @@ export function commitHistoryStep(project, prepared) {
 }
 
 function _trim(history) {
-  const max = getStateNumber('historySize');
+  const max = getSettingNumber('historySize');
   while (history.undo.length > max || (history.chars > MAX_HISTORY_CHARS && history.undo.length > 1)) {
     const dropped = history.undo.shift();
     history.chars -= dropped.before.length;

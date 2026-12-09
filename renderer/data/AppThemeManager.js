@@ -1,5 +1,6 @@
 import { APP_THEME_SCHEMA_VERSION, FILE_EXTENSION_APP_THEME } from '@core/AppMeta.js';
 import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { eventBus } from '@core/EventBus.js';
 import { wrapEntity, unwrapEntity, assertFileNotNewer, NewerFileVersionError } from '@core/Envelope.js';
 import { isPlatformWeb, getUserDataPath, pickImportFile, exportWithSaveDialog } from '@core/Platform.js';
@@ -46,21 +47,21 @@ const _systemDarkQuery = window.matchMedia?.('(prefers-color-scheme: dark)') ?? 
  */
 export function initColorMode() {
   _applyColorMode();
-  eventBus.on('state:change:colorMode', () => _applyColorMode());
+  eventBus.on('settings:change:colorMode', () => _applyColorMode());
   _systemDarkQuery?.addEventListener('change', () => {
-    if (state.get('colorMode') === 'system')
+    if (settings.get('colorMode') === 'system')
       _applyColorMode();
   });
 }
 
 /** @param {'system'|'dark'|'light'} mode */
 export function setColorMode(mode) {
-  if (COLOR_MODES.includes(mode) && state.get('colorMode') !== mode)
-    state.set('colorMode', mode);
+  if (COLOR_MODES.includes(mode) && settings.get('colorMode') !== mode)
+    settings.set('colorMode', mode);
 }
 
 function _applyColorMode() {
-  const mode = state.get('colorMode');
+  const mode = settings.get('colorMode');
   const isDark = mode === 'system' ? (_systemDarkQuery?.matches ?? true) : mode === 'dark';
   document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
   if (state.get('isDarkMode') !== isDark)
@@ -148,12 +149,12 @@ export async function initAppThemes() {
   _customThemes = await _loadCustomThemes();
   _migrateEditorColors();
 
-  if (!getAppTheme(state.get('appThemeId')))
-    state.set('appThemeId', DEFAULT_APP_THEME_ID);
+  if (!getAppTheme(settings.get('appThemeId')))
+    settings.set('appThemeId', DEFAULT_APP_THEME_ID);
 
   // awaited: the first view shows the theme colors right away
   await applyAppTheme();
-  eventBus.on('state:change:appThemeId', () => applyAppTheme());
+  eventBus.on('settings:change:appThemeId', () => applyAppTheme());
   eventBus.on('state:change:isDarkMode', () => applyAppTheme());
 }
 
@@ -204,12 +205,12 @@ export function getAppTheme(id) {
 }
 
 export function getActiveAppTheme() {
-  return getAppTheme(state.get('appThemeId')) ?? getAppTheme(DEFAULT_APP_THEME_ID);
+  return getAppTheme(settings.get('appThemeId')) ?? getAppTheme(DEFAULT_APP_THEME_ID);
 }
 
 export function setActiveAppTheme(id) {
   if (getAppTheme(id))
-    state.set('appThemeId', id);
+    settings.set('appThemeId', id);
 }
 
 export function isAppThemeBuiltIn(id) {
@@ -301,8 +302,8 @@ export async function deleteAppTheme(id) {
   if (!theme)
     return false;
   _customThemes = _customThemes.filter(t => t.id !== id);
-  if (state.get('appThemeId') === id)
-    state.set('appThemeId', theme.baseId && getAppTheme(theme.baseId) ? theme.baseId : DEFAULT_APP_THEME_ID);
+  if (settings.get('appThemeId') === id)
+    settings.set('appThemeId', theme.baseId && getAppTheme(theme.baseId) ? theme.baseId : DEFAULT_APP_THEME_ID);
   await _removeFile(id);
   _emitChange();
   return true;
@@ -344,7 +345,7 @@ export function copyAppThemeColors(targetId, targetMode, sourceId, sourceMode, n
 }
 
 function _afterColorChange(theme) {
-  if (state.get('appThemeId') === theme.id)
+  if (settings.get('appThemeId') === theme.id)
     applyAppTheme();
   _save(theme);
   _emitChange();
@@ -532,6 +533,6 @@ function _migrateEditorColors() {
         theme.colors[mode][`editor-color-${id}`] = value;
   }
   _save(theme);
-  state.set('appThemeId', theme.id);
+  settings.set('appThemeId', theme.id);
   state.set('editorColors', { dark: {}, light: {} });
 }

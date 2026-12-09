@@ -203,7 +203,7 @@ export async function askChoice({ title, message, choices, cancelId = 'cancel', 
  * @brief askChoice with a list of checkboxes below the message (e.g. what to save).
  *
  * @param {Object} options - as askChoice, plus:
- * @param {{ id: string, label: string, checked?: boolean }[]} options.checks
+ * @param {{ id: string, label: string, checked?: boolean, disabled?: boolean }[]} options.checks - disabled: greyed out, can't be changed
  * @param {string[]} [options.needsCheck] - ids of the choices that are disabled while nothing is checked
  * @returns {Promise<{ choice: string, checked: string[] }>} the chosen button and the ids checked at that moment
  */
@@ -211,8 +211,8 @@ export function askChoiceWithChecks({ title, message, checks, choices, needsChec
   return new Promise(resolve => {
     const checksHTML = checks.length
       ? `<div class="modal__confirm-options">${checks.map(check => `
-          <div class="modal__confirm-option" data-check-row>
-            <button type="button" class="checkbox-element${check.checked === false ? '' : ' checked'}" data-checkbox="${check.checked === false ? 'false' : 'true'}" data-check="${escapeHTML(check.id)}"></button>
+          <div class="modal__confirm-option${check.disabled ? ' modal__confirm-option--disabled' : ''}" data-check-row>
+            <button type="button" class="checkbox-element${check.checked === false ? '' : ' checked'}${check.disabled ? ' checkbox-element--disabled' : ''}" data-checkbox="${check.checked === false ? 'false' : 'true'}" data-check="${escapeHTML(check.id)}"${check.disabled ? ' disabled' : ''}></button>
             <span>${escapeHTML(check.label)}</span>
           </div>`).join('')}
         </div>`
@@ -243,7 +243,7 @@ export function askChoiceWithChecks({ title, message, checks, choices, needsChec
 
     boxes.forEach(box => addCheckboxEventListener(box, updateChoices));
     // the label toggles too
-    overlay.querySelectorAll('[data-check-row] span').forEach(label => {
+    overlay.querySelectorAll('[data-check-row]:not(.modal__confirm-option--disabled) span').forEach(label => {
       label.addEventListener('click', () => label.previousElementSibling?.click());
     });
 

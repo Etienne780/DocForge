@@ -5,7 +5,7 @@ import { requestCloseModals, runModalSaveHandler } from '@core/ModalBuilder.js';
 import { toggleDeveloperTools, zoomWindow } from '@core/Platform.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { undoProjectChange, redoProjectChange } from '@data/ProjectHistory.js';
-import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { openPreferences } from '@common/PreferencesNav.js';
 import { openAppearanceManager } from '@common/AppearanceNav.js';
 import { PROJECT_VIEWS } from '@core/CommandRegistry.js';
@@ -30,46 +30,10 @@ function _isTextFieldFocused() {
 /** shortcuts of the entry / tab search: one global key, only active in the views with a project */
 const QUICK_OPEN_SEARCH = ['Navigate:quickOpen', 'Navigate:quickOpenTabs', 'Navigate:quickOpenEntries'];
 
-/** shortcuts removed in 3.0.0, their user keys are dropped */
-const REMOVED_SHORTCUTS = ['docEditor:PreviewExport'];
-
-/**
- * The entry / tab search had a key per view (2.5.0): a user key moves to the global shortcut
- * (the one of the doc editor first) and is saved. Keys of removed shortcuts are dropped.
- * @param {Object<string, string>|null} overrides - "context:name" -> combo
- * @returns {Object<string, string>|null}
- */
-function _migrateOverrides(overrides) {
-  if (!overrides)
-    return overrides;
-  const next = { ...overrides };
-  let changed = false;
-  for (const key of REMOVED_SHORTCUTS) {
-    if (key in next) {
-      delete next[key];
-      changed = true;
-    }
-  }
-  for (const name of QUICK_OPEN_SEARCH) {
-    for (const context of PROJECT_VIEWS) {
-      const key = `${context}:${name}`;
-      if (!(key in next))
-        continue;
-      if (!(`global:${name}` in next))
-        next[`global:${name}`] = next[key];
-      delete next[key];
-      changed = true;
-    }
-  }
-  if (changed)
-    state.set('shortcutOverrides', next);
-  return next;
-}
-
 export function registerKeyboardShortcuts() {
-  // user keys from the preferences, applied by register(); changes are saved right away
-  shortcutManager.setOverrides(_migrateOverrides(state.get('shortcutOverrides')));
-  shortcutManager.onChange(overrides => state.set('shortcutOverrides', overrides));
+  // user keys from the settings (migrated when loaded), applied by register(); changes are saved right away
+  shortcutManager.setOverrides(settings.get('shortcutOverrides'));
+  shortcutManager.onChange(overrides => settings.set('shortcutOverrides', overrides));
 
     // ─── global ──────────────────────────────────────────────────────────────
   // Ctrl+shift+S - Save everything (app state and the open project)
@@ -265,20 +229,20 @@ export function registerKeyboardShortcuts() {
   // a key is set in the preferences (Hotkeys), the toolbar tooltips show it then.
   const VIEW_MODES = ['split', 'editor', 'preview'];
   const editorViewShortcuts = [
-    ['Editor:wordWrapOn',     () => state.set('docEditorWordWrapEnabled', true)],
-    ['Editor:wordWrapOff',    () => state.set('docEditorWordWrapEnabled', false)],
-    ['Editor:wordWrapToggle', () => state.set('docEditorWordWrapEnabled', !state.get('docEditorWordWrapEnabled'))],
-    ['Editor:lineNumbersOn',     () => state.set('docEditorLineNumbersEnabled', true)],
-    ['Editor:lineNumbersOff',    () => state.set('docEditorLineNumbersEnabled', false)],
-    ['Editor:lineNumbersToggle', () => state.set('docEditorLineNumbersEnabled', !state.get('docEditorLineNumbersEnabled'))],
+    ['Editor:wordWrapOn',     () => settings.set('docEditorWordWrapEnabled', true)],
+    ['Editor:wordWrapOff',    () => settings.set('docEditorWordWrapEnabled', false)],
+    ['Editor:wordWrapToggle', () => settings.set('docEditorWordWrapEnabled', !settings.get('docEditorWordWrapEnabled'))],
+    ['Editor:lineNumbersOn',     () => settings.set('docEditorLineNumbersEnabled', true)],
+    ['Editor:lineNumbersOff',    () => settings.set('docEditorLineNumbersEnabled', false)],
+    ['Editor:lineNumbersToggle', () => settings.set('docEditorLineNumbersEnabled', !settings.get('docEditorLineNumbersEnabled'))],
     // split -> editor only -> preview only -> split ...
     ['View:cycle', () => {
-      const index = VIEW_MODES.indexOf(state.get('projectEditorMode'));
-      state.set('projectEditorMode', VIEW_MODES[(index + 1) % VIEW_MODES.length]);
+      const index = VIEW_MODES.indexOf(settings.get('projectEditorMode'));
+      settings.set('projectEditorMode', VIEW_MODES[(index + 1) % VIEW_MODES.length]);
     }],
-    ['View:split',   () => state.set('projectEditorMode', 'split')],
-    ['View:editor',  () => state.set('projectEditorMode', 'editor')],
-    ['View:preview', () => state.set('projectEditorMode', 'preview')],
+    ['View:split',   () => settings.set('projectEditorMode', 'split')],
+    ['View:editor',  () => settings.set('projectEditorMode', 'editor')],
+    ['View:preview', () => settings.set('projectEditorMode', 'preview')],
   ];
   for (const [name, run] of editorViewShortcuts) {
     shortcutManager.register('', () => {
@@ -308,7 +272,7 @@ export function registerKeyboardShortcuts() {
       if (event?.defaultPrevented)
         return false;
       const inEditor = document.activeElement?.classList.contains('editor-input');
-      const inPreviewMode = state.get('projectEditorMode') === 'preview'
+      const inPreviewMode = settings.get('projectEditorMode') === 'preview'
         && !_isTextFieldFocused() && !document.querySelector('.modal-overlay--open');
       if (!inEditor && !inPreviewMode)
         return false;

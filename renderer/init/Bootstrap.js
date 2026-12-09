@@ -1,4 +1,4 @@
-import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { session } from '@core/SessionState.js';
 import { isDevelopment } from '@core/Platform.js';
 import { domObserver } from '@core/DOMObserver.js';
@@ -28,7 +28,7 @@ export async function bootstrap() {
   session.set('isDev', isDev);
 
   await registerStorageKeys();
-  initI18n(state);
+  initI18n(settings);
   await initBackup();
 
   if (!isPlatformWeb()) {

@@ -1,4 +1,4 @@
-import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { getEyedropperIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -6,7 +6,7 @@ const VIEWPORT_MARGIN = 4;
 const ANCHOR_GAP = 4;
 const CHECKER_SIZE = 4;
 
-/** Views of the picker. The selected one is stored in state.colorPickerMode and used by every picker. */
+/** Views of the picker. The selected one is stored in settings.colorPickerMode and used by every picker. */
 const MODES = ['sv-square', 'hsl-wheel', 'hsl-sliders', 'rgb-sliders'].map(id => ({
   id,
   get name() { return t(`common.colorPicker.modes.${id}`); },
@@ -234,7 +234,7 @@ function _buildPanel() {
   }
   modeSelect.value = _getMode();
   modeSelect.addEventListener('change', () => {
-    state.set('colorPickerMode', modeSelect.value);
+    settings.set('colorPickerMode', modeSelect.value);
     _buildBody(modeSelect.value);
     _render();
     _place();
@@ -434,7 +434,7 @@ async function _pickFromScreen() {
 }
 
 function _getMode() {
-  const mode = state.get('colorPickerMode');
+  const mode = settings.get('colorPickerMode');
   return MODES.some(m => m.id === mode) ? mode : MODES[0].id;
 }
 

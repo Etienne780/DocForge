@@ -70,7 +70,7 @@ export function isStringEntry(value) {
 }
 
 /**
- * Language that is used for a value of state.uiLanguage.
+ * Language that is used for a value of settings.uiLanguage.
  * @param {string} setting - 'auto' or a language id
  * @returns {string} language id
  */
@@ -92,14 +92,14 @@ export function resolveUiLanguage(setting) {
 }
 
 /**
- * Sets the language from state.uiLanguage and follows its changes.
- * Call once after the state is loaded. A change emits 'i18n:change' { language }.
- * @param {{ get: (key: string) => * }} state - @core/State.js (passed in, see the imports above)
+ * Sets the language from settings.uiLanguage and follows its changes.
+ * Call once after the settings are loaded. A change emits 'i18n:change' { language }.
+ * @param {{ get: (key: string) => * }} settings - @core/Settings.js (passed in, see the imports above)
  */
-export function initI18n(state) {
-  _setLanguage(resolveUiLanguage(state.get('uiLanguage')));
+export function initI18n(settings) {
+  _setLanguage(resolveUiLanguage(settings.get('uiLanguage')));
 
-  eventBus.on('state:change:uiLanguage', ({ value }) => {
+  eventBus.on('settings:change:uiLanguage', ({ value }) => {
     const language = resolveUiLanguage(value);
     if (language === _language)
       return;
