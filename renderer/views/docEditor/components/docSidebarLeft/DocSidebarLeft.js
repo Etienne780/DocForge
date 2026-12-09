@@ -23,7 +23,9 @@ import { renderTree, setupDragAndDrop, findAdjacentTreeNode } from './helpers/Tr
 import { TabManager } from './helpers/TabManagerHelper.js';
 import { NodeSettingsModal } from './helpers/NodeSettingsModalHelper.js';
 import { EntryPicker } from '@common/EntryPicker.js';
-import { findNodeInProject } from '@data/LinkManager.js';
+import { findNodeInProject, rebuildLinkUsages } from '@data/LinkManager.js';
+import { CLIPBOARD_TYPE, writeClipboard, readClipboard, peekClipboard, getCutMark, clearCutMark } from '@core/Clipboard.js';
+import { buildNodeClip, readNodeClip, nodeFromText } from '@data/ClipboardData.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -116,6 +118,18 @@ export default class DocSidebarLeft extends Component {
           this._startRenameNode(nodeId);
       }
     });
+    // Ctrl+C / X / V (Edit:copy / cut / paste): the open entry
+    this.subscribe('clipboard:request', ({ action, context } = {}) => {
+      if (context !== 'docEditor')
+        return;
+      const nodeId = session.get('activeNodeId');
+      const node = nodeId ? findNode(nodeId) : null;
+      if (action === 'paste')
+        this._pasteNode(node ? nodeId : null);
+      else if (node)
+        this._copyNode(nodeId, action === 'cut');
+    });
+    this.subscribe('clipboard:cut:change', () => this._refreshTree());
   }
 
   onDestroy() {
@@ -205,7 +219,7 @@ export default class DocSidebarLeft extends Component {
       }
     });
 
-    treeContainer.addEventListener('contextmenu', event => {
+    treeContainer.addEventListener('contextmenu', async event => {
       const nodeEl = event.target.closest('.project-manager-tree-node[data-node-id]');
       if (!nodeEl)
         return;
@@ -214,7 +228,9 @@ export default class DocSidebarLeft extends Component {
       // no menu while a name is edited
       if (nodeEl.classList.contains('is-renaming'))
         return;
-      openMenu(this._nodeMenuItems(nodeEl.dataset.nodeId), { x: event.clientX, y: event.clientY }, { className: 'dropdown--compact' });
+      const position = { x: event.clientX, y: event.clientY };
+      const clip = await peekClipboard();
+      openMenu(this._nodeMenuItems(nodeEl.dataset.nodeId, clip), position, { className: 'dropdown--compact' });
     });
 
     // ── Shift shows all node actions instead of "⋯" ──────────────────────────
@@ -247,15 +263,119 @@ export default class DocSidebarLeft extends Component {
     });
   }
 
-  /** Actions of a tree node for the "⋯" and right click menu. */
-  _nodeMenuItems(nodeId) {
+  /**
+   * Actions of a tree node for the "⋯" and right click menu.
+   * @param {string} nodeId
+   * @param {Object|null|undefined} [clip] - peekClipboard(), undefined: unknown ("Paste" stays enabled)
+   */
+  _nodeMenuItems(nodeId, clip = undefined) {
+    const canPaste = clip === undefined || clip?.type === CLIPBOARD_TYPE.NODES || !!clip?.text || !!clip?.newer;
+    const shortcut = name => ({ shortcut: name, shortcutContext: 'global' });
     return [
       { name: t('sidebar.menu.addChild'), action: () => this._createNode({ parentId: nodeId }) },
       { name: t('sidebar.menu.settings'), action: () => this._openNodeSettingsModal(nodeId) },
       { name: t('sidebar.menu.moveToTab'), action: () => this._openMoveNodeModal(nodeId) },
       { name: t('sidebar.menu.rename'), action: () => this._startRenameNode(nodeId) },
+      { divider: true },
+      { name: t('common.clipboard.copy'), ...shortcut('Edit:copy'), action: () => this._copyNode(nodeId) },
+      { name: t('common.clipboard.cut'), ...shortcut('Edit:cut'), action: () => this._copyNode(nodeId, true) },
+      { name: t('common.clipboard.paste'), ...shortcut('Edit:paste'), disabled: !canPaste, action: () => this._pasteNode(nodeId) },
+      { name: t('sidebar.menu.pasteAsChild'), disabled: !canPaste, action: () => this._pasteNode(nodeId, { asChild: true }) },
+      { divider: true },
       { name: t('sidebar.menu.delete'), danger: true, action: () => this._confirmDeleteNode(nodeId) },
     ];
+  }
+
+  // ─── Clipboard ────────────────────────────────────────────────────────────
+
+  /**
+   * Copies an entry with its children. Cut only marks it, a paste in this project moves it.
+   * @param {string} nodeId
+   * @param {boolean} [cut]
+   */
+  async _copyNode(nodeId, cut = false) {
+    const node = findNode(nodeId);
+    if (!node)
+      return;
+
+    const { payload, text } = buildNodeClip(node);
+    const ok = await writeClipboard(CLIPBOARD_TYPE.NODES, payload, text, {
+      cut: cut ? { ids: [nodeId], scope: this._activeProject?.id } : null,
+    });
+    eventBus.emit('toast:show', ok
+      ? { message: t(cut ? 'common.clipboard.cutDone' : 'common.clipboard.copied', { name: node.name }), type: 'success' }
+      : { message: t('common.clipboard.failed'), type: 'error' });
+  }
+
+  /**
+   * Pastes after `nodeId` (or as its last child), without one at the end of the tab.
+   * Copied entries get new ids; plain text becomes a new entry; the cut entry is moved.
+   * @param {string|null} nodeId
+   * @param {object} [options]
+   * @param {boolean} [options.asChild]
+   */
+  async _pasteNode(nodeId, { asChild = false } = {}) {
+    const project = this._activeProject;
+    const tab = getActiveTab();
+    if (!project || !tab)
+      return;
+
+    const clip = await readClipboard();
+    if (clip?.newer) {
+      eventBus.emit('toast:show', { message: t('common.clipboard.newer', { version: clip.appVersion ?? '?' }), type: 'error' });
+      return;
+    }
+
+    const context = nodeId ? findNodeContext(nodeId, tab.nodes) : null;
+    const parentId = asChild ? nodeId : context?.parentNode?.id ?? null;
+    const afterId = asChild ? null : (context ? nodeId : null);
+
+    if (clip?.type === CLIPBOARD_TYPE.NODES && clip.cut?.scope === project.id
+      && findNodeInProject(project, clip.cut.ids[0])) {
+      this._pasteCutNode(clip.cut.ids[0], tab, parentId, afterId);
+      return;
+    }
+
+    let nodes = [];
+    if (clip?.type === CLIPBOARD_TYPE.NODES)
+      nodes = readNodeClip(clip.payload);
+    else if (clip?.text)
+      nodes = [nodeFromText(clip.text)];
+    if (!nodes.length) {
+      eventBus.emit('toast:show', { message: t('common.clipboard.nothingToPaste'), type: 'error' });
+      return;
+    }
+
+    notifyOpenProjectChange(() => {
+      const list = parentId ? findNode(parentId, tab.nodes)?.children : tab.nodes;
+      if (!list)
+        return;
+      const after = afterId ? list.findIndex(n => n.id === afterId) : -1;
+      list.splice(after === -1 ? list.length : after + 1, 0, ...nodes);
+    }, 'tabs:nodes');
+    rebuildLinkUsages(project);
+
+    this._revealPasted(parentId, nodes[0].id);
+  }
+
+  /** Moves the cut entry to the paste position (keeps its id, so links to it keep working). */
+  _pasteCutNode(nodeId, tab, parentId, afterId) {
+    if (nodeId === afterId) {
+      clearCutMark();
+      return;
+    }
+    if (!moveNodeToTab(this._activeProject, nodeId, tab.id, parentId, { afterNodeId: afterId })) {
+      eventBus.emit('toast:show', { message: t('sidebar.moveFailed'), type: 'error' });
+      return;
+    }
+    clearCutMark();
+    this._revealPasted(parentId, nodeId);
+  }
+
+  _revealPasted(parentId, nodeId) {
+    if (parentId)
+      session.set('collapsedNodes', { ...session.get('collapsedNodes'), [parentId]: false });
+    session.set('activeNodeId', nodeId);
   }
 
   _ensureActiveTab() {
@@ -316,6 +436,7 @@ export default class DocSidebarLeft extends Component {
       searchQuery: session.get('projectTreeSearchQuery').toLowerCase(),
       project: this._activeProject,
       activeTags: session.get('previewTagFilter')?.tags ?? null,
+      cutNodeId: this._getCutNodeId(),
     });
 
     this._teardownDragAndDrop = setupDragAndDrop(treeContainer, (draggedId, targetId, position) => {
@@ -348,6 +469,12 @@ export default class DocSidebarLeft extends Component {
 
     const row = this.element('tree-container').querySelector(`[data-node-id="${CSS.escape(target.id)}"][data-action="select"]`);
     row?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** @returns {string|null} the cut entry of this project */
+  _getCutNodeId() {
+    const cut = getCutMark(CLIPBOARD_TYPE.NODES);
+    return cut && cut.scope === this._activeProject?.id ? cut.ids[0] : null;
   }
 
   _selectNode(nodeId) {

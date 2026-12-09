@@ -27,6 +27,8 @@ export const APP_THEME_SCHEMA_VERSION = 1;
 
 export const EXPORT_PROFILE_SCHEMA_VERSION = 1;
 
+export const CLIPBOARD_SCHEMA_VERSION = 1;
+
 // ─── Folder-project layout ──────────────────────────────────────────────────
 //
 // A 'folder' project on disk looks like this:

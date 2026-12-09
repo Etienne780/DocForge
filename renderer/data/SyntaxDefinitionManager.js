@@ -1180,6 +1180,89 @@ export function duplicateSyntaxStateRule(project, defId, stateId, ruleId, nameFa
   return copy;
 }
 
+/**
+ * Inserts a rule (e.g. pasted) into a state: a new id, a free name.
+ * @param {Object} project
+ * @param {string} defId
+ * @param {string} stateId
+ * @param {Object} rule - not changed
+ * @param {string|null} [afterRuleId] - insert after this rule, else at the end
+ * @returns {Object|null} the inserted rule
+ */
+export function insertSyntaxStateRule(project, defId, stateId, rule, afterRuleId = null) {
+  const syntaxState = findSyntaxState(findSyntaxDefinition(defId, project?.languages), stateId);
+  if (!syntaxState || !rule)
+    return null;
+
+  const copy = JSON.parse(JSON.stringify(rule));
+  copy.id = generateSyntaxStateRuleId();
+  copy.name = getFreeSyntaxName(rule.name, syntaxState.rules.map(r => r.name));
+
+  notifyOpenProjectChange(p => {
+    const rules = findSyntaxState(findSyntaxDefinition(defId, p.languages), stateId).rules;
+    const after = afterRuleId ? rules.findIndex(r => r.id === afterRuleId) : -1;
+    rules.splice(after === -1 ? rules.length : after + 1, 0, copy);
+  }, 'languages');
+  return copy;
+}
+
+/**
+ * Inserts a state (e.g. pasted) with its rules: new ids, a free name. References of
+ * its rules to the state itself (by its old id) point to the new state.
+ * @param {Object} project
+ * @param {string} defId
+ * @param {Object} syntaxState - not changed
+ * @param {string|null} [afterStateId] - insert after this state, else at the end
+ * @returns {Object|null} the inserted state
+ */
+export function insertSyntaxState(project, defId, syntaxState, afterStateId = null) {
+  const def = findSyntaxDefinition(defId, project?.languages);
+  if (!def || !syntaxState)
+    return null;
+
+  const copy = JSON.parse(JSON.stringify(syntaxState));
+  copy.id = generateSyntaxStateId();
+  copy.name = getFreeSyntaxName(syntaxState.name, def.states.map(s => s.name));
+  copy.rules.forEach(rule => { rule.id = generateSyntaxStateRuleId(); });
+  for (const ref of getSyntaxStateReferences({ states: [copy] }, syntaxState.id))
+    _setStateReference(ref, copy.id);
+
+  notifyOpenProjectChange(p => {
+    const states = findSyntaxDefinition(defId, p.languages).states;
+    const after = afterStateId ? states.findIndex(s => s.id === afterStateId) : -1;
+    states.splice(after === -1 ? states.length : after + 1, 0, copy);
+  }, 'languages');
+  return copy;
+}
+
+/**
+ * Points the state references of a rule (or of every rule of a state) to `targetDef`:
+ * the same id if it exists there, else the state with the same name, else null.
+ * Changes the given object.
+ * @param {Object} ruleOrState
+ * @param {Object} sourceDef - language the rule comes from (states with id + name are enough)
+ * @param {Object} targetDef
+ */
+export function remapSyntaxStateReferences(ruleOrState, sourceDef, targetDef) {
+  const isState = Array.isArray(ruleOrState.rules);
+  const holder = { states: [isState ? ruleOrState : { rules: [ruleOrState] }] };
+  for (const source of sourceDef?.states ?? []) {
+    // a state's references to itself are set by insertSyntaxState
+    if ((isState && source.id === ruleOrState.id) || findSyntaxState(targetDef, source.id))
+      continue;
+    const target = findSyntaxStateByName(targetDef, source.name);
+    for (const ref of getSyntaxStateReferences(holder, source.id))
+      _setStateReference(ref, target?.id ?? null);
+  }
+}
+
+function _setStateReference({ rule, field }, stateId) {
+  if (field === 'innerStateId' || field === 'includeStateId')
+    rule[field] = stateId;
+  else if (rule[field]?.transition)
+    rule[field].transition.targetStateId = stateId;
+}
+
 // ─── HighlightStyle Accessors ─────────────────────────────────────────────────
 
 export function findHighlightStyle(project, styleId) {

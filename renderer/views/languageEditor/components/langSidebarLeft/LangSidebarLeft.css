@@ -87,6 +87,13 @@
 }
 
 /* debugger: the rule of the current step */
+/* cut (clipboard), moved on paste */
+.lang-tree__row.is-cut .lang-tree__name,
+.lang-tree__row.is-cut .lang-badge {
+  opacity: 0.5;
+  font-style: italic;
+}
+
 .lang-tree__row.is-debug-now {
   background: color-mix(in srgb, var(--text-warning) 14%, transparent);
 }

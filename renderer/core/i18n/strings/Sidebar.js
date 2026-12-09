@@ -76,6 +76,11 @@ export default {
       de: 'In anderen Tab verschieben'
     },
 
+    pasteAsChild: {
+      en: 'Paste as child entry',
+      de: 'Als Untereintrag einfügen'
+    },
+
     rename: {
       en: 'Rename',
       de: 'Umbenennen'

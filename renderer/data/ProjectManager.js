@@ -361,6 +361,16 @@ function _cleanNode(node) {
   };
 }
 
+/**
+ * A node with its children as stored, without its files (fileName), e.g. for the clipboard.
+ * @param {Object} node
+ * @returns {Object}
+ */
+export function cleanCopyNode(node) {
+  const { fileName, children, ...rest } = _cleanNode(node);
+  return { ...rest, children: (node.children ?? []).map(child => cleanCopyNode(child)) };
+}
+
 export function addRecentProject(project) {
   let recentProjects = state.get('recentProjects');
 
@@ -1090,9 +1100,11 @@ export function removeNodeById(nodeId, nodes, project = null, tabFolderName = nu
  * @param {string} nodeId
  * @param {string} targetTabId
  * @param {string|null} [targetParentId]
+ * @param {object} [options]
+ * @param {string|null} [options.afterNodeId] - sibling (child of targetParentId) to insert after, instead of the end
  * @returns {boolean} false if the move is not possible (e.g. into itself)
  */
-export function moveNodeToTab(project, nodeId, targetTabId, targetParentId = null) {
+export function moveNodeToTab(project, nodeId, targetTabId, targetParentId = null, { afterNodeId = null } = {}) {
   const sourceTab = project?.tabs?.find(tab => getNodePath(nodeId, tab.nodes));
   const targetTab = project?.tabs?.find(tab => tab.id === targetTabId);
   if (!sourceTab || !targetTab)
@@ -1122,7 +1134,9 @@ export function moveNodeToTab(project, nodeId, targetTabId, targetParentId = nul
           };
       });
     }
-    (parent ? parent.children : targetTab.nodes).push(node);
+    const list = parent ? parent.children : targetTab.nodes;
+    const after = afterNodeId ? list.findIndex(n => n.id === afterNodeId) : -1;
+    list.splice(after === -1 ? list.length : after + 1, 0, node);
   }, 'tabs');
 
   return true;

@@ -158,6 +158,24 @@ export function registerKeyboardShortcuts() {
     eventBus.emit('rename:request', { context });
   }, { context: 'global', name: 'Edit:rename', description: desc('Edit:rename') });
 
+  // Ctrl+C / Ctrl+X / Ctrl+V - Copy, cut, paste what is selected in the current view
+  // (clipboard:request with the shortcut context): the open entry in the doc editor, the
+  // selected state / rule in the language editor, the focused field in the theme editor.
+  // Text fields, selected text and open modals keep the normal clipboard keys.
+  const clipboardShortcuts = [
+    ['ctrl+c', 'Edit:copy',  'copy'],
+    ['ctrl+x', 'Edit:cut',   'cut'],
+    ['ctrl+v', 'Edit:paste', 'paste'],
+  ];
+  for (const [combo, name, action] of clipboardShortcuts) {
+    shortcutManager.register(combo, event => {
+      if (event && (_isTextFieldFocused() || !document.getSelection()?.isCollapsed
+        || document.querySelector('.modal-overlay--open')))
+        return false;
+      eventBus.emit('clipboard:request', { action, context: shortcutManager.getContext() });
+    }, { context: 'global', name, description: desc(name) });
+  }
+
   // ─── projectHub ──────────────────────────────────────────────────────────────
   // Ctrl+S - Save projects
   shortcutManager.register('ctrl+s', () => eventBus.emit('save:request:recentProjects'), {

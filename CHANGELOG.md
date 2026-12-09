@@ -6,6 +6,7 @@
 - New language editor: create your own syntax highlighting for code blocks, or change a copy of a built-in language. Open it from the languages in the appearance manager:
   - A language is built from states and rules, shown as a tree where you add, sort, rename and delete them
   - A rule finds text with a regular expression, a list of keywords or a single word and gives it a type like keyword, string or comment; capture groups, switching to other states and conditions handle more complex code
+  - States and rules can be copied, cut and pasted, also into another language, with the right click menu or `Ctrl+C` / `Ctrl+X` / `Ctrl+V`
   - The example code is highlighted live while you type it: hover a word to see which rule colored it, `Ctrl+Click` jumps to that rule, and every rule shows how often it matches
   - A language can have several examples, one of them is shown on its card
   - The colors of each type can be changed right in the editor, and new color styles can be created there
@@ -37,6 +38,8 @@
 - A right click on a setting in the doc theme editor or in the preferences offers to reset just this one setting
 - The info window now also shows the newest DocForge version once the app found an update, so you can see that a newer version is out
 - The app can now follow the dark or light colors of your system, set with the new color mode in the preferences
+- Entries in the doc editor sidebar can be copied, cut and pasted with the right click menu or `Ctrl+C` / `Ctrl+X` / `Ctrl+V`, also into another project; text copied from other programs becomes a new entry
+- Values in the doc theme editor can be copied and pasted with a right click or `Ctrl+C` / `Ctrl+V`, colors also from other programs
 
 ### Changes
 - The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed
@@ -89,6 +92,8 @@
 - PDF export: `buildPrintDocument()` (`exportCss/Print.css`), `exportProjectAsPDF()`, IPC `pdf:print` / `pdf:progress` (`main/ipc/PdfHandler.js`, `electronAPI.printToPDF`), new dependency `pdfjs-dist` (page numbers of the table of contents and links, `@common/PdfPreview.js` in the export preview; only `legacy/build` is packaged); export profiles: format `pdf`, `theme` and the PDF options
 - Dropdown base classes `@common/Dropdown.js` / `SearchDropdown.js` (extended by `SearchSelect`, `EntryPicker`, `ItemMenu`), shared CSS `.dropdown-button` / `.popup-panel` / `.popup-row` instead of `.entry-picker__*` / `.dropdown-item--*`
 - Language cards: language and style modal of the appearance manager removed (`openLangSectionModal()`, `openStyleSectionModal()`, `setCardState()`), `buildSectionModal()` is now `buildStyleListModal()`, new `mountItemCB` option of `AsyncRenderer`
+- Clipboard: `@core/Clipboard.js` (`clipboard` envelope, `CLIPBOARD_SCHEMA_VERSION` 1, format `web application/x-docforge+json`) and `@data/ClipboardData.js`; events `clipboard:request` / `clipboard:cut:change`, shortcuts `Edit:copy` / `Edit:cut` / `Edit:paste`
+- `moveNodeToTab()` option `afterNodeId`, `cleanCopyNode()`, `insertSyntaxStateRule()`, `insertSyntaxState()`, `remapSyntaxStateReferences()`, `setThemeField()`
 
 ## Version 2.5.0 — 2026-11-28
 

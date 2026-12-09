@@ -361,6 +361,21 @@ export default {
       de: 'Das Ausgewählte umbenennen (Eintrag, Tab im Tab-Manager, Zustand oder Regel im Spracheditor)'
     },
 
+    'Edit:copy': {
+      en: 'Copy the selected item (entry, state or rule in the language editor, field in the theme editor)',
+      de: 'Das Ausgewählte kopieren (Eintrag, Zustand oder Regel im Spracheditor, Feld im Theme-Editor)'
+    },
+
+    'Edit:cut': {
+      en: 'Cut the selected entry or rule, it is moved when pasted',
+      de: 'Den ausgewählten Eintrag oder die Regel ausschneiden, beim Einfügen wird verschoben'
+    },
+
+    'Edit:paste': {
+      en: 'Paste after the selected entry, state or rule, or into the focused field in the theme editor',
+      de: 'Hinter dem ausgewählten Eintrag, Zustand oder der Regel einfügen, im Theme-Editor in das fokussierte Feld'
+    },
+
     SaveRecentProjects: {
       en: 'Save recent projects',
       de: 'Zuletzt geöffnete Projekte speichern'

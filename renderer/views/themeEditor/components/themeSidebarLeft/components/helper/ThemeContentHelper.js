@@ -76,6 +76,18 @@ export function resetThemeField(field, theme) {
 }
 
 /**
+ * Sets one theme field (findThemeField) to a value (e.g. pasted) and shows it.
+ * @param {HTMLElement} field
+ * @param {Object} theme
+ * @param {{ value?: *, active?: boolean }} change
+ */
+export function setThemeField(field, theme, change) {
+  notifyOpenProjectChange(() => modifyThemeValue(theme, field.dataset.key, change), 'themes:entries');
+  _updateThemeElement(field, field.dataset.key, field.dataset.type, theme);
+  eventBus.emit('themeEditor:update:display');
+}
+
+/**
  * Changes a theme entry of the open project as a tracked change, so the
  * project counts as unsaved. The own extension keeps the listeners of
  * openProject:themes (theme lists, mapping) from re-rendering on every input.

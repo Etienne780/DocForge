@@ -19,9 +19,14 @@ import {
   updateSyntaxStateRule,
   isSyntaxStateNameFree,
   isSyntaxRuleNameFree,
+  insertSyntaxStateRule,
+  insertSyntaxState,
+  remapSyntaxStateReferences,
   RuleType,
 } from '@data/SyntaxDefinitionManager.js';
 import { openMenu } from '@common/MenuManager.js';
+import { CLIPBOARD_TYPE, writeClipboard, readClipboard, peekClipboard, getCutMark, clearCutMark } from '@core/Clipboard.js';
+import { buildSyntaxClip, readSyntaxClip } from '@data/ClipboardData.js';
 import { askChoice } from '@common/BaseModals.js';
 import { DragDropHelper } from '@common/DragDropHelper.js';
 import { escapeHTML } from '@common/Common.js';
@@ -129,6 +134,17 @@ export default class LangSidebarLeft extends Component {
       if (context === 'languageEditor' && stateId)
         this._startRename(stateId, ruleId ?? null);
     });
+    // Ctrl+C / X / V (Edit:copy / cut / paste): the selected state / rule (cut: only a rule)
+    this.subscribe('clipboard:request', ({ action, context } = {}) => {
+      const { stateId, ruleId } = this._selection ?? {};
+      if (context !== 'languageEditor' || !stateId)
+        return;
+      if (action === 'paste')
+        this._paste(stateId, ruleId ?? null);
+      else if (action === 'copy' || ruleId)
+        this._copy(stateId, ruleId ?? null, action === 'cut');
+    });
+    this.subscribe('clipboard:cut:change', () => this._render());
 
     this._render();
   }
@@ -233,8 +249,10 @@ export default class LangSidebarLeft extends Component {
   _ruleRowHTML(state, rule) {
     const badge = getRuleBadge(rule);
     const selected = this._selection.ruleId === rule.id;
+    const cut = getCutMark(CLIPBOARD_TYPE.SYNTAX_RULE);
+    const isCut = cut?.scope === this._clipScope() && cut.ids[0] === rule.id;
     return `
-      <div class="lang-tree__row lang-tree__row--rule ${selected ? 'is-selected' : ''}" draggable="true"
+      <div class="lang-tree__row lang-tree__row--rule ${selected ? 'is-selected' : ''} ${isCut ? 'is-cut' : ''}" draggable="true"
            role="treeitem" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"
            data-row-id="rule:${escapeHTML(state.id)}:${escapeHTML(rule.id)}" data-state-id="${escapeHTML(state.id)}" data-rule-id="${escapeHTML(rule.id)}">
         <span class="lang-tree__grip" title="${tx('drag')}" aria-hidden="true">${getGripIcon()}</span>
@@ -361,17 +379,18 @@ export default class LangSidebarLeft extends Component {
     this._select(stateId, ruleId ?? null);
   }
 
-  _onContextMenu(event) {
+  async _onContextMenu(event) {
     const row = event.target.closest('.lang-tree__row');
     if (!row)
       return;
     event.preventDefault();
     const { stateId, ruleId } = row.dataset;
     const position = { x: event.clientX, y: event.clientY };
+    const clip = await peekClipboard();
     if (ruleId)
-      this._openRuleMenu(stateId, ruleId, position);
+      this._openRuleMenu(stateId, ruleId, position, clip);
     else
-      this._openStateMenu(stateId, position);
+      this._openStateMenu(stateId, position, clip);
   }
 
   /** Up / Down move the selection, Left / Right close / open a state, Delete removes a rule */
@@ -523,7 +542,12 @@ export default class LangSidebarLeft extends Component {
     return { x: rect.right, y: rect.bottom, align: 'end' };
   }
 
-  _openStateMenu(stateId, position) {
+  /**
+   * @param {string} stateId
+   * @param {Object} position
+   * @param {Object|null|undefined} [clip] - peekClipboard(), undefined: unknown ("Paste" stays enabled)
+   */
+  _openStateMenu(stateId, position, clip = undefined) {
     const lang = this._lang();
     const isRoot = lang?.rootStateId === stateId;
     const move = this._stateNeighbors(lang, stateId);
@@ -537,13 +561,16 @@ export default class LangSidebarLeft extends Component {
       { name: t('languageEditor.tree.moveUp'), disabled: !move.up, action: () => this._moveStateBy(stateId, -1) },
       { name: t('languageEditor.tree.moveDown'), disabled: !move.down, action: () => this._moveStateBy(stateId, 1) },
       { divider: true },
+      ...this._clipboardMenuItems(stateId, null, clip),
+      { divider: true },
       { name: t('languageEditor.tree.deleteState'), danger: true, disabled: isRoot,
         description: isRoot ? t('languageEditor.tree.rootNoDelete') : undefined,
         action: () => this._deleteState(stateId) },
     ], place);
   }
 
-  _openRuleMenu(stateId, ruleId, position) {
+  /** @param {Object|null|undefined} [clip] - see _openStateMenu */
+  _openRuleMenu(stateId, ruleId, position, clip = undefined) {
     const state = findSyntaxState(this._lang(), stateId);
     const index = state?.rules.findIndex(r => r.id === ruleId) ?? -1;
     const otherStates = this._lang().states.filter(s => s.id !== stateId);
@@ -561,8 +588,115 @@ export default class LangSidebarLeft extends Component {
           .map(s => ({ name: s.name, action: () => this._moveRule(stateId, ruleId, s.id, s.rules.length) })) }
         : { name: t('languageEditor.tree.moveTo'), disabled: true },
       { divider: true },
+      ...this._clipboardMenuItems(stateId, ruleId, clip),
+      { divider: true },
       { name: t('languageEditor.tree.delete'), danger: true, action: () => this._deleteRule(stateId, ruleId) },
     ], place);
+  }
+
+  /** Copy / cut (only rules) / paste of a menu. */
+  _clipboardMenuItems(stateId, ruleId, clip) {
+    const types = [CLIPBOARD_TYPE.SYNTAX_RULE, CLIPBOARD_TYPE.SYNTAX_STATE];
+    const canPaste = clip === undefined || types.includes(clip?.type) || !!clip?.newer;
+    const shortcut = name => ({ shortcut: name, shortcutContext: 'global' });
+    return [
+      { name: t('common.clipboard.copy'), ...shortcut('Edit:copy'), action: () => this._copy(stateId, ruleId) },
+      ...(ruleId ? [{ name: t('common.clipboard.cut'), ...shortcut('Edit:cut'), action: () => this._copy(stateId, ruleId, true) }] : []),
+      { name: t('common.clipboard.paste'), ...shortcut('Edit:paste'), disabled: !canPaste, action: () => this._paste(stateId, ruleId) },
+    ];
+  }
+
+  // ─── Clipboard ────────────────────────────────────────────────────────────
+
+  /** where a cut rule is moved on paste instead of copied: this language */
+  _clipScope() {
+    return `${getOpenProject()?.id}:${this._langId}`;
+  }
+
+  /**
+   * Copies a rule, or a state with its rules. Cut (rules) only marks it, a paste in this language moves it.
+   * @param {string} stateId
+   * @param {string|null} ruleId
+   * @param {boolean} [cut]
+   */
+  async _copy(stateId, ruleId, cut = false) {
+    const lang = this._lang();
+    const clip = lang ? buildSyntaxClip(lang, stateId, ruleId) : null;
+    if (!clip)
+      return;
+
+    const type = ruleId ? CLIPBOARD_TYPE.SYNTAX_RULE : CLIPBOARD_TYPE.SYNTAX_STATE;
+    const ok = await writeClipboard(type, clip.payload, clip.text, {
+      cut: cut && ruleId ? { ids: [ruleId], scope: this._clipScope() } : null,
+    });
+    const state = findSyntaxState(lang, stateId);
+    const name = ruleId ? state?.rules.find(r => r.id === ruleId)?.name : state?.name;
+    eventBus.emit('toast:show', ok
+      ? { message: t(cut && ruleId ? 'common.clipboard.cutDone' : 'common.clipboard.copied', { name: name ?? '' }), type: 'success' }
+      : { message: t('common.clipboard.failed'), type: 'error' });
+  }
+
+  /**
+   * Pastes a rule after `ruleId` (without one at the end of the state), a state after the
+   * state. References to states are matched in this language (see remapSyntaxStateReferences).
+   * @param {string} stateId
+   * @param {string|null} ruleId
+   */
+  async _paste(stateId, ruleId) {
+    const lang = this._lang();
+    if (!lang || !findSyntaxState(lang, stateId))
+      return;
+
+    const clip = await readClipboard();
+    if (clip?.newer) {
+      eventBus.emit('toast:show', { message: t('common.clipboard.newer', { version: clip.appVersion ?? '?' }), type: 'error' });
+      return;
+    }
+    if (clip?.type === CLIPBOARD_TYPE.SYNTAX_RULE && clip.cut?.scope === this._clipScope()
+      && this._pasteCutRule(clip.cut.ids[0], stateId, ruleId))
+      return;
+
+    const types = [CLIPBOARD_TYPE.SYNTAX_RULE, CLIPBOARD_TYPE.SYNTAX_STATE];
+    const data = types.includes(clip?.type) ? readSyntaxClip(clip.payload) : null;
+    if (!data) {
+      eventBus.emit('toast:show', { message: t('common.clipboard.nothingToPaste'), type: 'error' });
+      return;
+    }
+
+    const copy = JSON.parse(JSON.stringify(data.rule ?? data.state));
+    remapSyntaxStateReferences(copy, data.sourceDef, lang);
+    if (data.rule) {
+      const created = insertSyntaxStateRule(getOpenProject(), lang.id, stateId, copy, ruleId);
+      if (created) {
+        this._openStates.add(stateId);
+        this._select(stateId, created.id);
+      }
+    } else {
+      const created = insertSyntaxState(getOpenProject(), lang.id, copy, stateId);
+      if (created) {
+        this._openStates.add(created.id);
+        this._select(created.id);
+      }
+    }
+  }
+
+  /**
+   * Moves the cut rule after `ruleId` / to the end of the state.
+   * @returns {boolean} false if the cut rule no longer exists (then it is pasted as a copy)
+   */
+  _pasteCutRule(cutRuleId, stateId, ruleId) {
+    const from = this._lang().states.find(s => s.rules.some(r => r.id === cutRuleId));
+    if (!from)
+      return false;
+
+    clearCutMark();
+    if (cutRuleId === ruleId)
+      return true;
+    // index in the target state without the moved rule
+    const rules = findSyntaxState(this._lang(), stateId).rules.filter(r => r.id !== cutRuleId);
+    const index = ruleId ? rules.findIndex(r => r.id === ruleId) + 1 : rules.length;
+    this._moveRule(from.id, cutRuleId, stateId, index);
+    return true;
   }
 
   // ─── Changes ──────────────────────────────────────────────────────────────

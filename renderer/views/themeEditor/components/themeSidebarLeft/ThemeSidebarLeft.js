@@ -5,15 +5,19 @@ import { ResizeController } from '@core/ResizeController';
 import { buildConfirmModal, openModal, closeModal  } from '@core/ModalBuilder.js';
 import { selectTab } from '@common/UIUtils.js';
 import { openMenu } from '@common/MenuManager.js';
-import { findDocTheme, resetLanguageStyleIds } from '@data/DocThemeManager.js';
+import { findDocTheme, resetLanguageStyleIds, getSchemaEntry } from '@data/DocThemeManager.js';
 import { getOpenProject } from '@data/ProjectManager.js';
+import { CLIPBOARD_TYPE, writeClipboard, readClipboard, peekClipboard } from '@core/Clipboard.js';
+import { buildThemeValueClip, readThemeValueClip, themeValueFromText } from '@data/ClipboardData.js';
 import {
-  resetThemeContent, removeCheckboxEventListener, findThemeField, isThemeFieldDefault, resetThemeField,
+  resetThemeContent, removeCheckboxEventListener, findThemeField, isThemeFieldDefault, resetThemeField, setThemeField,
 } from './components/helper/ThemeContentHelper.js';
 import { t } from '@core/i18n/I18n.js';
 
 // settings tabs in their order (data-tab-action, also the `tab-element_<name>` ids)
 const CONTENT_TABS = ['appearance', 'layout', 'spacing', 'mapping'];
+// tabs with theme fields (findThemeField): right click menu, copy / paste
+const FIELD_TABS = ['appearance', 'layout', 'spacing'];
 
 export default class ThemeSidebarLeft extends Component {
 
@@ -43,6 +47,18 @@ export default class ThemeSidebarLeft extends Component {
     this.subscribe('themeEditor:settings-tab', ({ tab = null, direction = 1 } = {}) => {
       const index = CONTENT_TABS.indexOf(this._selectedContent);
       this._clickContentTab(tab ?? CONTENT_TABS[(index + direction + CONTENT_TABS.length) % CONTENT_TABS.length]);
+    });
+    // Ctrl+C / V (Edit:copy / paste): the focused field (text fields keep their own keys)
+    this.subscribe('clipboard:request', ({ action, context } = {}) => {
+      if (context !== 'themeEditor' || action === 'cut')
+        return;
+      const field = this._focusedField();
+      if (!field)
+        return;
+      if (action === 'copy')
+        this._copyField(field);
+      else
+        this._pasteField(field);
     });
 
     // select default tab
@@ -97,24 +113,91 @@ export default class ThemeSidebarLeft extends Component {
       this._openResetConfirmationModal();
     });
 
-    // right click on a field: reset only this one
-    for (const name of ['appearance', 'layout', 'spacing']) {
+    // right click on a field: copy / paste / reset only this one
+    for (const name of FIELD_TABS) {
       const content = this.element(`content-${name}`);
       content.addEventListener('contextmenu', event => this._onFieldContextMenu(event, content));
     }
   }
 
-  _onFieldContextMenu(event, content) {
+  async _onFieldContextMenu(event, content) {
     const field = findThemeField(event.target, content);
     if (!field)
       return;
     event.preventDefault();
-    openMenu([{
-      name: t('themeEditor.reset'),
-      danger: true,
-      disabled: isThemeFieldDefault(field, this._activeTheme),
-      action: () => resetThemeField(field, this._activeTheme),
-    }], { x: event.clientX, y: event.clientY }, { trigger: field, className: 'dropdown--compact' });
+    const position = { x: event.clientX, y: event.clientY };
+    const clip = await peekClipboard();
+    // undefined: clipboard unknown, "Paste" stays enabled
+    const canPaste = clip === undefined || !!clip?.newer || !!this._pasteChange(field, clip);
+    openMenu([
+      { name: t('common.clipboard.copy'), shortcut: 'Edit:copy', shortcutContext: 'global', action: () => this._copyField(field) },
+      { name: t('common.clipboard.paste'), shortcut: 'Edit:paste', shortcutContext: 'global', disabled: !canPaste, action: () => this._pasteField(field) },
+      { divider: true },
+      {
+        name: t('themeEditor.reset'),
+        danger: true,
+        disabled: isThemeFieldDefault(field, this._activeTheme),
+        action: () => resetThemeField(field, this._activeTheme),
+      },
+    ], position, { trigger: field, className: 'dropdown--compact' });
+  }
+
+  // ─── Clipboard ────────────────────────────────────────────────────────────
+
+  /** The field with the focus (color swatch, select, toggle, ...) of a tab with fields. */
+  _focusedField() {
+    const active = document.activeElement;
+    if (!active)
+      return null;
+    for (const name of FIELD_TABS) {
+      const content = this.element(`content-${name}`);
+      if (content?.contains(active))
+        return findThemeField(active, content);
+    }
+    return null;
+  }
+
+  async _copyField(field) {
+    const clip = buildThemeValueClip(this._activeTheme, field.dataset.key);
+    if (!clip)
+      return;
+    const ok = await writeClipboard(CLIPBOARD_TYPE.THEME_VALUE, clip.payload, clip.text);
+    const name = field.querySelector('span')?.textContent.trim() || field.dataset.key;
+    eventBus.emit('toast:show', ok
+      ? { message: t('common.clipboard.copied', { name }), type: 'success' }
+      : { message: t('common.clipboard.failed'), type: 'error' });
+  }
+
+  async _pasteField(field) {
+    const clip = await readClipboard();
+    if (clip?.newer) {
+      eventBus.emit('toast:show', { message: t('common.clipboard.newer', { version: clip.appVersion ?? '?' }), type: 'error' });
+      return;
+    }
+    const change = this._pasteChange(field, clip);
+    if (!change) {
+      eventBus.emit('toast:show', { message: t('common.clipboard.nothingToPaste'), type: 'error' });
+      return;
+    }
+    setThemeField(field, this._activeTheme, change);
+  }
+
+  /**
+   * The change a paste makes to a field: a copied value of the same type (a select
+   * only with one of its options) or a fitting text. A pasted value is switched on.
+   * @returns {{ value: *, active: true }|null}
+   */
+  _pasteChange(field, clip) {
+    const { key, type } = field.dataset;
+    let value = null;
+    if (clip?.type === CLIPBOARD_TYPE.THEME_VALUE) {
+      const copied = readThemeValueClip(clip.payload);
+      const fits = copied?.type === type && (type !== 'select' || getSchemaEntry(key)?.options?.includes(copied.value));
+      value = fits ? copied.value : null;
+    } else if (clip?.text) {
+      value = themeValueFromText(key, clip.text);
+    }
+    return value === null ? null : { value, active: true };
   }
 
   /** Opens a settings tab like a click on its button (marks it active, scrolls it into view). */

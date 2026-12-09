@@ -228,6 +228,8 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `tabManager:step` / `tabManager:move` | `{ direction: -1 \| 1 }` | `TabManager:previous` / `next` (Up / Down), `moveUp` / `moveDown` (Alt+Up / Down); context `tabManager` | doc editor `DocSidebarLeft` (step: the tab above / below becomes the active one; move: moves the active tab; both stop at the ends) |
 | `tabManager:delete` / `tabManager:done` | — | `TabManager:delete` (Delete), `deleteAlt` (Backspace), `done` (Enter); context `tabManager` | doc editor `DocSidebarLeft` (delete confirmation of the active tab, clicks Done) |
 | `rename:request` | `{ context }` (shortcut context) | `Edit:rename` (F2, global; not while an `<input>` text field has the focus or a modal is open, the tab manager excepted) | doc editor `DocSidebarLeft` (`docEditor`: inline rename of the open entry, `tabManager`: `TabManager.startRename()` of the open tab), `LangSidebarLeft` (`languageEditor`: the selected state / rule) |
+| `clipboard:request` | `{ action: 'copy'\|'cut'\|'paste', context }` (shortcut context) | `Edit:copy` / `Edit:cut` / `Edit:paste` (Ctrl+C / X / V, global; not while a text field has the focus, text is selected or a modal is open) | `DocSidebarLeft` (`docEditor`: the open entry), `LangSidebarLeft` (`languageEditor`: the selected state / rule, cut only rules), `ThemeSidebarLeft` (`themeEditor`: the focused field, no cut) |
+| `clipboard:cut:change` | `{ cut }` (cut mark or null) | `@core/Clipboard.js` | `DocSidebarLeft`, `LangSidebarLeft` (dim the cut item) |
 | `tabManager:create` | — | `TabManager:create` (Ctrl+Shift+N); context `tabManager` | doc editor `DocSidebarLeft` (`_openTabCreation(false)`, like the + button) |
 | `editor:new-tab` | — | `Tab:new` (Ctrl+Shift+N, not while a modal is open), `tab-new` command | doc editor `DocSidebarLeft` (`_openTabCreation(true)`: create tab dialog, then the new tab opens; the tab manager's + keeps the current tab) |
 | `editor:tree-step` | `{ direction: -1 \| 1, all }` | `Navigate:treeUp` / `treeDown` (Alt+Up / Down, visible entries) and `Navigate:treeUpAll` / `treeDownAll` (Ctrl+Alt+Up / Down, also collapsed ones, expands them) | doc editor `DocSidebarLeft` (`findAdjacentTreeNode()` in `TreeHelper.js`) |
@@ -449,7 +451,8 @@ getNodePath(nodeId, nodes?)                  // -> [root, ..., target] | null
 nodeMatchesSearch(node, query)               // name of node or any descendant
 renameNodeById(nodeId, nodes, project, tabFolderName, newName)  // records session.renamedNodeIds
 removeNodeById(nodeId, nodes, project?, tabFolderName?)         // records session.deletedNodeIds
-moveNodeToTab(project, nodeId, targetTabId, targetParentId?)    // with children, appended; old files -> session.deletedNodeIds; false if into itself
+moveNodeToTab(project, nodeId, targetTabId, targetParentId?, { afterNodeId? })  // with children, appended (or after afterNodeId); old files -> session.deletedNodeIds; false if into itself
+cleanCopyNode(node)                          // node + children as stored, without fileName (clipboard)
 flattenNodes(nodes)                          // depth-first flat array
 ```
 
@@ -901,6 +904,40 @@ element instead; `ShortcutManager` binds it via the DOM observer and updates it 
 <span data-shortcut-label="SaveOpenProject" data-shortcut-context="docEditor"></span>  <!-- textContent = combo -->
 <button data-shortcut-label="Format:bold" data-shortcut-context="docEditor"
   data-shortcut-target="title" data-shortcut-title="Bold">B</button>                     <!-- title = "Bold (Ctrl + B)" -->
+```
+
+### Clipboard (`@core/Clipboard.js`, `@data/ClipboardData.js`)
+
+Copy / cut / paste of entries (doc editor sidebar), language states / rules (language editor) and theme
+values (theme editor), with the right click menus and `Edit:copy` / `Edit:cut` / `Edit:paste`
+(`clipboard:request`). Uses the system clipboard, two formats at once:
+
+- `text/plain`: Markdown of the entry with its children (headings like a merged page), the rule / state as
+  JSON, the theme value. Plain text pasted into the tree becomes a new entry (named after its first heading),
+  into a theme field if it fits (any CSS color is stored as hex).
+- `web application/x-docforge+json`: `{ kind: 'clipboard', storageVersion: CLIPBOARD_SCHEMA_VERSION, data: { type, token, payload }, appVersion }`.
+  The payload keeps the item in the envelope of its own type, migrated on paste like a file:
+  `nodes` -> `{ project }` (a `project` envelope with `tabs[0].nodes`), `syntaxRule` / `syntaxState` ->
+  `{ language, stateId, ruleId }` (a `language` envelope, the other states only as stubs for the
+  reference matching), `themeValue` -> `{ theme, key, type }`. A newer envelope (also nested) is not pasted,
+  the toast names `appVersion`. Where the custom format can't be read (some browsers), the last written
+  item is used again if the plain text still matches.
+
+Cut only marks the item (dimmed, `clipboard:cut:change`). A paste in the same scope moves it and ends the
+cut (entries: same project, `moveNodeToTab`, links stay; rules: same language, `moveSyntaxStateRule`);
+anywhere else, or after the item was removed, it is pasted as a copy. Copies get new ids.
+
+```js
+writeClipboard(type, payload, text, { cut: { ids, scope } | null }) // -> Promise<boolean>
+readClipboard()   // -> { type, payload, cut } | { newer, appVersion } | { text } | null
+peekClipboard()   // for menus: readClipboard(), undefined in the web version (reading may ask for permission)
+getCutMark(type) / clearCutMark()
+CLIPBOARD_TYPE    // NODES, SYNTAX_RULE, SYNTAX_STATE, THEME_VALUE
+
+// @data/ClipboardData.js
+buildNodeClip(node) / readNodeClip(payload) / nodeFromText(text)
+buildSyntaxClip(def, stateId, ruleId?) / readSyntaxClip(payload)   // -> { sourceDef, state, rule }
+buildThemeValueClip(theme, key) / readThemeValueClip(payload) / themeValueFromText(key, text)
 ```
 
 ### Preferences (`views/preferences/PreferencesView.js`)
@@ -1637,6 +1674,9 @@ getRuleRegexFlags(rule)      // 'gd' + 'i' for caseInsensitive; NEVER_MATCH_SOUR
 addSyntaxStateRule(project, defId, stateId, name) / removeSyntaxStateRule(...) / updateSyntaxStateRule(..., changes)
 moveSyntaxStateRule(project, defId, fromStateId, ruleId, toStateId, toIndex)  // also into another state (free name there)
 duplicateSyntaxStateRule(project, defId, stateId, ruleId, nameFactory?)        // copy right after it, returns the copy
+insertSyntaxStateRule(project, defId, stateId, rule, afterRuleId?)   // pasted rule: new id, free name, after the rule / at the end
+insertSyntaxState(project, defId, state, afterStateId?)              // pasted state: new ids, free name, references to itself follow
+remapSyntaxStateReferences(ruleOrState, sourceDef, targetDef)        // state references: same id, else same name, else null
 moveSyntaxState(project, defId, stateId, toIndex)          // order of the states (index without the moved one), the root stays the root
 
 findHighlightStyle(project, styleId) / isHighlightStylesBuiltIn(styleId)

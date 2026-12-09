@@ -101,6 +101,52 @@ export default {
     de: 'Diese Datei wurde mit einer neueren Version von DocForge erstellt. Bitte aktualisiere DocForge, um sie zu öffnen.'
   },
 
+  clipboard: {
+
+    copy: {
+      en: 'Copy',
+      de: 'Kopieren'
+    },
+
+    cut: {
+      en: 'Cut',
+      de: 'Ausschneiden'
+    },
+
+    paste: {
+      en: 'Paste',
+      de: 'Einfügen'
+    },
+
+    copied: {
+      vars: ['name'],
+      en: '"{name}" copied',
+      de: '„{name}“ kopiert'
+    },
+
+    cutDone: {
+      vars: ['name'],
+      en: '"{name}" cut, paste it to move it',
+      de: '„{name}“ ausgeschnitten, zum Verschieben einfügen'
+    },
+
+    failed: {
+      en: 'The clipboard could not be accessed.',
+      de: 'Auf die Zwischenablage konnte nicht zugegriffen werden.'
+    },
+
+    nothingToPaste: {
+      en: 'The clipboard contains nothing that can be pasted here.',
+      de: 'Die Zwischenablage enthält nichts, das hier eingefügt werden kann.'
+    },
+
+    newer: {
+      vars: ['version'],
+      en: 'This was copied in a newer version of DocForge ({version}). Please update DocForge to paste it.',
+      de: 'Das wurde in einer neueren Version von DocForge ({version}) kopiert. Bitte aktualisiere DocForge, um es einzufügen.'
+    },
+  },
+
   unsaved: {
 
     title: {

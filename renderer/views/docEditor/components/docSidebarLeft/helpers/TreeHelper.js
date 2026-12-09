@@ -24,14 +24,15 @@ const TYPE_ICONS = {
  * @param {string} options.searchQuery - Lowercase search string for filtering
  * @param {Object|null} [options.project] - for the tag check
  * @param {string[]|null} [options.activeTags] - preview tag filter: dims excluded entries
+ * @param {string|null} [options.cutNodeId] - cut entry (clipboard), dimmed with its children
  * @returns {string} HTML string
  */
-export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, project = null, activeTags = null }) {
+export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, project = null, activeTags = null, cutNodeId = null }) {
   if (!nodes.length) {
     // **text** -> <b>text</b>
     return `<div class="project-manager-tree-empty">${tx('empty.start').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</div>`;
   }
-  const options = { activeNodeId, collapsedNodes, searchQuery, project, activeTags };
+  const options = { activeNodeId, collapsedNodes, searchQuery, project, activeTags, cutNodeId };
   return nodes.map(node => renderNode(node, 0, options, ROOT_EXPORT_CONTEXT, [])).join('');
 }
 
@@ -64,6 +65,7 @@ function renderNode(node, depth, options, exportContext, ancestors) {
   const activeClass = isActive ? ' project-manager-tree-node--active' : '';
   const sectionClass = exportContext.embedded ? ' project-manager-tree-node--section' : '';
   const excludedClass = isNodeIncluded(node, ancestors, options.activeTags) ? '' : ' project-manager-tree-node--excluded';
+  const cutClass = options.cutNodeId && [...ancestors, node].some(n => n.id === options.cutNodeId) ? ' project-manager-tree-node--cut' : '';
 
   const type = getNodeType(node);
   const typeLabel = NODE_TYPE_INFO[type].label;
@@ -78,7 +80,7 @@ function renderNode(node, depth, options, exportContext, ancestors) {
 
   let html = `
     <div
-      class="project-manager-tree-node-element project-manager-tree-node${rootClass}${activeClass}${sectionClass}${excludedClass} ${depthClass}"
+      class="project-manager-tree-node-element project-manager-tree-node${rootClass}${activeClass}${sectionClass}${excludedClass}${cutClass} ${depthClass}"
       draggable="true"
       data-node-id="${node.id}"
       data-action="select"
