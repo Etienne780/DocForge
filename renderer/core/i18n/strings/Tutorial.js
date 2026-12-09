@@ -46,6 +46,16 @@ export default {
     de: 'Du kannst das Tutorial jederzeit über das Hilfe-Menü neu starten.'
   },
 
+  showText: {
+    en: 'Show text',
+    de: 'Text anzeigen'
+  },
+
+  hideText: {
+    en: 'Hide text',
+    de: 'Text ausblenden'
+  },
+
   languageEditor: {
 
     title: {
@@ -487,6 +497,484 @@ export default {
           vars: ['name'],
           en: 'Your language works. In short:\n• one state for each part of the code\n• push: go in and come back later, set: go on to the next part, pop: go back\n• `\\b` around keywords, so only whole words are found\n• add shared rules with an include to every state that needs them\n• the first rule that fits wins, so the order matters\n• with the scope `state` a symbol is only known as long as its part of the code is open\n• predefined symbols for names that are never declared, e.g. built-in functions\n• quick colors in the preview, everything else in the style editor\n\nYou can start this tutorial again from the **Help** menu in the title bar. Delete the language **{name}** under **Appearance** when you no longer need it.',
           de: 'Deine Sprache funktioniert. Kurz zusammengefasst:\n• ein Zustand pro Teil des Codes\n• push: hineingehen und später zurückkommen, set: zum nächsten Teil weitergehen, pop: zurückgehen\n• `\\b` um Schlüsselwörter, damit nur ganze Wörter gefunden werden\n• gemeinsame Regeln per Include in jeden Zustand einbinden, der sie braucht\n• die erste passende Regel gewinnt, die Reihenfolge zählt also\n• mit der Gültigkeit `Zustand` ist ein Symbol nur bekannt, solange sein Teil des Codes offen ist\n• vordefinierte Symbole für Namen, die nie deklariert werden, z. B. eingebaute Funktionen\n• schnelle Farben in der Vorschau, alles Weitere im Stil-Editor\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü in der Titelleiste neu starten. Lösche die Sprache **{name}** unter **Darstellung**, wenn du sie nicht mehr brauchst.'
+        },
+      },
+    },
+  },
+
+  docEditor: {
+
+    title: {
+      en: 'Doc editor tutorial',
+      de: 'Tutorial: Doc-Editor'
+    },
+
+    tabName: {
+      en: 'Tutorial',
+      de: 'Tutorial'
+    },
+
+    linkName: {
+      en: 'Port',
+      de: 'Port'
+    },
+
+    undoCreate: {
+      en: 'Create tutorial tab',
+      de: 'Tutorial-Tab anlegen'
+    },
+
+    undoDelete: {
+      en: 'Delete tutorial tab',
+      de: 'Tutorial-Tab löschen'
+    },
+
+    undoApply: {
+      vars: ['step'],
+      en: 'Tutorial: {step}',
+      de: 'Tutorial: {step}'
+    },
+
+    names: {
+
+      welcome: {
+        en: 'Welcome',
+        de: 'Willkommen'
+      },
+
+      config: {
+        en: 'Configuration',
+        de: 'Konfiguration'
+      },
+
+      options: {
+        en: 'Options',
+        de: 'Optionen'
+      },
+
+      installation: {
+        en: 'Installation',
+        de: 'Installation'
+      },
+
+      windows: {
+        en: 'Windows',
+        de: 'Windows'
+      },
+    },
+
+    // Markdown of the example entries (the anchor step looks for the line "## Port")
+    content: {
+
+      welcome: {
+        en: '# Welcome\n\nThis is the documentation of a small example server. You extend it in this tutorial.\n',
+        de: '# Willkommen\n\nDas ist die Dokumentation eines kleinen Beispiel-Servers. In diesem Tutorial baust du sie aus.\n'
+      },
+
+      config: {
+        en: '# Configuration\n\nThe server reads its settings from the file `config.json`.\n',
+        de: '# Konfiguration\n\nDer Server liest seine Einstellungen aus der Datei `config.json`.\n'
+      },
+
+      options: {
+        en: '# Options\n\n## Port\n\nThe server runs on port `8080` by default.\n\n## Log level\n\nPossible values: `info`, `warn`, `error`.\n',
+        de: '# Optionen\n\n## Port\n\nDer Server läuft standardmäßig auf Port `8080`.\n\n## Log-Level\n\nMögliche Werte: `info`, `warn`, `error`.\n'
+      },
+
+      installation: {
+        en: '## Requirements\n\n- **Node.js** 20 or newer\n- Git',
+        de: '## Voraussetzungen\n\n- **Node.js** 20 oder neuer\n- Git'
+      },
+
+      useLink: {
+        vars: ['slug'],
+        en: 'You can change the port under [[{slug}]].',
+        de: 'Den Port kannst du unter [[{slug}]] ändern.'
+      },
+
+      internal: {
+        en: 'Only for the team: the test server runs on port `9090`.',
+        de: 'Nur für das Team: Der Testserver läuft auf Port `9090`.'
+      },
+    },
+
+    guard: {
+
+      text: {
+        vars: ['name'],
+        en: 'The tutorial continues in the tab **{name}**.',
+        de: 'Das Tutorial geht im Tab **{name}** weiter.'
+      },
+
+      action: {
+        vars: ['name'],
+        en: 'Open {name}',
+        de: '{name} öffnen'
+      },
+
+      missing: {
+        vars: ['name'],
+        en: 'The tab **{name}** of the tutorial was deleted.',
+        de: 'Der Tab **{name}** des Tutorials wurde gelöscht.'
+      },
+
+      create: {
+        en: 'Create it again',
+        de: 'Neu anlegen'
+      },
+    },
+
+    check: {
+
+      open: {
+        vars: ['name'],
+        en: '**{name}** open',
+        de: '**{name}** geöffnet'
+      },
+
+      entry: {
+        vars: ['name'],
+        en: 'Entry **{name}** created',
+        de: 'Eintrag **{name}** angelegt'
+      },
+
+      heading: {
+        en: 'A heading `##`',
+        de: 'Eine Überschrift `##`'
+      },
+
+      list: {
+        en: 'A list',
+        de: 'Eine Liste'
+      },
+
+      bold: {
+        en: 'Bold text',
+        de: 'Fetter Text'
+      },
+
+      previewMode: {
+        en: 'Only the preview shown',
+        de: 'Nur die Vorschau gezeigt'
+      },
+
+      splitMode: {
+        en: 'Back to the split view',
+        de: 'Zurück zur geteilten Ansicht'
+      },
+
+      child: {
+        vars: ['name', 'parent'],
+        en: '**{name}** below **{parent}**',
+        de: '**{name}** unter **{parent}**'
+      },
+
+      moved: {
+        vars: ['name', 'parent'],
+        en: '**{name}** is inside **{parent}**',
+        de: '**{name}** liegt in **{parent}**'
+      },
+
+      type: {
+        vars: ['name', 'type'],
+        en: '**{name}** has the type **{type}**',
+        de: '**{name}** hat den Typ **{type}**'
+      },
+
+      linkHere: {
+        vars: ['slug', 'name'],
+        en: 'Link `{slug}` to an anchor in **{name}**',
+        de: 'Link `{slug}` auf einen Anker in **{name}**'
+      },
+
+      usage: {
+        vars: ['slug'],
+        en: '`[[{slug}]]` used',
+        de: '`[[{slug}]]` verwendet'
+      },
+
+      tag: {
+        vars: ['tag'],
+        en: 'Tag `{tag}` in the project settings',
+        de: 'Tag `{tag}` in den Projekteinstellungen'
+      },
+
+      marked: {
+        vars: ['tag'],
+        en: 'Text marked with `{tag}`',
+        de: 'Text mit `{tag}` markiert'
+      },
+
+      filtered: {
+        vars: ['tag'],
+        en: 'Preview filtered without `{tag}`',
+        de: 'Vorschau ohne `{tag}` gefiltert'
+      },
+
+      filterReset: {
+        en: 'Everything shown again',
+        de: 'Wieder alles angezeigt'
+      },
+
+      exportOpened: {
+        en: 'Export window opened',
+        de: 'Export-Fenster geöffnet'
+      },
+
+      exportClosed: {
+        en: 'Closed again',
+        de: 'Wieder geschlossen'
+      },
+    },
+
+    steps: {
+
+      intro: {
+
+        title: {
+          en: 'Welcome to the doc editor',
+          de: 'Willkommen im Doc-Editor'
+        },
+
+        text: {
+          vars: ['tab'],
+          en: 'This is where you write your documentation. This tutorial shows the most important parts: entries and their structure, writing with the toolbar, links between entries and tags for different versions of an export.\n\nIt works in a new tab **{tab}** with three example entries, so your own content stays untouched. At the end you can delete the tab again.\n\nYou do most steps yourself. If you get stuck, **Do it for me** does the step for you.',
+          de: 'Hier schreibst du deine Dokumentation. Dieses Tutorial zeigt das Wichtigste: Einträge und ihre Struktur, Schreiben mit der Werkzeugleiste, Links zwischen Einträgen und Tags für verschiedene Fassungen eines Exports.\n\nEs arbeitet in einem neuen Tab **{tab}** mit drei Beispiel-Einträgen, dein eigener Inhalt bleibt unberührt. Am Ende kannst du den Tab wieder löschen.\n\nDie meisten Schritte machst du selbst. Kommst du nicht weiter, erledigt **Für mich erledigen** den Schritt für dich.'
+        },
+
+        next: {
+          en: 'Start',
+          de: 'Starten'
+        },
+      },
+
+      tabs: {
+
+        title: {
+          en: 'Tabs',
+          de: 'Tabs'
+        },
+
+        text: {
+          vars: ['tab'],
+          en: 'A project is split into **tabs**, e.g. one for the user guide and one for the developer docs. Every tab has its own entries. Here you switch the tab, ☰ opens the tab manager: there you create, rename, sort and delete tabs.\n\nThe tutorial now works in the tab **{tab}**.',
+          de: 'Ein Projekt ist in **Tabs** aufgeteilt, z. B. einer für das Handbuch und einer für die Entwickler-Doku. Jeder Tab hat eigene Einträge. Hier wechselst du den Tab, ☰ öffnet die Tab-Verwaltung: Dort legst du Tabs an, benennst sie um, sortierst und löschst sie.\n\nDas Tutorial arbeitet jetzt im Tab **{tab}**.'
+        },
+      },
+
+      tree: {
+
+        title: {
+          en: 'The entries',
+          de: 'Die Einträge'
+        },
+
+        text: {
+          en: 'Every **entry** is a page written in Markdown. Entries can have child entries, so they form a tree. A click opens an entry, **⋯** or a right click opens its menu: add a child entry, rename, settings, copy, delete and more. Hold **Shift** to see the most important actions right in the row.\n\nThe search field above filters the tree by name.',
+          de: 'Jeder **Eintrag** ist eine Seite in Markdown. Einträge können Untereinträge haben, so entsteht ein Baum. Ein Klick öffnet einen Eintrag, **⋯** oder ein Rechtsklick öffnet sein Menü: Untereintrag hinzufügen, umbenennen, Einstellungen, kopieren, löschen und mehr. Hältst du **Umschalt** gedrückt, siehst du die wichtigsten Aktionen direkt in der Zeile.\n\nDas Suchfeld darüber filtert den Baum nach Namen.'
+        },
+      },
+
+      create: {
+
+        title: {
+          en: 'Create an entry',
+          de: 'Einen Eintrag anlegen'
+        },
+
+        text: {
+          vars: ['installation'],
+          en: 'Click **+** and create an entry named **{installation}**. In the window you can also choose where it goes and which type it gets. The defaults are fine for now.',
+          de: 'Klicke auf **+** und lege einen Eintrag namens **{installation}** an. Im Fenster kannst du auch wählen, wo er hinkommt und welchen Typ er bekommt. Für jetzt passen die Vorgaben.'
+        },
+      },
+
+      write: {
+
+        title: {
+          en: 'Write',
+          de: 'Schreiben'
+        },
+
+        text: {
+          vars: ['installation'],
+          en: 'Write in **{installation}**. The text is Markdown: `##` starts a heading, `-` a list item, `**text**` makes text bold.\n\nYou do not have to remember this: the buttons of the toolbar insert it for you. Select text or put the cursor in a line and click e.g. **H2**, **B** or the list button. The preview on the right updates while you type.',
+          de: 'Schreibe in **{installation}**. Der Text ist Markdown: `##` beginnt eine Überschrift, `-` einen Listenpunkt, `**Text**` macht Text fett.\n\nDas musst du dir nicht merken: Die Knöpfe der Werkzeugleiste fügen es für dich ein. Markiere Text oder setze den Cursor in eine Zeile und klicke z. B. auf **H2**, **B** oder den Listen-Knopf. Die Vorschau rechts aktualisiert sich beim Tippen.'
+        },
+      },
+
+      modes: {
+
+        title: {
+          en: 'Views',
+          de: 'Ansichten'
+        },
+
+        text: {
+          en: 'On the right of the toolbar you choose the view: editor and preview side by side, only the editor or only the preview. Show **only the preview** once, then go back to the **split view**.',
+          de: 'Rechts in der Werkzeugleiste wählst du die Ansicht: Editor und Vorschau nebeneinander, nur den Editor oder nur die Vorschau. Zeige einmal **nur die Vorschau** und wechsle dann zurück zur **geteilten Ansicht**.'
+        },
+      },
+
+      child: {
+
+        title: {
+          en: 'Child entries',
+          de: 'Untereinträge'
+        },
+
+        text: {
+          vars: ['installation', 'windows', 'addChild'],
+          en: 'Create the entry **{windows}** below **{installation}**: open the menu of **{installation}** with **⋯** or a right click and choose **{addChild}**.',
+          de: 'Lege den Eintrag **{windows}** unter **{installation}** an: Öffne das Menü von **{installation}** mit **⋯** oder einem Rechtsklick und wähle **{addChild}**.'
+        },
+      },
+
+      drag: {
+
+        title: {
+          en: 'Drag & drop',
+          de: 'Ziehen und ablegen'
+        },
+
+        text: {
+          vars: ['options', 'config'],
+          en: 'You move entries with the mouse. Drag **{options}** onto **{config}**: dropped in the middle of a row it becomes a child entry, at the top or bottom edge it goes above or below.',
+          de: 'Einträge verschiebst du mit der Maus. Ziehe **{options}** auf **{config}**: Lässt du es in der Mitte einer Zeile los, wird es ein Untereintrag, am oberen oder unteren Rand landet es davor oder dahinter.'
+        },
+      },
+
+      type: {
+
+        title: {
+          en: 'Entry types',
+          de: 'Eintragstypen'
+        },
+
+        text: {
+          vars: ['config', 'page', 'merged', 'folder', 'settings'],
+          en: 'The type of an entry decides how it shows up in the export. A **{page}** is a page of its own. With **{merged}** the child entries are added to the page as sections. A **{folder}** only groups its child entries, its own text is not exported.\n\nOpen the **{settings}** of **{config}** (menu **⋯**) and set the type to **{merged}**. The tree marks merged entries with an icon.',
+          de: 'Der Typ eines Eintrags bestimmt, wie er im Export erscheint. Eine **{page}** ist eine eigene Seite. Bei **{merged}** werden die Untereinträge als Abschnitte an die Seite angehängt. Ein **{folder}** gruppiert nur seine Untereinträge, sein eigener Text wird nicht exportiert.\n\nÖffne die **{settings}** von **{config}** (Menü **⋯**) und stelle den Typ auf **{merged}**. Der Baum zeigt zusammengeführte Einträge mit einem Symbol.'
+        },
+      },
+
+      linkHere: {
+
+        title: {
+          en: 'Link to a place',
+          de: 'Auf eine Stelle verlinken'
+        },
+
+        text: {
+          vars: ['options', 'slug', 'linkHere'],
+          en: 'Links between entries use a short name, the **slug**. If an entry is renamed or moved, its links keep working.\n\nOpen **{options}**, put the cursor at the end of the line `## Port` and click **{linkHere}** in the toolbar. Enter the name `Port`: slug and anchor become `{slug}`. DocForge inserts the anchor `{#{slug}}` at the cursor.',
+          de: 'Links zwischen Einträgen nutzen einen kurzen Namen, den **Slug**. Wird ein Eintrag umbenannt oder verschoben, funktionieren seine Links weiter.\n\nÖffne **{options}**, setze den Cursor ans Ende der Zeile `## Port` und klicke in der Werkzeugleiste auf **{linkHere}**. Gib als Namen `Port` ein: Slug und Anker werden zu `{slug}`. DocForge fügt den Anker `{#{slug}}` am Cursor ein.'
+        },
+      },
+
+      useLink: {
+
+        title: {
+          en: 'Use the link',
+          de: 'Den Link verwenden'
+        },
+
+        text: {
+          vars: ['installation', 'slug'],
+          en: 'Open **{installation}** and write `[[{slug}]]` somewhere in the text. After `[[` a list of all links appears. In the preview it becomes a link, a click on it opens the target.\n\nWith `[[{slug}|text]]` the link shows your own text.',
+          de: 'Öffne **{installation}** und schreibe irgendwo in den Text `[[{slug}]]`. Nach `[[` erscheint eine Liste aller Links. In der Vorschau wird daraus ein Link, ein Klick darauf öffnet das Ziel.\n\nMit `[[{slug}|Text]]` zeigt der Link deinen eigenen Text.'
+        },
+      },
+
+      backlinks: {
+
+        title: {
+          en: 'Links at a glance',
+          de: 'Links im Überblick'
+        },
+
+        text: {
+          en: 'On the right under **Contents** you see the headings of the open entry. If other entries link to it, they are listed below under **Linked from**.\n\nThe tab **Links** lists all links of the project and shows broken ones, e.g. when a target was deleted. **Search** searches the text of all entries.',
+          de: 'Rechts unter **Inhalt** siehst du die Überschriften des geöffneten Eintrags. Verlinken andere Einträge auf ihn, stehen sie darunter bei **Verlinkt von**.\n\nDer Tab **Links** zeigt alle Links des Projekts und markiert defekte, z. B. wenn ein Ziel gelöscht wurde. **Suche** durchsucht den Text aller Einträge.'
+        },
+      },
+
+      tag: {
+
+        title: {
+          en: 'Tags',
+          de: 'Tags'
+        },
+
+        text: {
+          vars: ['tag'],
+          en: 'With **tags** you make different versions of one documentation, e.g. one for customers and one for the team. First add the tag `{tag}` to the list: **File** › **Project Settings**, section **Tags**, then save.\n\nThe list is optional, but with it DocForge marks typos in tag names.',
+          de: 'Mit **Tags** machst du verschiedene Fassungen einer Dokumentation, z. B. eine für Kunden und eine fürs Team. Lege zuerst den Tag `{tag}` in der Liste an: **Datei** › **Projekteinstellungen**, Bereich **Tags**, dann speichern.\n\nDie Liste ist optional, aber mit ihr markiert DocForge Tippfehler in Tag-Namen.'
+        },
+      },
+
+      mark: {
+
+        title: {
+          en: 'Mark text',
+          de: 'Text markieren'
+        },
+
+        text: {
+          vars: ['installation', 'tag'],
+          en: 'In **{installation}**, put `<!-- tag: {tag} -->` before a sentence and `<!-- /tag -->` after it. The marked text is only part of an export that includes the tag `{tag}`.\n\nWhole entries get a tag condition in their settings instead.',
+          de: 'Setze in **{installation}** `<!-- tag: {tag} -->` vor einen Satz und `<!-- /tag -->` dahinter. Der markierte Text ist nur in einem Export enthalten, der den Tag `{tag}` einschließt.\n\nGanze Einträge bekommen stattdessen eine Tag-Bedingung in ihren Einstellungen.'
+        },
+      },
+
+      filter: {
+
+        title: {
+          en: 'Preview filter',
+          de: 'Vorschau-Filter'
+        },
+
+        text: {
+          vars: ['tag'],
+          en: 'The eye button above the preview shows what an export with certain tags contains. Open it, choose **Selected tags** and leave `{tag}` unselected: the marked text disappears from the preview. Then choose **Everything (unfiltered)** again.',
+          de: 'Der Augen-Knopf über der Vorschau zeigt, was ein Export mit bestimmten Tags enthält. Öffne ihn, wähle **Ausgewählte Tags** und lass `{tag}` abgewählt: Der markierte Text verschwindet aus der Vorschau. Wähle danach wieder **Alles (ungefiltert)**.'
+        },
+      },
+
+      export: {
+
+        title: {
+          en: 'Export',
+          de: 'Exportieren'
+        },
+
+        text: {
+          en: 'Open **File** › **Export**. There you choose the format, e.g. HTML or PDF, what is exported (the project, one tab or one entry) and which tags are included. You can save these settings as an **export profile**. The preview in the window shows the result.\n\nClose the window again for now.',
+          de: 'Öffne **Datei** › **Exportieren**. Dort wählst du das Format, z. B. HTML oder PDF, was exportiert wird (das Projekt, ein Tab oder ein Eintrag) und welche Tags dabei sind. Diese Einstellungen kannst du als **Export-Profil** speichern. Die Vorschau im Fenster zeigt das Ergebnis.\n\nSchließe das Fenster für jetzt wieder.'
+        },
+      },
+
+      finish: {
+
+        title: {
+          en: 'Done',
+          de: 'Geschafft'
+        },
+
+        text: {
+          vars: ['tab'],
+          en: 'You know the basics now. A few more tips:\n• the quick search in the title bar finds entries and tabs\n• entries can be copied, cut and pasted with their menu or the usual shortcuts\n• **Edit** › **Undo** undoes every change, also the ones of this tutorial\n\nYou can start this tutorial again from the **Help** menu. Keep the tab **{tab}** to try things out, or delete it now together with its link.',
+          de: 'Jetzt kennst du das Wichtigste. Noch ein paar Tipps:\n• die Schnellsuche in der Titelleiste findet Einträge und Tabs\n• Einträge kopierst, schneidest und fügst du über ihr Menü oder die üblichen Tastenkürzel ein\n• **Bearbeiten** › **Rückgängig** macht jede Änderung rückgängig, auch die dieses Tutorials\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü neu starten. Behalte den Tab **{tab}** zum Ausprobieren oder lösche ihn jetzt mitsamt seinem Link.'
+        },
+
+        keep: {
+          en: 'Keep tab',
+          de: 'Tab behalten'
+        },
+
+        delete: {
+          en: 'Delete tab',
+          de: 'Tab löschen'
         },
       },
     },

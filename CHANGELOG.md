@@ -15,6 +15,7 @@
   - Every regular expression field opens a regex editor: see the expression as a diagram, test it on the example or your own text, see all matches with their capture groups, go through a match step by step, get warnings for things the highlighter handles differently, like line breaks, and look up any regex syntax in a searchable glossary with examples
 - New tutorials that guide you through a part of the app step by step and let you do each step yourself:
   - The language editor tutorial starts the first time you open the editor and builds a small example language with you, explaining states, rules, transitions, symbols and colors on the way
+  - The doc editor tutorial starts the first time you open a project and shows entries, writing, views, links, tags and the export in an example tab that you can delete at the end
   - A tutorial can be started again at any time from the Help menu in the title bar
 - Tags: mark parts of an entry that only belong to some versions of your documentation, e.g. internal and public:
   - Put `<!-- tag: intern -->` and `<!-- /tag -->` around any content, also in the middle of a sentence; conditions like `beta && !intern` are possible

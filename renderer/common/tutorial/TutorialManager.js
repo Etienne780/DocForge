@@ -1,7 +1,6 @@
 import { state } from '@core/State.js';
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
-import { isAnyModalOpen } from '@core/ModalBuilder.js';
 import { viewManager } from '@core/ViewManager.js';
 import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
@@ -25,10 +24,12 @@ import { getXIcon, getCheckMarkIcon } from '@ui/Icon.js';
  *   checks?: ctx => [{ label, done }],                   // interactive: done when every check is done
  *   apply?: ctx => void,                                  // "Do it for me" while the checks are not done
  *   nextLabel?: () => string, onNext?: ctx => Promise<boolean|void>,  // false = stay
+ *   secondary?: { label: () => string, action: ctx => Promise<void>|void },  // extra button, then goes on like next
  * }
  */
 const TUTORIALS = {
   languageEditor: () => import('./tutorials/LanguageEditorTutorial.js').then(m => m.languageEditorTutorial),
+  docEditor: () => import('./tutorials/DocEditorTutorial.js').then(m => m.docEditorTutorial),
 };
 
 const TICK_MS = 200;
@@ -36,6 +37,8 @@ const AUTO_NEXT_DELAY_MS = 700;
 const VIEWPORT_MARGIN = 12;
 const TARGET_GAP = 12;
 const RING_PADDING = 4;
+const BUBBLE_WIDTH = 360;      // as in Tutorial.global.css
+const MIN_BUBBLE_WIDTH = 260;  // narrowest bubble beside a modal
 
 let _run = null;   // { tutorial, ctx, index, wasDone, autoNextTimer, busy }
 let _host = null;
@@ -45,6 +48,9 @@ let _target = null;      // element the current step points at (looked up by the
 let _lastTarget = null;  // element of the last frame (scrolled into view when it changes)
 let _flashedIndex = -1;  // step whose target was dimmed around already
 let _bubblePlaced = false; // the bubble has a position (it stays there while a target is missing for a moment)
+let _dragPos = null;     // { x, y } the user dragged the bubble to
+let _dragFor = null;     // { index, modal } the dragged position belongs to, a new step or modal drops it
+let _textShown = false;  // compact bubble: text opened
 const _shownHTML = new WeakMap(); // element -> HTML it shows (the tick renders often)
 
 /** Called once at startup (Bootstrap). */
@@ -104,6 +110,8 @@ export function stopTutorial({ silent = false } = {}) {
   _lastTarget = null;
   _flashedIndex = -1;
   _bubblePlaced = false;
+  _dragPos = null;
+  _dragFor = null;
   _host?.querySelector('.tutorial__spot')?.classList.add('hidden');
   _host?.hidePopover();
   if (!silent)
@@ -198,6 +206,21 @@ async function _next() {
   _enterStep(_run.index + 1);
 }
 
+async function _secondary() {
+  const run = _run;
+  const step = _step();
+  if (!step?.secondary || run.busy)
+    return;
+  run.busy = true;
+  try {
+    await step.secondary.action(run.ctx);
+  } finally {
+    run.busy = false;
+  }
+  if (_run === run && _step() === step)
+    _next();
+}
+
 function _back() {
   if (_run && _run.index > 0)
     _enterStep(_run.index - 1);
@@ -241,6 +264,7 @@ function _ensureHost() {
         <button type="button" class="icon-button icon-button--small tutorial__close" data-role="close">${getXIcon()}</button>
       </div>
       <div class="tutorial__title" data-role="title"></div>
+      <button type="button" class="tutorial__text-toggle" data-role="text-toggle"></button>
       <div class="tutorial__text" data-role="text"></div>
       <ul class="tutorial__checks" data-role="checks"></ul>
       <div class="tutorial__guard hidden" data-role="guard">
@@ -251,6 +275,7 @@ function _ensureHost() {
         <span class="tutorial__count" data-role="count"></span>
         <span class="tutorial__grow"></span>
         <button type="button" class="button button--secondary" data-role="back"></button>
+        <button type="button" class="button button--secondary hidden" data-role="secondary"></button>
         <button type="button" class="button button--primary" data-role="next"></button>
       </div>
     </div>`;
@@ -262,7 +287,38 @@ function _ensureHost() {
   const spot = _host.querySelector('.tutorial__spot');
   spot.addEventListener('animationend', () => spot.classList.add('hidden'));
   _part('next').addEventListener('click', () => _next());
+  _part('secondary').addEventListener('click', () => _secondary());
   _part('guard-action').addEventListener('click', () => _guard()?.action?.());
+  _part('text-toggle').addEventListener('click', () => {
+    _textShown = !_textShown;
+    _render();
+  });
+  _setupDrag(_host.querySelector('.tutorial__bubble'));
+}
+
+/** The bubble can be dragged anywhere except on its buttons and fields. */
+function _setupDrag(bubble) {
+  bubble.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button, a, input, select, textarea'))
+      return;
+    event.preventDefault();
+    const rect = bubble.getBoundingClientRect();
+    const offsetX = event.clientX - rect.left;
+    const offsetY = event.clientY - rect.top;
+    bubble.setPointerCapture(event.pointerId);
+    bubble.classList.add('is-dragging');
+
+    const move = e => { _dragPos = { x: e.clientX - offsetX, y: e.clientY - offsetY }; };
+    const end = () => {
+      bubble.classList.remove('is-dragging');
+      bubble.removeEventListener('pointermove', move);
+      bubble.removeEventListener('pointerup', end);
+      bubble.removeEventListener('pointercancel', end);
+    };
+    bubble.addEventListener('pointermove', move);
+    bubble.addEventListener('pointerup', end);
+    bubble.addEventListener('pointercancel', end);
+  });
 }
 
 function _part(role) {
@@ -285,6 +341,7 @@ function _render(checks = null) {
   _setText(_part('close'), null, t('tutorial.close'));
   _setHTML(_part('title'), escapeHTML(step.title(ctx)));
   _setHTML(_part('text'), formatTutorialText(step.text(ctx)));
+  _setText(_part('text-toggle'), t(_textShown ? 'tutorial.hideText' : 'tutorial.showText'));
   _setHTML(_part('checks'), checks.map(check => `
     <li class="tutorial__check ${check.done ? 'is-done' : ''}">
       <span class="tutorial__check-icon" aria-hidden="true">${check.done ? getCheckMarkIcon() : ''}</span>
@@ -302,6 +359,13 @@ function _render(checks = null) {
 
   // the first step asks whether to do the tutorial: back skips it
   _setText(_part('back'), _run.index === 0 ? t('tutorial.skip') : t('tutorial.back'));
+
+  const secondary = _part('secondary');
+  secondary.classList.toggle('hidden', !step.secondary);
+  if (step.secondary) {
+    _setText(secondary, step.secondary.label());
+    secondary.disabled = !!guard;
+  }
 
   const next = _part('next');
   const pendingApply = !!step.apply && checks.length > 0 && !done;
@@ -351,23 +415,45 @@ function _resolveTarget() {
   return rect.width || rect.height ? target : null;
 }
 
-/** Every frame: ring around the target, bubble next to it (hidden while a modal is open). */
+/** The box of the top open modal, null if none is open. */
+function _openModalBox() {
+  const overlay = [...document.querySelectorAll('.modal-overlay--open')].pop();
+  return overlay?.querySelector('.modal') ?? null;
+}
+
+/** Every frame: ring around the target, bubble next to it (next to the modal while one is open, or where it was dragged to). */
 function _position() {
   if (!_run)
     return;
   _frame = requestAnimationFrame(_position);
 
   const bubble = _host.querySelector('.tutorial__bubble');
+  const modal = _openModalBox();
+  _host.querySelector('.tutorial__backdrop').classList.toggle('is-visible', !modal && !!_step()?.backdrop);
+
+  if (_dragFor?.index !== _run.index || _dragFor?.modal !== modal) {
+    _dragFor = { index: _run.index, modal };
+    _dragPos = null;
+    _textShown = false;
+  }
+
+  _placeBubble(bubble, modal);
+  bubble.classList.toggle('is-text-shown', _textShown);
+  if (_dragPos) {
+    const x = Math.min(Math.max(_dragPos.x, VIEWPORT_MARGIN), window.innerWidth - bubble.offsetWidth - VIEWPORT_MARGIN);
+    const y = Math.min(Math.max(_dragPos.y, VIEWPORT_MARGIN), window.innerHeight - bubble.offsetHeight - VIEWPORT_MARGIN);
+    _place(bubble, x, y);
+  }
+}
+
+function _placeBubble(bubble, modal) {
   const ring = _host.querySelector('.tutorial__ring');
   const spot = _host.querySelector('.tutorial__spot');
-  const hidden = isAnyModalOpen();
-  bubble.classList.toggle('hidden', hidden);
-  _host.querySelector('.tutorial__backdrop').classList.toggle('is-visible', !hidden && !!_step()?.backdrop);
 
   // a re-rendered target (e.g. the tree after opening a state) is looked up again right away
   if (_target && !_target.isConnected)
     _target = _resolveTarget();
-  const target = !hidden ? _target : null;
+  const target = !modal ? _target : null;
   if (target && target !== _lastTarget)
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   _lastTarget = target;
@@ -380,6 +466,14 @@ function _position() {
   }
 
   ring.classList.toggle('hidden', !target);
+  if (modal) {
+    _placeBesideModal(bubble, modal.getBoundingClientRect(), window.innerWidth, window.innerHeight);
+    _bubblePlaced = false; // back at the target once the modal is closed
+    return;
+  }
+  bubble.style.width = '';
+  bubble.classList.remove('tutorial__bubble--compact');
+
   const width = bubble.offsetWidth;
   const height = bubble.offsetHeight;
   const vw = window.innerWidth;
@@ -406,12 +500,28 @@ function _position() {
   _bubblePlaced = true;
 }
 
+/**
+ * Right of the modal (narrower if needed), so its buttons stay free. Without room it is compact
+ * (text folded in) at the right edge of the window, vertically centered.
+ */
+function _placeBesideModal(bubble, rect, vw, vh) {
+  const room = vw - rect.right - TARGET_GAP - VIEWPORT_MARGIN;
+  const compact = room < MIN_BUBBLE_WIDTH;
+  bubble.classList.toggle('tutorial__bubble--compact', compact);
+  const width = compact ? BUBBLE_WIDTH : Math.min(BUBBLE_WIDTH, room);
+  bubble.style.width = `${width}px`;
+  const height = bubble.offsetHeight;
+  const centerY = compact ? vh / 2 : rect.top + rect.height / 2;
+  const y = Math.min(Math.max(centerY - height / 2, VIEWPORT_MARGIN), vh - height - VIEWPORT_MARGIN);
+  _place(bubble, compact ? vw - width - VIEWPORT_MARGIN : rect.right + TARGET_GAP, y);
+}
+
 function _place(element, x, y) {
   element.style.left = `${Math.round(x)}px`;
   element.style.top = `${Math.round(y)}px`;
 }
 
-/** Right, left, below or above the target, the first side with room; else inside the target. */
+/** Right, left, below or above the target, the first side with room; else inside the target (or the window corner). */
 function _bubblePosition(rect, width, height, vw, vh) {
   const clampX = x => Math.min(Math.max(x, VIEWPORT_MARGIN), vw - width - VIEWPORT_MARGIN);
   const clampY = y => Math.min(Math.max(y, VIEWPORT_MARGIN), vh - height - VIEWPORT_MARGIN);

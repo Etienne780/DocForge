@@ -199,3 +199,34 @@
 .tutorial__grow {
   flex: 1;
 }
+
+/* dragged anywhere except on buttons (TutorialManager _setupDrag) */
+.tutorial__bubble {
+  cursor: grab;
+}
+
+.tutorial__bubble.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* compact next to a wide modal: text folded in, the toggle opens it */
+.tutorial__text-toggle {
+  display: none;
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-color);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.tutorial__bubble--compact .tutorial__text-toggle {
+  display: inline;
+}
+
+.tutorial__bubble--compact:not(.is-text-shown) > .tutorial__text {
+  display: none;
+}

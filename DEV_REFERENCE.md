@@ -2901,7 +2901,10 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
   every start) and stops when another view is shown. Building the same view again (undo, language change) keeps it.
 - Host: a top layer `popover` (like `MenuManager`) with a ring around the target and the bubble (title of the tutorial,
   step title, text, checks, `3 / 8`, back / next). The bubble sits right, left, below or above the target, the first
-  side with room, else inside the target's bottom right corner; without a target in the middle. Hidden while a modal is open.
+  side with room, else inside the target's bottom right corner; without a target in the middle. While a modal is open it
+  sits right of the modal box (narrower if needed), without ring and backdrop; without room it is compact (text folded
+  in, "Show text" opens it) at the right edge of the window. The bubble can be dragged anywhere except on buttons and
+  fields; the position stays until the step changes or a modal opens / closes.
   When the target of a step is found, everything around it is dimmed for a moment (`.tutorial__spot`, clicks go through).
   Targets are not looked up during a view change (`viewManager.isTransitioning()`), a re-rendered target is looked up again
   at once; while a step's target is missing the bubble stays where it is.
@@ -2910,7 +2913,8 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
 - Tutorial: `{ id, viewId, title(), createContext?(), guard?(ctx), steps }`. `guard` returns `{ text, actionLabel, action }`
   while the steps can't go on (e.g. another language is open): shown in the bubble, next is disabled.
 - Step: `{ title(ctx), text(ctx), target?(ctx) -> Element | selector, backdrop?, checks?(ctx) -> [{ label, done }], apply?(ctx),
-  nextLabel?(), onNext?(ctx) }` (`onNext` may be async, `false` stays on the step). A step with checks is interactive:
+  nextLabel?(), onNext?(ctx), secondary? }` (`onNext` may be async, `false` stays on the step; `secondary:
+  { label(), action(ctx) }` is an extra footer button, after its action the step goes on like next). A step with checks is interactive:
   the checks are read every 200 ms, when all are done it goes on by itself after 700 ms. While they are open, a step
   with `apply` shows "Do it for me" instead of next (makes the change, so later steps can build on it).
 - Language editor (`LanguageEditorTutorial.js`): the first step creates the language "Tutorial" (states `root` and
@@ -2922,6 +2926,14 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
   Two hand-written steps besides the specs: `symbolsStep` (predefined symbol `print` in the Symbols tab, then back
   to the Preview tab) and `colorsStep` (the color of `keyword` in the quick colors differs from the color the step
   started with, kept in `ctx.colorAtStart`).
+- Doc editor (`DocEditorTutorial.js`): the first step creates the tab "Tutorial" with the entries Welcome, Configuration
+  and Options (names and Markdown in the UI language, one undo step) and opens it; `ctx = { tabId, ids }` (ids of the
+  three entries). The guard asks to open the tab again, or to create it again if it was deleted. Entries made by the
+  user (Installation, Windows) are found by name. Steps: create, write (heading, list, bold), views
+  (`projectEditorMode`), child entry, drag Options into Configuration, type `merged`, "Link here" (link `port` to an
+  anchor in Options), `[[port]]` in Installation, tag `intern` (project settings), tag region, preview filter
+  (`previewTagFilter`), open and close the export window. The last step's `secondary` deletes the tab with its links
+  and the tag, if the tutorial added it (`ctx.tagAtStart`), in one undo step.
 
 ---
 
