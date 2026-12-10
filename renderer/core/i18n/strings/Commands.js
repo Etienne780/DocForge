@@ -196,11 +196,6 @@ export default {
       de: 'aktuell'
     },
 
-    overview: {
-      en: 'Help: overview',
-      de: 'Hilfe: Übersicht'
-    },
-
     changelog: {
       en: 'Help: changelog',
       de: 'Hilfe: Changelog'

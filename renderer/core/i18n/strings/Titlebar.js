@@ -199,16 +199,6 @@ export default {
 
   help: {
 
-    overview: {
-      en: 'Overview',
-      de: 'Übersicht'
-    },
-
-    overviewDescription: {
-      en: 'Show application structure',
-      de: 'Aufbau der Anwendung anzeigen'
-    },
-
     tutorial: {
       en: 'Tutorial',
       de: 'Tutorial'

@@ -52,10 +52,6 @@ export class AppLoaderView extends BaseView {
     ]);
 
     setTimeout(() => {
-      if (!state.get('hasViewedOverview')) {
-        eventBus.emit('show:modal:overview');
-      }
-
       eventBus.emit('navigate:projectHub');
       startFileImports();
     }, this._remainingLoadTime);

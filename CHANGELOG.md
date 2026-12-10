@@ -63,6 +63,7 @@
 - Language cards in the appearance manager now have a "⋯" menu (also on right click) to manage styles, export, rename, duplicate or delete the language, like the doc theme cards
 - Clicking a language card in the appearance manager now opens the language editor right away, the aliases are set in its settings
 - Styles in the style list of a language now have a "⋯" menu (also on right click, hold Shift for quick actions) to rename, duplicate, export or delete them, renaming happens right in the list and a click opens the style
+- The overview window in the Help menu was removed, the tutorials now show how the app works
 
 ### Fixes
 - Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview
@@ -90,7 +91,7 @@
 - Regex editor events `regexEditor:step` and `regexEditor:debug-step`; shortcuts `LanguageEditor:regexNextMatch` / `regexPrevMatch`; own regex engine `runRegex()` for the step debugger; regex glossary (`RegexGlossaryData.js`, texts in the new i18n file `RegexGlossary.js`)
 - i18n: a backslash before `{` escapes a placeholder (`\{name}` is plain text), `getPlaceholderNames()`
 - Shortcuts `Navigate:quickOpen` / `quickOpenTabs` / `quickOpenEntries` moved to the context `global`, user keys are migrated
-- Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/`, state key `tutorialsSeen`, texts in the new i18n file `Tutorial.js`
+- Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/`, state key `tutorialsSeen`, texts in the new i18n file `Tutorial.js`; `OverviewModal` and the state key `hasViewedOverview` removed
 - Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`, `rewriteTagMarkers()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`, `renameTagInProject()` / `removeTagFromProject()`), `setProjectTags()`, `@common/TagColors.js`, texts in the new i18n file `Tags.js`
 - New editor highlighting token `tag` (`--editor-color-tag`)
 - Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()` / `getExportWarnings()` (`exportLinks` on the export copies), `collectTagIssues()`, `removeLinksLostByFilter()`, export profiles `@data/ExportProfileManager.js` (`project.exportProfiles`, `exportProfile` envelopes, `EXPORT_PROFILE_SCHEMA_VERSION` 1, folder projects: `docforge.exports.json`), `setModalCloseGuard()` / `setModalSaveHandler()` in `ModalBuilder.js`, `@common/ItemMenu.js` (examples, export profiles), new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed

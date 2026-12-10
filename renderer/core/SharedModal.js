@@ -3,7 +3,6 @@ import { buildInfoModal } from './modal/InfoModal.js';
 import { buildUpdateModal } from './modal/UpdateModal.js';
 import { buildCreateProjectModal } from './modal/CreateProjectModal.js';
 import { buildCreateTemplateModal } from './modal/CreateTemplateModal.js';
-import { buildOverviewModal } from './modal/OverviewModal.js';
 import { buildChangelogModal } from './modal/ChangelogModal.js';
 import { buildBackupManagerModal } from './modal/BackupManagerModal.js';
 import { buildProjectSettingsModal } from './modal/ProjectSettingsModal.js';
@@ -25,7 +24,6 @@ import { buildImportLanguageStyleModal } from './modal/import/ImportLanguageStyl
   UpdateModal | show:modal:update | {} | application-update-modal
   CreateProjectModal | show:modal:createProject | {} | application-create_project-modal
   CreateTemplateModal | show:modal:createTemplate | { project? , recentProjectId? } | application-create_template-modal
-  OverviewModal | show:modal:overview | {} | application-overview-modal
   ChangelogModal | show:modal:changelog | {} | application-changelog-modal
   BackupModal | show:modal:backupManager | {} | application-backup_manager-modal
   ProjectSettingsModal | show:modal:projectSettings | { project } | application-project_settings-modal
@@ -45,7 +43,6 @@ const _sharedModals = {
   update: null,
   createProject: null,
   createTemplate: null,
-  overview: null,
   changelog: null,
   backupManager: null,
   projectSettings: null,
@@ -64,7 +61,6 @@ const _builders = {
   update: buildUpdateModal,
   createProject: buildCreateProjectModal,
   createTemplate: buildCreateTemplateModal,
-  overview: buildOverviewModal,
   changelog: buildChangelogModal,
   backupManager: buildBackupManagerModal,
   projectSettings: buildProjectSettingsModal,

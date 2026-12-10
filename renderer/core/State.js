@@ -31,7 +31,6 @@ import { settings, SETTING_KEYS } from '@core/Settings.js';
 */
 const DEFAULT_STATE = {
   isFirstLaunch: true,
-  hasViewedOverview: false,
   recentProjects: [],
   projectPresets: [],
   themePresets: [],
@@ -86,7 +85,6 @@ function getValueType(value) {
  */
 const PERSISTED_KEYS = [
   'isFirstLaunch',
-  'hasViewedOverview',
   'appereanceSortAction',
   'skippedUpdateVersion',
   'editorColors',

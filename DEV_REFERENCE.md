@@ -83,7 +83,6 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | Key | Type | Default | Persisted in | Notes |
 |---|---|---|---|---|
 | `isFirstLaunch` | `bool` | `true` | `state` | First launch after installation |
-| `hasViewedOverview` | `bool` | `false` | `state` | Overview modal dismissed at least once |
 | `isDarkMode` | `bool` | `true` | — (runtime) | Resolved `settings.colorMode`, set only by `initColorMode()` (`@data/AppThemeManager.js`), read it for the active variant |
 | `appereanceSortAction` | `string` | `'none'` | `state` | Sort mode in the Appearance Manager (`SortingActions` component) |
 | `skippedUpdateVersion` | `string\|null` | `null` | `state` | Version the user chose to skip in the update modal |
@@ -346,7 +345,6 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `UpdateModal` | `show:modal:update` | `info?` | `application-update_modal` |
 | `CreateProjectModal` | `show:modal:createProject` | `{ preset? }` | `application-create_project-modal` |
 | `CreateTemplateModal` | `show:modal:createTemplate` | `{ project? , recentProjectId? }` | `application-create_template-modal` |
-| `OverviewModal` | `show:modal:overview` | - | `application-overview_modal` |
 | `ChangelogModal` | `show:modal:changelog` | - | `application-changelog-modal` |
 | `BackupManagerModal` | `show:modal:backupManager` | - | `application-backup_manager-modal` |
 | `ProjectSettingsModal` | `show:modal:projectSettings` | `{ project }` | `application-project_settings-modal` |
@@ -1418,7 +1416,7 @@ their own `run`, the shortcut is only shown),
 doc themes (create, edit…, use for this project…), languages (create, edit…), project (save, save all, undo /
 redo, export, export preview, save as template, settings, reveal), projects (create, import, open recent…) and
 app ("Preferences: open" and flat "Preferences: <section>" per `PREFERENCE_SECTIONS` entry, dark mode, backups,
-overview, changelog, info).
+changelog, info).
 
 Leaving the open project from the bar (close the project, open a recent one) never shows the unsaved changes
 dialog: with unsaved changes (`needsLeaveConfirm()`) it shows the sub-commands "Save and leave", "Discard

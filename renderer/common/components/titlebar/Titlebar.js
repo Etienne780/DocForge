@@ -146,12 +146,6 @@ export const EDIT_DROP_DOWN_ITEMS = [
 
 export const HELP_DROP_DOWN_ITEMS = [
   {
-    name: tr('help.overview'),
-    description: tr('help.overviewDescription'),
-    platform: 'any',
-    action: (view) => { eventBus.emit('show:modal:overview', { view }); },
-  },
-  {
     name: tr('help.tutorial'),
     description: () => hasTutorial(session.get('activeView')) ? t('titlebar.help.tutorialDescription') : t('titlebar.help.tutorialNone'),
     platform: 'any',
