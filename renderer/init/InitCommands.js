@@ -180,7 +180,7 @@ const COMMANDS = [
 
   // ─── Project ─────────────────────────────────────────────────────────────
   {
-    id: 'project-save', label: tr('project.save'), views: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor'],
+    id: 'project-save', label: tr('project.save'), views: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor', 'languageStyleEditor'],
     shortcut: 'SaveOpenProject',
   },
   { id: 'save-all', label: tr('project.saveAll'), shortcut: 'Save', shortcutContext: 'global' },

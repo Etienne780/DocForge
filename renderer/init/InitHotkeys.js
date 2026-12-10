@@ -162,7 +162,7 @@ export function registerKeyboardShortcuts() {
     if (!runModalSaveHandler())
       eventBus.emit('save:request:openProject');
   }, {
-    context: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor'],
+    context: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor', 'languageStyleEditor'],
     name: 'SaveOpenProject',
     description: desc('SaveOpenProject'),
   });

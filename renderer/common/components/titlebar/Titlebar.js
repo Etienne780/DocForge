@@ -42,7 +42,7 @@ export const FILE_DROP_DOWN_ITEMS = [
     name: tr('file.saveProject'),
     description: tr('file.saveProjectDescription'),
     platform: 'any',
-    views: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor'],
+    views: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor', 'languageStyleEditor'],
     shortcut: 'SaveOpenProject',
     shortcutContext: 'docEditor',
   },
