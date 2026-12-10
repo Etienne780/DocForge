@@ -10,7 +10,7 @@ import { getOpenProject } from '@data/ProjectManager.js';
 import { CLIPBOARD_TYPE, writeClipboard, readClipboard, peekClipboard } from '@core/Clipboard.js';
 import { buildThemeValueClip, readThemeValueClip, themeValueFromText } from '@data/ClipboardData.js';
 import {
-  resetThemeContent, removeCheckboxEventListener, findThemeField, isThemeFieldDefault, resetThemeField, setThemeField,
+  resetThemeContent, findThemeField, isThemeFieldDefault, resetThemeField, setThemeField,
 } from './components/helper/ThemeContentHelper.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -72,7 +72,6 @@ export default class ThemeSidebarLeft extends Component {
   }
 
   onDestroy() {
-    removeCheckboxEventListener();
     this._resize.destroy();
     this._instanceIds.forEach(id => componentLoader.destroy(id));
     this._resetConfirmationModal?.remove();

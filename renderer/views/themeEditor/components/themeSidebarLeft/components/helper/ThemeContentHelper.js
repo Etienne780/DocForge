@@ -12,12 +12,6 @@ import {
   getSchemaEntry
 } from '@data/DocThemeManager.js';
 
-const checkboxEventRemoveCB = [];
-
-export function removeCheckboxEventListener() {
-  checkboxEventRemoveCB.forEach(fn => fn?.());
-  checkboxEventRemoveCB.length = 0;
-}
 
 /**
  * Resets theme values for all keys found in the given content container.
@@ -104,7 +98,12 @@ function _modifyThemeValue(theme, key, change) {
   return result;
 }
 
+/**
+ * Binds the fields of a settings tab to the theme.
+ * @returns {() => void} removes the checkbox listeners (per tab: a new editor is built before the old one is destroyed)
+ */
 export function bindThemeInputs(container, theme) {
+  const removeCallbacks = [];
   const inputs = container.querySelectorAll('[data-key][data-type]');
   const checkboxs = container.querySelectorAll('[data-checkbox]');
 
@@ -120,7 +119,7 @@ export function bindThemeInputs(container, theme) {
       eventBus.emit('themeEditor:update:display');
     });
 
-    checkboxEventRemoveCB.push(cb);
+    removeCallbacks.push(cb);
   });
 
   // evaluates the value of a key
@@ -179,11 +178,13 @@ export function bindThemeInputs(container, theme) {
           eventBus.emit('themeEditor:update:display');
         });
         
-        checkboxEventRemoveCB.push(cb);
+        removeCallbacks.push(cb);
         break;
       }
     }
   });
+
+  return () => removeCallbacks.forEach(fn => fn?.());
 }
 
 /**

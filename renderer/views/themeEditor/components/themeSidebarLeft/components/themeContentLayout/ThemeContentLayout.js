@@ -11,13 +11,14 @@ export default class ThemeContentLayout extends Component {
     this._activeTheme = this.props.theme;
 
     const sidebar = this.element('theme-editor_sidebar-left');
-    bindThemeInputs(sidebar, this._activeTheme);
+    this._unbindInputs = bindThemeInputs(sidebar, this._activeTheme);
     initThemeContent(sidebar, this._activeTheme);
 
     this._setupElementEvents();
   }
 
   onDestroy() {
+    this._unbindInputs?.();
   }
 
   _setupElementEvents() {

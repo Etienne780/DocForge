@@ -3005,6 +3005,12 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
   guard asks to show all again, `ctx.sectionsDone`), use another doc theme. Info steps for themes, languages, styles,
   search / sort and import / export. The last step's `secondary` (only if the theme changed) sets the theme from the
   start again in one undo step.
+- Theme editor (`ThemeEditorTutorial.js`): the first step creates the doc theme "Tutorial" (one undo step) and opens it
+  like the language editor tutorial (`viewManager.show(..., { force: true })` after `confirmLeaveEditors()`);
+  `ctx.themeId`. The guard asks to open it again, or to create it again if it was deleted. Fields are changed with
+  `setThemeField()` / `resetThemeField()` of `ThemeContentHelper.js`. Interactive: change `accent`, preview source
+  `openProject` and back to `showcase`, switch off `search-enabled`, reset `accent` (right click). The last step's
+  `secondary` deletes the theme and goes to the appearance manager (a removed item needs no leave dialog).
 - Language editor (`LanguageEditorTutorial.js`): the first step creates the language "Tutorial" (states `root` and
   a prepared `general`, an example, a style; one undo step) and opens it (`viewManager.show(..., { force: true })`
   after `confirmLeaveEditors()`, a navigate event doesn't build the shown language editor again). Build steps are lists

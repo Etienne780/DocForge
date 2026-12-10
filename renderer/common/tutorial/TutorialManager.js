@@ -30,6 +30,7 @@ import { getXIcon, getCheckMarkIcon } from '@ui/Icon.js';
 const TUTORIALS = {
   projectHub: () => import('./tutorials/ProjectHubTutorial.js').then(m => m.projectHubTutorial),
   appearanceManager: () => import('./tutorials/AppearanceManagerTutorial.js').then(m => m.appearanceManagerTutorial),
+  themeEditor: () => import('./tutorials/ThemeEditorTutorial.js').then(m => m.themeEditorTutorial),
   languageEditor: () => import('./tutorials/LanguageEditorTutorial.js').then(m => m.languageEditorTutorial),
   docEditor: () => import('./tutorials/DocEditorTutorial.js').then(m => m.docEditorTutorial),
 };

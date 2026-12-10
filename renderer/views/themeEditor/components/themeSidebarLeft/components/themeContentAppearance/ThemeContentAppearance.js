@@ -12,7 +12,7 @@ export default class ThemeContentAppearance extends Component {
     this._activeTheme = this.props.theme;
 
     const sidebar = this.element('theme-editor_sidebar-left');
-    bindThemeInputs(sidebar, this._activeTheme);
+    this._unbindInputs = bindThemeInputs(sidebar, this._activeTheme);
     initThemeContent(sidebar, this._activeTheme);
 
     // hovering a color makes it blink in the preview, to show what it changes
@@ -30,6 +30,7 @@ export default class ThemeContentAppearance extends Component {
   }
 
   onDestroy() {
+    this._unbindInputs?.();
     closeColorPicker();
     if (this._flashKey)
       eventBus.emit('themeEditor:preview:flash', { key: null });

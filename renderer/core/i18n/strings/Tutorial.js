@@ -1307,4 +1307,234 @@ export default {
       },
     },
   },
+
+  themeEditor: {
+
+    title: {
+      en: 'Theme editor tutorial',
+      de: 'Tutorial: Theme-Editor'
+    },
+
+    themeName: {
+      en: 'Tutorial',
+      de: 'Tutorial'
+    },
+
+    undoCreate: {
+      en: 'Create tutorial theme',
+      de: 'Tutorial-Theme anlegen'
+    },
+
+    guard: {
+
+      text: {
+        vars: ['name'],
+        en: 'The tutorial continues in the theme **{name}**.',
+        de: 'Das Tutorial geht im Theme **{name}** weiter.'
+      },
+
+      action: {
+        vars: ['name'],
+        en: 'Open {name}',
+        de: '{name} öffnen'
+      },
+
+      missing: {
+        vars: ['name'],
+        en: 'The theme **{name}** of the tutorial was deleted.',
+        de: 'Das Theme **{name}** des Tutorials wurde gelöscht.'
+      },
+
+      create: {
+        en: 'Create it again',
+        de: 'Neu anlegen'
+      },
+    },
+
+    check: {
+
+      color: {
+        en: 'Accent color changed',
+        de: 'Akzentfarbe geändert'
+      },
+
+      previewProject: {
+        en: 'Own project shown',
+        de: 'Eigenes Projekt angezeigt'
+      },
+
+      previewShowcase: {
+        en: 'Showcase shown again',
+        de: 'Wieder das Beispiel angezeigt'
+      },
+
+      searchOff: {
+        en: 'Search switched off',
+        de: 'Suche ausgeschaltet'
+      },
+
+      reset: {
+        en: 'Accent color reset',
+        de: 'Akzentfarbe zurückgesetzt'
+      },
+    },
+
+    steps: {
+
+      intro: {
+
+        title: {
+          en: 'Welcome to the theme editor',
+          de: 'Willkommen im Theme-Editor'
+        },
+
+        text: {
+          vars: ['name'],
+          en: 'A doc theme sets how your documentation looks in the preview and the export: colors, fonts, the layout and the spacing.\n\nThis tutorial works in a new theme **{name}**, so the theme you opened stays untouched. At the end you can delete it again.\n\nYou do most steps yourself. If you get stuck, **Do it for me** does the step for you.',
+          de: 'Ein Doc-Theme bestimmt, wie deine Dokumentation in der Vorschau und im Export aussieht: Farben, Schriften, Layout und Abstände.\n\nDieses Tutorial arbeitet in einem neuen Theme **{name}**, das Theme, das du geöffnet hast, bleibt unberührt. Am Ende kannst du es wieder löschen.\n\nDie meisten Schritte machst du selbst. Kommst du nicht weiter, erledigt **Für mich erledigen** den Schritt für dich.'
+        },
+
+        next: {
+          en: 'Start',
+          de: 'Starten'
+        },
+      },
+
+      tabs: {
+
+        title: {
+          en: 'The settings',
+          de: 'Die Einstellungen'
+        },
+
+        text: {
+          vars: ['appearance', 'layout', 'spacing', 'mapping'],
+          en: 'The settings are split into tabs: **{appearance}** for the colors, **{layout}** for the parts of the page and the fonts, **{spacing}** for line heights, gaps and padding, and **{mapping}** for the colors of code blocks.\n\nEvery change shows up in the preview on the right right away.',
+          de: 'Die Einstellungen sind auf Tabs verteilt: **{appearance}** für die Farben, **{layout}** für die Teile der Seite und die Schriften, **{spacing}** für Zeilenhöhen, Lücken und Innenabstände und **{mapping}** für die Farben von Codeblöcken.\n\nJede Änderung zeigt sich sofort in der Vorschau rechts.'
+        },
+      },
+
+      color: {
+
+        title: {
+          en: 'Change a color',
+          de: 'Eine Farbe ändern'
+        },
+
+        text: {
+          vars: ['appearance', 'accent'],
+          en: 'In **{appearance}**, click the color next to **{accent}** and pick another one. The color picker also shows the other colors of the theme, so they are easy to reuse.\n\nWhile the mouse is over a color, the parts of the preview that use it blink.',
+          de: 'Klicke in **{appearance}** auf die Farbe neben **{accent}** und wähle eine andere. Der Farbwähler zeigt auch die anderen Farben des Themes, so lassen sie sich leicht wiederverwenden.\n\nSolange die Maus über einer Farbe ist, blinken die Stellen der Vorschau, die sie verwenden.'
+        },
+      },
+
+      preview: {
+
+        title: {
+          en: 'The preview',
+          de: 'Die Vorschau'
+        },
+
+        text: {
+          vars: ['showcase', 'project'],
+          en: '**{showcase}** shows a page with every kind of content, so you see the whole theme. Click **{project}** to see the theme with your own documentation, then go back to **{showcase}**.',
+          de: '**{showcase}** zeigt eine Seite mit jeder Art von Inhalt, so siehst du das ganze Theme. Klicke auf **{project}**, um das Theme mit deiner eigenen Dokumentation zu sehen, und danach wieder auf **{showcase}**.'
+        },
+      },
+
+      search: {
+
+        title: {
+          en: 'Switch parts on and off',
+          de: 'Teile ein- und ausschalten'
+        },
+
+        text: {
+          vars: ['layout', 'search'],
+          en: 'Open **{layout}** and switch off **{search}**: the exported documentation then has no search field, and the settings that belong to it are hidden.\n\nOther parts like the sidebar or the table of contents work the same way.',
+          de: 'Öffne **{layout}** und schalte **{search}** aus: Die exportierte Dokumentation hat dann kein Suchfeld, und die zugehörigen Einstellungen werden ausgeblendet.\n\nAndere Teile wie die Seitenleiste oder das Inhaltsverzeichnis funktionieren genauso.'
+        },
+      },
+
+      spacing: {
+
+        title: {
+          en: 'Spacing',
+          de: 'Abstände'
+        },
+
+        text: {
+          vars: ['spacing'],
+          en: '**{spacing}** sets the line heights, the gaps between blocks and the padding, e.g. to make a page more compact.',
+          de: '**{spacing}** legt Zeilenhöhen, Lücken zwischen Blöcken und Innenabstände fest, z. B. um eine Seite kompakter zu machen.'
+        },
+      },
+
+      reset: {
+
+        title: {
+          en: 'Copy, paste and reset',
+          de: 'Kopieren, einfügen und zurücksetzen'
+        },
+
+        text: {
+          vars: ['appearance', 'accent', 'copy', 'paste', 'reset'],
+          en: 'Right click a setting for **{copy}**, **{paste}** and **{reset}**: a copied color can be pasted into any other color field, also in another theme.\n\nIn **{appearance}**, right click **{accent}** and choose **{reset}** to get the default color back.',
+          de: 'Ein Rechtsklick auf eine Einstellung bietet **{copy}**, **{paste}** und **{reset}**: Eine kopierte Farbe lässt sich in jedes andere Farbfeld einfügen, auch in einem anderen Theme.\n\nKlicke in **{appearance}** mit rechts auf **{accent}** und wähle **{reset}**, um die Standardfarbe zurückzubekommen.'
+        },
+      },
+
+      mapping: {
+
+        title: {
+          en: 'Colors of code blocks',
+          de: 'Farben von Codeblöcken'
+        },
+
+        text: {
+          vars: ['mapping'],
+          en: 'In **{mapping}** you choose for every language which style colors its code blocks in this theme, e.g. a light style for a light theme. A click on a language shows its styles, the preview shows its example code.',
+          de: 'In **{mapping}** wählst du für jede Sprache, welcher Stil ihre Codeblöcke in diesem Theme einfärbt, z. B. einen hellen Stil für ein helles Theme. Ein Klick auf eine Sprache zeigt ihre Stile, die Vorschau zeigt ihren Beispielcode.'
+        },
+      },
+
+      resetAll: {
+
+        title: {
+          en: 'Reset a tab',
+          de: 'Einen Tab zurücksetzen'
+        },
+
+        text: {
+          vars: ['reset'],
+          en: '**{reset}** sets every value of the open tab back to its default, after asking first.',
+          de: '**{reset}** setzt nach einer Rückfrage alle Werte des offenen Tabs auf ihren Standard zurück.'
+        },
+      },
+
+      finish: {
+
+        title: {
+          en: 'Done',
+          de: 'Geschafft'
+        },
+
+        text: {
+          vars: ['name'],
+          en: 'You know the theme editor now. To use a theme in your project, click **Use theme** on its card in the appearance manager. **Edit** › **Undo** undoes every change, also the ones of this tutorial.\n\nYou can start this tutorial again from the **Help** menu. Keep the theme **{name}** to try things out, or delete it now.',
+          de: 'Jetzt kennst du den Theme-Editor. Um ein Theme im Projekt zu verwenden, klicke in der Darstellung auf seiner Karte auf **Theme verwenden**. **Bearbeiten** › **Rückgängig** macht jede Änderung rückgängig, auch die dieses Tutorials.\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü neu starten. Behalte das Theme **{name}** zum Ausprobieren oder lösche es jetzt.'
+        },
+
+        keep: {
+          en: 'Keep theme',
+          de: 'Theme behalten'
+        },
+
+        delete: {
+          en: 'Delete theme',
+          de: 'Theme löschen'
+        },
+      },
+    },
+  },
 };
