@@ -2992,14 +2992,19 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
 - Tutorial: `{ id, viewId, title(), createContext?(), guard?(ctx), steps }`. `guard` returns `{ text, actionLabel, action }`
   while the steps can't go on (e.g. another language is open): shown in the bubble, next is disabled.
 - Step: `{ title(ctx), text(ctx), target?(ctx) -> Element | selector, backdrop?, checks?(ctx) -> [{ label, done }], apply?(ctx),
-  nextLabel?(), onNext?(ctx), secondary? }` (`onNext` may be async, `false` stays on the step; `secondary:
-  { label(), action(ctx) }` is an extra footer button, after its action the step goes on like next). A step with checks is interactive:
+  nextLabel?(ctx), onNext?(ctx), secondary? }` (`onNext` may be async, `false` stays on the step; `secondary:
+  { label(), action(ctx), visible?(ctx) }` is an extra footer button, after its action the step goes on like next). A step with checks is interactive:
   the checks are read every 200 ms, when all are done it goes on by itself after 700 ms. While they are open, a step
   with `apply` shows "Do it for me" instead of next (makes the change, so later steps can build on it).
 - Project hub (`ProjectHubTutorial.js`): changes nothing. Info steps for the templates, recent projects and import;
   interactive: open and close the create window, type in the search and clear it ("Do it for me" clears the search
   input and fires its `input` event, the search bar doesn't read `projectHubSearchQuery` back). The last step's
   `secondary` opens the create window.
+- Appearance manager (`AppearanceManagerTutorial.js`): `ctx.themeAtStart` = active doc theme (`currentThemeId`,
+  `isThemePreset`) at the start. Interactive: show only `doc` and then `all` (`appearanceManagerDisplay`; afterwards the
+  guard asks to show all again, `ctx.sectionsDone`), use another doc theme. Info steps for themes, languages, styles,
+  search / sort and import / export. The last step's `secondary` (only if the theme changed) sets the theme from the
+  start again in one undo step.
 - Language editor (`LanguageEditorTutorial.js`): the first step creates the language "Tutorial" (states `root` and
   a prepared `general`, an example, a style; one undo step) and opens it (`viewManager.show(..., { force: true })`
   after `confirmLeaveEditors()`, a navigate event doesn't build the shown language editor again). Build steps are lists

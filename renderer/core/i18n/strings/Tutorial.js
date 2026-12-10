@@ -1122,4 +1122,189 @@ export default {
       },
     },
   },
+
+  appearanceManager: {
+
+    title: {
+      en: 'Appearance manager tutorial',
+      de: 'Tutorial: Darstellung'
+    },
+
+    undoRestore: {
+      en: 'Tutorial: previous theme',
+      de: 'Tutorial: vorheriges Theme'
+    },
+
+    guard: {
+
+      text: {
+        en: 'The tutorial continues with every section shown.',
+        de: 'Das Tutorial geht weiter, wenn alle Bereiche angezeigt werden.'
+      },
+
+      action: {
+        vars: ['all'],
+        en: 'Show {all}',
+        de: '{all} anzeigen'
+      },
+    },
+
+    check: {
+
+      showDoc: {
+        en: 'Only doc themes shown',
+        de: 'Nur Doc-Themes angezeigt'
+      },
+
+      showAll: {
+        en: 'Everything shown again',
+        de: 'Wieder alles angezeigt'
+      },
+
+      themeUsed: {
+        en: 'Another theme in use',
+        de: 'Anderes Theme in Verwendung'
+      },
+    },
+
+    steps: {
+
+      intro: {
+
+        title: {
+          en: 'Welcome to the appearance manager',
+          de: 'Willkommen in der Darstellung'
+        },
+
+        text: {
+          en: 'Here you decide how your project looks: the **doc theme** sets the colors and fonts of the preview and the export, **languages** define how code blocks are highlighted, and **styles** set the colors of a language.\n\nEverything here belongs to the open project. This tutorial shows you around; if you get stuck, **Do it for me** does a step for you.',
+          de: 'Hier legst du fest, wie dein Projekt aussieht: Das **Doc-Theme** bestimmt Farben und Schriften der Vorschau und des Exports, **Sprachen** legen fest, wie Codeblöcke hervorgehoben werden, und **Stile** bestimmen die Farben einer Sprache.\n\nAlles hier gehört zum geöffneten Projekt. Dieses Tutorial zeigt dir alles. Kommst du nicht weiter, erledigt **Für mich erledigen** einen Schritt für dich.'
+        },
+
+        next: {
+          en: 'Start',
+          de: 'Starten'
+        },
+      },
+
+      sections: {
+
+        title: {
+          en: 'Sections',
+          de: 'Bereiche'
+        },
+
+        text: {
+          vars: ['all', 'doc'],
+          en: 'The bar on the left shows all sections at once or only one of them. Click **{doc}** to see only the doc themes, then **{all}** to see everything again.',
+          de: 'Die Leiste links zeigt alle Bereiche auf einmal oder nur einen davon. Klicke auf **{doc}**, um nur die Doc-Themes zu sehen, und danach auf **{all}**, um wieder alles zu sehen.'
+        },
+      },
+
+      themes: {
+
+        title: {
+          en: 'Doc themes',
+          de: 'Doc-Themes'
+        },
+
+        text: {
+          vars: ['duplicate'],
+          en: 'Each card shows the main colors of a theme. Built-in themes can\'t be changed: **{duplicate}** one with **⋯** or a right click to get your own copy.\n\nA click on one of your own themes opens it in the theme editor. There you change colors, fonts and spacing with a live preview.',
+          de: 'Jede Karte zeigt die wichtigsten Farben eines Themes. Eingebaute Themes lassen sich nicht ändern: Mit **{duplicate}** über **⋯** oder einen Rechtsklick bekommst du eine eigene Kopie.\n\nEin Klick auf eines deiner eigenen Themes öffnet es im Theme-Editor. Dort änderst du Farben, Schriften und Abstände mit Live-Vorschau.'
+        },
+      },
+
+      useTheme: {
+
+        title: {
+          en: 'Use a theme',
+          de: 'Ein Theme verwenden'
+        },
+
+        text: {
+          vars: ['useTheme'],
+          en: 'The active theme is marked on its card. Click **{useTheme}** on another card: the preview and the export of the project use it from now on.\n\nAt the end of the tutorial you can go back to your previous theme.',
+          de: 'Das aktive Theme ist auf seiner Karte markiert. Klicke auf einer anderen Karte auf **{useTheme}**: Vorschau und Export des Projekts verwenden ab jetzt dieses Theme.\n\nAm Ende des Tutorials kannst du zu deinem vorherigen Theme zurückkehren.'
+        },
+      },
+
+      languages: {
+
+        title: {
+          en: 'Languages',
+          de: 'Sprachen'
+        },
+
+        text: {
+          vars: ['duplicate', 'manageStyles'],
+          en: 'A language decides how a code block is highlighted, e.g. one tagged `cpp`. Each card shows a short example.\n\nBuilt-in languages can\'t be changed, but **{duplicate}** gives you a copy to adapt. A click on your own language opens the language editor. **{manageStyles}** in the **⋯** menu lists the color styles of a language.',
+          de: 'Eine Sprache bestimmt, wie ein Codeblock hervorgehoben wird, z. B. einer mit `cpp`. Jede Karte zeigt ein kurzes Beispiel.\n\nEingebaute Sprachen lassen sich nicht ändern, aber **{duplicate}** gibt dir eine Kopie zum Anpassen. Ein Klick auf deine eigene Sprache öffnet den Spracheditor. **{manageStyles}** im **⋯**-Menü listet die Farbstile einer Sprache.'
+        },
+      },
+
+      styles: {
+
+        title: {
+          en: 'Styles',
+          de: 'Stile'
+        },
+
+        text: {
+          en: 'A style sets the colors of one language: keywords, strings, comments and so on. A language can have several styles.\n\nA click on your own style opens the style editor, where you change the colors with a live preview. Built-in styles can be duplicated like themes.',
+          de: 'Ein Stil legt die Farben einer Sprache fest: Schlüsselwörter, Strings, Kommentare und so weiter. Eine Sprache kann mehrere Stile haben.\n\nEin Klick auf deinen eigenen Stil öffnet den Stil-Editor, dort änderst du die Farben mit Live-Vorschau. Eingebaute Stile lassen sich wie Themes duplizieren.'
+        },
+      },
+
+      search: {
+
+        title: {
+          en: 'Search and sort',
+          de: 'Suchen und Sortieren'
+        },
+
+        text: {
+          en: 'The search field filters the cards of every section. The buttons next to it sort them: unsorted, newest first or from A to Z.',
+          de: 'Das Suchfeld filtert die Karten aller Bereiche. Die Knöpfe daneben sortieren sie: unsortiert, neueste zuerst oder von A bis Z.'
+        },
+      },
+
+      import: {
+
+        title: {
+          en: 'Share with other projects',
+          de: 'Mit anderen Projekten teilen'
+        },
+
+        text: {
+          vars: ['import', 'export'],
+          en: 'Themes, languages and styles belong to one project. To use them in another one, save them with **{export}** in the **⋯** menu of a card and bring them in there with **{import}** in the header of the section.',
+          de: 'Themes, Sprachen und Stile gehören zu einem Projekt. Um sie in einem anderen zu nutzen, speicherst du sie mit **{export}** im **⋯**-Menü einer Karte und holst sie dort mit **{import}** im Kopf des Bereichs herein.'
+        },
+      },
+
+      finish: {
+
+        title: {
+          en: 'Done',
+          de: 'Geschafft'
+        },
+
+        text: {
+          en: 'That is the appearance manager. The theme editor, the language editor and the style editor each have their own tutorial, it starts the first time you open them.\n\nYou can start this tutorial again from the **Help** menu.',
+          de: 'Das ist die Darstellung. Theme-Editor, Spracheditor und Stil-Editor haben jeweils ein eigenes Tutorial, es startet beim ersten Öffnen.\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü neu starten.'
+        },
+
+        keep: {
+          en: 'Keep theme',
+          de: 'Theme behalten'
+        },
+
+        restore: {
+          en: 'Previous theme',
+          de: 'Vorheriges Theme'
+        },
+      },
+    },
+  },
 };

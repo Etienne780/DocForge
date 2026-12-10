@@ -23,12 +23,13 @@ import { getXIcon, getCheckMarkIcon } from '@ui/Icon.js';
  *   backdrop?: boolean,                                   // dims the app and blocks it, like a modal (e.g. the intro)
  *   checks?: ctx => [{ label, done }],                   // interactive: done when every check is done
  *   apply?: ctx => void,                                  // "Do it for me" while the checks are not done
- *   nextLabel?: () => string, onNext?: ctx => Promise<boolean|void>,  // false = stay
- *   secondary?: { label: () => string, action: ctx => Promise<void>|void },  // extra button, then goes on like next
+ *   nextLabel?: ctx => string, onNext?: ctx => Promise<boolean|void>,  // false = stay
+ *   secondary?: { label: () => string, action: ctx => Promise<void>|void, visible?: ctx => boolean },  // extra button, then goes on like next
  * }
  */
 const TUTORIALS = {
   projectHub: () => import('./tutorials/ProjectHubTutorial.js').then(m => m.projectHubTutorial),
+  appearanceManager: () => import('./tutorials/AppearanceManagerTutorial.js').then(m => m.appearanceManagerTutorial),
   languageEditor: () => import('./tutorials/LanguageEditorTutorial.js').then(m => m.languageEditorTutorial),
   docEditor: () => import('./tutorials/DocEditorTutorial.js').then(m => m.docEditorTutorial),
 };
@@ -210,7 +211,7 @@ async function _next() {
 async function _secondary() {
   const run = _run;
   const step = _step();
-  if (!step?.secondary || run.busy)
+  if (!step?.secondary || step.secondary.visible?.(run.ctx) === false || run.busy)
     return;
   run.busy = true;
   try {
@@ -362,8 +363,9 @@ function _render(checks = null) {
   _setText(_part('back'), _run.index === 0 ? t('tutorial.skip') : t('tutorial.back'));
 
   const secondary = _part('secondary');
-  secondary.classList.toggle('hidden', !step.secondary);
-  if (step.secondary) {
+  const hasSecondary = !!step.secondary && step.secondary.visible?.(ctx) !== false;
+  secondary.classList.toggle('hidden', !hasSecondary);
+  if (hasSecondary) {
     _setText(secondary, step.secondary.label());
     secondary.disabled = !!guard;
   }
@@ -371,7 +373,7 @@ function _render(checks = null) {
   const next = _part('next');
   const pendingApply = !!step.apply && checks.length > 0 && !done;
   const nextLabel = pendingApply ? t('tutorial.doItForMe')
-    : step.nextLabel ? step.nextLabel()
+    : step.nextLabel ? step.nextLabel(ctx)
     : isLast ? t('tutorial.finish') : t('tutorial.next');
   _setText(next, nextLabel);
   next.disabled = !!guard;

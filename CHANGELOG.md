@@ -17,6 +17,7 @@
 - The appearance manager has a new styles area that shows all language styles with a preview, grouped by language
 - New tutorials that guide you through a part of the app step by step and let you do each step yourself:
   - The project hub tutorial starts the first time you open DocForge and shows templates, creating a project, recent projects, search and import
+  - The appearance manager tutorial starts the first time you open it and explains doc themes, languages and styles and how to use and share them
   - The language editor tutorial starts the first time you open the editor and builds a small example language with you, explaining states, rules, transitions, symbols and colors on the way
   - The doc editor tutorial starts the first time you open a project and shows entries, writing, views, links, tags and the export in an example tab that you can delete at the end
   - A tutorial can be started again at any time from the Help menu in the title bar
