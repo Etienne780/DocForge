@@ -13,7 +13,7 @@
   - Names the language should know from the start, like built-in functions, are set in the symbols tab
   - A debugger goes through the highlighting step by step and shows which rules were tried, why one matched and which symbols are known globally and in each state (`F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule, `Shift+F5` restart)
   - Every regular expression field opens a regex editor: see the expression as a diagram, test it on the example or your own text, see all matches with their capture groups, go through a match step by step, get warnings for things the highlighter handles differently, like line breaks, and look up any regex syntax in a searchable glossary with examples
-- New style editor to change the colors of a language: set color, bold, italic and underline for each type while the examples show the result live, on the code background of any doc theme or your own color. A click on a word selects its color, and under Advanced a word can get its own color only in one state or only for one rule. Own rules color chosen words or patterns differently without changing the language, e.g. `if`, `else` and `while` of the built-in C++ in another color than the other keywords, and they are shared together with the style. Open it from the styles of a language in the appearance manager or from the language editor
+- New style editor to change the colors of a language with a live preview, also single words like `if` and `else` of built-in languages. Open it from the styles of a language in the appearance manager or from the language editor
 - New tutorials that guide you through a part of the app step by step and let you do each step yourself:
   - The language editor tutorial starts the first time you open the editor and builds a small example language with you, explaining states, rules, transitions, symbols and colors on the way
   - The doc editor tutorial starts the first time you open a project and shows entries, writing, views, links, tags and the export in an example tab that you can delete at the end
@@ -100,7 +100,7 @@
 - Clipboard: `@core/Clipboard.js` (`clipboard` envelope, `CLIPBOARD_SCHEMA_VERSION` 1, format `web application/x-docforge+json`) and `@data/ClipboardData.js`; events `clipboard:request` / `clipboard:cut:change`, shortcuts `Edit:copy` / `Edit:cut` / `Edit:paste`
 - `moveNodeToTab()` option `afterNodeId`, `cleanCopyNode()`, `insertSyntaxStateRule()`, `insertSyntaxState()`, `remapSyntaxStateReferences()`, `setThemeField()`
 - Settings moved out of the app state into `@core/Settings.js` (own slot `settings`, events `settings:change`, `SETTINGS_SCHEMA_VERSION` 1); shortcut user keys in a `shortcuts` envelope (`SHORTCUTS_SCHEMA_VERSION` 1, migration moved from `InitHotkeys.js` to `SettingsMigration.js`); new files `.dfsettings` / `.dfshortcuts` (`@data/SettingsTransfer.js`); `askChoiceWithChecks()` checks can be `disabled`
-- Undo / redo: modals with `data-history-aware` allow them (`refreshStyleListModal()`), `_reveal` switches no view while a modal is open; `viewManager.show()` with `force` keeps the scroll positions of the rebuilt view
+- Undo / redo also in modals with `data-history-aware`; `viewManager.show()` with `force` keeps the scroll positions
 
 ## Version 2.5.0 — 2026-11-28
 
