@@ -13,6 +13,7 @@ import {
 } from '@data/SyntaxDefinitionManager.js';
 import { escapeHTML, isNameValid, isQueryMatchesBuiltIn } from '@common/Common.js';
 import { getValidationError } from '@common/Validations.js';
+import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { toggleMenu, addContextMenu } from '@common/MenuManager.js';
 import { getMoreIcon, getEditIcon, getCopyIcon, getExportIcon, getTrashIcon } from '@ui/Icon.js';
@@ -27,6 +28,9 @@ export const styleListSectionName = 'styleList';
 let _stylesListProject = null;
 let _stylesListLangId = null;
 let _renaming = null; // { finish } of the running inline rename
+let _deleteModal = null; // confirmation, above the style list
+let _deleteStyleId = null;
+let _deleteListModal = null; // the style list the confirmation belongs to
 
 /**
  * Builds the style list modal once. Call on init.
@@ -95,10 +99,29 @@ function _duplicateStyle(modalElement, styleId) {
   _renderStyleList(modalElement);
 }
 
+/** Asks first, deletes on confirm. */
 function _deleteStyle(modalElement, styleId) {
-  if (isHighlightStylesBuiltIn(styleId))
+  const style = findHighlightStyle(_stylesListProject, styleId);
+  if (!style || isHighlightStylesBuiltIn(styleId))
     return;
 
+  _deleteModal ??= buildConfirmationDeleteModal(`${modalElement.id}-delete`, {
+    title: t('appearance.styleList.deleteTitle'),
+    zIndex: '1002',
+    onConfirm: () => {
+      closeModal(_deleteModal);
+      _removeStyle(_deleteListModal, _deleteStyleId);
+    },
+  });
+  _deleteStyleId = styleId;
+  _deleteListModal = modalElement;
+  _deleteModal.querySelector('.modal__confirm-message').textContent = t('appearance.styleList.deleteMessage', { name: style.name });
+  openModal(_deleteModal);
+}
+
+function _removeStyle(modalElement, styleId) {
+  if (!_stylesListProject || !styleId)
+    return;
   const ok = removeHighlightStyle(_stylesListProject, styleId);
   eventBus.emit('toast:show', ok
     ? { message: t('appearance.styleList.deleted'),      type: 'success' }

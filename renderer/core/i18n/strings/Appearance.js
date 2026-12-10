@@ -322,6 +322,17 @@ export default {
       de: 'Stil kopiert'
     },
 
+    deleteTitle: {
+      en: 'Delete style',
+      de: 'Stil löschen'
+    },
+
+    deleteMessage: {
+      vars: ['name'],
+      en: 'Are you sure you want to delete the style "{name}"?',
+      de: 'Möchtest du den Stil „{name}“ wirklich löschen?'
+    },
+
     deleted: {
       en: 'Style deleted',
       de: 'Stil gelöscht'
