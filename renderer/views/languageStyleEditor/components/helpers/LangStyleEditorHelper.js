@@ -44,7 +44,7 @@ export function getStyleLanguage(style) {
 /**
  * What the editor keeps per project + style while the app runs: an undo builds the view again.
  * Nothing of it is saved.
- * @type {Map<string, { exampleId: string|null|undefined, texts: Object<string, string>, theme: { id: string, preset: boolean }|null, customBackground: string|null, selection: Object|null, picked: Object|null, typeCounts: Object<string, number>, otherOpen: boolean, advancedOpen: boolean }>}
+ * @type {Map<string, { exampleId: string|null|undefined, texts: Object<string, string>, theme: { id: string, preset: boolean }|null, customBackground: string|null, selection: Object|null, picked: Object|null, typeCounts: Object<string, number>, otherOpen: boolean, advancedOpen: boolean, advancedHeight: number|null }>}
  */
 const _memory = new Map();
 
@@ -61,6 +61,7 @@ export function getEditorMemory(styleId) {
       typeCounts: {},       // token type -> count in the preview text
       otherOpen: false,     // groups of the list
       advancedOpen: false,
+      advancedHeight: null,
     });
   }
   return _memory.get(key);

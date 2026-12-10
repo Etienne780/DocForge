@@ -62,7 +62,8 @@ export default class LangStyleSidebarLeft extends Component {
     this._structureKey = null;
     this._unbinds = [];
     this._formSelects = [];
-    this._wordsModal = new KeywordTextModal(this.elementId('words-modal'), { title: t('languageStyleEditor.list.editWords') });
+    this._wordsModal = new KeywordTextModal(
+      this.elementId('words-modal'), { title: t('languageStyleEditor.list.editWords') });
 
     this._resize = new ResizeController(this.container, {
       initialSize: 280,
@@ -70,6 +71,23 @@ export default class LangStyleSidebarLeft extends Component {
       maxSize: 520,
       keepRatio: false,
       direction: 'right',
+    });
+
+    // the open advanced panel gets its height from a handle at its top edge
+    const panel = this.element('advanced');
+    this._advancedResize = new ResizeController(panel, {
+      minSize: 120,
+      keepRatio: false,
+      direction: 'top',
+      onResizeStart: () => panel.classList.add('is-sized'),
+      onResizeEnd: () => { this._memory.advancedHeight = this._advancedResize.getSize(); },
+    });
+    // double click on the handle: back to the height of the content
+    panel.addEventListener('dblclick', event => {
+      if (!event.target.classList.contains('resize-handle'))
+        return;
+      this._memory.advancedHeight = null;
+      panel.classList.remove('is-sized');
     });
 
     const search = this.element('search');
@@ -101,6 +119,7 @@ export default class LangStyleSidebarLeft extends Component {
     this._unbindSwatches();
     closeColorPicker();
     this._resize?.destroy();
+    this._advancedResize?.destroy();
     this._wordsModal.destroy();
   }
 
@@ -108,9 +127,22 @@ export default class LangStyleSidebarLeft extends Component {
     return getEditedStyle(this._styleId);
   }
 
+  /** Open: the dragged height (if any), closed: only the header. */
+  _applyAdvancedSize(isOpen) {
+    const panel = this.element('advanced');
+    const height = isOpen ? this._memory.advancedHeight : null;
+    panel.classList.toggle('is-open', isOpen);
+    panel.classList.toggle('is-sized', !!height);
+    if (height)
+      this._advancedResize.setSize(height, false);
+    else
+      panel.style.height = '';
+  }
+
   /** Scrolling element of the type list ('body') or of the advanced panel. */
   _scrollBox(name) {
-    return name === 'body' ? this.element('body') : this.element('advanced').querySelector('.lss-advanced__body');
+    return name === 'body' ? this.element('body') 
+      : this.element('advancedContent').querySelector('.lss-advanced__body');
   }
 
   // ─── Rendering ────────────────────────────────────────────────────────────
@@ -201,9 +233,8 @@ export default class LangStyleSidebarLeft extends Component {
     // panel at the bottom of the sidebar, opens upwards
     const count = advanced.length + customs.length;
     const isOpen = open.advanced || (!!this._query && count > 0);
-    const panel = this.element('advanced');
-    panel.classList.toggle('is-open', isOpen);
-    panel.innerHTML = `
+    this._applyAdvancedSize(isOpen);
+    this.element('advancedContent').innerHTML = `
       <button type="button" class="lss-advanced__header" data-action="toggle-advanced" aria-expanded="${isOpen}">
         <span class="lss-advanced__chevron" aria-hidden="true">${getChevronRightIcon()}</span>
         <span>${tx('advanced', { count })}</span>

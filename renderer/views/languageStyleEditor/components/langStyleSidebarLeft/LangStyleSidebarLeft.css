@@ -58,6 +58,22 @@ summary.lss-section:hover {
   box-shadow: 0 -6px 14px var(--popup-shadow-color);
 }
 
+/* height dragged at the top edge: may grow over the 60 % */
+.lss-advanced.is-sized {
+  max-height: calc(100% - 120px);
+}
+
+.lss-advanced:not(.is-open) > .resize-handle {
+  display: none;
+}
+
+.lss-advanced__content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .lss-advanced__header {
   display: flex;
   align-items: center;
@@ -104,6 +120,7 @@ summary.lss-section:hover {
   min-height: 0;
   overflow-y: auto;
   padding-bottom: var(--spacing-s);
+  scrollbar-gutter: stable;
 }
 
 .lss-empty {
