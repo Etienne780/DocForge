@@ -73,6 +73,7 @@
 - The code preview on language cards without a style no longer indents the first line
 - Resetting values in the theme editor now also shows the reset values in the color pickers and other inputs
 - Sorting the doc themes and languages in the appearance manager by last opened now shows your recently opened ones first instead of the built-in ones
+- The "⋯" buttons of the cards in the appearance manager no longer show through the section header while scrolling
 
 ### Technical Changes
 - Project schema changed: `PROJECT_SCHEMA_VERSION` 4 -> 5, `themes`, `languages` and `languagesStyles` are stored in their own envelope (`theme` / `language` / `highlightStyle`), `docforge.config.json` is a `project` envelope; tags: `settings.tags` (`{ id, name, color, description }`) and per entry `tagExpression`, `inheritTags`, `propagateTags`
