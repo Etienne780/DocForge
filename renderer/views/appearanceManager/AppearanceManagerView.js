@@ -7,6 +7,7 @@ import {
   getFourSquaresEmptyIcon,
   getDocFileWithContentIcon,
   getTerminalIcon,
+  getPaletteIcon,
   getArrowDownIcon
 } from '@ui/Icon.js';
 import {
@@ -21,6 +22,7 @@ const TABS = [
   { id: 'all',  icon: () => getFourSquaresEmptyIcon() },
   { id: 'doc',  icon: () => getDocFileWithContentIcon() },
   { id: 'lan',  icon: () => getTerminalIcon() },
+  { id: 'sty',  icon: () => getPaletteIcon() },
 ].map(tab => Object.defineProperty(tab, 'label', { get: () => t(`appearance.tabs.${tab.id}`) }));
 
 export class AppearanceManagerView extends BaseView {
@@ -37,6 +39,7 @@ export class AppearanceManagerView extends BaseView {
     const instances = await Promise.all([
       componentLoader.load(`${viewPrefix}/appearanceDocThemeCards/AppearanceDocThemeCards`, this.slot('docThemeCards'), { project: this._project }),
       componentLoader.load(`${viewPrefix}/appearanceLanguageThemeCards/AppearanceLanguageThemeCards`, this.slot('languageThemeCards'), { project: this._project }),
+      componentLoader.load(`${viewPrefix}/appearanceLanguageStyleCards/AppearanceLanguageStyleCards`, this.slot('languageStyleCards'), { project: this._project }),
       componentLoader.load('SortingActions', this.slot('themeSortContainer'), { target: 'appereanceSortAction', type: 'state' }),
     ]);
 
@@ -115,12 +118,13 @@ export class AppearanceManagerView extends BaseView {
   _updateDisplaySection(value) {
     const active = 'appearance-manager_slot-active';
     const slots = {
-      all:   ['docThemeCards', 'languageThemeCards'],
+      all:   ['docThemeCards', 'languageThemeCards', 'languageStyleCards'],
       doc:   ['docThemeCards'],
       lan:   ['languageThemeCards'],
+      sty:   ['languageStyleCards'],
     };
 
-    ['docThemeCards', 'languageThemeCards'].forEach(name => {
+    ['docThemeCards', 'languageThemeCards', 'languageStyleCards'].forEach(name => {
       document.querySelector(`[data-slot="${name}"]`)?.classList.remove(active);
     });
 

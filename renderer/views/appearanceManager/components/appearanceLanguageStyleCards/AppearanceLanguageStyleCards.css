@@ -1,0 +1,23 @@
+/* language heading of a group, takes a whole line of the card grid */
+.style-cards_group {
+  flex-basis: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-s) 0 var(--spacing-xxs);
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+}
+
+.style-cards_group:first-child {
+  padding-top: 0;
+}
+
+.style-cards_group-count {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.style-cards_language-select {
+  width: 100%;
+}

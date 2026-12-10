@@ -174,7 +174,7 @@ session.reset()               // resets to default
 | `activeTabId` | `string\|null` | `null` | Selected tab within `openProject` |
 | `activeNodeId` | `string\|null` | `null` | Selected node within the active tab |
 | `collapsedNodes` | `Object` | `{}` | `{ [nodeId]: true }` - collapsed nodes in the tree |
-| `appearanceManagerDisplay` | `string` | `'all'` | Filter of the Appearance Manager gallery |
+| `appearanceManagerDisplay` | `string` | `'all'` | Filter of the Appearance Manager gallery (`APPEARANCE_DISPLAYS`: `'all'` \| `'doc'` \| `'lan'` \| `'sty'`) |
 | `docThemePresets` | `Array` | `[]` | Built-in [DocThemes](#doctheme) (registered in `init/InitPresets.js`) |
 | `languagePresets` | `Array` | `[]` | Built-in [SyntaxDefinitions](#syntaxdefinition) |
 | `languageStylePresets` | `Array` | `[]` | Built-in [HighlightStyles](#highlightstyle) |
@@ -308,7 +308,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `themeEditor:preview:flash` | `{ key \| null }` | `ThemeContentAppearance` (hover over a color) | `ThemeDocPreview` (the color's CSS variable slowly pulses a bit brighter via the animated `--df-flash-amount`, mixed with white, with black for light colors (`getFlashMixColor()` in `@common/ColorFlash.js`), strength / speed from `themePreviewHighlightAmount` / `themePreviewHighlightDuration`, `getThemeColorVar()`; `null` restores it) |
 | `appearanceManager:openModal:<section>` | `{ id }` (`styleList`) | Language cards | `AppearanceManagerView` |
 | `appTheme:applied` | - | `applyAppTheme()` (`@data/AppThemeManager.js`), once the colors of the active app theme are in effect | `PreferencesView` (flash preview reads the app colors) |
-| `appearanceManager:create` | `{ type }` (`'theme'` \| `'language'`) | `openAppearanceManager({ create })` (`@common/AppearanceNav.js`), directly or via `AppearanceManagerView` after mount | `AppearanceDocThemeCards` / `AppearanceLanguageThemeCards` (open their creation dialog) |
+| `appearanceManager:create` | `{ type }` (`'theme'` \| `'language'` \| `'style'`) | `openAppearanceManager({ create })` (`@common/AppearanceNav.js`), directly or via `AppearanceManagerView` after mount | `AppearanceDocThemeCards` / `AppearanceLanguageThemeCards` / `AppearanceLanguageStyleCards` (open their creation dialog; the style one asks for name and language) |
 | `backupManager:change` | - | `BackupManager` | `BackupManagerModal` |
 | `project:unsavedChange` | `{ project, unsaved }` (only when the flag flips) | `notifyProjectChange`, `markProjectSaved`, `setProjectVersion` | `Navbar`, `BackupManager` |
 | `appThemes:change` | - | `@data/AppThemeManager.js` (theme added, renamed, deleted, colors changed) | `PreferencesView` |

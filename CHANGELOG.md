@@ -14,6 +14,7 @@
   - A debugger goes through the highlighting step by step and shows which rules were tried, why one matched and which symbols are known globally and in each state (`F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule, `Shift+F5` restart)
   - Every regular expression field opens a regex editor: see the expression as a diagram, test it on the example or your own text, see all matches with their capture groups, go through a match step by step, get warnings for things the highlighter handles differently, like line breaks, and look up any regex syntax in a searchable glossary with examples
 - New style editor to change the colors of a language with a live preview, also single words like `if` and `else` of built-in languages. Open it from the styles of a language in the appearance manager or from the language editor
+- The appearance manager has a new styles area that shows all language styles with a preview, grouped by language
 - New tutorials that guide you through a part of the app step by step and let you do each step yourself:
   - The language editor tutorial starts the first time you open the editor and builds a small example language with you, explaining states, rules, transitions, symbols and colors on the way
   - The doc editor tutorial starts the first time you open a project and shows entries, writing, views, links, tags and the export in an example tab that you can delete at the end
@@ -101,6 +102,7 @@
 - `moveNodeToTab()` option `afterNodeId`, `cleanCopyNode()`, `insertSyntaxStateRule()`, `insertSyntaxState()`, `remapSyntaxStateReferences()`, `setThemeField()`
 - Settings moved out of the app state into `@core/Settings.js` (own slot `settings`, events `settings:change`, `SETTINGS_SCHEMA_VERSION` 1); shortcut user keys in a `shortcuts` envelope (`SHORTCUTS_SCHEMA_VERSION` 1, migration moved from `InitHotkeys.js` to `SettingsMigration.js`); new files `.dfsettings` / `.dfshortcuts` (`@data/SettingsTransfer.js`); `askChoiceWithChecks()` checks can be `disabled`
 - Undo / redo also in modals with `data-history-aware`; `viewManager.show()` with `force` keeps the scroll positions
+- Appearance manager: new `AppearanceLanguageStyleCards` (display `sty`, `appearanceManager:create` type `style`), `buildLanguageStyleCardFooter()`, `buildLanguageCardBody()` takes a style id
 
 ## Version 2.5.0 — 2026-11-28
 

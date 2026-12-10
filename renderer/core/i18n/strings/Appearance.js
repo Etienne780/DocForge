@@ -35,6 +35,11 @@ export default {
       en: 'Lang',
       de: 'Sprache'
     },
+
+    sty: {
+      en: 'Styles',
+      de: 'Stile'
+    },
   },
 
   import: {
@@ -250,6 +255,50 @@ export default {
       vars: ['name'],
       en: 'Are you sure you want to delete the language "{name}"?',
       de: 'Möchtest du die Sprache „{name}“ wirklich löschen?'
+    },
+  },
+
+  styles: {
+
+    header: {
+      en: 'Language Styles',
+      de: 'Sprachstile'
+    },
+
+    new: {
+      en: '+ New style',
+      de: '+ Neuer Stil'
+    },
+
+    createTitle: {
+      en: 'Create style',
+      de: 'Stil erstellen'
+    },
+
+    language: {
+      en: 'Language',
+      de: 'Sprache'
+    },
+
+    noLanguage: {
+      en: 'Choose a language.',
+      de: 'Wähle eine Sprache.'
+    },
+
+    created: {
+      vars: ['name'],
+      en: 'Style "{name}" created',
+      de: 'Stil „{name}“ erstellt'
+    },
+
+    renameTitle: {
+      en: 'Rename style',
+      de: 'Stil umbenennen'
+    },
+
+    renamed: {
+      en: 'Style renamed',
+      de: 'Stil umbenannt'
     },
   },
 

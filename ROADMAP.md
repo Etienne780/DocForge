@@ -204,33 +204,33 @@ Last updated: 03.11.2026
 
 ## Version 3.0
 
-### PRIORITY 1 — Theme Editor (Syntax Themes)
+### PRIORITY 1 — Theme Editor (Syntax Themes) [Fin]
 
 #### Custom Languages
-- `Language editor` and `Language style editor`
-- Create new language
-- Regex token definitions
-- Token types (keyword, string, comment, number, operator, etc.)
-- Define example code
-- Internal syntax engine
-- Multiple themes per language
-- Ability to modify existing languages
+- `Language editor` and `Language style editor` [Fin]
+- Create new language [Fin]
+- Regex token definitions [Fin]
+- Token types (keyword, string, comment, number, operator, etc.) [Fin]
+- Define example code [Fin]
+- Internal syntax engine [Fin]
+- Multiple themes per language [Fin]
+- Ability to modify existing languages [Fin]
 
 ### PRIORITY 2 — Tutorial
-- Step-by-step guide that shows what the app can do and how to do common tasks
-- Each step highlights a section of the app and shows a message next to it
-- Each step has a short header that names what it teaches
-- Interactive steps: after the info text the user does the action themselves (e.g. click a button, type something) so the steps are easier to remember
-- Footer with step count (e.g. `3 / 8`) and back / next buttons
+- Step-by-step guide that shows what the app can do and how to do common tasks [Fin]
+- Each step highlights a section of the app and shows a message next to it [Fin]
+- Each step has a short header that names what it teaches [Fin]
+- Interactive steps: after the info text the user does the action themselves (e.g. click a button, type something) so the steps are easier to remember [Fin]
+- Footer with step count (e.g. `3 / 8`) and back / next buttons [Fin]
 - Own tutorial per section, each with its own "seen" flag:
   - Project hub
-  - Project (doc editor)
+  - Project (doc editor) [Fin]
   - Appearance manager
   - Theme editor
-  - Language editor
+  - Language editor [Fin]
   - Style editor
-- Starts automatically the first time a section is opened
-- Can be started again at any time from the help menu in the title bar. This can be seen as a tipp at the end of the tutorial
+- Starts automatically the first time a section is opened [Fin]
+- Can be started again at any time from the help menu in the title bar. This can be seen as a tipp at the end of the tutorial [Fin]
 
 ### PRIORITY 3 — Images & Assets
 - General image support in Markdown (`![alt](path)`), in the preview and the HTML export
@@ -247,17 +247,17 @@ Last updated: 03.11.2026
 - `diagram:flow`: boxes, arrows, labels and groups, automatic layout, `direction=down|right`
 - Colors through theme entries
 
-### PRIORITY 5 — Export
-- PDF export (page break per entry)
-- Multi-page static export (one HTML file per entry, e.g. for GitHub Pages)
-- Tags: mark content and entries with tag expressions (`<!-- tag: a && !b -->`) and filter exports and the preview by active tags
-- Export scope (whole project, without some tabs, one tab, one entry) and split (one file / per tab / per entry, several files as ZIP) for HTML and PDF
-- Export profiles saved in the project
+### PRIORITY 5 — Export [Fin]
+- PDF export (page break per entry) [Fin]
+- Multi-page static export (one HTML file per entry, e.g. for GitHub Pages) [Fin]
+- Tags: mark content and entries with tag expressions (`<!-- tag: a && !b -->`) and filter exports and the preview by active tags [Fin]
+- Export scope (whole project, without some tabs, one tab, one entry) and split (one file / per tab / per entry, several files as ZIP) for HTML and PDF [Fin]
+- Export profiles saved in the project [Fin]
 
 ### PRIORITY 6 — Project Quality
 - Project check: empty entries, missing images, unused anchors
 - Tag overlay: toggle that highlights each tag section in the entry (in the tag's color), so you can see exactly where tags are used
-- Tag view: select active tags; entries in the left doc sidebar that are hidden with these tags are grayed out, and inside each entry the tag sections that don't match the current selection are grayed out too
+- Tag view: select active tags; entries in the left doc sidebar that are hidden with these tags are grayed out, and inside each entry the tag sections that don't match the current selection are grayed out too [Fin]
 - Statistics: words per entry / tab, last changed
 - Git status for folder projects (mark changed files)
 

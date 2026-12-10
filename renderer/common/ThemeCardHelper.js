@@ -106,7 +106,7 @@ export function applyDocThemeCardColors(container) {
  * Six color swatches side by side.
  * Colors are written to data-color attributes and applied via applyThemeCardColors().
  */
-export async function buildLanguageCardBody(project, lang) {
+export async function buildLanguageCardBody(project, lang, styleId = undefined) {
   const VISIBLE_LINES = 3;
   // only strip surrounding newlines: spaces/tabs are the code itself in
   // languages like Whitespace
@@ -114,11 +114,12 @@ export async function buildLanguageCardBody(project, lang) {
   const code = fullCode.split('\n').slice(0, VISIBLE_LINES).join('\n');
   let codeHTML = `<pre><code>${escapeHTML(code)}</code></pre>`;
 
-  const styles = getHighlightStylesForLang(project, lang.id);
-  if (styles.length) {
+  // without a given style: the first style of the language
+  const shownStyleId = styleId ?? getHighlightStylesForLang(project, lang.id)[0]?.id;
+  if (shownStyleId) {
     try {
       const { html } = await syntaxHighlighter.highlightTextAsHTML({
-        project, langId: lang.id, styleId: styles[0].id, text: code,
+        project, langId: lang.id, styleId: shownStyleId, text: code,
       });
       codeHTML = html;
     } catch (err) {
@@ -157,6 +158,25 @@ export function buildLanguageCardFooter(lang, searchQuery) {
       </div>
       <div class="theme-cards_footer-actions">
         <span class="theme-cards_meta">${escapeHTML(ruleLabel)}</span>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * Footer of a language style card: name, built-in tag, language.
+ * The "⋯" menu is appended to .theme-cards_footer-actions by the caller.
+ */
+export function buildLanguageStyleCardFooter(style, builtIn, langName) {
+  const builtInTag = builtIn ? `<span class="form-tag form-tag--small">${escapeHTML(t('common.builtIn'))}</span>` : '';
+  return `
+    <div class="theme-cards_footer-inner">
+      <div class="theme-cards_footer-row">
+        <span class="theme-cards_name">${escapeHTML(style.name)}</span>
+        ${builtInTag}
+      </div>
+      <div class="theme-cards_footer-actions">
+        <span class="theme-cards_meta">${escapeHTML(langName)}</span>
       </div>
     </div>
   `;
