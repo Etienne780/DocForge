@@ -28,6 +28,7 @@ import { getXIcon, getCheckMarkIcon } from '@ui/Icon.js';
  * }
  */
 const TUTORIALS = {
+  projectHub: () => import('./tutorials/ProjectHubTutorial.js').then(m => m.projectHubTutorial),
   languageEditor: () => import('./tutorials/LanguageEditorTutorial.js').then(m => m.languageEditorTutorial),
   docEditor: () => import('./tutorials/DocEditorTutorial.js').then(m => m.docEditorTutorial),
 };
@@ -131,9 +132,9 @@ function _markSeen(viewId) {
 
 function _onViewChange(viewId) {
   if (_run) {
-    if (viewId !== _run.tutorial.viewId)
-      stopTutorial();
-    return;
+    if (viewId === _run.tutorial.viewId)
+      return;
+    stopTutorial(); // the tutorial of the new view may start right away (e.g. project created during the hub tutorial)
   }
   if (hasTutorial(viewId) && !(state.get('tutorialsSeen') ?? {})[viewId])
     startTutorial(viewId);

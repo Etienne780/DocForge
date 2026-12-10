@@ -979,4 +979,147 @@ export default {
       },
     },
   },
+
+  projectHub: {
+
+    title: {
+      en: 'Project hub tutorial',
+      de: 'Tutorial: Project Hub'
+    },
+
+    check: {
+
+      createOpened: {
+        en: 'Window opened',
+        de: 'Fenster geöffnet'
+      },
+
+      createClosed: {
+        en: 'Window closed again',
+        de: 'Fenster wieder geschlossen'
+      },
+
+      searched: {
+        en: 'Search text entered',
+        de: 'Suchtext eingegeben'
+      },
+
+      searchCleared: {
+        en: 'Search field cleared again',
+        de: 'Suchfeld wieder geleert'
+      },
+    },
+
+    steps: {
+
+      intro: {
+
+        title: {
+          en: 'Welcome to DocForge',
+          de: 'Willkommen bei DocForge'
+        },
+
+        text: {
+          en: 'This is the **project hub**, the start page of DocForge. From here you create new projects and open the ones you worked on.\n\nThis short tutorial shows you around. Some steps you do yourself; if you get stuck, **Do it for me** does the step for you.',
+          de: 'Das ist der **Project Hub**, die Startseite von DocForge. Hier legst du neue Projekte an und öffnest die, an denen du gearbeitet hast.\n\nDieses kurze Tutorial zeigt dir alles. Einige Schritte machst du selbst. Kommst du nicht weiter, erledigt **Für mich erledigen** den Schritt für dich.'
+        },
+
+        next: {
+          en: 'Start',
+          de: 'Starten'
+        },
+      },
+
+      templates: {
+
+        title: {
+          en: 'Templates',
+          de: 'Vorlagen'
+        },
+
+        text: {
+          vars: ['startNew', 'createTemplate'],
+          en: 'Under **{startNew}** you find the templates a new project starts from: an empty project or a prepared example.\n\nYou can also make your own templates from a project, e.g. with **{createTemplate}** on a recent project. Your own templates can be renamed and deleted with **⋯** or a right click.\n\nA click on the header folds a section in or out.',
+          de: 'Unter **{startNew}** findest du die Vorlagen, mit denen ein neues Projekt beginnt: ein leeres Projekt oder ein vorbereitetes Beispiel.\n\nDu kannst aus einem Projekt auch eigene Vorlagen machen, z. B. mit **{createTemplate}** bei einem zuletzt geöffneten Projekt. Eigene Vorlagen benennst du über **⋯** oder einen Rechtsklick um oder löschst sie.\n\nEin Klick auf die Überschrift klappt einen Bereich ein oder aus.'
+        },
+      },
+
+      create: {
+
+        title: {
+          en: 'Create a project',
+          de: 'Ein Projekt anlegen'
+        },
+
+        text: {
+          en: 'Click a template. A window opens where you name the project and choose where it is saved: as a single **file** or as a **folder** with one Markdown file per entry, e.g. to keep it in Git.\n\nTake a look and close the window again for now.',
+          de: 'Klicke auf eine Vorlage. Es öffnet sich ein Fenster, in dem du das Projekt benennst und wählst, wo es gespeichert wird: als einzelne **Datei** oder als **Ordner** mit einer Markdown-Datei pro Eintrag, z. B. um es in Git zu verwalten.\n\nSieh es dir an und schließe das Fenster für jetzt wieder.'
+        },
+
+        textWeb: {
+          en: 'Click a template. A window opens where you name the new project. In the browser, projects are kept in the app; to save one as a file, export it.\n\nTake a look and close the window again for now.',
+          de: 'Klicke auf eine Vorlage. Es öffnet sich ein Fenster, in dem du das neue Projekt benennst. Im Browser bleiben Projekte in der App; um eines als Datei zu sichern, exportierst du es.\n\nSieh es dir an und schließe das Fenster für jetzt wieder.'
+        },
+      },
+
+      recent: {
+
+        title: {
+          en: 'Recent projects',
+          de: 'Zuletzt geöffnete Projekte'
+        },
+
+        text: {
+          vars: ['recent', 'rename', 'reveal', 'createTemplate', 'remove'],
+          en: 'Under **{recent}** you find every project you created, opened or imported, the latest first. A click opens it.\n\n**⋯** or a right click opens its menu: **{rename}**, **{reveal}**, **{createTemplate}** and **{remove}**. Removing takes it off the list; the file can be moved to the recycle bin as well.',
+          de: 'Unter **{recent}** findest du jedes Projekt, das du angelegt, geöffnet oder importiert hast, das neueste zuerst. Ein Klick öffnet es.\n\n**⋯** oder ein Rechtsklick öffnet sein Menü: **{rename}**, **{reveal}**, **{createTemplate}** und **{remove}**. Entfernen nimmt es von der Liste, die Datei kann dabei auch in den Papierkorb wandern.'
+        },
+      },
+
+      search: {
+
+        title: {
+          en: 'Search',
+          de: 'Suchen'
+        },
+
+        text: {
+          en: 'The search field filters templates and recent projects at the same time. Type something, then clear the field again.',
+          de: 'Das Suchfeld filtert Vorlagen und zuletzt geöffnete Projekte zugleich. Tippe etwas ein und leere das Feld danach wieder.'
+        },
+      },
+
+      import: {
+
+        title: {
+          en: 'Import',
+          de: 'Importieren'
+        },
+
+        text: {
+          vars: ['import'],
+          en: '**{import}** brings in an existing DocForge project, e.g. one you got from someone else. It then shows up under the recent projects.',
+          de: '**{import}** holt ein vorhandenes DocForge-Projekt herein, z. B. eines, das du von jemand anderem bekommen hast. Danach steht es bei den zuletzt geöffneten Projekten.'
+        },
+      },
+
+      finish: {
+
+        title: {
+          en: 'Done',
+          de: 'Geschafft'
+        },
+
+        text: {
+          en: 'That is the project hub. A few more tips:\n• **File** › **Preferences** sets the language, the look of the app and more\n• the logo in the title bar always brings you back here\n• the other parts of the app have their own tutorial, it starts the first time you open them\n\nYou can start this tutorial again from the **Help** menu. Ready for your first project?',
+          de: 'Das ist der Project Hub. Noch ein paar Tipps:\n• **Datei** › **Einstellungen** legt die Sprache, das Aussehen der App und mehr fest\n• das Logo in der Titelleiste bringt dich immer hierher zurück\n• die anderen Bereiche der App haben ein eigenes Tutorial, es startet beim ersten Öffnen\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü neu starten. Bereit für dein erstes Projekt?'
+        },
+
+        create: {
+          en: 'Create project',
+          de: 'Projekt erstellen'
+        },
+      },
+    },
+  },
 };

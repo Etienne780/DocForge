@@ -2978,7 +2978,8 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
 ```
 
 - A view's tutorial starts the first time the view is shown (`state.tutorialsSeen[viewId]` not set; it is set on
-  every start) and stops when another view is shown. Building the same view again (undo, language change) keeps it.
+  every start) and stops when another view is shown; the new view's tutorial may then start at once. Building the same
+  view again (undo, language change) keeps it.
 - Host: a top layer `popover` (like `MenuManager`) with a ring around the target and the bubble (title of the tutorial,
   step title, text, checks, `3 / 8`, back / next). The bubble sits right, left, below or above the target, the first
   side with room, else inside the target's bottom right corner; without a target in the middle. While a modal is open it
@@ -2997,6 +2998,10 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
   { label(), action(ctx) }` is an extra footer button, after its action the step goes on like next). A step with checks is interactive:
   the checks are read every 200 ms, when all are done it goes on by itself after 700 ms. While they are open, a step
   with `apply` shows "Do it for me" instead of next (makes the change, so later steps can build on it).
+- Project hub (`ProjectHubTutorial.js`): changes nothing. Info steps for the templates, recent projects and import;
+  interactive: open and close the create window, type in the search and clear it ("Do it for me" clears the search
+  input and fires its `input` event, the search bar doesn't read `projectHubSearchQuery` back). The last step's
+  `secondary` opens the create window.
 - Language editor (`LanguageEditorTutorial.js`): the first step creates the language "Tutorial" (states `root` and
   a prepared `general`, an example, a style; one undo step) and opens it (`viewManager.show(..., { force: true })`
   after `confirmLeaveEditors()`, a navigate event doesn't build the shown language editor again). Build steps are lists
