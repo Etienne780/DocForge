@@ -3,6 +3,7 @@ import { session } from '@core/SessionState.js';
 import { isPlatformWeb } from '@core/Platform.js';
 import { closeModal } from '@core/ModalBuilder.js';
 import { t } from '@core/i18n/I18n.js';
+import { defineTutorial } from '../TutorialDefinition.js';
 
 /*
  * Tutorial of the project hub: templates, the create window, recent projects, search and import.
@@ -96,7 +97,7 @@ const searchStep = {
   },
 };
 
-export const projectHubTutorial = {
+export const projectHubTutorial = defineTutorial({
   id: 'projectHub',
   viewId: 'projectHub',
   title: () => tx('title'),
@@ -121,4 +122,4 @@ export const projectHubTutorial = {
       },
     },
   ],
-};
+});

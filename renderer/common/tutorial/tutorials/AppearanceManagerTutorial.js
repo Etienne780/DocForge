@@ -2,6 +2,7 @@ import { session } from '@core/SessionState.js';
 import { t } from '@core/i18n/I18n.js';
 import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js';
 import { getDocThemes, getPresetDocThemes, setCurrentTheme } from '@data/DocThemeManager.js';
+import { defineTutorial } from '../TutorialDefinition.js';
 
 /*
  * Tutorial of the appearance manager: sections, doc themes, languages, styles, search and import.
@@ -91,7 +92,7 @@ const useThemeStep = {
   },
 };
 
-export const appearanceManagerTutorial = {
+export const appearanceManagerTutorial = defineTutorial({
   id: 'appearanceManager',
   viewId: 'appearanceManager',
   title: () => tx('title'),
@@ -131,4 +132,4 @@ export const appearanceManagerTutorial = {
       },
     },
   ],
-};
+});

@@ -27,6 +27,7 @@ import {
 } from '@data/LinkManager.js';
 import { createTag, findProjectTagByName, getProjectTags, collectUsedTagNames } from '@data/TagManager.js';
 import { getFreeSyntaxName } from '@data/SyntaxDefinitionManager.js';
+import { defineTutorial } from '../TutorialDefinition.js';
 
 /*
  * Tutorial of the doc editor: works in its own tab "Tutorial" with three prepared entries
@@ -441,7 +442,7 @@ function deleteTutorialTab(ctx) {
   session.notify('openProject', { value: project, previousValue: project }, 'settings');
 }
 
-export const docEditorTutorial = {
+export const docEditorTutorial = defineTutorial({
   id: 'docEditor',
   viewId: 'docEditor',
   title: () => tx('title'),
@@ -501,4 +502,4 @@ export const docEditorTutorial = {
       secondary: { label: () => tx('steps.finish.delete'), action: ctx => deleteTutorialTab(ctx) },
     },
   ],
-};
+});

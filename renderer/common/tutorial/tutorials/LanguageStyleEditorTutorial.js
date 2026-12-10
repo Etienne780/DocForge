@@ -20,6 +20,7 @@ import {
   findStateEntry,
   resolveTokenLook,
 } from '@views/languageStyleEditor/components/helpers/LangStyleEditorHelper.js';
+import { defineTutorial } from '../TutorialDefinition.js';
 
 /*
  * Tutorial of the style editor: works in a copy "Tutorial" of the opened style (same language,
@@ -204,7 +205,7 @@ const scopedStep = {
   },
 };
 
-export const languageStyleEditorTutorial = {
+export const languageStyleEditorTutorial = defineTutorial({
   id: 'languageStyleEditor',
   viewId: 'languageStyleEditor',
   title: () => tx('title'),
@@ -256,4 +257,4 @@ export const languageStyleEditorTutorial = {
       },
     },
   ],
-};
+});

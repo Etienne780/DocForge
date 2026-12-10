@@ -2965,6 +2965,9 @@ Closes on a press outside, `Escape` and scrolling outside the picker; follows th
 
 Step-by-step guides, one per view. `TutorialManager.js` runs them, `tutorials/<View>Tutorial.js` holds the steps of one
 view, registered by `viewId` in `TUTORIALS` (lazy import). Styles: `styles/Tutorial.global.css`, texts: i18n file `Tutorial.js`.
+Every tutorial file exports `defineTutorial({ ... })` (`TutorialDefinition.js`): JSDoc types `Tutorial` / `TutorialStep`
+for the editor, in dev builds console warnings for unknown, missing or wrongly typed fields (also of the steps and
+`secondary`), `apply` without `checks`, and a `viewId` that differs from its `TUTORIALS` key. Returns the object unchanged.
 
 ```js
 initTutorials()            // Bootstrap: auto start on session:change:activeView, new texts on i18n:change

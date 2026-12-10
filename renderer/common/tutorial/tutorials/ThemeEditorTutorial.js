@@ -17,6 +17,7 @@ import {
   resetThemeField,
   setThemeField,
 } from '@views/themeEditor/components/themeSidebarLeft/components/helper/ThemeContentHelper.js';
+import { defineTutorial } from '../TutorialDefinition.js';
 
 /*
  * Tutorial of the theme editor: works in its own doc theme "Tutorial" (created by the first step),
@@ -185,7 +186,7 @@ const resetStep = {
   },
 };
 
-export const themeEditorTutorial = {
+export const themeEditorTutorial = defineTutorial({
   id: 'themeEditor',
   viewId: 'themeEditor',
   title: () => tx('title'),
@@ -239,4 +240,4 @@ export const themeEditorTutorial = {
       },
     },
   ],
-};
+});

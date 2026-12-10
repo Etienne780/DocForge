@@ -31,6 +31,7 @@ import {
 } from '@data/SyntaxDefinitionManager.js';
 import { getRulePatternSource, getRuleRegexFlags } from '@data/SyntaxDefinitionTypes.js';
 import { LANG_EDITOR_EVENTS, getEditedLanguage, getPreviewStyleId, setPreviewStyleId } from '@views/languageEditor/components/helpers/LangEditorHelper.js';
+import { defineTutorial } from '../TutorialDefinition.js';
 
 /*
  * Tutorial of the language editor: builds the language "Tutorial" step by step
@@ -552,7 +553,7 @@ async function deleteTutorialLanguage(ctx) {
 
 // ─── Steps ────────────────────────────────────────────────────────────────────
 
-export const languageEditorTutorial = {
+export const languageEditorTutorial = defineTutorial({
   id: 'languageEditor',
   viewId: 'languageEditor',
   title: () => tx('title'),
@@ -620,4 +621,4 @@ export const languageEditorTutorial = {
       },
     },
   ],
-};
+});

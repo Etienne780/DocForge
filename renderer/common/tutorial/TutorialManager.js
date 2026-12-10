@@ -8,24 +8,7 @@ import { getXIcon, getCheckMarkIcon } from '@ui/Icon.js';
 
 /**
  * Tutorials: step-by-step guides per section of the app (styles: styles/Tutorial.global.css).
- *
- * Tutorial: {
- *   id, viewId,                     // the view it belongs to (auto start, help menu, stops when the view is left)
- *   title: () => string,
- *   createContext?: () => Object,   // data of one run, passed to every step function
- *   guard?: ctx => { text, actionLabel, action } | null   // pauses the steps (e.g. wrong item open)
- *   steps: Step[],
- * }
- * Step: {
- *   title: ctx => string, text: ctx => string,            // text markup: `code`, **bold**, blank line = paragraph
- *   target?: ctx => Element|string|null,                  // highlighted element, null = bubble in the middle
- *                                                         // (the rest of the app is dimmed shortly when it is found)
- *   backdrop?: boolean,                                   // dims the app and blocks it, like a modal (e.g. the intro)
- *   checks?: ctx => [{ label, done }],                   // interactive: done when every check is done
- *   apply?: ctx => void,                                  // "Do it for me" while the checks are not done
- *   nextLabel?: ctx => string, onNext?: ctx => Promise<boolean|void>,  // false = stay
- *   secondary?: { label: () => string, action: ctx => Promise<void>|void, visible?: ctx => boolean },  // extra button, then goes on like next
- * }
+ * One file per tutorial in tutorials/, its shape: Tutorial / TutorialStep in TutorialDefinition.js.
  */
 const TUTORIALS = {
   projectHub: () => import('./tutorials/ProjectHubTutorial.js').then(m => m.projectHubTutorial),
@@ -83,7 +66,10 @@ export async function startTutorial(viewId) {
     return;
   stopTutorial({ silent: true });
 
+  /** @type {import('./TutorialDefinition.js').Tutorial} */
   const tutorial = await load();
+  if (import.meta.env.DEV && tutorial.viewId !== viewId)
+    console.warn(`[Tutorial] ${tutorial.id}: viewId "${tutorial.viewId}" is registered as "${viewId}"`);
   _markSeen(viewId);
   _run = {
     tutorial,
@@ -139,6 +125,7 @@ function _onViewChange(viewId) {
       return;
     stopTutorial(); // the tutorial of the new view may start right away (e.g. project created during the hub tutorial)
   }
+  
   if (hasTutorial(viewId) && !(state.get('tutorialsSeen') ?? {})[viewId])
     startTutorial(viewId);
 }
@@ -191,6 +178,7 @@ async function _next() {
     step.apply(run.ctx); // the tick goes on once the checks are done
     return;
   }
+
   if (step.onNext) {
     run.busy = true;
     let result;
@@ -215,12 +203,14 @@ async function _secondary() {
   const step = _step();
   if (!step?.secondary || step.secondary.visible?.(run.ctx) === false || run.busy)
     return;
+
   run.busy = true;
   try {
     await step.secondary.action(run.ctx);
   } finally {
     run.busy = false;
   }
+
   if (_run === run && _step() === step)
     _next();
 }
@@ -403,19 +393,23 @@ function _setHTML(element, html) {
 
 function _resolveTarget() {
   const step = _step();
+  
   // during a view change the old view is still in the DOM: its elements are no targets
   if (!step?.target || _guard() || viewManager.isTransitioning())
     return null;
+  
   let target = null;
   try {
     target = step.target(_run.ctx);
   } catch (error) {
     console.error('[Tutorial] target failed:', error);
   }
+  
   if (typeof target === 'string')
     target = document.querySelector(target);
   if (!(target instanceof Element) || !target.isConnected)
     return null;
+
   const rect = target.getBoundingClientRect();
   return rect.width || rect.height ? target : null;
 }
@@ -458,6 +452,7 @@ function _placeBubble(bubble, modal) {
   // a re-rendered target (e.g. the tree after opening a state) is looked up again right away
   if (_target && !_target.isConnected)
     _target = _resolveTarget();
+
   const target = !modal ? _target : null;
   if (target && target !== _lastTarget)
     target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -512,12 +507,15 @@ function _placeBubble(bubble, modal) {
 function _placeBesideModal(bubble, rect, vw, vh) {
   const room = vw - rect.right - TARGET_GAP - VIEWPORT_MARGIN;
   const compact = room < MIN_BUBBLE_WIDTH;
+
   bubble.classList.toggle('tutorial__bubble--compact', compact);
   const width = compact ? BUBBLE_WIDTH : Math.min(BUBBLE_WIDTH, room);
+  
   bubble.style.width = `${width}px`;
   const height = bubble.offsetHeight;
   const centerY = compact ? vh / 2 : rect.top + rect.height / 2;
   const y = Math.min(Math.max(centerY - height / 2, VIEWPORT_MARGIN), vh - height - VIEWPORT_MARGIN);
+  
   _place(bubble, compact ? vw - width - VIEWPORT_MARGIN : rect.right + TARGET_GAP, y);
 }
 
@@ -541,6 +539,7 @@ function _bubblePosition(rect, width, height, vw, vh) {
     return { x: centerX, y: rect.bottom + TARGET_GAP };
   if (rect.top - TARGET_GAP - VIEWPORT_MARGIN >= height)
     return { x: centerX, y: rect.top - TARGET_GAP - height };
+
   // a large target (e.g. the preview): bottom right corner inside it
   return {
     x: clampX(rect.right - width - TARGET_GAP),
