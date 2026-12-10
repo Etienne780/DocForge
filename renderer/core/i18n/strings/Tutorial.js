@@ -495,8 +495,18 @@ export default {
 
         text: {
           vars: ['name'],
-          en: 'Your language works. In short:\n• one state for each part of the code\n• push: go in and come back later, set: go on to the next part, pop: go back\n• `\\b` around keywords, so only whole words are found\n• add shared rules with an include to every state that needs them\n• the first rule that fits wins, so the order matters\n• with the scope `state` a symbol is only known as long as its part of the code is open\n• predefined symbols for names that are never declared, e.g. built-in functions\n• quick colors in the preview, everything else in the style editor\n\nYou can start this tutorial again from the **Help** menu in the title bar. Delete the language **{name}** under **Appearance** when you no longer need it.',
-          de: 'Deine Sprache funktioniert. Kurz zusammengefasst:\n• ein Zustand pro Teil des Codes\n• push: hineingehen und später zurückkommen, set: zum nächsten Teil weitergehen, pop: zurückgehen\n• `\\b` um Schlüsselwörter, damit nur ganze Wörter gefunden werden\n• gemeinsame Regeln per Include in jeden Zustand einbinden, der sie braucht\n• die erste passende Regel gewinnt, die Reihenfolge zählt also\n• mit der Gültigkeit `Zustand` ist ein Symbol nur bekannt, solange sein Teil des Codes offen ist\n• vordefinierte Symbole für Namen, die nie deklariert werden, z. B. eingebaute Funktionen\n• schnelle Farben in der Vorschau, alles Weitere im Stil-Editor\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü in der Titelleiste neu starten. Lösche die Sprache **{name}** unter **Darstellung**, wenn du sie nicht mehr brauchst.'
+          en: 'Your language works. In short:\n• one state for each part of the code\n• push: go in and come back later, set: go on to the next part, pop: go back\n• `\\b` around keywords, so only whole words are found\n• add shared rules with an include to every state that needs them\n• the first rule that fits wins, so the order matters\n• with the scope `state` a symbol is only known as long as its part of the code is open\n• predefined symbols for names that are never declared, e.g. built-in functions\n• quick colors in the preview, everything else in the style editor\n\nYou can start this tutorial again from the **Help** menu in the title bar. Keep the language **{name}** to try things out, or delete it now together with its style.',
+          de: 'Deine Sprache funktioniert. Kurz zusammengefasst:\n• ein Zustand pro Teil des Codes\n• push: hineingehen und später zurückkommen, set: zum nächsten Teil weitergehen, pop: zurückgehen\n• `\\b` um Schlüsselwörter, damit nur ganze Wörter gefunden werden\n• gemeinsame Regeln per Include in jeden Zustand einbinden, der sie braucht\n• die erste passende Regel gewinnt, die Reihenfolge zählt also\n• mit der Gültigkeit `Zustand` ist ein Symbol nur bekannt, solange sein Teil des Codes offen ist\n• vordefinierte Symbole für Namen, die nie deklariert werden, z. B. eingebaute Funktionen\n• schnelle Farben in der Vorschau, alles Weitere im Stil-Editor\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü in der Titelleiste neu starten. Behalte die Sprache **{name}** zum Ausprobieren oder lösche sie jetzt mitsamt ihrem Stil.'
+        },
+
+        keep: {
+          en: 'Keep language',
+          de: 'Sprache behalten'
+        },
+
+        delete: {
+          en: 'Delete language',
+          de: 'Sprache löschen'
         },
       },
     },

@@ -195,6 +195,7 @@
 .tutorial__count {
   color: var(--text-muted);
   font-size: var(--font-size-xs);
+  white-space: nowrap;
 }
 
 .tutorial__grow {

@@ -3026,7 +3026,9 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
   per step, `Tutorial: <step>`) are made from them. States and rules are found by name (case insensitive).
   Two hand-written steps besides the specs: `symbolsStep` (predefined symbol `print` in the Symbols tab, then back
   to the Preview tab) and `colorsStep` (the color of `keyword` in the quick colors differs from the color the step
-  started with, kept in `ctx.colorAtStart`).
+  started with, kept in `ctx.colorAtStart`). The last step's `secondary` deletes the language with its styles and opens
+  the language the tutorial started in (`ctx.sourceId`, `viewManager.show(..., { force: true })`), without it
+  `getEditorBackRoute()`.
 - Doc editor (`DocEditorTutorial.js`): the first step creates the tab "Tutorial" with the entries Welcome, Configuration
   and Options (names and Markdown in the UI language, one undo step) and opens it; `ctx = { tabId, ids }` (ids of the
   three entries). The guard asks to open the tab again, or to create it again if it was deleted. Entries made by the

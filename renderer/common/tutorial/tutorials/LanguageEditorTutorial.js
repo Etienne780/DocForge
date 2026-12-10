@@ -2,7 +2,7 @@ import { eventBus } from '@core/EventBus.js';
 import { state } from '@core/State.js';
 import { viewManager } from '@core/ViewManager.js';
 import { t } from '@core/i18n/I18n.js';
-import { confirmLeaveEditors } from '@common/EditorLeaveGuard.js';
+import { confirmLeaveEditors, getEditorBackRoute } from '@common/EditorLeaveGuard.js';
 import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js';
 import {
   TokenType,
@@ -23,6 +23,7 @@ import {
   findHighlightStyle,
   updateHighlightTokenStyle,
   findSyntaxDefinition,
+  removeSyntaxDefinition,
   getFreeSyntaxName,
   toLanguageName,
   updateSyntaxDefinition,
@@ -525,13 +526,37 @@ async function openLanguage(ctx) {
   await viewManager.show(LANGUAGE_EDITOR_ROUTE, props, { force: true });
 }
 
+/**
+ * Deletes the tutorial language with its styles (no leave dialog: it is gone) and opens the language
+ * the tutorial started in, else goes back like the back button. The editor is built again: a navigate
+ * event wouldn't do it.
+ */
+async function deleteTutorialLanguage(ctx) {
+  const project = getOpenProject();
+  if (!project)
+    return;
+  if (getEditedLanguage(ctx.langId))
+    removeSyntaxDefinition(project, ctx.langId);
+
+  const source = ctx.sourceId && ctx.sourceId !== ctx.langId
+    ? (project.languages ?? []).find(lang => lang.id === ctx.sourceId) ?? null
+    : null;
+  const { event, props } = source
+    ? { event: LANGUAGE_EDITOR_ROUTE, props: { langId: source.id } }
+    : getEditorBackRoute();
+  if (event === viewManager.getCurrentRoute()?.event)
+    await viewManager.show(event, props, { force: true });
+  else
+    eventBus.emit(event, props);
+}
+
 // ─── Steps ────────────────────────────────────────────────────────────────────
 
 export const languageEditorTutorial = {
   id: 'languageEditor',
   viewId: 'languageEditor',
   title: () => tx('title'),
-  createContext: () => ({ langId: null }),
+  createContext: () => ({ langId: null, sourceId: viewManager.getCurrentRoute()?.props?.langId ?? null }),
 
   // the steps after the first one work on the tutorial language
   guard: ctx => {
@@ -585,6 +610,14 @@ export const languageEditorTutorial = {
       apply: () => inEditor('.lang-preview__mode-button[data-mode="debug"]')?.click(),
     },
     infoStep('debugDetails', () => inEditor('.lang-debug__details')),
-    infoStep('finish'),
+    {
+      ...infoStep('finish'),
+      nextLabel: () => tx('steps.finish.keep'),
+      secondary: {
+        label: () => tx('steps.finish.delete'),
+        visible: ctx => !!getEditedLanguage(ctx.langId),
+        action: ctx => deleteTutorialLanguage(ctx),
+      },
+    },
   ],
 };
