@@ -569,9 +569,6 @@ export default class LangStyleSidebarLeft extends Component {
     if (!addStyleCustomRule(getOpenProject(), this._styleId, rule))
       return;
     eventBus.emit(LANG_STYLE_EDITOR_EVENTS.select, { kind: 'custom', customId: rule.id });
-    // an empty rule: enter the words right away
-    if (!picked)
-      this._editWords(rule);
   }
 
   /** Words of a custom rule in the keyword text modal. */
