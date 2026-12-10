@@ -1537,4 +1537,223 @@ export default {
       },
     },
   },
+
+  languageStyleEditor: {
+
+    title: {
+      en: 'Style editor tutorial',
+      de: 'Tutorial: Stil-Editor'
+    },
+
+    styleName: {
+      en: 'Tutorial',
+      de: 'Tutorial'
+    },
+
+    guard: {
+
+      text: {
+        vars: ['name'],
+        en: 'The tutorial continues in the style **{name}**.',
+        de: 'Das Tutorial geht im Stil **{name}** weiter.'
+      },
+
+      action: {
+        vars: ['name'],
+        en: 'Open {name}',
+        de: '{name} öffnen'
+      },
+
+      missing: {
+        vars: ['name'],
+        en: 'The style **{name}** of the tutorial was deleted.',
+        de: 'Der Stil **{name}** des Tutorials wurde gelöscht.'
+      },
+
+      create: {
+        en: 'Create it again',
+        de: 'Neu anlegen'
+      },
+    },
+
+    check: {
+
+      color: {
+        vars: ['keyword'],
+        en: 'Color of `{keyword}` changed',
+        de: 'Farbe von `{keyword}` geändert'
+      },
+
+      bold: {
+        vars: ['keyword'],
+        en: '`{keyword}` is bold',
+        de: '`{keyword}` ist fett'
+      },
+
+      picked: {
+        en: 'Word in the preview clicked',
+        de: 'Wort in der Vorschau angeklickt'
+      },
+
+      scoped: {
+        en: 'Own color added',
+        de: 'Eigene Farbe hinzugefügt'
+      },
+    },
+
+    steps: {
+
+      intro: {
+
+        title: {
+          en: 'Welcome to the style editor',
+          de: 'Willkommen im Stil-Editor'
+        },
+
+        text: {
+          vars: ['name'],
+          en: 'A style sets the colors of one language in code blocks: keywords, strings, comments and so on.\n\nThis tutorial works in a copy **{name}** of the style you opened, so it stays untouched. At the end you can delete the copy again.\n\nYou do most steps yourself. If you get stuck, **Do it for me** does the step for you.',
+          de: 'Ein Stil legt die Farben einer Sprache in Codeblöcken fest: Schlüsselwörter, Strings, Kommentare und so weiter.\n\nDieses Tutorial arbeitet in einer Kopie **{name}** des Stils, den du geöffnet hast, er bleibt unberührt. Am Ende kannst du die Kopie wieder löschen.\n\nDie meisten Schritte machst du selbst. Kommst du nicht weiter, erledigt **Für mich erledigen** den Schritt für dich.'
+        },
+
+        next: {
+          en: 'Start',
+          de: 'Starten'
+        },
+      },
+
+      header: {
+
+        title: {
+          en: 'Name and background',
+          de: 'Name und Hintergrund'
+        },
+
+        text: {
+          vars: ['background'],
+          en: 'At the top you rename the style and see its language. **{background}** chooses the doc theme whose code background the preview uses, or an own color to try the style on. The background is not saved with the style.',
+          de: 'Oben benennst du den Stil um und siehst seine Sprache. **{background}** wählt das Doc-Theme, dessen Code-Hintergrund die Vorschau verwendet, oder eine eigene Farbe zum Ausprobieren. Der Hintergrund wird nicht mit dem Stil gespeichert.'
+        },
+      },
+
+      types: {
+
+        title: {
+          en: 'Token types',
+          de: 'Token-Typen'
+        },
+
+        text: {
+          en: 'The list has one color per token type, the language decides which text gets which type. The types in the example come first, with how often they appear; the others are folded in below. The search field filters the list.',
+          de: 'Die Liste hat eine Farbe pro Token-Typ, die Sprache bestimmt, welcher Text welchen Typ bekommt. Die Typen aus dem Beispiel stehen oben, mit ihrer Anzahl, die übrigen sind darunter eingeklappt. Das Suchfeld filtert die Liste.'
+        },
+      },
+
+      color: {
+
+        title: {
+          en: 'Change a color',
+          de: 'Eine Farbe ändern'
+        },
+
+        text: {
+          vars: ['keyword'],
+          en: 'Click the color in the row `{keyword}` and pick another one. The preview shows the new color right away.',
+          de: 'Klicke auf die Farbe in der Zeile `{keyword}` und wähle eine andere. Die Vorschau zeigt die neue Farbe sofort.'
+        },
+      },
+
+      bold: {
+
+        title: {
+          en: 'Bold, italic, underline',
+          de: 'Fett, kursiv, unterstrichen'
+        },
+
+        text: {
+          vars: ['keyword'],
+          en: '**B**, **I** and **U** next to a type make it bold, italic or underlined. Make `{keyword}` bold.',
+          de: '**B**, **I** und **U** neben einem Typ machen ihn fett, kursiv oder unterstrichen. Mach `{keyword}` fett.'
+        },
+      },
+
+      pick: {
+
+        title: {
+          en: 'Click a word',
+          de: 'Ein Wort anklicken'
+        },
+
+        text: {
+          en: 'Click a word in the preview, e.g. a keyword: the list selects the color it has. A card shows its type, the state of the language it is in and the rule that found it.',
+          de: 'Klicke ein Wort in der Vorschau an, z. B. ein Schlüsselwort: Die Liste wählt die Farbe aus, die es hat. Eine Karte zeigt seinen Typ, den Zustand der Sprache, in dem es steht, und die Regel, die es gefunden hat.'
+        },
+      },
+
+      scoped: {
+
+        title: {
+          en: 'A color only here',
+          de: 'Eine Farbe nur hier'
+        },
+
+        text: {
+          en: 'The card of the clicked word can give it its own color: only for its type in this state, only for this rule, or with an own rule only for this word. The new color goes to the advanced area of the list.\n\nAdd one of them.',
+          de: 'Die Karte des angeklickten Worts kann ihm eine eigene Farbe geben: nur für seinen Typ in diesem Zustand, nur für diese Regel oder mit einer eigenen Regel nur für dieses Wort. Die neue Farbe kommt in den erweiterten Bereich der Liste.\n\nFüge eine davon hinzu.'
+        },
+      },
+
+      advanced: {
+
+        title: {
+          en: 'Advanced',
+          de: 'Erweitert'
+        },
+
+        text: {
+          vars: ['customRules'],
+          en: 'Here are the colors for states and rules, and **{customRules}**: they find words or a regular expression, optionally only for one type or in one state, e.g. to color the control keywords of a built-in language differently. The arrows set which own rule is checked first.',
+          de: 'Hier stehen die Farben für Zustände und Regeln sowie **{customRules}**: Sie finden Wörter oder einen regulären Ausdruck, auf Wunsch nur für einen Typ oder in einem Zustand, z. B. um die Steuer-Schlüsselwörter einer eingebauten Sprache anders einzufärben. Die Pfeile legen fest, welche eigene Regel zuerst geprüft wird.'
+        },
+      },
+
+      text: {
+
+        title: {
+          en: 'Try your own code',
+          de: 'Eigenen Code ausprobieren'
+        },
+
+        text: {
+          vars: ['original'],
+          en: 'Choose one of the examples of the language here, or type or paste your own code into the preview. Changes to the text are not saved, **{original}** shows the example again.',
+          de: 'Hier wählst du eines der Beispiele der Sprache, oder du tippst oder fügst eigenen Code in die Vorschau ein. Änderungen am Text werden nicht gespeichert, **{original}** zeigt wieder das Beispiel.'
+        },
+      },
+
+      finish: {
+
+        title: {
+          en: 'Done',
+          de: 'Geschafft'
+        },
+
+        text: {
+          vars: ['name'],
+          en: 'You know the style editor now. Which style a code block uses is set per doc theme, in the theme editor under **Languages**. **Edit** › **Undo** undoes every change, also the ones of this tutorial.\n\nYou can start this tutorial again from the **Help** menu. Keep the style **{name}** to try things out, or delete it now.',
+          de: 'Jetzt kennst du den Stil-Editor. Welchen Stil ein Codeblock verwendet, legst du pro Doc-Theme im Theme-Editor unter **Sprachen** fest. **Bearbeiten** › **Rückgängig** macht jede Änderung rückgängig, auch die dieses Tutorials.\n\nDu kannst dieses Tutorial jederzeit über das **Hilfe**-Menü neu starten. Behalte den Stil **{name}** zum Ausprobieren oder lösche ihn jetzt.'
+        },
+
+        keep: {
+          en: 'Keep style',
+          de: 'Stil behalten'
+        },
+
+        delete: {
+          en: 'Delete style',
+          de: 'Stil löschen'
+        },
+      },
+    },
+  },
 };

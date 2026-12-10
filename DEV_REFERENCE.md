@@ -3011,6 +3011,13 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
   `setThemeField()` / `resetThemeField()` of `ThemeContentHelper.js`. Interactive: change `accent`, preview source
   `openProject` and back to `showcase`, switch off `search-enabled`, reset `accent` (right click). The last step's
   `secondary` deletes the theme and goes to the appearance manager (a removed item needs no leave dialog).
+- Style editor (`LanguageStyleEditorTutorial.js`): the first step copies the opened style (`ctx.sourceId`, from the
+  route) as "Tutorial" (`duplicateHighlightStyle()`, same language, also for built-in styles) and opens it like the
+  other editor tutorials; `ctx.styleId`, `ctx.entriesAtStart` (state / rule colors and own rules of the copy).
+  Interactive: color and bold of `keyword`, click a word (`getEditorMemory().picked` changed; "Do it for me" emits
+  `tokenPicked` with a preview span), add a state / rule color or own rule (more entries). The last step's `secondary`
+  deletes the copy and opens the style it started in (`viewManager.show(..., { force: true })`), without it
+  `getEditorBackRoute()`.
 - Language editor (`LanguageEditorTutorial.js`): the first step creates the language "Tutorial" (states `root` and
   a prepared `general`, an example, a style; one undo step) and opens it (`viewManager.show(..., { force: true })`
   after `confirmLeaveEditors()`, a navigate event doesn't build the shown language editor again). Build steps are lists
