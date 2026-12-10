@@ -352,8 +352,8 @@ export class SyntaxHighlighter {
   /**
    * Highlights text with a given (e.g. edited) definition into an HTML string, its CSS is
    * registered globally like for the other calls. With `annotate` every span carries
-   * data-t (token type), data-r (rule id), data-s (state id) and data-k (state stack ids,
-   * '>' separated), and the result has the stats of the run (language editor preview).
+   * data-t (token type), data-r (rule id), data-s (state id), data-k (state stack ids,
+   * '>' separated) and data-c (custom rule of the style, only if one matched), and the result has the stats of the run (language editor preview).
    * With `debug` the result also has the run step by step (language editor debugger, see
    * DebugStep in SyntaxHighlightWorker.js); only then the worker records it.
    * @param {Object} options

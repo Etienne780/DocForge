@@ -1,0 +1,209 @@
+/* --lsp-code-bg / --lsp-code-text: code colors of the chosen doc theme, set from JS (LangStylePreviewArea._applyColors) */
+.lang-style-preview {
+  --lp-line-height: 20px;
+  --lp-font-size: var(--text-code-font-size, 13px);
+  --lp-padding-y: var(--spacing-m);
+  --lp-padding-x: var(--spacing-m);
+  --lsp-bg: var(--lsp-code-bg, var(--code-background));
+  --lsp-text: var(--lsp-code-text, var(--code-text));
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--background);
+}
+
+/* ── Toolbar ─────────────────────────────────────────────────── */
+
+.lang-style-preview__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-s);
+  height: var(--toolbar-height);
+  flex-shrink: 0;
+  padding: 0 var(--spacing-s);
+  background-color: var(--background-elevated);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.lang-style-preview__label {
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.lang-style-preview__examples {
+  width: 220px;
+}
+
+.lang-style-preview__restore {
+  flex-shrink: 0;
+}
+
+.lang-style-preview__grow {
+  flex: 1;
+}
+
+.lang-style-preview__hint {
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lang-style-preview__missing {
+  flex: 1;
+  padding: var(--spacing-l);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* ── Code (same structure as the language editor preview, PreviewCodeView) ── */
+
+.lang-preview__body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.lang-preview__scroll {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--lsp-bg);
+}
+
+.lang-preview__gutter {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 100%;
+  padding: var(--lp-padding-y) var(--spacing-s);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  line-height: var(--lp-line-height);
+  text-align: right;
+  color: color-mix(in srgb, var(--lsp-text) 55%, transparent);
+  background: var(--lsp-bg);
+  user-select: none;
+}
+
+.lang-preview__number {
+  height: var(--lp-line-height);
+}
+
+.lang-preview__number.is-active {
+  color: var(--lsp-text);
+}
+
+/* the font of the lines and the textarea is set here once and only inherited below: if they
+   differ by a fraction of a pixel per char, the caret drifts away from the text along the line */
+.lang-preview__code {
+  position: relative;
+  flex: 1;
+  min-width: max-content;
+  min-height: 100%;
+  font-family: var(--font-family-mono);
+  font-size: var(--lp-font-size);
+  font-weight: normal;
+  font-style: normal;
+  line-height: var(--lp-line-height);
+  letter-spacing: normal;
+  word-spacing: normal;
+  tab-size: var(--code-tab-size, 4);
+  font-variant-ligatures: none;
+  font-kerning: none;
+  font-feature-settings: normal;
+  font-synthesis: none;
+}
+
+.lang-preview__code .lang-preview__lines,
+.lang-preview__code .lang-preview__line,
+.lang-preview__code .lang-preview__input {
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  tab-size: inherit;
+  font-variant-ligatures: inherit;
+  font-kerning: inherit;
+  font-feature-settings: inherit;
+  font-synthesis: inherit;
+}
+
+.lang-preview__lines,
+.lang-preview__input {
+  padding: var(--lp-padding-y) var(--lp-padding-x);
+  white-space: pre;
+}
+
+.lang-preview__lines {
+  color: var(--lsp-text);
+  min-height: 100%;
+}
+
+.lang-preview__line {
+  min-height: var(--lp-line-height);
+}
+
+.lang-preview__line.is-active {
+  background: color-mix(in srgb, var(--lsp-text) 6%, transparent);
+}
+
+.lang-preview__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--lsp-text);
+  z-index: 1;
+}
+
+.lang-preview__input::placeholder {
+  color: color-mix(in srgb, var(--lsp-text) 50%, transparent);
+}
+
+.lang-preview__input::selection {
+  background: var(--editor-color-selection);
+  color: transparent;
+}
+
+/* tokens of the selected row */
+.lang-preview__lines .is-marked {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent-color) 18%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-color) 55%, transparent);
+}
+
+/* ── Status bar ──────────────────────────────────────────────── */
+
+.lang-preview__statusbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-m);
+  height: 26px;
+  flex-shrink: 0;
+  padding: 0 var(--spacing-s);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-color);
+  background: var(--background-dark);
+}

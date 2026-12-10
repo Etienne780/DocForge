@@ -286,6 +286,11 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `languageEditor:previewStats` | `{ ruleHits }` (rule id -> matches) | `LangPreviewArea` after every highlight | `LangSidebarLeft` (match count per rule), `LangSidebarRight` (debugger strip) |
 | `languageEditor:debug` | `{ active, ruleId }` (rule of the current step, null for content) | `LangPreviewArea` (mode change, every step) | `LangSidebarLeft` (row `is-debug-now`), `LangSidebarRight` ("N matches" strip) |
 | `languageEditor:debugRunToRule` | `{}` | `LangSidebarRight` ("Next" of the strip) | `LangPreviewArea` (debugger runs to the next match of the selected rule) |
+| `languageStyleEditor:select` | Selection (`{ kind: 'type', tokenType }` \| `{ kind: 'state', stateId, tokenType }` \| `{ kind: 'rule', stateId, ruleId }` \| `{ kind: 'custom', customId }`) | style editor list | `LanguageStyleEditorView` (keeps the selection) |
+| `languageStyleEditor:selected` | Selection | `LanguageStyleEditorView` (after a select, a token click, an undo or a removed entry) | `LangStyleSidebarLeft`, `LangStylePreviewArea` (marks the tokens) |
+| `languageStyleEditor:tokenPicked` | `{ tokenType, stateId, ruleId, customId, text }` | `LangStylePreviewArea` (click on a token) | `LanguageStyleEditorView` (selects what colors it) |
+| `languageStyleEditor:stats` | `{ typeCounts }` | `LangStylePreviewArea` (counts changed) | `LangStyleSidebarLeft` (types of the example first) |
+| `languageStyleEditor:background` | `{}` | `LangStyleHeader` (theme / own color) | `LangStylePreviewArea` |
 | `languageEditor:debug-step` | `{ action: 'next' | 'back' | 'run' | 'first' }` | `InitHotkeys` (F10 / Shift+F10 / F5 / Shift+F5, only while debugging) | `LangPreviewArea` |
 | `regexEditor:step` | `{ direction: 1 | -1 }` | `InitHotkeys` (F3 / Shift+F3 in context `languageEditor`, only while the regex editor is open) | `RegexEditorModal` (next / previous match) |
 | `regexEditor:debug-step` | `{ action: 'next' | 'back' | 'last' | 'first' }` | `InitHotkeys` (F10 / Shift+F10 / F5 / Shift+F5, the language debugger keys, while the regex editor is open) | `RegexEditorModal` -> `RegexDebugBar.action()` |
@@ -1723,6 +1728,15 @@ updateHighlightTokenStyle(project, styleId, tokenType, { color?, bold?, italic?,
 setHighlightStyleTokenStyle(project, styleId, tokenType, color, opts)
 setHighlightStyleStateTokenStyle(project, styleId, stateId, tokenType, color, opts)
 setStyleOverride(project, styleId, stateId, ruleId, tokenStyle)
+renameHighlightStyle(project, styleId, name)
+updateHighlightStateTokenStyle(project, styleId, stateId, tokenType, changes, base?)  // created from base if missing
+updateStyleOverride(project, styleId, stateId, ruleId, changes, base?)               // base: createTokenStyle(…) of a new override
+// both: quick changes of one entry are one undo step (like updateHighlightTokenStyle)
+removeHighlightStateTokenStyle(project, styleId, stateId, tokenType) / removeStyleOverride(project, styleId, stateId, ruleId)
+createStyleCustomRule({ patternType?, pattern?, caseInsensitive?, tokenType?, stateId?, color?, bold?, italic?, underline? })
+addStyleCustomRule(project, styleId, rule) / updateStyleCustomRule(project, styleId, ruleId, changes)  // update: one undo step for quick changes
+removeStyleCustomRule(project, styleId, ruleId) / moveStyleCustomRule(project, styleId, ruleId, -1 | 1)  // order = priority
+// buildHighlightStyleRefs / matchHighlightStyleToLang also map the stateId of custom rules (by name)
 highlightStyleIdToIndex(project, langId, styleId)
 buildHighlightStyleRefs(style, lang)           // { langName, states: {[stateId]: name}, rules: {[ruleId]: name} }
 matchHighlightStyleToLang(style, lang, refs?)  // { style (copy, ids remapped onto lang), total, missing }
@@ -1746,7 +1760,24 @@ they talk through the `languageEditor:*` events (§4) and always look the langua
 
 Helpers: `components/helpers/LangEditorHelper.js` (events, preview style, rule badges, token type options,
 `checkRegex()`, `findRuleOwnerState()`, `createPreviewStyle()`, `getShownExampleId()` / `setShownExampleId()`: example shown
-in the preview per project + language), `langSidebarRight/helpers/KeywordTextModal.js` (`splitKeywords()`).
+in the preview per project + language), `@common/KeywordTextModal.js` (keyword list as text with own separator, `splitKeywords()`; also used by the style editor, CSS `styles/KeywordTextModal.global.css`).
+
+### Style Editor (`views/languageStyleEditor`)
+
+Edits the colors of one highlight style (`navigate:languageStyleEditor` `{ project, styleId, langId }`), also of a
+built-in language. Built-in styles open read only, "Edit a copy" (header) duplicates the style and opens the copy.
+`LanguageStyleEditorView` keeps the selection (see `languageStyleEditor:*` events, §4); a token click selects what
+colors it (custom rule > rule override > state color > type, `resolveTokenLook()`) and opens "Advanced" for all but the type.
+
+| Part | Contents |
+|---|---|
+| `LangStyleHeader` | name (inline), language, read only notice, preview background: code colors (`code-background` / `code-text`) of a doc theme (project or built-in, default the active one) and an own background color (swatch, reset) |
+| `LangStyleSidebarLeft` | search, one row per token type (swatch with the style colors as palette, B / I / U, count; the types of the preview text first, the rest in a closed group), "Advanced" (panel at the bottom, opens upwards, max. 60 % of the height): the clicked token (type / state / rule) with buttons for an own color only in its state / only for its rule / an own rule for its word; "Own rules" (custom rules, + new; the selected one shows a form below its row: words (edited in the shared `KeywordTextModal`, also for a new empty rule) / regex with error (saved on blur / Enter), `Aa` case, only type, only state, order up / down) and the list of state colors and rule overrides (remove = the type color applies again) |
+| `LangStylePreviewArea` | example select + "Original text", the example highlighted with the style (`PreviewCodeView` with `onTokenClick`, marks via `setMarkSelector()`), tooltip with type / state / rule / where the color comes from, status bar |
+
+The preview text, chosen example, background, selection and open groups are kept per project + style while the
+app runs (`getEditorMemory()` in `components/helpers/LangStyleEditorHelper.js`), so the rebuild after an undo keeps
+them; nothing of it is saved. The token tooltip CSS is shared with the language editor (`styles/CodePreview.global.css`).
 
 ### Regex Editor (`common/regexEditor`)
 
@@ -2637,8 +2668,19 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
   tokenStyles:      [ { tokenType, color, bold, italic, underline, underlineStyle } ], // global per TokenType
   stateTokenStyles: [ { stateId, tokenType, color, bold, italic, underline } ],        // per state
   overrides:        [ { stateId, ruleId, style: TokenStyle } ],                        // per rule
+  customRules:      [ {                                                                // own patterns (schema 2)
+    id: 'styleRule_…', patternType: 'keywords' | 'regex', pattern: string[] | string,
+    caseInsensitive, tokenType: string | null, stateId: string | null,                 // null: every type / state
+    color, bold, italic, underline,
+  } ],
 }
 ```
+
+Priority in the highlighter: `customRules` (first match wins) > `overrides` > `stateTokenStyles` > `tokenStyles` > `other`.
+A custom rule matches the text of a whole token (word list: equal, regex: `^(?:pattern)$`, flag `i` if
+`caseInsensitive`), only tokens of `tokenType` / in `stateId` if set. It never changes how the code is split
+into tokens: styles stay shareable and built-in languages keep their structure. Empty patterns and invalid
+regexes are ignored. The worker tests every token before tokens are joined (`customId` blocks joining).
 
 ### RecentProject
 

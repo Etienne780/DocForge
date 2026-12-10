@@ -8,6 +8,7 @@ import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js'
  * both are as large as the text, the outer element scrolls. Highlighted spans carry the data of
  * the annotate mode of the highlighter (data-t type, data-r rule, data-s state, data-k stack),
  * which the tooltip and Ctrl+Click read through a hit test below the textarea.
+ * Also used by the style editor preview (plain click on a token, own marks).
  *
  * Debug mode (setDebug): the textarea is off, the lines come from the debugger (renderDebug),
  * a click on a token goes to its step.
@@ -20,17 +21,19 @@ export class PreviewCodeView {
    * @param {HTMLElement} options.lines - highlighted lines
    * @param {HTMLTextAreaElement} options.input
    * @param {(token: DOMStringMap) => string} options.describeToken - tooltip HTML of a token span
-   * @param {(token: DOMStringMap) => void} options.onCtrlClick
+   * @param {(token: DOMStringMap) => void} [options.onCtrlClick]
+   * @param {(token: DOMStringMap, element: HTMLElement) => void} [options.onTokenClick] - click without Ctrl and without a selection
    * @param {() => void} options.onCaret - caret / selection moved
    * @param {(stepIndex: number) => void} [options.onStepClick] - debug mode: a token was clicked
    */
-  constructor({ scroll, gutter, lines, input, describeToken, onCtrlClick, onCaret, onStepClick }) {
+  constructor({ scroll, gutter, lines, input, describeToken, onCtrlClick, onTokenClick, onCaret, onStepClick }) {
     this._scroll = scroll;
     this._gutter = gutter;
     this._lines = lines;
     this._input = input;
     this._describeToken = describeToken;
-    this._onCtrlClick = onCtrlClick;
+    this._onCtrlClick = onCtrlClick ?? (() => {});
+    this._onTokenClick = onTokenClick ?? null;
     this._onCaret = onCaret;
     this._onStepClick = onStepClick ?? (() => {});
 
@@ -39,7 +42,7 @@ export class PreviewCodeView {
     this._lastDebug = null;
     this._wrap = false;
     this._whitespace = false;
-    this._selectedRuleId = null;
+    this._markSelector = null;
     this._activeLine = -1;
     this._lineCount = 0;
 
@@ -59,11 +62,14 @@ export class PreviewCodeView {
     };
     this._onMouseLeave = () => this._hideTooltip();
     this._onClick = event => {
-      if (!event.ctrlKey && !event.metaKey)
+      const ctrl = event.ctrlKey || event.metaKey;
+      if (!ctrl && (!this._onTokenClick || input.selectionStart !== input.selectionEnd))
         return;
       const token = this._tokenAt(event.clientX, event.clientY);
-      if (token?.dataset.r)
+      if (ctrl && token?.dataset.r)
         this._onCtrlClick(token.dataset);
+      else if (!ctrl && token && token.dataset.t !== 'linebreak')
+        this._onTokenClick(token.dataset, token);
     };
     this._onSelection = () => {
       this._updateActiveLine();
@@ -163,8 +169,13 @@ export class PreviewCodeView {
 
   /** Underlines the tokens of a rule (the selected one in the tree). */
   setSelectedRule(ruleId) {
-    this._selectedRuleId = ruleId ?? null;
-    this._markSelectedRule();
+    this.setMarkSelector(ruleId ? `[data-r="${CSS.escape(ruleId)}"]` : null);
+  }
+
+  /** Marks the token spans matching a selector (null: none). */
+  setMarkSelector(selector) {
+    this._markSelector = selector ?? null;
+    this._markTokens();
   }
 
   /** Puts a new text into the input (another example), caret at the start. */
@@ -217,7 +228,7 @@ export class PreviewCodeView {
 
     if (this._whitespace)
       this._markWhitespace();
-    this._markSelectedRule();
+    this._markTokens();
     this._activeLine = -1;
     this._renderGutter(count);
     this._updateActiveLine();
@@ -292,12 +303,10 @@ export class PreviewCodeView {
     }
   }
 
-  _markSelectedRule() {
-    this._lines.querySelectorAll('.is-selected-rule').forEach(el => el.classList.remove('is-selected-rule'));
-    if (!this._selectedRuleId)
-      return;
-    this._lines.querySelectorAll(`[data-r="${CSS.escape(this._selectedRuleId)}"]`)
-      .forEach(el => el.classList.add('is-selected-rule'));
+  _markTokens() {
+    this._lines.querySelectorAll('.is-marked').forEach(el => el.classList.remove('is-marked'));
+    if (this._markSelector)
+      this._lines.querySelectorAll(this._markSelector).forEach(el => el.classList.add('is-marked'));
   }
 
   // ─── Tooltip ──────────────────────────────────────────────────────────────

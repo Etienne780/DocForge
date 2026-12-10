@@ -8,6 +8,8 @@
 @import url("styles/ThemeEditorContent.global.css");
 @import url("styles/RegexEditor.global.css");
 @import url("styles/Tutorial.global.css");
+@import url("styles/CodePreview.global.css");
+@import url("styles/KeywordTextModal.global.css");
 
 @font-face {
   font-family: "codicon";

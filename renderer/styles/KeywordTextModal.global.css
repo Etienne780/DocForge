@@ -1,4 +1,4 @@
-/* keyword text modal of the language editor (in document.body) */
+/* keyword text modal (language editor, style editor; in document.body) */
 .keyword-text__separator {
   width: 120px;
   font-family: var(--font-family-mono);

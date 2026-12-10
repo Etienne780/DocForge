@@ -1,0 +1,24 @@
+<div class="lang-style-header">
+
+  <div class="lang-style-header__name">
+    <span id="{{id:icon}}" class="lang-style-header__icon" aria-hidden="true"></span>
+    <input id="{{id:name-input}}" class="lang-style-header__name-input" type="text" spellcheck="false" autocomplete="off" aria-label="{{t:languageStyleEditor.header.name}}">
+  </div>
+
+  <span id="{{id:language}}" class="lang-style-header__language" title="{{t:languageStyleEditor.header.languageTitle}}"></span>
+
+  <div id="{{id:read-only}}" class="lang-style-header__read-only hidden">
+    <span class="lang-style-header__badge">{{t:languageStyleEditor.header.readOnly}}</span>
+    <button type="button" id="{{id:copy-button}}" class="button button--primary lang-style-header__copy" title="{{t:languageStyleEditor.header.editCopyTitle}}"></button>
+  </div>
+
+  <div class="lang-style-header__spacer"></div>
+
+  <div class="lang-style-header__field" title="{{t:languageStyleEditor.header.backgroundTitle}}">
+    <span class="lang-style-header__label">{{t:languageStyleEditor.header.background}}</span>
+    <div id="{{id:theme-select}}" class="lang-style-header__theme-select"></div>
+    <button type="button" id="{{id:bg-swatch}}" class="color-swatch lang-style-header__swatch" title="{{t:languageStyleEditor.header.ownBackground}}" aria-label="{{t:languageStyleEditor.header.ownBackground}}"></button>
+    <button type="button" id="{{id:bg-reset}}" class="icon-button icon-button--small hidden" title="{{t:languageStyleEditor.header.resetBackground}}" aria-label="{{t:languageStyleEditor.header.resetBackground}}"></button>
+  </div>
+
+</div>

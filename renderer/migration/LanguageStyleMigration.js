@@ -5,7 +5,8 @@ import { migrateSyntaxDefinition } from './SyntaxDefinitionMigration.js';
 
 // Steps of a single highlight style (project.languagesStyles, `style` of a package).
 const styleMigrationSteps = {
-
+  // own patterns of the style (StyleCustomRule)
+  2: style => ({ ...style, customRules: [] }),
 };
 
 // Steps of the exported package around it ({ style, refs, language }).
@@ -37,6 +38,7 @@ export function migrateHighlightStyle(raw, storedVersion = 0) {
     tokenStyles:      Array.isArray(style.tokenStyles) ? style.tokenStyles : [],
     stateTokenStyles: Array.isArray(style.stateTokenStyles) ? style.stateTokenStyles : [],
     overrides:        Array.isArray(style.overrides) ? style.overrides : [],
+    customRules:      Array.isArray(style.customRules) ? style.customRules : [],
   };
 }
 

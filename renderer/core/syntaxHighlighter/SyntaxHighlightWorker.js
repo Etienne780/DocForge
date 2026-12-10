@@ -378,6 +378,10 @@ function _generateCss(highlightStyle, styleObject) {
     );
   });
 
+  styleObject.customRules.forEach(rule => {
+    cssStyles.push(createTokenClass(() => styleObject.generateClassNameCustomRule(rule.id), rule.look));
+  });
+
   cssStyles.push(`.syntax-definition-highlight {
   white-space: pre; 
   tab-size: var(--code-tab-size, ${lineTabSize});
@@ -1183,7 +1187,13 @@ function _generateStyleObject(style, defId, styleId) {
     return `token-type_${getSyntaxDefPrefix()}_${tokenType}`;
   };
 
+  const generateClassNameCustomRule = (ruleId) => {
+    return `custom-rule_${getSyntaxDefPrefix()}_${ruleId}`;
+  };
+
   return {
+    customRules: _compileCustomRules(style?.customRules),
+    generateClassNameCustomRule,
     overrideMap,
     stateTokenStyleMap,
     tokenStyleMap,
@@ -1214,6 +1224,9 @@ function _createHtmlFromLexerData(style, lexerResultData) {
     return { ok: false, error: 'Faild to create html from lexer result. Lexer result is not an array', data: null };
   }
 
+  // custom rules test the text of each token before tokens are joined
+  if (style.customRules.length)
+    lexerResultData.forEach(token => { token.customId = _customRuleId(style, token); });
   const combinedTokens = _combineTokens(lexerResultData);
   const parts = [];
   let currentLine = 0;
@@ -1234,7 +1247,8 @@ function _createHtmlFromLexerData(style, lexerResultData) {
         _stats.typeCounts[tokenType] = (_stats.typeCounts[tokenType] ?? 0) + 1;
       }
       const attrs = ` data-t="${escapeHTML(tokenType ?? '')}" data-r="${escapeHTML(ruleId ?? '')}"`
-        + ` data-s="${escapeHTML(stateId ?? '')}" data-k="${escapeHTML(token.stack ?? '')}"`;
+        + ` data-s="${escapeHTML(stateId ?? '')}" data-k="${escapeHTML(token.stack ?? '')}"`
+        + (token.customId ? ` data-c="${escapeHTML(token.customId)}"` : '');
       parts.push(`<span class="${className}"${attrs}>${escapeHTML(text)}</span>`);
     } else {
       parts.push(`<span class="${className}">${escapeHTML(text)}</span>`);
@@ -1244,8 +1258,58 @@ function _createHtmlFromLexerData(style, lexerResultData) {
   return { ok: true, error: undefined, data: parts.join('') };
 }
 
-/** CSS class of a token: rule override > state color > token type > other. */
-function _tokenClassName(style, { tokenType, stateId, ruleId }) {
+/**
+ * Custom rules of a style with a test of the whole token text; empty patterns and invalid
+ * regexes are left out.
+ * @returns {Array<{ id: string, tokenType: string|null, stateId: string|null, test: (text: string) => boolean, look: Object }>}
+ */
+function _compileCustomRules(rules) {
+  if (!Array.isArray(rules))
+    return [];
+  const compiled = [];
+  for (const rule of rules) {
+    if (!rule?.id || !rule.color)
+      continue;
+    const ci = !!rule.caseInsensitive;
+    let test = null;
+    if (rule.patternType === 'regex') {
+      if (typeof rule.pattern !== 'string' || !rule.pattern)
+        continue;
+      try {
+        const regex = new RegExp(`^(?:${rule.pattern})$`, ci ? 'i' : '');
+        test = text => regex.test(text);
+      } catch {
+        continue;
+      }
+    } else {
+      const words = (Array.isArray(rule.pattern) ? rule.pattern : []).filter(Boolean).map(w => ci ? w.toLowerCase() : w);
+      if (!words.length)
+        continue;
+      const set = new Set(words);
+      test = text => set.has(ci ? text.toLowerCase() : text);
+    }
+    compiled.push({ id: rule.id, tokenType: rule.tokenType ?? null, stateId: rule.stateId ?? null, test, look: rule });
+  }
+  return compiled;
+}
+
+/** Id of the first custom rule matching a token, null for none. */
+function _customRuleId(style, { tokenType, stateId, text }) {
+  if (!style.customRules.length || tokenType === TokenType.LINEBREAK || !text)
+    return null;
+  for (const rule of style.customRules) {
+    if ((!rule.tokenType || rule.tokenType === tokenType) && (!rule.stateId || rule.stateId === stateId) && rule.test(text))
+      return rule.id;
+  }
+  return null;
+}
+
+/** CSS class of a token: custom rule > rule override > state color > token type > other. */
+function _tokenClassName(style, token) {
+  const customId = token.customId !== undefined ? token.customId : _customRuleId(style, token);
+  if (customId)
+    return style.generateClassNameCustomRule(customId);
+  const { tokenType, stateId, ruleId } = token;
   if (ruleId && style.overrideMap.has(`${stateId}|${ruleId}`))
     return style.generateClassNameOverride(stateId, ruleId);
   if (style.stateTokenStyleMap.has(`${stateId}|${tokenType}`))
@@ -1270,6 +1334,7 @@ function _combineTokens(tokens) {
       currentToken.stateId   === tok.stateId   &&
       currentToken.tokenType === tok.tokenType  &&
       currentToken.line      === tok.line       &&
+      (currentToken.customId ?? null) === (tok.customId ?? null) &&
       currentToken.tokenType !== TokenType.LINEBREAK &&
       // annotate: one span per rule match (tooltip / Ctrl+Click of the language editor)
       (!_annotate || (currentToken.ruleId === tok.ruleId && currentToken.stack === tok.stack));

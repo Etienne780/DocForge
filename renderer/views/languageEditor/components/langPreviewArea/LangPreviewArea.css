@@ -251,7 +251,7 @@
 }
 
 /* tokens of the rule selected in the tree */
-.lang-preview__lines .is-selected-rule {
+.lang-preview__lines .is-marked {
   text-decoration: underline;
   text-decoration-color: var(--accent-color);
   text-underline-offset: 3px;

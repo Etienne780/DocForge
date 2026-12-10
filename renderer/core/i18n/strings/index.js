@@ -18,6 +18,7 @@ import links from './Links.js';
 import appearance from './Appearance.js';
 import themeEditor from './ThemeEditor.js';
 import languageEditor from './LanguageEditor.js';
+import languageStyleEditor from './LanguageStyleEditor.js';
 import regexGlossary from './RegexGlossary.js';
 import data from './Data.js';
 import commands from './Commands.js';
@@ -49,6 +50,7 @@ export const strings = {
   appearance,
   themeEditor,
   languageEditor,
+  languageStyleEditor,
   regexGlossary,
   data,
   commands,

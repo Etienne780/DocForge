@@ -46,6 +46,10 @@ export function generateHighlightStyleId() {
   return 'highlightStyle_' + generateId();
 }
 
+export function generateStyleCustomRuleId() {
+  return 'styleRule_' + generateId();
+}
+
 export function generateSyntaxExampleId() {
   return 'syntaxExample_' + generateId();
 }
@@ -132,6 +136,7 @@ export function getPreviewExampleCode(def) {
  * multiple styles (dark theme, light theme, high-contrast, …).
  *
  * Priority (highest to lowest):
+ *   customRules      — own patterns of the style, matched against the text of whole tokens (first match wins)
  *   overrides        — targets one specific rule in one specific state (stateId + ruleId)
  *   stateTokenStyles — targets all tokens of one TokenType within one state (stateId + tokenType)
  *   tokenStyles      — targets all tokens of one TokenType across the entire language
@@ -148,6 +153,7 @@ export function createHighlightStyle(langId, name) {
     tokenStyles:      [], // TokenStyle[]      — global fallback color per TokenType
     stateTokenStyles: [], // StateTokenStyle[] — color per TokenType scoped to one state
     overrides:        [], // StyleOverride[]   — color for one specific rule in one specific state  
+    customRules:      [], // StyleCustomRule[] — own patterns, e.g. control keywords of a built-in language
   };
 }
 
@@ -464,6 +470,36 @@ export function createStateTokenStyle(stateId, tokenType, color, opts = {}) {
  */
 export function createStyleOverride(stateId, ruleId, tokenStyle) {
   return { stateId, ruleId, style: tokenStyle };
+}
+
+/**
+ * StyleCustomRule - an own pattern of a style: recolors whole tokens whose text matches,
+ * optionally only tokens of one type and / or in one state. The language is not changed,
+ * so it also works for built-in languages and the style stays shareable.
+ *
+ * @param {Object} [opts]
+ * @param {'keywords'|'regex'} [opts.patternType] - PatternType.KEYWORDS (word list) or PatternType.REGEX (whole token)
+ * @param {string[]|string} [opts.pattern]
+ * @param {boolean} [opts.caseInsensitive]
+ * @param {string|null} [opts.tokenType] - null: every type
+ * @param {string|null} [opts.stateId] - null: every state
+ * @param {string} [opts.color]
+ * @returns {Object}
+ */
+export function createStyleCustomRule(opts = {}) {
+  const patternType = opts.patternType === PatternType.REGEX ? PatternType.REGEX : PatternType.KEYWORDS;
+  return {
+    id: generateStyleCustomRuleId(),
+    patternType,
+    pattern: opts.pattern ?? (patternType === PatternType.REGEX ? '' : []),
+    caseInsensitive: opts.caseInsensitive ?? false,
+    tokenType: opts.tokenType ?? null,
+    stateId: opts.stateId ?? null,
+    color: opts.color ?? '#d4d4d4',
+    bold: opts.bold ?? false,
+    italic: opts.italic ?? false,
+    underline: opts.underline ?? false,
+  };
 }
 
 export function dublicateSyntaxDefinitionById(project, id, nameFactory = null) {
@@ -1481,6 +1517,180 @@ export function setStyleOverride(project, styleId, stateId, ruleId, tokenStyle) 
 }
 
 /**
+ * @param {Object} project
+ * @param {string} styleId - a project style
+ * @param {string} name
+ * @returns {boolean}
+ */
+export function renameHighlightStyle(project, styleId, name) {
+  if (!project?.languagesStyles?.some(s => s.id === styleId))
+    return false;
+  notifyOpenProjectChange(p => {
+    p.languagesStyles.find(s => s.id === styleId).name = name;
+  }, 'languagesStyles');
+  return true;
+}
+
+/**
+ * Changes the color of one token type in one state (created from `base` if missing). Quick
+ * changes of the same entry in a row are one undo step.
+ * @param {Object} project
+ * @param {string} styleId - a project style
+ * @param {string} stateId
+ * @param {string} tokenType
+ * @param {{ color?: string, bold?: boolean, italic?: boolean, underline?: boolean }} changes
+ * @param {{ color: string, bold?: boolean, italic?: boolean, underline?: boolean }} [base] - look of a new entry
+ * @returns {boolean}
+ */
+export function updateHighlightStateTokenStyle(project, styleId, stateId, tokenType, changes, base = null) {
+  if (!project?.languagesStyles?.some(s => s.id === styleId))
+    return false;
+
+  notifyOpenProjectChange(p => {
+    const style = p.languagesStyles.find(s => s.id === styleId);
+    style.stateTokenStyles ??= [];
+    let entry = style.stateTokenStyles.find(s => s.stateId === stateId && s.tokenType === tokenType);
+    if (!entry) {
+      entry = createStateTokenStyle(stateId, tokenType, changes.color ?? base?.color, base ?? {});
+      style.stateTokenStyles.push(entry);
+    }
+    Object.assign(entry, changes);
+  }, 'languagesStyles', { history: { key: `stateTokenStyle:${styleId}:${stateId}:${tokenType}` } });
+  return true;
+}
+
+/**
+ * @param {Object} project
+ * @param {string} styleId
+ * @param {string} stateId
+ * @param {string} tokenType
+ * @returns {boolean}
+ */
+export function removeHighlightStateTokenStyle(project, styleId, stateId, tokenType) {
+  const style = project?.languagesStyles?.find(s => s.id === styleId);
+  if (!style?.stateTokenStyles?.some(s => s.stateId === stateId && s.tokenType === tokenType))
+    return false;
+
+  notifyOpenProjectChange(p => {
+    const target = p.languagesStyles.find(s => s.id === styleId);
+    target.stateTokenStyles = target.stateTokenStyles.filter(s => !(s.stateId === stateId && s.tokenType === tokenType));
+  }, 'languagesStyles');
+  return true;
+}
+
+/**
+ * Changes the look of one rule in one state (created from `base` if missing). Quick changes of
+ * the same override in a row are one undo step.
+ * @param {Object} project
+ * @param {string} styleId - a project style
+ * @param {string} stateId
+ * @param {string} ruleId
+ * @param {{ color?: string, bold?: boolean, italic?: boolean, underline?: boolean }} changes
+ * @param {Object} [base] - createTokenStyle(…) of a new override
+ * @returns {boolean}
+ */
+export function updateStyleOverride(project, styleId, stateId, ruleId, changes, base = null) {
+  if (!project?.languagesStyles?.some(s => s.id === styleId))
+    return false;
+
+  notifyOpenProjectChange(p => {
+    const style = p.languagesStyles.find(s => s.id === styleId);
+    style.overrides ??= [];
+    let override = style.overrides.find(o => o.stateId === stateId && o.ruleId === ruleId);
+    if (!override) {
+      override = createStyleOverride(stateId, ruleId, { ...(base ?? createTokenStyle(TokenType.OTHER, changes.color)) });
+      style.overrides.push(override);
+    }
+    Object.assign(override.style, changes);
+  }, 'languagesStyles', { history: { key: `styleOverride:${styleId}:${stateId}:${ruleId}` } });
+  return true;
+}
+
+/**
+ * @param {Object} project
+ * @param {string} styleId
+ * @param {string} stateId
+ * @param {string} ruleId
+ * @returns {boolean}
+ */
+export function removeStyleOverride(project, styleId, stateId, ruleId) {
+  const style = project?.languagesStyles?.find(s => s.id === styleId);
+  if (!style?.overrides?.some(o => o.stateId === stateId && o.ruleId === ruleId))
+    return false;
+
+  notifyOpenProjectChange(p => {
+    const target = p.languagesStyles.find(s => s.id === styleId);
+    target.overrides = target.overrides.filter(o => !(o.stateId === stateId && o.ruleId === ruleId));
+  }, 'languagesStyles');
+  return true;
+}
+
+/**
+ * @param {Object} project
+ * @param {string} styleId - a project style
+ * @param {Object} rule - createStyleCustomRule(…), added at the end (lowest priority of the custom rules)
+ * @returns {Object|null} the rule
+ */
+export function addStyleCustomRule(project, styleId, rule) {
+  if (!project?.languagesStyles?.some(s => s.id === styleId))
+    return null;
+  notifyOpenProjectChange(p => {
+    const style = p.languagesStyles.find(s => s.id === styleId);
+    style.customRules ??= [];
+    style.customRules.push(rule);
+  }, 'languagesStyles');
+  return rule;
+}
+
+/**
+ * Changes a custom rule (pattern, filters, look). Quick changes of one rule are one undo step.
+ * @param {Object} project
+ * @param {string} styleId
+ * @param {string} ruleId
+ * @param {Object} changes
+ * @returns {boolean}
+ */
+export function updateStyleCustomRule(project, styleId, ruleId, changes) {
+  const style = project?.languagesStyles?.find(s => s.id === styleId);
+  if (!style?.customRules?.some(r => r.id === ruleId))
+    return false;
+  notifyOpenProjectChange(p => {
+    const rule = p.languagesStyles.find(s => s.id === styleId).customRules.find(r => r.id === ruleId);
+    Object.assign(rule, changes);
+  }, 'languagesStyles', { history: { key: `styleCustomRule:${styleId}:${ruleId}` } });
+  return true;
+}
+
+export function removeStyleCustomRule(project, styleId, ruleId) {
+  const style = project?.languagesStyles?.find(s => s.id === styleId);
+  if (!style?.customRules?.some(r => r.id === ruleId))
+    return false;
+  notifyOpenProjectChange(p => {
+    const target = p.languagesStyles.find(s => s.id === styleId);
+    target.customRules = target.customRules.filter(r => r.id !== ruleId);
+  }, 'languagesStyles');
+  return true;
+}
+
+/**
+ * Moves a custom rule up (-1) or down (1): the first matching rule wins.
+ * @returns {boolean}
+ */
+export function moveStyleCustomRule(project, styleId, ruleId, direction) {
+  const rules = project?.languagesStyles?.find(s => s.id === styleId)?.customRules ?? [];
+  const index = rules.findIndex(r => r.id === ruleId);
+  const target = index + direction;
+  if (index < 0 || target < 0 || target >= rules.length)
+    return false;
+  notifyOpenProjectChange(p => {
+    const list = p.languagesStyles.find(s => s.id === styleId).customRules;
+    const [rule] = list.splice(index, 1);
+    list.splice(target, 0, rule);
+  }, 'languagesStyles');
+  return true;
+}
+
+/**
  * Collects the names of every state/rule a style references, so the style
  * can be matched against a language whose ids differ (e.g. built-in
  * languages get new state/rule ids on every app start).
@@ -1499,6 +1709,7 @@ export function buildHighlightStyleRefs(style, lang) {
   };
 
   style.stateTokenStyles?.forEach(sts => addState(sts.stateId));
+  style.customRules?.forEach(r => r.stateId && addState(r.stateId));
   style.overrides?.forEach(o => {
     const s = addState(o.stateId);
     const rule = findSyntaxStateRule(s, o.ruleId);
@@ -1554,9 +1765,21 @@ export function matchHighlightStyleToLang(style, lang, refs = null) {
     o.ruleId = rule.id;
   });
 
+  // a custom rule without a state filter fits every language
+  copy.customRules ??= [];
+  const stateRules = copy.customRules.filter(r => r.stateId);
+  stateRules.forEach(r => {
+    const s = resolveState(r.stateId);
+    if (!s) {
+      missing++;
+      return;
+    }
+    r.stateId = s.id;
+  });
+
   return {
     style: copy,
-    total: copy.stateTokenStyles.length + copy.overrides.length,
+    total: copy.stateTokenStyles.length + copy.overrides.length + stateRules.length,
     missing,
   };
 }

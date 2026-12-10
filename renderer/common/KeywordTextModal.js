@@ -46,11 +46,14 @@ export function splitKeywords(text, separator) {
  */
 export class KeywordTextModal {
 
-  /** @param {string} overlayId */
-  constructor(overlayId) {
+  /**
+   * @param {string} overlayId
+   * @param {{ title?: string }} [options]
+   */
+  constructor(overlayId, { title } = {}) {
     this._onApply = null;
     this._modal = buildStandardModal(overlayId, {
-      title: t('languageEditor.keywordText.title'),
+      title: title ?? t('languageEditor.keywordText.title'),
       wide: 'm',
       primaryLabel: t('languageEditor.keywordText.apply'),
       bodyHTML: `

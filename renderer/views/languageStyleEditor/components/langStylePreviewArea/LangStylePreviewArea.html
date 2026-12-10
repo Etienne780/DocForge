@@ -1,0 +1,29 @@
+<div class="lang-style-preview">
+
+  <div class="lang-style-preview__toolbar">
+    <span class="lang-style-preview__label">{{t:languageStyleEditor.preview.example}}</span>
+    <div id="{{id:examples}}" class="lang-style-preview__examples"></div>
+    <button type="button" id="{{id:restore}}" class="button button--secondary lang-style-preview__restore hidden" title="{{t:languageStyleEditor.preview.restoreTitle}}">{{t:languageStyleEditor.preview.restore}}</button>
+    <span class="lang-style-preview__grow"></span>
+    <span class="lang-style-preview__hint">{{t:languageStyleEditor.preview.hint}}</span>
+  </div>
+
+  <div id="{{id:missing}}" class="lang-style-preview__missing hidden">{{t:languageStyleEditor.preview.noLanguage}}</div>
+
+  <div id="{{id:body}}" class="lang-preview__body">
+    <div id="{{id:scroll}}" class="lang-preview__scroll">
+      <div id="{{id:gutter}}" class="lang-preview__gutter" aria-hidden="true"></div>
+      <div class="lang-preview__code">
+        <div id="{{id:lines}}" class="lang-preview__lines" aria-hidden="true"></div>
+        <textarea id="{{id:input}}" class="lang-preview__input" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" placeholder="{{t:languageStyleEditor.preview.placeholder}}" aria-label="{{t:languageStyleEditor.preview.inputLabel}}"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="lang-preview__statusbar">
+    <span id="{{id:status-tokens}}"></span>
+    <span class="lang-style-preview__grow"></span>
+    <span id="{{id:status-position}}"></span>
+  </div>
+
+</div>

@@ -448,7 +448,8 @@ async function _reveal(project, route, target, step) {
 function _routeItemExists(project, { themeId, langId, styleId }) {
   if (themeId && !(project.themes ?? []).some(theme => theme.id === themeId))
     return false;
-  if (langId && !(project.languages ?? []).some(lang => lang.id === langId))
+  // the style editor also opens styles of built-in languages: only its style counts
+  if (langId && !styleId && !(project.languages ?? []).some(lang => lang.id === langId))
     return false;
   if (styleId && !(project.languagesStyles ?? []).some(style => style.id === styleId))
     return false;

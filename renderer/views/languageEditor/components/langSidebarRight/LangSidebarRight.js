@@ -47,7 +47,7 @@ import {
   checkRegex,
   getShownExampleId,
 } from '../helpers/LangEditorHelper.js';
-import { KeywordTextModal } from './helpers/KeywordTextModal.js';
+import { KeywordTextModal } from '@common/KeywordTextModal.js';
 
 const tr = (key, vars) => t(`languageEditor.props.${key}`, vars);
 const tx = (key, vars) => escapeHTML(tr(key, vars));

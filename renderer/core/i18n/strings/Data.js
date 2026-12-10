@@ -365,10 +365,5 @@ export default {
       en: 'Language style Editor',
       de: 'Sprachstil-Editor'
     },
-
-    comingSoon: {
-      en: 'Coming soon...',
-      de: 'Demnächst verfügbar...'
-    },
   },
 };

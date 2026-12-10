@@ -13,6 +13,7 @@
   - Names the language should know from the start, like built-in functions, are set in the symbols tab
   - A debugger goes through the highlighting step by step and shows which rules were tried, why one matched and which symbols are known globally and in each state (`F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule, `Shift+F5` restart)
   - Every regular expression field opens a regex editor: see the expression as a diagram, test it on the example or your own text, see all matches with their capture groups, go through a match step by step, get warnings for things the highlighter handles differently, like line breaks, and look up any regex syntax in a searchable glossary with examples
+- New style editor to change the colors of a language: set color, bold, italic and underline for each type while the examples show the result live, on the code background of any doc theme or your own color. A click on a word selects its color, and under Advanced a word can get its own color only in one state or only for one rule. Own rules color chosen words or patterns differently without changing the language, e.g. `if`, `else` and `while` of the built-in C++ in another color than the other keywords, and they are shared together with the style. Open it from the styles of a language in the appearance manager or from the language editor
 - New tutorials that guide you through a part of the app step by step and let you do each step yourself:
   - The language editor tutorial starts the first time you open the editor and builds a small example language with you, explaining states, rules, transitions, symbols and colors on the way
   - The doc editor tutorial starts the first time you open a project and shows entries, writing, views, links, tags and the export in an example tab that you can delete at the end
@@ -33,7 +34,7 @@
 - After choosing where to save, the export window closes and the export continues in the background, the title bar shows its progress and can cancel it
 - When a new hotkey is already taken, you can now take it and give the other shortcut a new key right away, the hotkey list jumps to it
 - Lines in the doc editor can be moved up and down with `Shift+Alt+Up` / `Shift+Alt+Down`, also several selected lines at once
-- Leaving the doc theme editor or the new language editor with changes now asks whether to keep them, so you can try things out and leave without saving
+- Leaving the doc theme editor or the new language or style editor with changes now asks whether to keep them, so you can try things out and leave without saving
 - When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
 - The doc theme editor and the new language editor have a back button that returns to where you came from
 - A right click on a setting in the doc theme editor or in the preferences offers to reset just this one setting
@@ -78,7 +79,8 @@
 - UI state schema changed: `UI_STATE_SCHEMA_VERSION` 1 -> 2, `isDarkMode` became `colorMode`, `isDarkMode` is runtime only (`initColorMode()` / `setColorMode()` in `AppThemeManager.js`)
 - User files with a newer envelope (also nested) are rejected: `findNewerEnvelope()` / `assertFileNotNewer()` / `NewerFileVersionError` in `Envelope.js`
 - View components renamed with the prefix of their view (`DocSidebarLeft`, `ThemeDocPreview`, `HubToolbar`, ...), folders, files, classes and root CSS classes
-- Added the empty component files of the language style editor (`LangStyleHeader`, `LangStyleSidebarLeft`, `LangStylePreviewArea`, `LangStyleSidebarRight`)
+- Language style schema changed: `LANGUAGE_STYLE_SCHEMA_VERSION` 1 -> 2, new `customRules` (own patterns of a style, `createStyleCustomRule()` / `addStyleCustomRule()` / `updateStyleCustomRule()` / `removeStyleCustomRule()` / `moveStyleCustomRule()`), the highlighter marks their tokens with `data-c` in the annotate mode
+- Style editor (`views/languageStyleEditor`): events `languageStyleEditor:*`, `renameHighlightStyle()`, `updateHighlightStateTokenStyle()` / `removeHighlightStateTokenStyle()`, `updateStyleOverride()` / `removeStyleOverride()`, texts in the new i18n file `LanguageStyleEditor.js`; `PreviewCodeView` option `onTokenClick` and `setMarkSelector()`, token tooltip CSS in `styles/CodePreview.global.css`
 - Syntax highlighter worker: regexes cached by source + flags instead of rule id, invalid regexes never match, endless empty matches are stopped, annotate mode with rule / state data and stats (`highlightDefAsHTML()`); the CSS of a style is replaced when it changed
 - Syntax highlighter worker: debug mode `highlightDefAsHTML({ debug: true })` records the run step by step (`DebugStep`: rules tried, tokens, captures, symbols, symbol tables, transition, state stack), only built when asked for
 - Language editor events `languageEditor:debug`, `languageEditor:debugRunToRule` and `languageEditor:debug-step`; shortcuts `LanguageEditor:debugStep` / `debugBack` / `debugRunToRule` / `debugRestart`
