@@ -1,4 +1,4 @@
-import { buildDoneModal, openModal, closeModal } from '@core/ModalBuilder.js';
+import { buildDoneModal, openModal, closeModal, isModalOpen } from '@core/ModalBuilder.js';
 import { state } from '@core/State.js';
 import { eventBus } from '@core/EventBus.js';
 import { notifyOpenProjectChange } from '@data/ProjectManager.js';
@@ -182,11 +182,27 @@ function _styleMenuItems(modalElement, styleId) {
 
 // ─── Rendering ─────────────────────────────────────────────────────────────────
 
+/**
+ * Shows the project's current styles in the open list (e.g. after undo / redo). Keeps the scroll.
+ * @param {HTMLElement} modalElement
+ */
+export function refreshStyleListModal(modalElement) {
+  if (_stylesListProject && isModalOpen(modalElement))
+    _renderStyleList(modalElement);
+}
+
 function _renderStyleList(modalElement) {
   // a rename in progress keeps its row, the list is rendered in its onEnd
   if (_renaming)
     return;
+  const listEl = modalElement.querySelector('[data-style-list]');
+  const scrollTop = listEl?.scrollTop ?? 0;
+  _buildStyleList(modalElement);
+  if (listEl)
+    listEl.scrollTop = scrollTop;
+}
 
+function _buildStyleList(modalElement) {
   const sublabelEl = modalElement.querySelector('[data-style-list-sublabel]');
   const listEl = modalElement.querySelector('[data-style-list]');
   if (!listEl)
@@ -343,6 +359,8 @@ function _buildStyleListModal(htmlId) {
       <div class="style-list_scroll" data-style-list></div>`,
   });
 
+  // undo / redo work while it is open, the view calls refreshStyleListModal()
+  element.dataset.historyAware = '';
   element.querySelector('[data-style-list-search]')?.addEventListener('input', () => _renderStyleList(element));
 
   const close = () => _closeStyleList(element);

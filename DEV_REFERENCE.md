@@ -733,7 +733,9 @@ Jumping to the change (`_reveal`): `describeChange(before, after)` returns a lab
 targets select the entry (or its parent / the tab if it no longer exists) and open the doc editor.
 Changes made in the theme / language / language style editor open that editor again with
 `viewManager.show(event, props, { force: true })` so its controls show the restored values (the
-appearance manager if the item no longer exists). Each undo / redo shows a toast with the label.
+appearance manager if the item no longer exists); building the same view again keeps its scroll positions
+(`ViewManager` captures them before and puts them back after `onLoad`, waiting up to 1.5 s for late content).
+While a modal is open, `_reveal` switches no view. Each undo / redo shows a toast with the label.
 
 ```js
 undoProjectChange(project?) / redoProjectChange(project?)   // -> false if nothing to do
@@ -755,7 +757,9 @@ sets Electron's default menu without the zoom items, whose accelerators would re
 
 Shortcuts (`InitHotkeys.js`, global): `Edit:undo` (`Ctrl+Z`), `Edit:redo` (`Ctrl+Y`), `Edit:redoAlt`
 (`Ctrl+Shift+Z`). They do nothing (browser undo) while a text field has the focus (`input` text types,
-`textarea`, contenteditable) or a modal is open. The doc editor input stops these keys itself and uses
+`textarea`, contenteditable) or a modal without `data-history-aware` is open. A modal with that attribute
+updates itself on project changes and keeps its scroll (e.g. the language style list: the appearance manager calls
+`refreshStyleListModal()`). The doc editor input stops these keys itself and uses
 its text history (§12). The title bar's Edit menu (`EDIT_DROP_DOWN_ITEMS`) always undoes project
 changes; its names and disabled states are functions evaluated when the menu opens.
 
@@ -1162,7 +1166,7 @@ viewManager.setNavigationGuard((event, props) => boolean | Promise<boolean>)  //
 viewManager.getCurrentRoute()                       // { event: 'navigate:<view>', props } | null
 viewManager.getPreviousRoute()                      // route of the view before (back button of the preferences)
 viewManager.isTransitioning()                       // a view is built / faded in, the old one may still be in the DOM
-await viewManager.show(event, props = {}, { force }) // opens a view without the guard; force: builds it again if already shown
+await viewManager.show(event, props = {}, { force }) // opens a view without the guard; force: builds it again if already shown (keeps the scroll positions)
 ```
 
 `@common/UnsavedChangesGuard.js` sets the guard: `navigate:projectHub` with unsaved changes asks

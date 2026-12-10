@@ -409,6 +409,9 @@ const EDITOR_VIEWS = ['navigate:themeEditor', 'navigate:languageEditor', 'naviga
  * language editor the change was made in (reloaded, so its controls show the restored values).
  */
 async function _reveal(project, route, target, step) {
+  // an open modal (history-aware, it updates itself) stays over the view: no view switch
+  if (document.querySelector('.modal-overlay--open'))
+    return;
   const { viewManager } = await import('@core/ViewManager.js');
   const currentRoute = viewManager.getCurrentRoute();
   const event = route?.event ?? null;

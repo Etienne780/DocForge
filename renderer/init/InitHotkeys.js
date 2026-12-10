@@ -101,7 +101,8 @@ export function registerKeyboardShortcuts() {
   ];
   for (const [combo, name, run] of projectHistoryShortcuts) {
     shortcutManager.register(combo, event => {
-      if (event && (_isTextFieldFocused() || document.querySelector('.modal-overlay--open')))
+      // only modals that update themselves on project changes allow it (data-history-aware)
+      if (event && (_isTextFieldFocused() || document.querySelector('.modal-overlay--open:not([data-history-aware])')))
         return false;
       run();
     }, { context: 'global', name, description: desc(name) });

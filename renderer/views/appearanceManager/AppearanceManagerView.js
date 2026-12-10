@@ -12,6 +12,7 @@ import {
 import {
   styleListSectionName,
   buildStyleListModal,
+  refreshStyleListModal,
   openStyleListSectionModal,
 } from './components/helpers/SectionModalHelper.js';
 import { t } from '@core/i18n/I18n.js';
@@ -60,6 +61,9 @@ export class AppearanceManagerView extends BaseView {
     this.subscribe('session:change:appearanceManagerDisplay', ({ value }) => refreshDisplay(value));
 
     this.subscribe(`appearanceManager:openModal:${styleListSectionName}`, ({ id }) => this._openStyleListModal(id));
+    // e.g. undo / redo while the style list is open
+    this.subscribe('session:change:openProject', () => refreshStyleListModal(this._styleListModal));
+    this.subscribe('session:change:openProject:languagesStyles', () => refreshStyleListModal(this._styleListModal));
 
     // openAppearanceManager({ create }) from another view: open the creation dialog once. The prop is
     // removed so the route kept for undo / back (same props object) does not open it again.

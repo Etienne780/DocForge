@@ -7,6 +7,56 @@ import { setHistoryRouteProvider } from '@data/ProjectHistory.js';
 
 const VIEW_FADE_DURATION = '220ms';
 const VIEW_FADE_EASING = 'ease-in-out';
+// how long a rebuilt view may take to get its content back to the old scroll positions
+const SCROLL_RESTORE_MS = 1500;
+
+/**
+ * Scroll positions of the scrolled elements below `root`, by their child index path.
+ * @param {HTMLElement} root
+ * @returns {{ path: number[], className: string, top: number, left: number }[]}
+ */
+function _captureScroll(root) {
+  const entries = [];
+  const walk = (el, path) => {
+    if (el.scrollTop || el.scrollLeft)
+      entries.push({ path, className: el.className, top: el.scrollTop, left: el.scrollLeft });
+    Array.from(el.children).forEach((child, i) => walk(child, [...path, i]));
+  };
+  walk(root, []);
+  return entries;
+}
+
+/**
+ * Puts the captured positions back (same path and class). Content that comes later
+ * (async components, highlighting) is waited for; a scroll or click by the user ends it.
+ * @param {HTMLElement} root
+ * @param {ReturnType<typeof _captureScroll>} entries
+ */
+function _restoreScroll(root, entries) {
+  let open = [...entries];
+  const end = Date.now() + SCROLL_RESTORE_MS;
+  const stop = () => { open = []; };
+  root.addEventListener('wheel', stop, { once: true, passive: true });
+  root.addEventListener('pointerdown', stop, { once: true });
+
+  const step = () => {
+    open = open.filter(entry => {
+      const el = entry.path.reduce((node, i) => node?.children[i], root);
+      if (!el || el.className !== entry.className)
+        return true;
+      el.scrollTop = entry.top;
+      el.scrollLeft = entry.left;
+      return Math.abs(el.scrollTop - entry.top) > 1 || Math.abs(el.scrollLeft - entry.left) > 1;
+    });
+    if (open.length && Date.now() < end)
+      requestAnimationFrame(step);
+    else {
+      root.removeEventListener('wheel', stop);
+      root.removeEventListener('pointerdown', stop);
+    }
+  };
+  step();
+}
 
 class ViewManager {
   constructor() {
@@ -17,6 +67,7 @@ class ViewManager {
     this._pending = null; // { ViewClass, props }
     this._navigationGuard = null;
     this._currentRoute = null; // { event, props } of the shown view
+    this._pendingScroll = null; // scroll positions for the view built again by show(force)
   }
 
   /**
@@ -158,6 +209,10 @@ class ViewManager {
     this._current = { instance: incoming, el: incomingEl };
     // onLoad is called after the incoming view is visible.
     await this._current.instance.onLoad(componentLoader);
+    if (this._pendingScroll) {
+      _restoreScroll(incomingEl, this._pendingScroll);
+      this._pendingScroll = null;
+    }
     
     this._transitioning = false;
     // If something was queued while, run it now
@@ -209,15 +264,19 @@ class ViewManager {
    * @param {string} event - 'navigate:<view>' (see Navigation.js)
    * @param {Object} [props]
    * @param {object} [options]
-   * @param {boolean} [options.force=false] - also builds the view again if it is already shown
+   * @param {boolean} [options.force=false] - also builds the view again if it is already shown;
+   *   the same view built again keeps its scroll positions (e.g. undo)
    */
   async show(event, props = {}, { force = false } = {}) {
     const loadView = VIEW_ROUTES[event];
     if (!loadView)
       return;
     const ViewClass = await loadView();
-    if (force)
+    if (force) {
+      const sameView = this._current && this._currentRoute?.event === event && !this._transitioning;
+      this._pendingScroll = sameView ? _captureScroll(this._current.el) : null;
       this._currentViewClass = null;
+    }
     this.switchTo(ViewClass, props, event);
   }
 }
