@@ -1724,7 +1724,7 @@ findHighlightStyle(project, styleId) / isHighlightStylesBuiltIn(styleId)
 getHighlightStylesForLang(project, langId)     // [...project styles, ...presets]
 addHighlightStyle(project, langId, name, { dark? }) / removeHighlightStyle(project, styleId)
 createDefaultTokenStyles(dark = true)            // colors of a new style: Dark+ / Light+ for every token type (comments italic)
-duplicateHighlightStyle(project, styleId, name)   // project copy (also of a built-in style), returns it
+duplicateHighlightStyle(project, styleId, name, options?)   // project copy (also of a built-in style), returns it; options: notifyProjectChange (e.g. history label)
 updateHighlightTokenStyle(project, styleId, tokenType, { color?, bold?, italic?, underline? }, fallbackColor?)
 // creates the token style if missing; quick changes of one type are one undo step (color picker)
 setHighlightStyleTokenStyle(project, styleId, tokenType, color, opts)

@@ -47,7 +47,7 @@ function createTutorialStyle(ctx) {
   if (!project || !source)
     return null;
   const names = getHighlightStylesForLang(project, source.langId).map(style => style.name);
-  const copy = duplicateHighlightStyle(project, source.id, getFreeSyntaxName(tx('styleName'), names));
+  const copy = duplicateHighlightStyle(project, source.id, getFreeSyntaxName(tx('styleName'), names), { history: { label: tx('undoCreate') } });
   if (copy) {
     ctx.styleId = copy.id;
     ctx.entriesAtStart = entryCount(copy);
@@ -101,10 +101,15 @@ async function deleteTutorialStyle(ctx) {
 const inEditor = selector => document.querySelector(`.language-style-editor ${selector}`);
 const list = () => inEditor('.lang-style-sidebar-left__body');
 const keywordRow = () => list()?.querySelector(`.lss-row[data-kind="type"][data-type="${KEYWORD}"]`) ?? null;
-/** The row of a part of the keyword row (a row in a closed group isn't shown: the list instead). */
-const inKeywordRow = selector => {
+/** A part of the keyword row; its group "More types" is opened if it is closed (kept like a click on it). */
+const inKeywordRow = (ctx, selector) => {
   const row = keywordRow();
-  return row?.offsetParent ? row.querySelector(selector) ?? row : list();
+  const group = row?.closest('details');
+  if (group && !group.open) {
+    group.open = true;
+    memory(ctx).otherOpen = true;
+  }
+  return row ? row.querySelector(selector) ?? row : list();
 };
 const previewBody = () => inEditor('.lang-preview__body');
 const pickedCard = () => inEditor('.lss-picked');
@@ -133,7 +138,7 @@ const keywordLook = ctx => getTypeLook(tutorialStyle(ctx), KEYWORD);
 const colorStep = {
   title: () => tx('steps.color.title'),
   text: stepText('color'),
-  target: () => inKeywordRow('.color-swatch'),
+  target: ctx => inKeywordRow(ctx, '.color-swatch'),
   checks: ctx => {
     ctx.colorAtStart ??= keywordLook(ctx).color;
     return [{ label: tx('check.color', { keyword: KEYWORD }), done: keywordLook(ctx).color !== ctx.colorAtStart }];
@@ -147,7 +152,7 @@ const colorStep = {
 const boldStep = {
   title: () => tx('steps.bold.title'),
   text: stepText('bold'),
-  target: () => inKeywordRow('[data-fmt="bold"]'),
+  target: ctx => inKeywordRow(ctx, '[data-fmt="bold"]'),
   checks: ctx => [{ label: tx('check.bold', { keyword: KEYWORD }), done: !!keywordLook(ctx).bold }],
   apply: ctx => {
     if (tutorialStyle(ctx))

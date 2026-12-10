@@ -111,7 +111,11 @@ export const projectHubTutorial = defineTutorial({
     },
     infoStep('templates', () => section('template-gallery')),
     createWindowStep,
-    infoStep('recent', () => section('recent-projects')),
+    {
+      ...infoStep('recent', () => section('recent-projects')),
+      // "Open in File Explorer" is desktop only
+      text: () => stepText(isPlatformWeb() ? 'recentWeb' : 'recent')(),
+    },
     searchStep,
     infoStep('import', importButton),
     {

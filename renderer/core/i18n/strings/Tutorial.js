@@ -1086,6 +1086,15 @@ export default {
         },
       },
 
+      recentWeb: {
+
+        text: {
+          vars: ['recent', 'rename', 'createTemplate', 'remove'],
+          en: 'Under **{recent}** you find every project you created, opened or imported, the latest first. A click opens it.\n\n**⋯** or a right click opens its menu: **{rename}**, **{createTemplate}** and **{remove}**. Removing takes it off the list.',
+          de: 'Unter **{recent}** findest du jedes Projekt, das du angelegt, geöffnet oder importiert hast, das neueste zuerst. Ein Klick öffnet es.\n\n**⋯** oder ein Rechtsklick öffnet sein Menü: **{rename}**, **{createTemplate}** und **{remove}**. Entfernen nimmt es von der Liste.'
+        },
+      },
+
       search: {
 
         title: {
@@ -1558,6 +1567,11 @@ export default {
     styleName: {
       en: 'Tutorial',
       de: 'Tutorial'
+    },
+
+    undoCreate: {
+      en: 'Create tutorial style',
+      de: 'Tutorial-Stil anlegen'
     },
 
     guard: {

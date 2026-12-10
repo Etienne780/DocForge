@@ -216,19 +216,19 @@ Last updated: 03.11.2026
 - Multiple themes per language [Fin]
 - Ability to modify existing languages [Fin]
 
-### PRIORITY 2 — Tutorial
+### PRIORITY 2 — Tutorial [Fin]
 - Step-by-step guide that shows what the app can do and how to do common tasks [Fin]
 - Each step highlights a section of the app and shows a message next to it [Fin]
 - Each step has a short header that names what it teaches [Fin]
 - Interactive steps: after the info text the user does the action themselves (e.g. click a button, type something) so the steps are easier to remember [Fin]
 - Footer with step count (e.g. `3 / 8`) and back / next buttons [Fin]
-- Own tutorial per section, each with its own "seen" flag:
-  - Project hub
+- Own tutorial per section, each with its own "seen" flag: [Fin]
+  - Project hub [Fin]
   - Project (doc editor) [Fin]
-  - Appearance manager
-  - Theme editor
+  - Appearance manager [Fin]
+  - Theme editor [Fin]
   - Language editor [Fin]
-  - Style editor
+  - Style editor [Fin]
 - Starts automatically the first time a section is opened [Fin]
 - Can be started again at any time from the help menu in the title bar. This can be seen as a tipp at the end of the tutorial [Fin]
 

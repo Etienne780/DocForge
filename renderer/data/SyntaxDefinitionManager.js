@@ -1375,7 +1375,7 @@ export function addHighlightStyle(project, langId, name, { dark = true } = {}) {
  * @param {string} name
  * @returns {Object|null} the copy
  */
-export function duplicateHighlightStyle(project, styleId, name) {
+export function duplicateHighlightStyle(project, styleId, name, options = {}) {
   const source = findHighlightStyle(project, styleId);
   if (!source)
     return null;
@@ -1388,7 +1388,7 @@ export function duplicateHighlightStyle(project, styleId, name) {
   notifyOpenProjectChange(p => {
     p.languagesStyles ??= [];
     p.languagesStyles.push(copy);
-  }, 'languagesStyles');
+  }, 'languagesStyles', options);
   return copy;
 }
 
