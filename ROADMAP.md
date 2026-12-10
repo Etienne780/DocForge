@@ -206,7 +206,7 @@ Last updated: 03.11.2026
 
 ### PRIORITY 1 — Theme Editor (Syntax Themes) [Fin]
 
-#### Custom Languages
+#### Custom Languages [Fin]
 - `Language editor` and `Language style editor` [Fin]
 - Create new language [Fin]
 - Regex token definitions [Fin]
