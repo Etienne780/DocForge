@@ -1,6 +1,7 @@
 import { PROJECT_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { storageManager } from '@core/storage/StorageManager.js';
+import { STORAGE_CLASS } from '@core/storage/StorageAdapter.js';
 import { isDevelopment } from '@core/Platform.js';
 import { unwrapEntity } from '@core/Envelope.js';
 import { generateId } from '@common/Common.js';
@@ -16,6 +17,8 @@ const _MAX_SLOTS_PER_PROJECT = 10;
 const _SECONDS_TO_MILLISECONDS = 1000;
 const _INDEX_KEY = 'backups:index';
 const _LEGACY_KEY = 'backup'; // version 1: every backup of every project in one slot
+// backup files hold whole projects (web: IndexedDB)
+const _FILE_OPTIONS = { storageClass: STORAGE_CLASS.large };
 
 /**
  * Crash protection for the open project: while it has unsaved changes, a copy
@@ -180,14 +183,14 @@ class BackupManager {
 
     file.slots = slots;
     if (slots.length > 0) {
-      const ok = await storageManager.saveOnce(this._fileKey(fileId), file);
+      const ok = await storageManager.saveOnce(this._fileKey(fileId), file, _FILE_OPTIONS);
       eventBus.emit('backupManager:change');
       return ok;
     }
 
     this._index.projects = this._index.projects.filter(e => e.fileId !== fileId);
     this._files.delete(fileId);
-    await storageManager.clearOnce(this._fileKey(fileId));
+    await storageManager.clearOnce(this._fileKey(fileId), _FILE_OPTIONS);
     const ok = await this._saveIndex();
     eventBus.emit('backupManager:change');
     return ok;
@@ -266,7 +269,7 @@ class BackupManager {
     entry.sourcePath = project.sourcePath ?? null;
     entry.lastBackupAt = slot.date;
 
-    const ok = await storageManager.saveOnce(this._fileKey(entry.fileId), file) && await this._saveIndex();
+    const ok = await storageManager.saveOnce(this._fileKey(entry.fileId), file, _FILE_OPTIONS) && await this._saveIndex();
 
     if (isDevelopment())
       eventBus.emit('toast:show', { message: `(dev): created backup of '${project.name}'`, type: 'info' });
@@ -278,7 +281,7 @@ class BackupManager {
   /** @returns {Promise<BackupFile>} */
   async _loadFile(fileId) {
     if (!this._files.has(fileId)) {
-      const data = await storageManager.loadOnce(this._fileKey(fileId));
+      const data = await storageManager.loadOnce(this._fileKey(fileId), _FILE_OPTIONS);
       this._files.set(fileId, {
         version: BACKUP_VERSION,
         slots: Array.isArray(data?.slots) ? data.slots : [],
@@ -303,7 +306,7 @@ class BackupManager {
    * trigger a recovery prompt.
    */
   async _migrateLegacyBackup() {
-    const legacy = await storageManager.loadOnce(_LEGACY_KEY);
+    const legacy = await storageManager.loadOnce(_LEGACY_KEY, _FILE_OPTIONS);
     if (!Array.isArray(legacy?.slots))
       return;
 
@@ -327,11 +330,11 @@ class BackupManager {
 
     let ok = true;
     for (const fileId of touched)
-      ok = await storageManager.saveOnce(this._fileKey(fileId), this._files.get(fileId)) && ok;
+      ok = await storageManager.saveOnce(this._fileKey(fileId), this._files.get(fileId), _FILE_OPTIONS) && ok;
     ok = await this._saveIndex() && ok;
 
     if (ok)
-      await storageManager.clearOnce(_LEGACY_KEY);
+      await storageManager.clearOnce(_LEGACY_KEY, _FILE_OPTIONS);
     else
       console.warn('[BackupManager] failed to migrate the old backups, keeping them.');
   }

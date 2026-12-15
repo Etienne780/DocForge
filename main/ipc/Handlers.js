@@ -79,15 +79,29 @@ export function registerIpcHandlers(mainWindow) {
 
   ipcMain.handle('path:join', (event, ...segments) => path.join(...segments));
 
-  ipcMain.handle('fs:write', async (event, absolutePath, data) => {
+  ipcMain.handle('fs:write', (event, absolutePath, data) => writeFileAtomic(absolutePath, data, 'utf8'));
+
+  // data: Uint8Array
+  ipcMain.handle('fs:writeBinary', (event, absolutePath, data) => writeFileAtomic(absolutePath, Buffer.from(data)));
+
+  ipcMain.handle('fs:readBinary', async (event, absolutePath) => {
+    try {
+      const data = await fs.promises.readFile(absolutePath);
+      return { ok: true, data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength) };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
+  });
+
+  async function writeFileAtomic(absolutePath, data, encoding = undefined) {
     const tempPath = tempFileManager.createTempPath(absolutePath);
-  
+
     try {
       await fs.promises.mkdir(path.dirname(absolutePath), {
         recursive: true
       });
-    
-      await fs.promises.writeFile(tempPath, data, 'utf8');
+
+      await fs.promises.writeFile(tempPath, data, encoding);
       await fs.promises.rename(tempPath, absolutePath);
     
       tempFileManager.forget(tempPath);
@@ -107,7 +121,7 @@ export function registerIpcHandlers(mainWindow) {
         error: error.message
       };
     }
-  });
+  }
 
   ipcMain.handle('fs:read', async (event, absolutePath) => {
     try {

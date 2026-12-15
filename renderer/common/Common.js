@@ -1,6 +1,7 @@
 import { getValidation } from '@common/Validations.js';
 import { sanitizeHTML } from '@common/Dom.js'
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 export { escapeRegex, escapeHTML } from '@common/StringUtils.js';
 
 /**
@@ -380,7 +381,7 @@ export function insertHTML({ element, html, type }) {
 export function setIframeContent(iframe, html) {
   iframe.removeAttribute('srcdoc');
 
-  const blob = new Blob([html], { type: 'text/html' });
+  const blob = new Blob([html], { type: MIME_TYPE.html });
   const newUrl = URL.createObjectURL(blob);
 
   if (iframe.src && iframe.src.startsWith('blob:')) {

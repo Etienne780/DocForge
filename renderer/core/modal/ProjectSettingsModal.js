@@ -9,6 +9,7 @@ import { buildFormatGuide } from '@common/FormatGuideBuilder.js';
 import { setCheckBox, isCheckedBoxActive } from '@common/UIUtils.js';
 import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 const tx = (key, vars) => escapeHTML(t(`projectModals.settings.${key}`, vars));
 
@@ -85,7 +86,7 @@ export function buildProjectSettingsModal() {
     };
 
     const name = FORMAT_GUIDE_FILE.replace(/\.md$/, '');
-    const ok = await exportWithSaveDialog(buildFormatGuide(project), name, '.md', 'text/markdown');
+    const ok = await exportWithSaveDialog(buildFormatGuide(project), name, '.md', MIME_TYPE.markdown);
     if (ok)
       eventBus.emit('toast:show', { message: t('projectModals.settings.guideExported'), type: 'success' });
   });

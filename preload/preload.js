@@ -80,6 +80,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   /** Reads a file from an absolute path. Returns { ok, data, error }. */
   readFile: (absolutePath) => ipcRenderer.invoke('fs:read', absolutePath),
 
+  /** Writes binary data (Uint8Array) to an absolute path. Returns { ok, error }. */
+  writeBinaryFile: (absolutePath, data) => ipcRenderer.invoke('fs:writeBinary', absolutePath, data),
+
+  /** Reads a file as binary. Returns { ok, data: Uint8Array, error }. */
+  readBinaryFile: (absolutePath) => ipcRenderer.invoke('fs:readBinary', absolutePath),
+
   /** Reads a folder from an absolute path. Returns { ok, entries: { name, isDirectory }, error }. */
   readDir: (absolutePath, options) => ipcRenderer.invoke('fs:readdir', absolutePath, options),
 

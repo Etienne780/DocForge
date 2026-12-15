@@ -3,6 +3,7 @@ import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js'
 import { DOC_THEME_BLOB_SECTION, getLanguageStyleId } from '@data/DocThemeManager.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
 import { buildCombinedCSS } from './ThemeCss.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 // ─── Theme & Language Style Cache ─────────────────────────────────────────────
 
@@ -69,7 +70,7 @@ function getCachedThemeStyleEntry(theme) {
   const css = buildCombinedCSS(resolvedTheme);
   const newEntry = blobManager.add(DOC_THEME_BLOB_SECTION, themeId, { 
     data: css, 
-    type: 'text/css',
+    type: MIME_TYPE.css,
   });
   return newEntry;
 }

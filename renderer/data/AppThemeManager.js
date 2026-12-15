@@ -10,6 +10,7 @@ import { EDITOR_COLOR_TOKENS } from '@common/EditorColors.js';
 import { generateId } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import { setStyleSheet } from '@core/ScopedCss.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 /**
  * AppThemeManager - colors of the app UI (not the doc themes of a project).
@@ -384,7 +385,7 @@ export async function exportAppTheme(id) {
 
   const data = { id: theme.id, name: theme.name, colors };
   const content = JSON.stringify(wrapEntity('appTheme', APP_THEME_SCHEMA_VERSION, data), null, 2);
-  return exportWithSaveDialog(content, theme.name, FILE_EXTENSION_APP_THEME, 'application/json');
+  return exportWithSaveDialog(content, theme.name, FILE_EXTENSION_APP_THEME, MIME_TYPE.json);
 }
 
 /**

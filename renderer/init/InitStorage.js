@@ -1,6 +1,7 @@
 import { state } from '@core/State.js'
 import { settings } from '@core/Settings.js'
 import { storageManager } from '@core/storage/StorageManager.js'
+import { STORAGE_CLASS } from '@core/storage/StorageAdapter.js'
 import { eventBus } from '@core/EventBus.js'
 import { saveOpenProject } from '@common/ProjectPersistence.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js'
@@ -31,14 +32,14 @@ export async function registerStorageKeys() {
     load: (data) => state.loadRecentProjects(data),
     reset: () => state.resetRecentProjects(),
     merge: null,
-  });
+  }, { storageClass: STORAGE_CLASS.large }); // web: holds whole projects
 
   storageManager.subscribe('projectPresets', {
     save: () => state.projectPresetsSnapshot(),
     load: (data) => state.loadProjectPresets(data),
     reset: () => state.resetProjectPresets(),
     merge: null,
-  });
+  }, { storageClass: STORAGE_CLASS.large }); // whole projects
 
   storageManager.subscribe('themePresets', {
     save: () => state.themePresetsSnapshot(),

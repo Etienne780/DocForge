@@ -10,6 +10,7 @@ import { exportWithSaveDialog } from '@core/Platform.js';
 import { findHighlightStyle, findSyntaxDefinition, buildHighlightStyleRefs } from '@data/SyntaxDefinitionManager.js';
 import { normalizeFileName, escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 const tx = (key, vars) => escapeHTML(t(`exportModals.${key}`, vars));
 
 let _activeExportStyle = null;
@@ -114,7 +115,7 @@ async function _exportStyle(style, lang, name) {
     };
 
     const json = JSON.stringify(wrapEntity('languageStyle', LANGUAGE_STYLE_SCHEMA_VERSION, pkg), null, 2);
-    const ok = await exportWithSaveDialog(json, normalizeFileName(name), FILE_EXTENSION_LANGUAGE_STYLE, 'application/json');
+    const ok = await exportWithSaveDialog(json, normalizeFileName(name), FILE_EXTENSION_LANGUAGE_STYLE, MIME_TYPE.json);
 
     if (ok)
       eventBus.emit('toast:show', { message: t('exportModals.style.exported', { name: style.name }), type: 'success' });

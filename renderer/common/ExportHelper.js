@@ -23,6 +23,7 @@ import {
   getCachedThemeScriptContent,
   getPopulatedTabs,
 } from '@core/htmlBuilder/HtmlBuilder.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
@@ -149,7 +150,7 @@ export async function exportProjectAsFolder(project, folderName = null, { begin 
 export async function exportProjectAsFile(project, fileName = null, { begin = null } = {}) {
   if (!project)
     return { success: false, message: t('common.export.invalidProject') };
-  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), FILE_EXTENSION_PROJECT, 'application/json');
+  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), FILE_EXTENSION_PROJECT, MIME_TYPE.json);
   if (!target)
     return { success: false, message: 'UserAbort' };
 
@@ -515,7 +516,7 @@ export async function exportProjectAsPDF(project, fileName = null, { singlePage 
   }
 
   const several = units.length > 1;
-  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), several ? '.zip' : '.pdf', several ? 'application/zip' : 'application/pdf');
+  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), several ? '.zip' : '.pdf', several ? MIME_TYPE.zip : MIME_TYPE.pdf);
   if (!target)
     return { success: false, message: 'UserAbort' };
 
@@ -589,7 +590,7 @@ export async function exportProjectAsHTML(project, fileName = null, { singlePage
     return { success: false, message: t('common.export.failed', { message: 'nothing to export' }) };
 
   const several = units.length > 1;
-  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), several ? '.zip' : '.html', several ? 'application/zip' : 'text/html');
+  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), several ? '.zip' : '.html', several ? MIME_TYPE.zip : MIME_TYPE.html);
   if (!target)
     return { success: false, message: 'UserAbort' };
 

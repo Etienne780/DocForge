@@ -6,26 +6,26 @@ import { settings, readSettingsData, readShortcutsData, wrapShortcuts } from '@c
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { getAppTheme } from '@data/AppThemeManager.js';
 import { t } from '@core/i18n/I18n.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 /*
  * Settings and shortcut files: .dfsettings (settings envelope, shortcuts optional inside)
  * and .dfshortcuts (shortcuts envelope). See FILE_FORMATS.md.
  */
 
-const MIME = 'application/json';
 
 const _toast = (key, type = 'error') => eventBus.emit('toast:show', { message: t(`preferences.transfer.${key}`), type });
 
 /** @param {{ withShortcuts: boolean }} options @returns {Promise<boolean>} written */
 export function exportSettingsFile({ withShortcuts }) {
   const content = JSON.stringify({ ...settings.snapshot({ withShortcuts }), appVersion: APP_VERSION }, null, 2);
-  return exportWithSaveDialog(content, t('preferences.transfer.settingsFileName'), FILE_EXTENSION_SETTINGS, MIME);
+  return exportWithSaveDialog(content, t('preferences.transfer.settingsFileName'), FILE_EXTENSION_SETTINGS, MIME_TYPE.json);
 }
 
 /** @returns {Promise<boolean>} written */
 export function exportShortcutsFile() {
   const content = JSON.stringify({ ...wrapShortcuts(settings.get('shortcutOverrides')), appVersion: APP_VERSION }, null, 2);
-  return exportWithSaveDialog(content, t('preferences.transfer.shortcutsFileName'), FILE_EXTENSION_SHORTCUTS, MIME);
+  return exportWithSaveDialog(content, t('preferences.transfer.shortcutsFileName'), FILE_EXTENSION_SHORTCUTS, MIME_TYPE.json);
 }
 
 /** Parsed envelope of a picked file, null (with a toast) if it can't be used. */

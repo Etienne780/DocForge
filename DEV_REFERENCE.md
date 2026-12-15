@@ -781,15 +781,26 @@ storageManager.init()
 storageManager.subscribe(key, { save, load, reset, merge? }, {
   autoSaveOnChange = true,   // state:change triggers a debounced save of this key
   selfPersisted = false,     // save() writes itself and returns a success bool
+  storageClass = 'default',  // STORAGE_CLASS (StorageAdapter.js): 'default' | 'large'
 })
 storageManager.unsubscribe(key)
 await storageManager.saveNow(key = null)
 await storageManager.loadNow(key = null)
 await storageManager.reset(key = null)
-await storageManager.saveOnce(key, data) / loadOnce(key) / clearOnce(key)
+await storageManager.saveOnce(key, data, options?) / loadOnce(key, options?) / clearOnce(key, options?)
+// binary data, colon-separated keys like slots (e.g. 'assets:<projectId>:<hash>')
+await storageManager.saveBlob(key, blob) / loadBlob(key) / deleteBlob(key)
+await storageManager.deleteBlobs(prefix)   // every blob below a key segment
 ```
 
-Adapters: `ElectronAdapter` (userData folder via IPC) and `LocalStorageAdapter` (web).
+Adapters: `ElectronAdapter` (userData folder via IPC: slots `data/<key>.json`, blobs `data/<key>.bin`)
+and `WebStorageAdapter` (web). `storageClass` says what a slot holds, each adapter decides what to do
+with it: the web adapter puts `large` slots (as JSON strings) and all blobs into IndexedDB
+(`core/storage/IndexedDb.js`, database `docforge`, stores `data` / `blobs`), everything else into
+localStorage; Electron ignores it. Load / clear must get the same options as the save. A `large` slot
+still in localStorage is moved to IndexedDB on its first load; without IndexedDB it stays in localStorage
+and blobs are not supported. `large`: `recentProjects`, `projectPresets`, backup files (`backups:<fileId>`).
+A loaded blob's `type` may be empty (Electron), callers keep the MIME type themselves.
 
 ### DocumentManager / DocumentIO
 
@@ -1138,6 +1149,12 @@ changed: {
   and developer errors. Undo labels are made when the change is recorded, so older steps keep their language.
 - To translate a new text: add it to an area file, use `t()` in JS and `{{t:key}}` in HTML. Views look up their
   own elements with `this.element()` (see §7), otherwise a rebuild after a language change breaks them.
+
+### MIME types (`@core/MimeTypes.js`)
+
+Never write a MIME type as a string: `MIME_TYPE.json`, `MIME_TYPE.css`, `MIME_TYPE.png`, ... (app files, images,
+text / code, `docforge` = own clipboard format). `IMAGE_MIME_TYPES` / `TEXT_MIME_TYPES` list the asset types with
+an image / text preview; code files without a registered MIME type are detected by extension.
 
 ### Other singletons
 
@@ -2874,6 +2891,8 @@ updater.onChecking / onAvailable / onNotAvailable / onProgress / onDownloaded / 
 getUserDataPath() / getExePath() / joinPath(...segments)
 writeFile(path, data)        // -> { ok, error }
 readFile(path)               // -> { ok, data, error }
+writeBinaryFile(path, data)  // data: Uint8Array -> { ok, error }
+readBinaryFile(path)         // -> { ok, data: Uint8Array, error }
 readDir(path, options)       // -> { ok, entries: [{ name, isDirectory }], error }
 mkdir(path) / removePath(path, options) / deleteFile(path)   // -> { ok, error }
 pathExists(path)             // -> { ok, exists }
@@ -2905,7 +2924,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 | misc | `ping`, `file:getPendingFiles`, `app:save-complete` / `app:close-cancel` / `app:close-ack` (on), `app:before-close` (-> renderer), `file:open` (-> renderer), `zoom:changed` (-> renderer) |
 | window | `window:minimize`, `window:maximize`, `window:close`, `window:toggleDevTools`, `window:zoom` (step -> factor), `window:isFullScreen` (+ event `window:fullscreen-changed`) |
 | path | `path:userData`, `path:exe`, `path:join` |
-| fs | `fs:write`, `fs:read`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
+| fs | `fs:write`, `fs:read`, `fs:writeBinary`, `fs:readBinary`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
 | updater | `updater:checkForUpdates`, `updater:download`, `updater:installNow` (+ events `updater:checking/available/notAvailable/progress/downloaded/error`) |
 | pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages, refPages, bookmarks })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` / `refPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) looks up the named destination of every `[data-page-for]` id of the page (page of every entry), the numbers are filled into the TOC / after the links, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer), `pdf:cancel` (progressId) stops it. With `bookmarks` (default) a tagged PDF with bookmarks from the headings (`generateTaggedPDF` + `generateDocumentOutline`, about twice the size). Packaging leaves out everything of `pdfjs-dist` but `legacy/build/pdf.mjs` + `pdf.worker.mjs` (`build.files` in package.json); the renderer bundles its own copy. With `sendFirstPass` the progress event carries `firstPass` (PDF before the TOC page numbers). Print.css replaces the gradient layers of table stripes / highlights (Tables.css) by background colors: Chromium prints gradients as images (very slow). `@page { background: var(--bg) }` (Print.css) fills the page margins too |

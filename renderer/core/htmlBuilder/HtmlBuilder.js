@@ -9,6 +9,7 @@ import {
 import { getPopulatedTabs, buildScript, buildNodePreviewScript, getCachedPageScriptContent } from './DocumentScript.js';
 import { resolveExportTree } from '@data/NodeTypes.js';
 import { escapeHTML } from '@common/Common.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 // Entry point of the builder: assembles the documents and re-exports the parts
 // of this folder: ThemeCss (theme -> CSS, exportCss/), StyleCache (theme /
@@ -281,7 +282,7 @@ export function buildPrintPageCss({ pageSize = 'A4', landscape = false, margins 
 function _getPageStyleUrl(css) {
   if (_pageStyleUrl)
     URL.revokeObjectURL(_pageStyleUrl);
-  _pageStyleUrl = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+  _pageStyleUrl = URL.createObjectURL(new Blob([css], { type: MIME_TYPE.css }));
   return _pageStyleUrl;
 }
 

@@ -9,6 +9,7 @@ import { t } from '@core/i18n/I18n.js';
 const tx = (key, vars) => escapeHTML(t(`exportModals.${key}`, vars));
 import { isCheckedBoxActive } from '@common/UIUtils.js';
 import { buildLanguageExportEntity } from './ExportLanguageModal.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 let _activeExportTheme = null;
 let _activeExportProject = null;
@@ -124,7 +125,7 @@ async function _exportTheme(theme, languages, name) {
     }
 
     const json = JSON.stringify(entity, null, 2);
-    const ok = await exportWithSaveDialog(json, normalizeFileName(name), FILE_EXTENSION_DOCTHEME, 'application/json');
+    const ok = await exportWithSaveDialog(json, normalizeFileName(name), FILE_EXTENSION_DOCTHEME, MIME_TYPE.json);
 
     if (ok)
       eventBus.emit('toast:show', { message: t('exportModals.theme.exported', { name: theme.name }), type: 'success' });

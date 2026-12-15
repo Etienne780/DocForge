@@ -3,6 +3,7 @@ import { wrapEntity, isEnvelope, findNewerEnvelope } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
 import { isPlatformWeb } from '@core/Platform.js';
 import { generateId } from '@common/Common.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 /**
  * System clipboard for DocForge items (entries, language states / rules, theme values).
@@ -14,7 +15,7 @@ import { generateId } from '@common/Common.js';
  * moved on paste; until then nothing is removed.
  */
 
-const DATA_TYPE = 'web application/x-docforge+json';
+const DATA_TYPE = `web ${MIME_TYPE.docforge}`;
 
 export const CLIPBOARD_TYPE = {
   NODES:        'nodes',
@@ -46,7 +47,7 @@ export async function writeClipboard(type, payload, text, { cut = null } = {}) {
   let written = false;
   try {
     await navigator.clipboard.write([new ClipboardItem({
-      'text/plain': new Blob([text], { type: 'text/plain' }),
+      [MIME_TYPE.text]: new Blob([text], { type: MIME_TYPE.text }),
       [DATA_TYPE]: new Blob([json], { type: DATA_TYPE }),
     })]);
     written = true;
@@ -76,8 +77,8 @@ export async function readClipboard() {
     for (const item of await navigator.clipboard.read()) {
       if (!json && item.types.includes(DATA_TYPE))
         json = await (await item.getType(DATA_TYPE)).text();
-      if (text === null && item.types.includes('text/plain'))
-        text = await (await item.getType('text/plain')).text();
+      if (text === null && item.types.includes(MIME_TYPE.text))
+        text = await (await item.getType(MIME_TYPE.text)).text();
     }
   } catch {
     try {

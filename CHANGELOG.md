@@ -109,6 +109,9 @@
 - Settings moved out of the app state into `@core/Settings.js` (own slot `settings`, events `settings:change`, `SETTINGS_SCHEMA_VERSION` 1); shortcut user keys in a `shortcuts` envelope (`SHORTCUTS_SCHEMA_VERSION` 1, migration moved from `InitHotkeys.js` to `SettingsMigration.js`); new files `.dfsettings` / `.dfshortcuts` (`@data/SettingsTransfer.js`); `askChoiceWithChecks()` checks can be `disabled`
 - Undo / redo also in modals with `data-history-aware`; `viewManager.show()` with `force` keeps the scroll positions
 - Appearance manager: new `AppearanceLanguageStyleCards` (display `sty`, `appearanceManager:create` type `style`), `buildLanguageStyleCardFooter()`, `buildLanguageCardBody()` takes a style id
+- Storage: `LocalStorageAdapter` renamed to `WebStorageAdapter`, subscribe / `*Once` option `storageClass` (`STORAGE_CLASS`), web stores `large` slots (recent projects, project presets, backups) in IndexedDB; blob API `saveBlob()` / `loadBlob()` / `deleteBlob()` / `deleteBlobs()`; IPC `fs:writeBinary` / `fs:readBinary`
+- MIME types as constants in `@core/MimeTypes.js` (`MIME_TYPE`, `IMAGE_MIME_TYPES`, `TEXT_MIME_TYPES`)
+- The web version can now store much larger projects, templates and backups, it is no longer limited by the small browser storage
 
 ## Version 2.5.0 — 2026-11-28
 

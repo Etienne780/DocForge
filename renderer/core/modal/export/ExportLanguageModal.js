@@ -13,6 +13,7 @@ import { normalizeFileName, escapeHTML, isQueryMatchesBuiltIn } from '@common/Co
 import { t } from '@core/i18n/I18n.js';
 const tx = (key, vars) => escapeHTML(t(`exportModals.${key}`, vars));
 import { isCheckedBoxActive } from '@common/UIUtils.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 let _activeExportLang = null;
 let _activeExportStyles = [];
@@ -188,7 +189,7 @@ async function _exportLanguage(lang, styles, name) {
 
   try {
     const json = JSON.stringify(buildLanguageExportEntity(lang, styles), null, 2);
-    const ok = await exportWithSaveDialog(json, normalizeFileName(name), FILE_EXTENSION_SYNTAXDEFINITION, 'application/json');
+    const ok = await exportWithSaveDialog(json, normalizeFileName(name), FILE_EXTENSION_SYNTAXDEFINITION, MIME_TYPE.json);
 
     if (ok)
       eventBus.emit('toast:show', { message: t('exportModals.language.exported', { name: lang.name }), type: 'success' });

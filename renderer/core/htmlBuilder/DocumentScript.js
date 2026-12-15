@@ -7,6 +7,7 @@ import sharedRuntimeRaw from './runtime/SharedRuntime.js?raw';
 import documentRuntimeRaw from './runtime/DocumentRuntime.js?raw';
 import previewRuntimeRaw from './runtime/PreviewRuntime.js?raw';
 import pageRuntimeRaw from './runtime/PageRuntime.js?raw';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 // line endings depend on the checkout (git autocrlf), the output must not
 const sharedRuntime = normalizeLineEndings(sharedRuntimeRaw);
@@ -169,7 +170,7 @@ export function getCachedScriptEntry({id, createContent}) {
 
   const newEntry = blobManager.add(HTML_BUILDER_SCRIPT_BLOB_SECTION, id, { 
     data: js, 
-    type: 'application/javascript',
+    type: MIME_TYPE.javascript,
   });
   return newEntry;
 }

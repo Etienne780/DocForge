@@ -8,7 +8,8 @@ export class ElectronAdapter extends StorageAdapter {
     this._userDataPath = null;
   }
 
-  async save(stateSnapshot, name = null) {
+  // options (storageClass) are not needed here: every slot is a file
+  async save(stateSnapshot, name = null, options = {}) {
     try {
       const filePath = await this._getStoragePath(name);
       const json = JSON.stringify(stateSnapshot, null, 2);
@@ -22,7 +23,7 @@ export class ElectronAdapter extends StorageAdapter {
     }
   }
 
-  async load(name = null) {
+  async load(name = null, options = {}) {
     try {
       const filePath = await this._getStoragePath(name);
       const result = await window.electronAPI.readFile(filePath);
@@ -40,7 +41,7 @@ export class ElectronAdapter extends StorageAdapter {
     }
   }
 
-  async clear(name = null) {
+  async clear(name = null, options = {}) {
     try {
       const filePath = await this._getStoragePath(name);
       const result = await window.electronAPI.deleteFile(filePath);
@@ -53,7 +54,55 @@ export class ElectronAdapter extends StorageAdapter {
     }
   }
 
-  async _getStoragePath(name) {
+  async saveBlob(name, blob) {
+    try {
+      const filePath = await this._getStoragePath(name, '.bin');
+      const data = new Uint8Array(await blob.arrayBuffer());
+      const result = await window.electronAPI.writeBinaryFile(filePath, data);
+      if (!result.ok)
+        console.warn(`[ElectronAdapter] Failed to save blob ${name}:`, result.error);
+      return result.ok;
+    } catch (error) {
+      console.warn('[ElectronAdapter] saveBlob() error:', error);
+      return false;
+    }
+  }
+
+  async loadBlob(name) {
+    try {
+      const filePath = await this._getStoragePath(name, '.bin');
+      const result = await window.electronAPI.readBinaryFile(filePath);
+      return result.ok ? new Blob([result.data]) : null;
+    } catch (error) {
+      console.warn('[ElectronAdapter] loadBlob() error:', error);
+      return null;
+    }
+  }
+
+  async deleteBlob(name) {
+    try {
+      const filePath = await this._getStoragePath(name, '.bin');
+      const result = await window.electronAPI.removePath(filePath);
+      return result.ok;
+    } catch (error) {
+      console.warn('[ElectronAdapter] deleteBlob() error:', error);
+      return false;
+    }
+  }
+
+  async deleteBlobs(prefix) {
+    try {
+      // the folder of the key segment, e.g. data/assets/<projectId>
+      const folderPath = await this._getStoragePath(prefix, '');
+      const result = await window.electronAPI.removePath(folderPath, { recursive: true });
+      return result.ok;
+    } catch (error) {
+      console.warn('[ElectronAdapter] deleteBlobs() error:', error);
+      return false;
+    }
+  }
+
+  async _getStoragePath(name, extension = '.json') {
     this._userDataPath = await this._resolveUserDataPath();
 
     const raw = this._buildStorageKey(name) // "docforge:saves:slots:slot1"
@@ -62,7 +111,7 @@ export class ElectronAdapter extends StorageAdapter {
     const index = raw.indexOf('/');
     const relative = 'data' + raw.slice(index); // "data/saves/slots/slot1"
   
-    return window.electronAPI.joinPath(this._userDataPath, relative + '.json');
+    return window.electronAPI.joinPath(this._userDataPath, relative + extension);
   }
 
   /**

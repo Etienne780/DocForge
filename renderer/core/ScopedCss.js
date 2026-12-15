@@ -1,3 +1,5 @@
+import { MIME_TYPE } from '@core/MimeTypes.js';
+
 /**
  * ScopedCss - scopes the CSS of a view / component to its own element tree (native CSS @scope).
  *
@@ -124,7 +126,7 @@ export function addStyleSheet(css, id = null) {
   link.rel = 'stylesheet';
   if (id)
     link.id = id;
-  link.href = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+  link.href = URL.createObjectURL(new Blob([css], { type: MIME_TYPE.css }));
   return new Promise(resolve => {
     link.onload = resolve;
     link.onerror = () => {
@@ -164,7 +166,7 @@ export function setStyleSheet(id, css) {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
   link.dataset.styleSheet = id;
-  link.href = URL.createObjectURL(new Blob([css], { type: 'text/css' }));
+  link.href = URL.createObjectURL(new Blob([css], { type: MIME_TYPE.css }));
   return new Promise(resolve => {
     const done = () => {
       // a newer call meanwhile removes this and the older links itself once it has loaded

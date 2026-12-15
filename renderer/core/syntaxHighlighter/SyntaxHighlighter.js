@@ -10,6 +10,7 @@ import {
   getPreviewExampleCode,
 } from '@data/SyntaxDefinitionManager.js';
 import { debounce, normalizeLineEndings } from '@common/Common.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 const BLOB_SECTION = 'syntax-definition-css';
 
@@ -440,7 +441,7 @@ export class SyntaxHighlighter {
       this._cssCache.delete(cachKey);
     }
 
-    const entry = blobManager.add(BLOB_SECTION, cachKey, { data: css, type: 'text/css' });
+    const entry = blobManager.add(BLOB_SECTION, cachKey, { data: css, type: MIME_TYPE.css });
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = entry.url;

@@ -3,13 +3,15 @@ import { eventBus } from '@core/EventBus.js';
 import { debounce } from '@common/Common.js';
 import { isPlatformWeb } from '@core/Platform.js';
 
-import { LocalStorageAdapter } from './adapters/LocalStorageAdapter.js';
+import { WebStorageAdapter } from './adapters/WebStorageAdapter.js';
 import { ElectronAdapter } from './adapters/ElectronAdapter.js';
+import { STORAGE_CLASS } from './StorageAdapter.js';
 
 /**
  * subscribe options
  * - autoSaveOnChange: true
  * - selfPersisted: false
+ * - storageClass: 'default' (see STORAGE_CLASS)
  */
 
 /**
@@ -22,7 +24,8 @@ import { ElectronAdapter } from './adapters/ElectronAdapter.js';
  * debounced auto-saving on state changes and immediate saves on explicit requests.
  *
  * The actual read/write is normally delegated to a platform adapter:
- * - **Browser**  -> LocalStorageAdapter  (keys are namespaced as `docforge:<key>`)
+ * - **Browser**  -> WebStorageAdapter    (keys are namespaced as `docforge:<key>`;
+ *                   localStorage, `storageClass: 'large'` slots and blobs in IndexedDB)
  * - **Electron** -> ElectronAdapter      (file-system based, see key format below)
  *
  * A module can opt out of adapter-backed persistence entirely by subscribing
@@ -41,7 +44,7 @@ import { ElectronAdapter } from './adapters/ElectronAdapter.js';
  * | `"saves:slots:slot1"`  | `%APPDATA%/docforge/saves/slots/slot1`           |
  *
  * In the browser adapter the key is stored verbatim as a namespaced localStorage
- * key (`docforge:saves:slots:slot1`) — no folder structure is created.
+ * or IndexedDB key (`docforge:saves:slots:slot1`) — no folder structure is created.
  *
  * Multiple independent datasets (settings, saves, backups, …) are supported — each
  * registered key maps to its own isolated storage slot in the adapter.
@@ -91,7 +94,7 @@ export class StorageManager {
     this._autoSaveDebounce = null;
     this._autoSaveDelayMs = 800;
     this._storageAdapter = isPlatformWeb()
-      ? new LocalStorageAdapter()
+      ? new WebStorageAdapter()
       : new ElectronAdapter();
     this._isLoaded = false;
     this._loadFailedFor = new Set();
@@ -133,7 +136,7 @@ export class StorageManager {
    *
    * On Electron each segment maps to a directory:
    * `saves:slots:slot1` -> `%APPDATA%/docforge/data/slots/slot1`.
-   * In the browser the key is stored verbatim in localStorage:
+   * In the browser the key is stored verbatim in localStorage (or IndexedDB):
    * `docforge:slots:slot1`.
    *
    * A `save:request:<key>` listener is also registered so the module can trigger
@@ -174,6 +177,7 @@ export class StorageManager {
    * @param {object} [options] Optional params to change behaviour.
    * @param {boolean} [options.autoSaveOnChange=true]  Whether `state:change` should trigger auto-save for this key.
    * @param {boolean} [options.selfPersisted=false]    If true, `save()` handles its own persistence and returns a success boolean; StorageManager will not pass its return value to `_storageAdapter`.
+   * @param {string}  [options.storageClass='default'] What kind of data the slot holds (`STORAGE_CLASS`), the adapter decides where it goes (web: `large` -> IndexedDB).
    */
   subscribe(key, { save, load, reset, merge = null }, options) {
     if (key)
@@ -186,6 +190,7 @@ export class StorageManager {
     this._subscribed.set(key, { save, load, reset, merge, options: {
       autoSaveOnChange: options?.autoSaveOnChange ?? true,
       selfPersisted: options?.selfPersisted ?? false,
+      storageClass: options?.storageClass ?? STORAGE_CLASS.default,
     }});
   }
 
@@ -297,14 +302,15 @@ export class StorageManager {
    *
    * @param  {string} key   Storage slot name (e.g. `"tmp:preview"`).
    * @param  {object} data  JSON-serialisable snapshot to persist.
+   * @param  {import('./StorageAdapter.js').StorageSlotOptions} [options]  e.g. `{ storageClass: 'large' }`
    * @return {boolean}      True if the adapter write succeeded.
    */
-  async saveOnce(key, data) {
+  async saveOnce(key, data, options = {}) {
     if (!key || !data) {
       console.error('[StorageManager] saveOnce() requires both a key and data.');
       return false;
     }
-    return await this._storageAdapter.save(data, key);
+    return await this._storageAdapter.save(data, key, options);
   }
 
   /**
@@ -314,14 +320,15 @@ export class StorageManager {
    * read fails, so callers can safely treat null as "not found".
    *
    * @param  {string}      key  Storage slot name (e.g. `"tmp:preview"`).
+   * @param  {import('./StorageAdapter.js').StorageSlotOptions} [options]  Same as for saveOnce.
    * @return {object|null}      The deserialised snapshot, or null if not found.
    */
-  async loadOnce(key) {
+  async loadOnce(key, options = {}) {
     if (!key) {
       console.error('[StorageManager] loadOnce() requires a key.');
       return null;
     }
-    return await this._storageAdapter.load(key);
+    return await this._storageAdapter.load(key, options);
   }
 
   /**
@@ -331,14 +338,67 @@ export class StorageManager {
    * not exist — the adapter will silently no-op.
    *
    * @param  {string}  key  Storage slot name (e.g. `"tmp:preview"`).
+   * @param  {import('./StorageAdapter.js').StorageSlotOptions} [options]  Same as for saveOnce.
    * @return {boolean}      True if the adapter clear succeeded.
    */
-  async clearOnce(key) {
+  async clearOnce(key, options = {}) {
     if (!key) {
       console.error('[StorageManager] clearOnce() requires a key.');
       return false;
     }
-    return await this._storageAdapter.clear(key);
+    return await this._storageAdapter.clear(key, options);
+  }
+
+  /**
+   * @brief Stores binary data (e.g. an image) under a colon-separated key.
+   * Web: IndexedDB, Electron: a file in the userData folder.
+   * @param  {string} key   e.g. `"assets:<projectId>:<hash>"`
+   * @param  {Blob}   blob
+   * @return {Promise<boolean>}
+   */
+  async saveBlob(key, blob) {
+    if (!key || !(blob instanceof Blob)) {
+      console.error('[StorageManager] saveBlob() requires a key and a Blob.');
+      return false;
+    }
+    return await this._storageAdapter.saveBlob(key, blob);
+  }
+
+  /**
+   * @param  {string} key
+   * @return {Promise<Blob|null>} its `type` may be empty, keep the MIME type yourself
+   */
+  async loadBlob(key) {
+    if (!key) {
+      console.error('[StorageManager] loadBlob() requires a key.');
+      return null;
+    }
+    return await this._storageAdapter.loadBlob(key);
+  }
+
+  /**
+   * @param  {string} key
+   * @return {Promise<boolean>}
+   */
+  async deleteBlob(key) {
+    if (!key) {
+      console.error('[StorageManager] deleteBlob() requires a key.');
+      return false;
+    }
+    return await this._storageAdapter.deleteBlob(key);
+  }
+
+  /**
+   * @brief Removes every blob below a key segment (`"assets:<projectId>"`).
+   * @param  {string} prefix
+   * @return {Promise<boolean>}
+   */
+  async deleteBlobs(prefix) {
+    if (!prefix) {
+      console.error('[StorageManager] deleteBlobs() requires a prefix.');
+      return false;
+    }
+    return await this._storageAdapter.deleteBlobs(prefix);
   }
 
   /**
@@ -458,7 +518,7 @@ export class StorageManager {
     // if load for key faild try merging it with the stored key
     let finalData = data;
     if (this._loadFailedFor.has(key)) {
-      const existing = await this._storageAdapter.load(key);
+      const existing = await this._storageAdapter.load(key, handler.options);
       if (existing) {
         const mergeFn = handler.merge || ((a, b) => ({ ...a, ...b }));
         finalData = mergeFn(existing, data);
@@ -466,7 +526,7 @@ export class StorageManager {
       this._loadFailedFor.delete(key);
     }
 
-    return this._storageAdapter.save(finalData, key);
+    return this._storageAdapter.save(finalData, key, handler.options);
   }
 
   /**
@@ -498,7 +558,7 @@ export class StorageManager {
     }
 
     try {
-      const data = await this._storageAdapter.load(key);
+      const data = await this._storageAdapter.load(key, handler.options);
       if (!data)
         return;
       
@@ -539,7 +599,7 @@ export class StorageManager {
     if (handler.options?.selfPersisted)
       return;
 
-    const result = await this._storageAdapter.clear(key);
+    const result = await this._storageAdapter.clear(key, handler.options);
     if (!result)
       console.warn(`[StorageManager] Failed to clear storage for ${key}`);
   }
