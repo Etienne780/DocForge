@@ -5,7 +5,7 @@ import { session } from '@core/SessionState.js';
 import { buildDocument, buildPageDocument, buildPrintDocument } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getNodeType, NODE_TYPE } from '@data/NodeTypes.js';
 import { ResolveProjectTheme, getDocThemes, getPresetDocThemes } from '@data/DocThemeManager.js';
-import { exportProjectAsHTML, exportProjectAsPDF, exportProjectAsFile, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportWarnings, buildExportUnitPdf } from '@common/ExportHelper';
+import { exportProjectAsHTML, exportProjectAsPDF, exportProjectAsFile, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportWarnings, buildExportUnitPdf, preloadExportAssets } from '@common/ExportHelper';
 import { exportProgress } from '@core/ExportProgress.js';
 import { removeLinksLostByFilter } from '@data/LinkManager.js';
 import { escapeHTML, setIframeContent } from '@common/Common.js';
@@ -865,6 +865,8 @@ class ExportProjectDialog {
 
     let result;
     try {
+      // images right away instead of placeholders
+      await preloadExportAssets(unit.project, { signal: controller.signal });
       const theme = ResolveProjectTheme(project);
       if (isPdf) {
         result = await buildPrintDocument(unit.project, theme, {

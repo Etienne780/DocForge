@@ -146,10 +146,18 @@
 }
 
 .embed-text__more {
+  display: flex;
+  gap: 12px;
   padding: 4px 12px;
   font-family: var(--font-mono);
   font-size: 0.85em;
   color: var(--muted);
+}
+
+/* export: link to the copied / embedded file */
+.embed-text__open {
+  margin-left: auto;
+  color: var(--accent);
 }
 
 /* -- Card (default) -- */

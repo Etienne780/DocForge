@@ -276,7 +276,9 @@ async function renderText(env) {
 
   const width = parseEmbedLength(props.width);
   const widthRule = width ? env.rule(`& { width: ${_cssLength(width)}; }`) : '';
-  const more = rest > 0 ? `<div class="embed-text__more">+${rest} lines</div>` : '';
+  const link = _assetLink(target, ctx);
+  const open = link ? `<a class="embed-text__open" ${link}>Open file</a>` : '';
+  const more = rest > 0 || open ? `<div class="embed-text__more">${rest > 0 ? `+${rest} lines` : ''}${open}</div>` : '';
   const lang = getEmbedTextLanguage(target, props, ctx);
   return `<div class="${env.classes(['embed--text', widthRule])}" data-asset-id="${escapeHTML(target.asset.id)}"`
     + `${lang ? ` data-lang="${escapeHTML(lang)}"` : ''} title="${escapeHTML(target.name)}">${code}${more}</div>`;
@@ -305,7 +307,23 @@ export function renderEmbedCard(env, { missing = false } = {}) {
 
   if (target.kind === 'url' && !missing)
     return `<a class="${classes}" href="${escapeHTML(target.href)}" target="_blank" rel="noopener" title="${escapeHTML(target.href)}">${body}</a>`;
+  const link = missing ? null : _assetLink(target, env.ctx);
+  if (link)
+    return `<a class="${classes}" ${link} title="${escapeHTML(target.name)}">${body}</a>`;
   return `<span class="${classes}" title="${escapeHTML(target.href)}">${body}</span>`;
+}
+
+/**
+ * Link attributes to the file of an asset in an export (`assets.getLink()`), null without:
+ * a copied file opens in a new tab, an embedded one (data URL) is downloaded.
+ */
+function _assetLink(target, ctx) {
+  const link = target.kind === 'asset' && target.asset ? ctx?.assets?.getLink?.(target.asset.id) : null;
+  if (!link)
+    return null;
+  return link.download
+    ? `href="${escapeHTML(link.href)}" download="${escapeHTML(link.download)}"`
+    : `href="${escapeHTML(link.href)}" target="_blank" rel="noopener"`;
 }
 
 // ─── Built-in types ──────────────────────────────────────────────────────────

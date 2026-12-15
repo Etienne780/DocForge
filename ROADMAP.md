@@ -233,7 +233,7 @@ Last updated: 03.11.2026
 - Can be started again at any time from the help menu in the title bar. This can be seen as a tipp at the end of the tutorial [Fin]
 
 ### PRIORITY 3 — Images & Assets
-- General image support in Markdown (`![alt](assets/x.png)`), in the preview and the HTML export
+- General image support in Markdown (`![alt](assets/x.png)`), in the preview and the HTML export [Fin]
 - Images are always stored in the project (no references to files on the user's system). Drag & drop / paste copies the image into the project's assets [Fin]
 - Embeds: `![alt](target)` is the preview of a link target, `[text](target)` stays a plain link. Target = project asset or `http(s)` URL (CSP `img-src` needs `https:`). Types are told apart and edited in the structure edit modal
   - Preview registry: a preview type per kind of target (by MIME type / extension), new types can be added later. Anything without its own type gets the default preview: a simple card (name / domain, URL, icon, nothing is fetched) [Fin]
@@ -247,7 +247,7 @@ Last updated: 03.11.2026
 - Storage adapter: rename `LocalStorageAdapter` to `WebStorageAdapter`; `subscribe` options get a neutral hint (e.g. `storageClass: 'large'`) that the web adapter maps to IndexedDB and Electron ignores. Adapter methods receive the options; `saveOnce`/`loadOnce`/`clearOnce` take them as a parameter. Separate blob API (`saveBlob`/`loadBlob`/`deleteBlob`) for assets [Fin]
 - `AssetCache` per open project: each asset is loaded only once (shared promise), all assets are preloaded in the background in batches without blocking, object URLs live until the project is closed (then revoked) [Fin]
   - Priority queue: loads already running are not changed, queued ones have a priority that can change. The assets of the open entry (and any asset the builder needs but doesn't have yet) move up, so they load in the next batch [Fin]
-- Builder: cached images get their `src` right away (no flicker while typing); not yet loaded ones get a placeholder with `width`/`height`, so the size is already right, and their `src` is set once loaded. HTML export loads all assets first and embeds or copies them
+- Builder: cached images get their `src` right away (no flicker while typing); not yet loaded ones get a placeholder with `width`/`height`, so the size is already right, and their `src` is set once loaded. HTML export loads all assets first and embeds or copies them [Fin] (one HTML file: data URLs, ZIP: `assets/` folder, PDF: embedded)
 - Embed properties as inline properties directly in front of the embed (like inline code): `{float=left width=200}![alt](assets/x.png)` [Fin]
   - The preview type comes from the target: asset -> `asset.previewType` if set, else `asset.mime`; URL -> file extension; otherwise the default type. `as=<type>` overrides it for one embed (e.g. `as=image` for a URL without extension, `as=card` to show an image only as a card) [Fin]
   - On import the detected preview type is shown and can be changed if it is wrong (dialog only when a file is no image) [Fin]; a changed type is stored as `asset.previewType` [Fin] (also changeable later [Fin])

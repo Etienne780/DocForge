@@ -60,9 +60,15 @@ export function resolveEmbedTarget(raw, project) {
   return { kind: 'other', href, name: decode(href.split('/').pop() ?? href), ext: ext(href), mime: '', asset: null };
 }
 
-/** The assets of the open project (cache), none for other projects (e.g. export copies). */
+/**
+ * Assets of an export file (`project.exportAssets`, see ExportHelper), else the cache of the
+ * open project (also for its copies, they share its session), none for other projects.
+ */
 function _defaultAssets(project) {
-  return project && project === session.get('openProject') ? getAssetCache(project) : null;
+  if (project?.exportAssets)
+    return project.exportAssets;
+  const open = session.get('openProject');
+  return project && open && (project === open || (project.session && project.session === open.session)) ? getAssetCache(open) : null;
 }
 
 /**

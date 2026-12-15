@@ -2427,7 +2427,7 @@ Preview types (`EmbedTypes.js`): `registerEmbedType({ id, props, matches(target,
 | `card` (default) | | `.embed--card`: extension badge, alt / name, domain or name; URLs as link; `.embed-card--missing` ("Asset not found") for missing assets / bytes and `other` targets |
 
 `ctx.assets` (option `assets`, `AssetCache` API: `getUrl`, `load`, `isMissing`): default the cache of the open project
-(`session.openProject`), none for other projects (step 7: export). Images not loaded yet are requested with
+(`session.openProject`, also for its copies: same `session`), `project.exportAssets` for an export file, none for other projects. Images not loaded yet are requested with
 priority `needed`. The runtimes (`SharedRuntime.js`: `initAssetLoading()`, `requestPendingAssets(root)`; node preview
 on load, export document on every page shown) send `{ source: 'doc-assets', type: 'assets:pending', ids }` to the app;
 `answerAssetRequest(event, project)` (`@data/AssetCache.js`, used by `DocEditorArea` and `ThemeDocPreview`) answers
@@ -2587,6 +2587,12 @@ getExportUnits(project, { split, singlePage, extension, sourceProject })  // -> 
                                                     // 'perTab' '<Tab>.html' (full document of the tab), 'perEntry'
                                                     // '<Tab>/<Entry>.html' (page only, folders none); names via uniqueSlug
 getExportLinkWarnings(units)                        // -> string[]: links whose target isn't exported
+await loadExportAssets(project, { signal })         // -> Map<id, { asset, blob }> of the assets the entries link to (missing left out)
+await createExportAssets(loaded, mode, path, { links })  // -> resolver for `project.exportAssets` (AssetCache API + getLink(id)):
+                                                    // 'data' data URLs (one HTML file, PDF), 'files' `assets/<name>` relative to
+                                                    // path (ZIP, the bytes go to assets/); links: cards / text excerpts link
+                                                    // to the file (data: download), not in PDF
+await preloadExportAssets(project, { signal })      // used assets into the open project's cache (preview, browser print)
 getExportWarnings(source, prepared, { tags, scope, units })  // -> string[]: tag issues (only with tags) + lost links
                                                     // (units: HTML, else the prepared project's links)
 await buildExportUnitHtml(unit, theme, { signal })  // -> { html, msg } standalone (CSS + script inlined)
@@ -2615,6 +2621,10 @@ orientation, table of contents and page breaks (margins, header / footer and bac
 The exports get the prepared copy. Scope "one entry" exports only its page (`singlePage`); a folder can't be chosen there.
 Split (HTML, not with "one entry"): one file / per tab / per entry, optional index.html; with several files the
 preview has a file select (starts with the file of the active entry) and builds only that file.
+
+Assets in the export: one HTML file embeds them (data URLs), several files (ZIP) get one `assets/` folder with the
+used assets; desktop PDF embeds them (`buildExportUnitPrintHtml`), preview and browser print use the cache (preloaded).
+The inlined CSS includes the generated embed rules (`buildEmbedCss()`).
 
 Links in the export: every unit's project gets `exportLinks(link)` (never stored), which `parseReferenceLinks`
 asks first. It returns `null` (target in the same file, normal link), `{ broken }` (status in `sourceProject`,

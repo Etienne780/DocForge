@@ -24,6 +24,9 @@ import {
   getPopulatedTabs,
 } from '@core/htmlBuilder/HtmlBuilder.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
+import { buildEmbedCss } from '@core/markdownParser/MarkdownParser.js';
+import { findAssetLinks, getAssetBlob, getAssetPath } from '@data/AssetManager.js';
+import { getAssetCache } from '@data/AssetCache.js';
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
@@ -355,6 +358,7 @@ function _flatten(nodes) {
  */
 export async function buildExportUnitHtml(unit, theme, { signal = null } = {}) {
   const { project, singlePage } = unit;
+  project.exportAssets ??= await createExportAssets(await loadExportAssets(project, { signal }), 'data', unit.path);
   const result = singlePage
     ? await buildPageDocument(project, theme, { signal })
     : await buildDocument(project, theme, { signal });
@@ -383,6 +387,8 @@ export async function buildExportUnitHtml(unit, theme, { signal = null } = {}) {
  */
 export async function buildExportUnitPrintHtml(unit, theme, print, { signal = null, layoutCache = null } = {}) {
   print = { refPageFormat: t('common.export.refPage', { page: '{page}' }), ...print };
+  // printed in another window: the bytes go into the document
+  unit.project.exportAssets ??= await createExportAssets(await loadExportAssets(unit.project, { signal }), 'data', unit.path, { links: false });
   const key = JSON.stringify([unit.path, unit.singlePage, print.toc, print.tocTitle, print.tocPages, print.pageBreak, print.refPages]);
   let doc = layoutCache?.get(key);
   if (doc) {
@@ -490,6 +496,7 @@ export async function exportProjectAsPDF(project, fileName = null, { singlePage 
   const print = { ...pdf, tocTitle, tocPages: !web, refPages: !web && pdf.refPages };
   if (web) {
     return _runJob(begin, async job => {
+      await preloadExportAssets(units[0].project, { signal: job.signal });
       const result = await buildPrintDocument(units[0].project, theme, {
         ...print, singlePage: units[0].singlePage, signal: job.signal, onProgress: job.report,
       });
@@ -580,6 +587,11 @@ export async function exportProjectAsHTML(project, fileName = null, { singlePage
     return { success: false, message: 'UserAbort' };
 
   return _runJob(begin, async job => {
+    // one file: embedded; several: copied once into assets/ of the ZIP
+    const assets = await loadExportAssets(project, { signal: job.signal });
+    for (const unit of units)
+      unit.project.exportAssets = await createExportAssets(assets, several ? 'files' : 'data', unit.path);
+
     const files = [];
     for (const [index, unit] of units.entries()) {
       const result = await buildExportUnitHtml(unit, theme, { signal: job.signal });
@@ -596,7 +608,10 @@ export async function exportProjectAsHTML(project, fileName = null, { singlePage
 
     if (includeIndex)
       files.unshift({ path: 'index.html', html: _buildIndexHtml(project, files, theme) });
-    const zip = zipSync(Object.fromEntries(files.map(file => [file.path, strToU8(file.html)])));
+    const entries = Object.fromEntries(files.map(file => [file.path, strToU8(file.html)]));
+    for (const { asset, blob } of assets.values())
+      entries[`assets/${asset.name}`] = new Uint8Array(await blob.arrayBuffer());
+    const zip = zipSync(entries);
     const ok = await target.write(zip);
     return { success: ok, message: ok ? t('common.export.zipExported', { count: files.length }) : t('common.export.failed', { message: '' }) };
   });
@@ -647,7 +662,7 @@ function _buildIndexHtml(project, files, theme) {
 function _inlineBlobStylesheets(html, project, theme, extraCss = '') {
   const cssContent = getCachedThemeStyleContent(theme);
   const langCss = buildLanguageCssForProject(project, theme, 'data');
-  const combinedCss = [cssContent, langCss, extraCss].join('\n').trim();
+  const combinedCss = [cssContent, langCss, buildEmbedCss(html), extraCss].join('\n').trim();
 
   const linkRegex = /<link\s+[^>]*rel=["']stylesheet["'][^>]*href=["'](blob:[^"']+)["'][^>]*>/gi;
 
@@ -670,4 +685,90 @@ function _inlineBlobScripts(html, script) {
   const scriptRegex = /<script\s+[^>]*src=["'](blob:[^"']+)["'][^>]*>\s*<\/script>/gi;
 
   return html.replace(scriptRegex, () => `<script>${script}</script>`);
+}
+
+// ─── Assets ──────────────────────────────────────────────────────────────────
+
+/**
+ * @typedef {Object} LoadedExportAsset
+ * @property {Object} asset
+ * @property {Blob} blob
+ */
+
+/** Assets the entries of a project link to. */
+function _getUsedAssets(project) {
+  const names = new Set();
+  const walk = nodes => (nodes ?? []).forEach(node => {
+    findAssetLinks(node.content).forEach(name => names.add(name.toLowerCase()));
+    walk(node.children);
+  });
+  (project.tabs ?? []).forEach(tab => walk(tab.nodes));
+  return (project.assets ?? []).filter(asset => names.has(asset.name.toLowerCase()));
+}
+
+/**
+ * Bytes of the assets an export uses; missing ones are left out (their embeds show "not found").
+ * @param {Object} project - export copy (shares the session of its project)
+ * @param {{ signal?: AbortSignal|null }} [options]
+ * @returns {Promise<Map<string, LoadedExportAsset>>} asset id -> asset + bytes
+ */
+export async function loadExportAssets(project, { signal = null } = {}) {
+  const loaded = new Map();
+  for (const asset of _getUsedAssets(project)) {
+    const blob = await getAssetBlob(project, asset);
+    signal?.throwIfAborted();
+    if (blob)
+      loaded.set(asset.id, { asset, blob });
+  }
+  return loaded;
+}
+
+/**
+ * Loads the assets an export uses into the cache of the open project, so a document built
+ * with it (preview, browser print) has all images right away.
+ * @param {Object} project - export copy of the open project
+ * @param {{ signal?: AbortSignal|null }} [options]
+ */
+export async function preloadExportAssets(project, { signal = null } = {}) {
+  const cache = getAssetCache(project);
+  await Promise.all(_getUsedAssets(project).map(asset => cache.load(asset.id)));
+  signal?.throwIfAborted();
+}
+
+const _dataUrls = new WeakMap();
+
+/** data: URL of a blob (cached per blob). */
+function _toDataUrl(blob, mime) {
+  if (!_dataUrls.has(blob)) {
+    _dataUrls.set(blob, new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(mime && blob.type !== mime ? new Blob([blob], { type: mime }) : blob);
+    }));
+  }
+  return _dataUrls.get(blob);
+}
+
+/**
+ * Assets of one export file for the parser (`project.exportAssets`, AssetCache API + getLink).
+ * @param {Map<string, LoadedExportAsset>} loaded
+ * @param {'data'|'files'} mode - data: embedded as data URLs; files: `assets/<name>` next to the files (ZIP)
+ * @param {string} path - path of the file in the export (files: depth of the links)
+ * @param {{ links?: boolean }} [options] - links: cards and text excerpts link to the file (not in PDF)
+ */
+export async function createExportAssets(loaded, mode, path, { links = true } = {}) {
+  const prefix = '../'.repeat(path.split('/').length - 1);
+  const urls = new Map();
+  for (const [id, { asset, blob }] of loaded)
+    urls.set(id, mode === 'data' ? await _toDataUrl(blob, asset.mime) : prefix + getAssetPath(asset));
+
+  return {
+    getUrl: id => urls.get(id) ?? null,
+    isMissing: id => !urls.has(id),
+    load: async id => (urls.has(id) ? { url: urls.get(id), blob: loaded.get(id).blob } : null),
+    getLink: id => (links && urls.has(id)
+      ? { href: urls.get(id), download: mode === 'data' ? loaded.get(id).asset.name : null }
+      : null),
+  };
 }
