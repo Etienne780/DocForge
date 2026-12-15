@@ -232,10 +232,10 @@ Last updated: 03.11.2026
 - Starts automatically the first time a section is opened [Fin]
 - Can be started again at any time from the help menu in the title bar. This can be seen as a tipp at the end of the tutorial [Fin]
 
-### PRIORITY 3 — Images & Assets
+### PRIORITY 3 — Images & Assets [Fin]
 - General image support in Markdown (`![alt](assets/x.png)`), in the preview and the HTML export [Fin]
 - Images are always stored in the project (no references to files on the user's system). Drag & drop / paste copies the image into the project's assets [Fin]
-- Embeds: `![alt](target)` is the preview of a link target, `[text](target)` stays a plain link. Target = project asset or `http(s)` URL (CSP `img-src` needs `https:`). Types are told apart and edited in the structure edit modal
+- Embeds: `![alt](target)` is the preview of a link target, `[text](target)` stays a plain link. Target = project asset or `http(s)` URL (CSP `img-src` needs `https:`). Types are told apart and edited in the structure edit modal [Fin]
   - Preview registry: a preview type per kind of target (by MIME type / extension), new types can be added later. Anything without its own type gets the default preview: a simple card (name / domain, URL, icon, nothing is fetched) [Fin]
   - First types: image -> the image [Fin]; text / code file -> a short excerpt (code highlighted) [Fin], opens in a fullscreen modal to show the whole file [Fin]; web pages for now only the default card [Fin]
 - Asset data in the project: `assets[]` with `{ id, name, mime, size, hash, previewType, meta }` [Fin]. `name` is the original file name (unique, `logo (2).png` on collision), Markdown links to `assets/<name>`. `meta` holds the data specific to the effective preview type (`previewType` if set, else derived from `mime`; images: `{ width, height }` of the original, text: syntax definition), filled on import and added later if missing; when the type changes, `meta` is rebuilt for the new type. Same `hash` on import = same asset
@@ -262,7 +262,7 @@ Last updated: 03.11.2026
   - Per-image values (`%` width, clip) as generated CSS rules in a blob stylesheet (CSP-conform), cached by content [Fin]
 - Text / code assets get a syntax definition assigned (project languages or presets, same names as `lang=` of code blocks), stored in the asset's `meta`; preset from the file extension on import, changeable on import and later. Used by the excerpt and the fullscreen modal [Fin]
 - Text / code properties: `lines=N` (length of the excerpt, default 4), `lang` (overrides the asset's syntax definition for one embed; for URLs the default comes from the extension) [Fin]
-- Editor: syntax highlighting of embeds (`{props}![alt](target)`) and autocompletion (asset names after `](assets/`, properties of the embed's type in `{...}`)
+- Editor: syntax highlighting of embeds (`{props}![alt](target)`) and autocompletion (asset names after `](assets/`, properties of the embed's type in `{...}`) [Fin]
 - Embeds as a new type in the structure edit modal (`StructureEditModal`): resolves the preview type like the builder and shows the common fields plus the fields of the type. Image: clip editor: `x`/`y`/`w`/`h` inputs above a preview of the whole image, draw / move / resize the clip rect on the image, inputs and rect stay in sync, px/% toggle, area outside the clip darkened [Fin]
 - Asset manager (own modal; File menu, command, project settings, button in the embed form): list with search and unused files, rename (links follow), shown as + syntax definition, replace the file, delete, usages with jump to the entry [Fin]
 

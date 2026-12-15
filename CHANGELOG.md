@@ -49,7 +49,7 @@
 - Values in the doc theme editor can be copied and pasted with a right click or `Ctrl+C` / `Ctrl+V`, colors also from other programs
 - Your preferences can be exported and imported as a file in the preferences, so you can take them to another computer, with or without your keyboard shortcuts
 - Keyboard shortcuts can also be exported and imported on their own in the preferences
-- Images and other files can now be embedded in entries: drag them onto the editor or paste them, and the preview shows the image, an excerpt of a text or code file, or a card for everything else; size, layout and the shown part of an image can be set in the edit window, and HTML and PDF exports contain them too
+- Images and other files can now be embedded in entries: drag them onto the editor or paste them, and the preview shows the image, an excerpt of a text or code file, or a card for everything else; size, layout and the shown part of an image can be set in the edit window, and HTML and PDF exports contain them too. The editor highlights embeds, marks missing files and suggests files and settings while typing
 - The new assets window (Edit menu) lists the images and other files of a project, shows where they are used and lets you rename, replace or delete them
 
 ### Changes
@@ -120,6 +120,7 @@
 - Embeds `{props}![alt](target)` (`markdownParser/Embeds.js`, preview types in `EmbedTypes.js`, `registerEmbedType()`), generated embed CSS (`buildEmbedCss()`, `exportCss/Embeds.css`); CSP `img-src` allows `https:`
 - Structure edit for embeds (`StructureEditEmbed.js`, `ClipEditor.js`, `findEmbedsInLine()`), asset defaults via `updateAssetPreview()`, preview message `asset:open` (`AssetTextModal.js`); `@data/AssetEdit.js` (rename, replace, delete, usages) and `AssetManagerModal`
 - Export with assets: `project.exportAssets` (`createExportAssets()`, data URLs or `assets/` in the ZIP), embed CSS inlined
+- Editor: embed highlighting (`getEmbedError` of `EditorHighlighter`), completions for asset targets and embed properties
 - The web version can now store much larger projects, templates and backups, it is no longer limited by the small browser storage
 
 ## Version 2.5.0 — 2026-11-28

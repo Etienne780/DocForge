@@ -24,7 +24,7 @@ import {
 import { getPresetLanguages, getLanguages, getBuiltInLanguageOverlaps } from '@data/SyntaxDefinitionManager.js';
 import { getPresetDocThemes } from '@data/DocThemeManager.js';
 import { getProjectLinks, findNodeInProject } from '@data/LinkManager.js';
-import { MAX_TABLE_LINE_WIDTH } from '@core/markdownParser/MarkdownParser.js';
+import { MAX_TABLE_LINE_WIDTH, EMBED_TEXT_DEFAULT_LINES } from '@core/markdownParser/MarkdownParser.js';
 
 // same as the code fence regex in MarkdownParser.extractFencedCode
 const CODE_FENCE_TAG_REGEX = /^[\w#+.-]+$/;
@@ -175,6 +175,7 @@ The project data sits in \`data\`. \`kind\` and \`storageVersion\` are the forma
 | \`settings.tags\` | Optional list of known tags: \`{ id, name, color, description }\`. \`name\` is \`[A-Za-z][A-Za-z0-9_-]*\`, unique ignoring case. \`color\` is \`#rrggbb\` or empty (default color). |
 | \`languagesStyles\` | Project highlight colors for languages. Edited in ${APP_NAME}, leave as is. |
 | \`links\` | Reference links, see [Reference links](#reference-links). |
+| \`assets\` | Files of the project, stored in \`assets/\` (\`{ id, name, mime, size, hash, previewType, meta }\`). Managed by ${APP_NAME}, leave as is. |
 | \`tabs[]\` | Tabs in display order. \`folderName\` is the folder in \`${PROJECT_TABS_DIR}/\`. |
 | \`tabs[].nodes[]\` | Entry tree in display order. \`children\` holds the child entries. |
 | \`node.fileName\` | File name of the entry in its tab folder, without \`.md\`. |
@@ -259,13 +260,14 @@ ${APP_NAME} uses its own Markdown parser. Only the following syntax is supported
 | \`---\` | Horizontal rule, on its own line. |
 | \`[toc]\` | Table of contents of the headings below it, on its own line. Properties: \`depth=2\` (up to ##), \`title="Contents"\`, \`numbered\`, \`style=card\\|tree\\|outline\\|leader\`. |
 | \`[^label]\` + \`[^label]: text\` | Footnote: the reference in the text becomes a number (1, 2, 3 in the order of use), the definition stands on its own line anywhere in the entry. The used footnotes are listed at the end of the entry, the text also shows on hover. |
-| \`[text](https://…)\` | External link, opens in a new tab. |
+| \`[text](https://…)\` | External link, opens in a new tab. \`[text](assets/name)\` links to a file of the project. |
+| \`![alt](assets/name)\` | Embed of a file of the project (\`assets/\` folder; spaces as \`%20\` or the path in \`<…>\`) or of an \`https://\` URL: an image, the first lines of a text / code file, or a card for anything else. Alone on a line it is a block, else inline. Properties directly in front without a space: \`{width=50% caption="Logo"}![alt](assets/logo.png)\`, see below. |
 | \`[[slug]]\`, \`{#anchor}\` | Reference links and anchors, see [Reference links](#reference-links). |
 | \`<!-- comment -->\` | Not shown in ${APP_NAME} and not exported. Can span several lines. Inside code it is normal text. |
 | \`\\*\` | A backslash before a punctuation character shows that character as text, e.g. \`\\*\` (no italic), \`\\#\` (no heading), \`\\[\` (no link), \`\\<!--\` (no comment), \`\\{\` (no property block). \`\\\\\` is a backslash. A backslash before a letter, digit or space stays as it is. Inside code it is normal text. |
 | \`{...}\` above an element | Properties of tables, code blocks, tree blocks, lists and \`[toc]\`, see [Properties](#properties). |
 
-Not supported: raw HTML (it is shown as text, except comments), images, strikethrough,
+Not supported: raw HTML (it is shown as text, except comments), strikethrough,
 and underlined (setext) headings.
 
 Code blocks:
@@ -294,6 +296,15 @@ README.md
 - Lines from the \`tree\` command (\`├──\`, \`│\`, \`└──\`) and \`|-|-\` prefixes work too.
 - In a collapsible tree: \`+ name/\` starts collapsed, \`- name/\` starts open, \`! name/\` never collapses.
   \`+ name/\` also works without \`collapsible\`.
+
+Embed properties (\`{...}\` directly in front of \`![\`):
+
+- \`width\` / \`height\`: px or %, e.g. \`width=300\`, \`width=50%\`.
+- \`align=left|center|right\` (as a block), \`float=left|right\` (text flows around it), \`display=block|inline\`.
+- \`caption="…"\`: text below it.
+- \`as=image|text|card\`: shows the target as this type instead of the detected one.
+- Images: \`fit=contain|cover\` (with width and height), \`clip=x,y,w,h\` (cut-out, each px or %).
+- Text / code files: \`lines=N\` (default ${EMBED_TEXT_DEFAULT_LINES}), \`lang=cpp\` (language of the excerpt).
 
 Sections are collapsible areas around any other content (text, lists, tables, code blocks, other sections).
 \`::: Title\` on its own line opens one, \`:::\` alone closes the innermost open one. They start collapsed;

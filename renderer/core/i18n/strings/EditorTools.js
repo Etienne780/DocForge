@@ -152,6 +152,64 @@ export default {
       },
     },
 
+    embed: {
+
+      width: {
+        en: 'Width in px or %',
+        de: 'Breite in px oder %'
+      },
+
+      height: {
+        en: 'Height in px or %',
+        de: 'Höhe in px oder %'
+      },
+
+      align: {
+        en: 'Position as a block',
+        de: 'Position als Block'
+      },
+
+      float: {
+        en: 'Text flows around it',
+        de: 'Text fließt drumherum'
+      },
+
+      caption: {
+        en: 'Caption below it',
+        de: 'Bildunterschrift darunter'
+      },
+
+      display: {
+        en: 'Own block or inside the text',
+        de: 'Eigener Block oder im Text'
+      },
+
+      as: {
+        en: 'Shown as (type)',
+        de: 'Anzeigen als (Typ)'
+      },
+
+      fit: {
+        en: 'With width and height: whole image (contain) or filled (cover)',
+        de: 'Mit Breite und Höhe: ganzes Bild (contain) oder gefüllt (cover)'
+      },
+
+      clip: {
+        en: 'Cut-out x,y,w,h in px or %',
+        de: 'Ausschnitt x,y,w,h in px oder %'
+      },
+
+      lines: {
+        en: 'Lines of the excerpt',
+        de: 'Zeilen des Auszugs'
+      },
+
+      lang: {
+        en: 'Syntax definition of the excerpt',
+        de: 'Syntaxdefinition des Auszugs'
+      },
+    },
+
     toc: {
 
       depth: {

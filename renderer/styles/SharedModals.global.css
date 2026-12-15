@@ -993,9 +993,16 @@
   background: var(--background-raised);
 }
 
-.asset-manager__item--active {
-  border-color: var(--border-color);
+.asset-manager__item--active,
+.asset-manager__item--active:hover {
+  border-color: var(--accent-color);
   background: var(--accent-subtle);
+  box-shadow: inset 3px 0 0 var(--accent-color);
+}
+
+.asset-manager__item--active .asset-manager__item-name {
+  color: var(--accent-color);
+  font-weight: 600;
 }
 
 .asset-manager__item-name,

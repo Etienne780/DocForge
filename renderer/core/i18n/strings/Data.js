@@ -291,6 +291,18 @@ export default {
       de: 'Nicht unterstützte Datei: \'{name}\''
     },
 
+    needEntry: {
+      vars: ['count'],
+      en: 'Open an entry in the doc editor to add files ({count} not added)',
+      de: 'Öffne einen Eintrag im Doc-Editor, um Dateien hinzuzufügen ({count} nicht hinzugefügt)'
+    },
+
+    folder: {
+      vars: ['name'],
+      en: 'Folders can\'t be dropped: \'{name}\'',
+      de: 'Ordner können nicht abgelegt werden: \'{name}\''
+    },
+
     alreadyOpen: {
       vars: ['name'],
       en: '\'{name}\' is already open',

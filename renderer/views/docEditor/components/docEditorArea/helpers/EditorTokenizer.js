@@ -1,5 +1,6 @@
 import { t } from '@core/i18n/I18n.js';
 import { parseTagExpression, normalizeTagName } from '@core/tags/TagExpression.js';
+import { parsePropertyBlock } from '@core/markdownParser/MarkdownParser.js';
 /**
  * EditorTokenizer - line based Markdown tokenizer for the editor highlighting.
  *
@@ -102,6 +103,9 @@ const INLINE_SOURCE = [
   // backslash + ASCII punctuation, like ESCAPE_REGEX of the parser (also stops `\<!--` from opening a comment)
   '(?<escape>\\\\[!-\\/:-@\\[-`{-~])',
   '(?<comment><!--)',
+  // embed {props}![alt](target "title"), like EMBED_SOURCE_REGEX of the parser (before code: {props} of inline code)
+  '(?<embedProps>\\{[^{}\\n]*\\})?(?<embed>!)\\[(?<embedAlt>(?:\\\\.|[^\\]\\n\\\\])*)\\](?<embedOpen>\\(\\s*)'
+    + '(?<embedTarget><[^>\\n]*>|[^\\s)]+)(?<embedTitle>\\s+"[^"\\n]*")?(?<embedClose>\\s*\\))',
   '(?<codeProps>\\{[^{}\\n]*\\})?(?<ticks>`+)(?<code>.*?)\\k<ticks>(?!`)',
   '\\[\\[(?<slug>[^\\]|\\n]+?)(?:\\|[^\\]\\n]*)?\\]\\]',
   '(?<anchor>\\{#[a-z0-9-]+\\})',
@@ -128,6 +132,7 @@ const INLINE_SOURCE = [
  *   multi-line property block, comment): its opening marker is marked like a broken link (see findUnclosedLines)
  * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo]
  * @param {Array<string|null>|null} [options.tagMarkerIssues] - problem of the n-th tag marker (missing / extra end)
+ * @param {(target: string) => string|null} [options.getEmbedError] - why the target of an embed is broken (null = fine)
  * @returns {{ html: string, state: LineState }} state at the end of the line
  */
 export function tokenizeLine(line, state, {
@@ -136,8 +141,9 @@ export function tokenizeLine(line, state, {
   unclosed = false,
   getTagInfo = () => ({ unknown: false, description: '' }),
   tagMarkerIssues = null,
+  getEmbedError = () => null,
 } = {}) {
-  const ctx = { state: { ...state }, getRefError, isFootnoteValid, unclosed, table: false, getTagInfo, tagMarkerIssues, tagMarker: 0 };
+  const ctx = { state: { ...state }, getRefError, isFootnoteValid, unclosed, table: false, getTagInfo, tagMarkerIssues, tagMarker: 0, getEmbedError };
   return { html: _line(line, ctx), state: ctx.state };
 }
 
@@ -271,6 +277,8 @@ function _inline(text, ctx) {
       html += _tagMarker(comment, ctx) ?? _span('comment', comment);
       last = end + 3;
       regex.lastIndex = last;
+    } else if (groups.embed) {
+      html += _embed(groups, ctx);
     } else if (groups.ticks) {
       if (groups.codeProps)
         html += _span('markup', '{') + _properties(groups.codeProps.slice(1, -1)) + _span('markup', '}');
@@ -304,6 +312,25 @@ function _inline(text, ctx) {
   }
 
   return html + _escape(text.slice(last));
+}
+
+/** `{props}![alt](target "title")`; an invalid `{...}` stays text (like the parser). */
+function _embed(groups, ctx) {
+  const props = groups.embedProps;
+  const inner = props?.slice(1, -1);
+  let html = '';
+  if (props)
+    html += parsePropertyBlock(inner) ? _span('markup', '{') + _properties(inner) + _span('markup', '}') : _escape(props);
+
+  const target = groups.embedTarget;
+  const error = ctx.getEmbedError(target);
+  return html
+    + _span('markup', '![')
+    + _span('link', groups.embedAlt)
+    + _span('markup', `]${groups.embedOpen}`)
+    + (error ? _errorSpan(target, error) : _span('link-url', target))
+    + _span('property-value', groups.embedTitle ?? '')
+    + _span('markup', groups.embedClose);
 }
 
 /** name=value pairs of a property block */

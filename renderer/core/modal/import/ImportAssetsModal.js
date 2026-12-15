@@ -5,6 +5,8 @@ import { getOpenProject } from '@data/ProjectManager.js';
 import { getPresetLanguages } from '@data/SyntaxDefinitionManager.js';
 import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
+import { state } from '@core/State.js';
+import { setCheckBox, isCheckedBoxActive } from '@common/UIUtils.js';
 import { getEmbedTypeLabel } from '@data/AssetImport.js';
 
 const tx = key => escapeHTML(t(`importModals.assetsModal.${key}`));
@@ -14,8 +16,8 @@ const modalId = 'application-import_assets-modal';
 /**
  * Files that become assets (@data/AssetImport.js): shows the detected preview type
  * of each new file and, for text, its syntax definition; both can be changed.
- * Event `show:modal:importAssets` { items: AssetImportItem[], resolve(ok: boolean) }:
- * the items are changed in place, resolve(false) when the dialog is closed otherwise.
+ * Event `show:modal:importAssets` { items: AssetImportItem[], resolve({ insert }|null) }: the items are
+ * changed in place; insert: embeds at the cursor (checkbox, last choice kept); null when closed otherwise.
  */
 export function buildImportAssetsModal() {
   let pending = null; // { items, resolve }
@@ -26,6 +28,10 @@ export function buildImportAssetsModal() {
       <div class="form-group">
         <span class="body-label">${tx('intro')}</span>
         <div class="asset-import-list" data-asset-import-list></div>
+      </div>
+      <div class="form-row form-group--spaced">
+        <button class="checkbox-element" data-checkbox="true" data-asset-insert></button>
+        <span>${tx('insert')}</span>
       </div>`,
     primaryLabel: t('importModals.import'),
     wide: 'm',
@@ -35,8 +41,10 @@ export function buildImportAssetsModal() {
       const { items, resolve } = pending;
       pending = null;
       _readChoices(modal, items);
+      const insert = isCheckedBoxActive(modal.querySelector('[data-asset-insert]'));
+      state.set('assetImportInsert', insert);
       closeModal(modal);
-      resolve(true);
+      resolve({ insert });
     },
   });
 
@@ -45,13 +53,14 @@ export function buildImportAssetsModal() {
       return;
     const { resolve } = pending;
     pending = null;
-    resolve(false);
+    resolve(null);
   });
 
   eventBus.on('show:modal:importAssets', ({ items, resolve }) => {
-    pending?.resolve(false);
+    pending?.resolve(null);
     pending = { items, resolve };
     _render(modal, items);
+    setCheckBox(modal.querySelector('[data-asset-insert]'), state.get('assetImportInsert') === true);
     openModal(modal);
   });
 

@@ -22,10 +22,12 @@ export class EditorHighlighter {
    * @param {(slug: string) => string|null} [options.getRefError] - Why a [[slug]] link is broken (null = fine), shown as tooltip.
    * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo]
    * @param {() => string[]|null} [options.getActiveTags] - preview tag filter: dims excluded tag sections
+   * @param {(target: string) => string|null} [options.getEmbedError] - why the target of an embed is broken, shown as tooltip
    */
-  constructor(textarea, { getRefError = () => null, getTagInfo = () => ({ unknown: false, description: '' }), getActiveTags = () => null } = {}) {
+  constructor(textarea, { getRefError = () => null, getTagInfo = () => ({ unknown: false, description: '' }), getActiveTags = () => null, getEmbedError = () => null } = {}) {
     this._textarea = textarea;
     this._getRefError = getRefError;
+    this._getEmbedError = getEmbedError;
     this._getTagInfo = getTagInfo;
     this._getActiveTags = getActiveTags;
     this._tagScan = null;
@@ -286,6 +288,7 @@ export class EditorHighlighter {
       getRefError: this._getRefError,
       isFootnoteValid: label => this._footnotes.has(label),
       getTagInfo: this._getTagInfo,
+      getEmbedError: this._getEmbedError,
       tagMarkerIssues: this._tagIssues.get(lineIndex) ?? null,
       unclosed,
     };

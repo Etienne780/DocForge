@@ -313,6 +313,11 @@ export default {
       en: 'already in the project',
       de: 'schon im Projekt'
     },
+
+    insert: {
+      en: 'Insert at the cursor',
+      de: 'Am Cursor einfügen'
+    },
   },
 
   styleModal: {

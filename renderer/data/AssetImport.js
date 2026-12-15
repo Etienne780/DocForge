@@ -183,10 +183,10 @@ export async function addImportedAssets(project, items) {
 }
 
 /**
- * Imports files as assets of the open project. Asks for preview type / syntax
- * definition (dialog) when a file is no image.
+ * Imports files as assets of the open project. A single image is added right away (insert: true);
+ * several files or one that is no image open the dialog (preview type, syntax definition, insert).
  * @param {{ name: string, blob: Blob }[]} files
- * @returns {Promise<Object[]|null>} the assets (new or existing), null if canceled
+ * @returns {Promise<{ assets: Object[], insert: boolean }|null>} the assets (new or existing), null if canceled
  */
 export async function importAssetFiles(files) {
   const project = getOpenProject();
@@ -194,15 +194,14 @@ export async function importAssetFiles(files) {
     return null;
 
   const items = await prepareAssetImport(project, files);
-  const ask = items.some(item => !item.existing && item.detectedType !== 'image');
-  if (ask && !(await _askImportOptions(items)))
+  const ask = items.length > 1 || items.some(item => !item.existing && item.detectedType !== 'image');
+  const choice = ask ? await _askImportOptions(items) : { insert: true };
+  if (!choice || project !== getOpenProject())
     return null;
-  if (project !== getOpenProject())
-    return null;
-  return addImportedAssets(project, items);
+  return { assets: await addImportedAssets(project, items), insert: choice.insert };
 }
 
-/** Opens the import dialog (ImportAssetsModal); resolves false if it was canceled. */
+/** Opens the import dialog (ImportAssetsModal); resolves null if it was canceled. */
 function _askImportOptions(items) {
   return new Promise(resolve => eventBus.emit('show:modal:importAssets', { items, resolve }));
 }

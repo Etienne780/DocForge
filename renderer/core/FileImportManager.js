@@ -19,8 +19,9 @@ import { t } from '@core/i18n/I18n.js';
 // "open with", see main/fs/FileOpenManager.js). Files are handled one after
 // another; each import modal has to be closed before the next file is shown.
 //
-// An incoming file: { name, path, read, readBytes } - path is null on web,
+// An incoming file: { name, path, read, readBytes, isFolder? } - path is null on web,
 // read() resolves with the file content as string, readBytes() as Uint8Array (null on failure).
+// Folders (isFolder) are refused with a message.
 //
 // Other files (no DocForge file) go to the asset handler (setAssetFileHandler, the doc
 // editor while an entry is open): they become assets of the open project.
@@ -79,9 +80,17 @@ export function importFilePaths(paths) {
  * @param {Array<{ name: string, path: string|null, read: Function, readBytes: Function }>} files
  */
 export function importFiles(files) {
+  files.filter(file => file.isFolder).forEach(file =>
+    eventBus.emit('toast:show', { message: t('data.fileImport.folder', { name: file.name }), type: 'error' }));
+  files = files.filter(file => !file.isFolder);
+
+  // every other file is an asset, it needs an open entry
   const assetFiles = files.filter(file => !isImportableFile(file.name));
-  if (assetFiles.length && _assetFileHandler) {
-    _importAssetFiles(assetFiles);
+  if (assetFiles.length) {
+    if (_assetFileHandler)
+      _importAssetFiles(assetFiles);
+    else
+      _reportNeedEntry(assetFiles.length);
     files = files.filter(file => isImportableFile(file.name));
   }
   _queue.push(...files);
@@ -91,7 +100,7 @@ export function importFiles(files) {
 async function _importAssetFiles(files) {
   const loaded = [];
   for (const file of files) {
-    const bytes = await file.readBytes();
+    const bytes = await Promise.resolve().then(() => file.readBytes()).catch(() => null);
     if (bytes)
       loaded.push({ name: file.name, blob: new Blob([bytes], { type: getMimeTypeByFileName(file.name) }) });
     else
@@ -100,7 +109,11 @@ async function _importAssetFiles(files) {
   if (!loaded.length)
     return;
   if (!_assetFileHandler?.(loaded))
-    loaded.forEach(file => eventBus.emit('toast:show', { message: t('data.fileImport.unsupported', { name: file.name }), type: 'error' }));
+    _reportNeedEntry(loaded.length);
+}
+
+function _reportNeedEntry(count) {
+  eventBus.emit('toast:show', { message: t('data.fileImport.needEntry', { count }), type: 'error' });
 }
 
 /**

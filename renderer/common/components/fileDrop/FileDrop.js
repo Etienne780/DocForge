@@ -36,7 +36,7 @@ export default class FileDrop extends Component {
         return;
       event.preventDefault();
       this._setVisible(false);
-      this._import(event.dataTransfer.files);
+      this._import(event.dataTransfer);
     };
 
     // the overlay covers the window, so leaving it means leaving the window
@@ -68,10 +68,16 @@ export default class FileDrop extends Component {
     this._overlay.classList.toggle('file-drop-overlay--visible', visible);
   }
 
-  _import(fileList) {
-    importFiles([...fileList].map(file => ({
+  _import(dataTransfer) {
+    // folders come as File too, reading them fails
+    const folders = new Set([...dataTransfer.items]
+      .map(item => item.webkitGetAsEntry?.())
+      .filter(entry => entry?.isDirectory)
+      .map(entry => entry.name));
+    importFiles([...dataTransfer.files].map(file => ({
       name: file.name,
       path: getPathForFile(file),
+      isFolder: folders.has(file.name),
       read: () => file.text(),
       readBytes: async () => new Uint8Array(await file.arrayBuffer()),
     })));

@@ -12,6 +12,7 @@ import { findNodeInProject, updateLinkUsagesForNode, findLinkBySlug, getLinkStat
 import { getCurrentTheme } from '@data/DocThemeManager.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
+import { resolveEmbedTarget } from '@core/markdownParser/MarkdownParser.js';
 import { answerAssetRequest } from '@data/AssetCache.js';
 import { importAssetFiles, getPastedFileName } from '@data/AssetImport.js';
 import { buildAssetEmbed } from '@data/AssetManager.js';
@@ -141,6 +142,7 @@ export default class DocEditorArea extends Component {
 
     // assets added or shown differently: the embeds change
     this.subscribe('session:change:openProject:assets', () => {
+      this._highlighter.refresh();
       const input = this.element('editor-input');
       if (!input.disabled)
         this._renderPreview(input.value);
@@ -218,7 +220,8 @@ export default class DocEditorArea extends Component {
     if (input.disabled || !nodeId || !files.length)
       return false;
 
-    importAssetFiles(files).then(assets => {
+    importAssetFiles(files).then(result => {
+      const assets = result?.insert ? result.assets : null;
       if (!assets?.length || session.get('activeNodeId') !== nodeId || input.disabled)
         return;
       const text = assets.map(asset => buildAssetEmbed(asset)).join('\n');
@@ -447,6 +450,10 @@ export default class DocEditorArea extends Component {
         };
       },
       getActiveTags: getPreviewActiveTags,
+      getEmbedError: target => {
+        const resolved = resolveEmbedTarget(target, this._activeProject);
+        return resolved.kind === 'asset' && !resolved.asset ? t('editor.assets.notFound') : null;
+      },
     });
     this._tagsKey = this._getTagsKey();
     applyTagColors(this._activeProject);

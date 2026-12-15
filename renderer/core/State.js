@@ -27,6 +27,7 @@ import { settings, SETTING_KEYS } from '@core/Settings.js';
  * @property {boolean}  languageEditorPreviewWrap - word wrap in the language editor preview
  * @property {boolean}  languageEditorPreviewWhitespace - whitespace markers in the language editor preview
  * @property {Object}   tutorialsSeen - { [viewId]: true } tutorials that were started once (@common/tutorial/TutorialManager.js)
+ * @property {boolean}  assetImportInsert - last choice of "Insert at the cursor" in the asset import dialog
  * @property {string|null} latestKnownVersion - newest app version the auto-updater reported (info modal shows it if newer than APP_VERSION)
 */
 const DEFAULT_STATE = {
@@ -43,6 +44,7 @@ const DEFAULT_STATE = {
   languageEditorPreviewWrap: false,
   languageEditorPreviewWhitespace: false,
   tutorialsSeen: {},
+  assetImportInsert: false,
 };
 
 /**
@@ -93,6 +95,7 @@ const PERSISTED_KEYS = [
   'languageEditorPreviewWrap',
   'languageEditorPreviewWhitespace',
   'tutorialsSeen',
+  'assetImportInsert',
 ];
 
 /**

@@ -90,6 +90,7 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | `editorColors` | `Object` | `{ dark: {}, light: {} }` | `state` | Legacy: doc editor colors from before app themes. If set, `initAppThemes()` turns them into the custom theme "My editor colors", selects it and empties the key |
 | `languageEditorPreviewWrap` / `languageEditorPreviewWhitespace` | `boolean` | `false` | `state` | Word wrap / whitespace markers of the language editor preview |
 | `languageEditorPreviewStyles` | `object` | `{}` | `state` | Style of the language editor preview per project and language: `{ "<projectId>:<langId>": styleId }` (`getPreviewStyleId()` / `setPreviewStyleId()` in `views/languageEditor/components/helpers/LangEditorHelper.js`) |
+| `assetImportInsert` | `boolean` | `false` | `state` | Last choice of "Insert at the cursor" in `ImportAssetsModal` |
 | `tutorialsSeen` | `object` | `{}` | `state` | `{ [viewId]: true }`: tutorials that were started once, they don't start on their own again (`@common/tutorial/TutorialManager.js`, §18) |
 | `recentProjects` | `Array` | `[]` | `recentProjects` | See [RecentProject](#recentproject) |
 | `projectPresets` | `Array` | `[]` | `projectPresets` | See [Project Preset](#project-preset-in-stateprojectpresets) |
@@ -358,7 +359,7 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `ImportLanguageModal` | `show:modal:importLanguage` | `{ projectId?, data?, filePath? }` | `application-import_language-modal` |
 | `ImportLanguageStyleModal` | `show:modal:importLanguageStyle` | `{ projectId?, langId?, data?, filePath? }` | `application-import_language_style-modal` |
 | `AssetManagerModal` | `show:modal:assetManager` | `{ assetId?, onClose?({ leave }) }` (leave: an entry was opened) | `application-asset_manager-modal` |
-| `ImportAssetsModal` | `show:modal:importAssets` | `{ items: AssetImportItem[], resolve(ok) }` (items changed in place: `previewType`, `lang`) | `application-import_assets-modal` |
+| `ImportAssetsModal` | `show:modal:importAssets` | `{ items: AssetImportItem[], resolve({ insert } \| null) }` (items changed in place: `previewType`, `lang`) | `application-import_assets-modal` |
 
 The theme/language/style import modals let the user pick the target project (open project + recents,
 see `ProjectPersistence.js`). `projectId`/`langId` only preselect. Passing `data` (file content as string
@@ -736,16 +737,19 @@ created from a template, imported or restored from a backup as a copy gets the p
 **Import** (`@data/AssetImport.js`): files dropped onto the app (`setAssetFileHandler()` of `FileImportManager`,
 set by `DocEditorArea`: every file that is no DocForge file, while an entry can be edited) or pasted into the
 editor (`paste` with files; screenshots `image.png` get `getPastedFileName()`: `pasted-<date>-<time>.png`)
-become assets of the open project; their embeds go to the cursor, one per line (`execCommand`, text undo).
+become assets of the open project. One image is added right away and its embed goes to the cursor; several files or
+one that is no image open `ImportAssetsModal`, whose checkbox "Insert at the cursor" (last choice in state
+`assetImportInsert`) decides whether the embeds go to the cursor, one per line (`execCommand`, text undo).
+Dropped folders are refused with a message (`isFolder` of the incoming file, `webkitGetAsEntry()` in `FileDrop`).
 `prepareAssetImport()`: SHA-256 (`hashBlob()`); same bytes as an asset (or an earlier file of the import) ->
 that asset (`existing`), else a unique name (`getUniqueAssetName()`: `logo (2).png`), the detected type
 (`detectAssetPreviewType()`, same rules as the embeds) and language (`detectAssetLanguage()`, from the extension).
-Not only images: `ImportAssetsModal` shows type + syntax definition to change. `addImportedAssets()` (one
+The dialog shows type + syntax definition to change. `addImportedAssets()` (one
 `notifyOpenProjectChange(..., 'assets')`): `previewType` only if it differs from the detected one, meta of the
 type (image: `readImageSize()`, text: `{ lang }`), bytes unsaved.
 
 ```js
-await importAssetFiles([{ name, blob }])   // -> assets (new or existing) | null (canceled / no project)
+await importAssetFiles([{ name, blob }])   // -> { assets (new or existing), insert } | null (canceled / no project)
 await prepareAssetImport(project, files) / await addImportedAssets(project, items)
 findNodeAssets(project, nodes) / await rememberCopiedAssets(project, assets)
 await addPastedNodeAssets(project, clipAssets, nodes)   // adds / matches by id or hash, fixes the links of the nodes
@@ -2106,6 +2110,9 @@ findUnclosedLines(lines, getStartState, getEndState) -> Set<lineIndex>   // open
 // unclosed: true after every update (_markUnclosed), the opening marker then gets ehl-ref-broken (like broken links)
 // and data-tooltip="Missing end "...""; tokens with data-tooltip set the textarea title while the mouse is over them.
 // getRefError: DocEditorArea returns "Unknown link ..." / "Broken link: <getLinkStatus reason>", the link gets ehl-ref-broken + that tooltip
+// Embeds {props}![alt](target "title"): props like property blocks (an invalid {...} stays text), alt as link, target as
+// link-url; getEmbedError(target) (DocEditorArea: asset not in the project) marks the target ehl-ref-broken + tooltip.
+// The highlighter is refreshed on session:change:openProject:assets.
 // Tag markers (comments on one line): ehl-tag, names ehl-tag-name with data-tag (color: --tag-color, see §5 Tags) and the
 // description as data-tooltip. Invalid expressions and unknown names (getTagInfo, only with a project tag list) get ehl-ref-broken.
 // Missing end / end without section need the whole text: update() runs findTagRanges() and passes tagMarkerIssues
@@ -2271,6 +2278,8 @@ inline code or after a backslash. `EditorAutocomplete` takes `getNodeId` for the
 | `:::` alone at the start of a line | `::: Title` + empty line + `:::`, also with `{open}` above (`Title` selected); not when a section above is still open (then it closes it) | `:::` (Enter passes) |
 | `- ` / `1. ` / `n. ` of the first item of a list | `[ ] ` / `[x] ` | right away |
 | `{#anchor` | slug of the heading of the line, anchors that links of the project point to in this entry but that are missing (names already in the entry are left out), adds `}` if missing | `{#` |
+| `![alt](`, `[text](assets/` (also `<assets/`) | assets of the project (type as detail), written as `assets/<name>` URL-encoded (in `<...>` as is), adds `)` / `>)` if missing | right away (links: only after `assets/`) |
+| `{...}` directly in front of `![` | properties of the embed's preview type (resolved like the builder, an `as=` in the block counts; `EMBED_PROPERTIES`), values of `align`, `float`, `display`, `as`, `fit`, `lang` (languages); without `}` (only right before `![`) flags and values add it | like property blocks |
 | `{lang=` | languages (inline code) | `=` |
 | `{ ... }` on its own line(s) | properties of the element below (table / code block / ` ```tree ` / `[toc]` / unindented `-` `*` list; table + code if unknown inside a multi-line block). On the `{` line: right after `{` also `#` (anchor: writes `{#}` with the cursor before `}` and reopens the `{#` list) as the last item, and only `#` if no element is directly below; `col` / `row` / `cell` targets, values of `hover`, `striped`, `align`, `label`, `style`, ... | right away at a fresh position (after `{`, `;`, a `col 1:` target, an empty line of a multi-line block), else 1 character; values right after `=` |
 

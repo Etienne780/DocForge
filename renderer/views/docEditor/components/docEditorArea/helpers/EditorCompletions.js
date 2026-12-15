@@ -3,7 +3,12 @@ import { getLanguages, getPresetLanguages } from '@data/SyntaxDefinitionManager.
 import { getFootnoteLabels } from './ToolbarHelper.js';
 import { getTagCompletionItems } from '@common/TagExpressionInput.js';
 import { TAG_NAME_AT_END_REGEX } from '@core/tags/TagExpression.js';
-import { TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, TOC_STYLES, LIST_BULLETS } from '@core/markdownParser/MarkdownParser.js';
+import {
+  TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, TOC_STYLES, LIST_BULLETS,
+  getEmbedTypeIds, getEmbedTypeProps, resolveEmbedTarget, resolveEmbedType,
+} from '@core/markdownParser/MarkdownParser.js';
+import { getAssetPath } from '@data/AssetManager.js';
+import { getEmbedTypeLabel, detectAssetPreviewType } from '@data/AssetImport.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -22,6 +27,8 @@ import { t } from '@core/i18n/I18n.js';
  *   {#              -> anchor names: slug of the heading of the line, anchors that links point to but that are missing
  *   {lang=          -> languages of inline code
  *   { ... } blocks  -> property names / values for the element below (table, code block, tree, [toc], list, ::: section)
+ *   ![alt](         -> assets of the project (also [text](assets/ of a link)
+ *   {...}![         -> properties of the embed's preview type
  */
 
 /**
@@ -97,6 +104,21 @@ const LIST_PROPERTIES = [
   { name: 'bullet', values: LIST_BULLETS, list: true, get detail() { return t('editorTools.completions.list.bullet'); } },
 ];
 
+// embed properties by name (EMBED_COMMON_PROPS + the props of the types); others: name=
+const EMBED_PROPERTIES = {
+  width:   { name: 'width',   hasValue: true, get detail() { return t('editorTools.completions.embed.width'); } },
+  height:  { name: 'height',  hasValue: true, get detail() { return t('editorTools.completions.embed.height'); } },
+  align:   { name: 'align',   values: ['left', 'center', 'right'], get detail() { return t('editorTools.completions.embed.align'); } },
+  float:   { name: 'float',   values: ['left', 'right'], get detail() { return t('editorTools.completions.embed.float'); } },
+  caption: { name: 'caption', hasValue: true, get detail() { return t('editorTools.completions.embed.caption'); } },
+  display: { name: 'display', values: ['block', 'inline'], get detail() { return t('editorTools.completions.embed.display'); } },
+  as:      { name: 'as',      get values() { return getEmbedTypeIds(); }, get detail() { return t('editorTools.completions.embed.as'); } },
+  fit:     { name: 'fit',     values: ['contain', 'cover'], get detail() { return t('editorTools.completions.embed.fit'); } },
+  clip:    { name: 'clip',    hasValue: true, get detail() { return t('editorTools.completions.embed.clip'); } },
+  lines:   { name: 'lines',   hasValue: true, get detail() { return t('editorTools.completions.embed.lines'); } },
+  lang:    { name: 'lang',    hasValue: true, get detail() { return t('editorTools.completions.embed.lang'); } },
+};
+
 const TABLE_TARGETS = [
   { label: 'col',  insert: 'col ',  get detail() { return t('editorTools.completions.targets.col'); } },
   { label: 'row',  insert: 'row ',  get detail() { return t('editorTools.completions.targets.row'); } },
@@ -165,6 +187,15 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
   // the snippets below are no syntax inside inline code or after a backslash (escape)
   const inCode = _inInlineCode(before);
 
+  // ![alt]( / [text](assets/ -> assets; before '<' (comment snippets) for the <assets/...> form
+  const assetTarget = before.match(/(?<!\\)(!?)\[(?:\\.|[^\]\n\\])*\]\(\s*(<?)([^\s)>]*)$/);
+  if (assetTarget && !inCode && project?.assets?.length) {
+    const [, bang, angled, query] = assetTarget;
+    // links only when they go to assets/, embeds right away
+    if (bang || query.startsWith('assets/'))
+      return _result(column, query, 0, _assetItems(project, angled, after));
+  }
+
   // '[': [toc] at the start of a line (letters filter it, anything else closes it again);
   // right after '[' also check marks (after a list marker) and the link snippets
   const bracket = before.match(/(?<!\\)\[([a-zA-Z]*)$/);
@@ -213,6 +244,15 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
     return _result(column, anchor[1], 0, _anchorItems(lines, lineIndex, before.slice(0, anchor.index), project, nodeId, close));
   }
 
+  // {props}![...] -> properties of the embed's preview type
+  const embedProps = before.match(/(?<!\\)\{([^{}\n]*)$/);
+  if (embedProps && !inCode && !lineState.props) {
+    const embed = after.match(/^[^{}\n]*(\}?)!\[(?:\\.|[^\]\n\\])*\]\(\s*(<[^>\n]*>|[^\s)]+)/);
+    // without '}' only directly in front of the '!['
+    if (embed && (embed[1] || after.startsWith('![')))
+      return _embedPropertyCompletion(column, embedProps[1], embed[2], embed[1] ? '' : '}', project);
+  }
+
   // {lang=cpp}`code`
   const inlineLang = before.match(/\{lang=([\w#+.-]*)$/);
   if (inlineLang)
@@ -244,14 +284,37 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
   return null;
 }
 
-function _propertyCompletion(column, text, element) {
+/**
+ * Properties of an embed: the common ones and the ones of its preview type (as the builder resolves it,
+ * `as=` already written counts).
+ * @param {string} close - '}' when the block is still missing it
+ */
+function _embedPropertyCompletion(column, text, targetText, close, project) {
+  const as = text.match(/(?:^|[\s;])as=([\w-]+)/)?.[1];
+  const target = resolveEmbedTarget(targetText, project);
+  const type = resolveEmbedType(target, as ? { as } : {}, { project });
+  const languages = _languageItems(project).map(item => item.label);
+  const definitions = getEmbedTypeProps(type).map(name => {
+    if (name === 'lang')
+      return { ...EMBED_PROPERTIES.lang, hasValue: false, values: languages };
+    return EMBED_PROPERTIES[name] ?? { name, hasValue: true };
+  });
+  return _propertyCompletion(column, text, 'embed', { definitions, close });
+}
+
+/**
+ * @param {Object} [options]
+ * @param {Object[]} [options.definitions] - instead of the ones of the element
+ * @param {string} [options.close] - added after a flag or a value (closes a block that misses its '}')
+ */
+function _propertyCompletion(column, text, element, { definitions: own = null, close = '' } = {}) {
   // the current entry (entries are separated by ';')
   const entry = text.slice(text.lastIndexOf(';') + 1);
-  const target = entry.match(/^[ \t]*(col|row|cell)[ \t]+[\d ,-]*:[ \t]*/);
+  const target = own ? null : entry.match(/^[ \t]*(col|row|cell)[ \t]+[\d ,-]*:[ \t]*/);
   const targetType = target?.[1] ?? null;
   const rest = target ? entry.slice(target[0].length) : entry;
 
-  const definitions = _propertyDefinitions(element, targetType);
+  const definitions = own ?? _propertyDefinitions(element, targetType);
 
   // name=value
   const value = rest.match(/([a-zA-Z][\w-]*)="?([^\s;"]*)$/);
@@ -264,7 +327,7 @@ function _propertyCompletion(column, text, element) {
     const used = definition.list ? value[2].split(',').slice(0, -1) : [];
     const items = definition.values
       .filter(v => !used.includes(v))
-      .map(v => ({ label: v, insert: v }));
+      .map(v => ({ label: v, insert: v + close }));
     return _result(column, query, 0, items);
   }
 
@@ -282,7 +345,7 @@ function _propertyCompletion(column, text, element) {
     .map(d => ({
       label: d.name,
       detail: d.detail,
-      insert: d.values || d.hasValue ? `${d.name}=` : d.name,
+      insert: d.values || d.hasValue ? `${d.name}=` : d.name + close,
       reopen: Boolean(d.values),
     }));
 
@@ -386,6 +449,22 @@ function _linkItems(project, close) {
       insert: link.slug + close,
     };
   });
+}
+
+/**
+ * Assets as link targets: `assets/<name>` URL-encoded, in `<...>` as written; adds the closing `>` / `)`.
+ * @param {string} angled - '<' if the target starts with it
+ */
+function _assetItems(project, angled, after) {
+  const close = angled
+    ? (after.startsWith('>') ? '' : '>)')
+    : (/^(?:\)|\s+")/.test(after) ? '' : ')');
+  return (project.assets ?? []).map(asset => ({
+    label: asset.name,
+    detail: getEmbedTypeLabel(asset.previewType ?? detectAssetPreviewType(project, asset)),
+    search: `${getAssetPath(asset)} assets/${asset.name}`,
+    insert: (angled ? `assets/${asset.name}` : getAssetPath(asset)) + close,
+  }));
 }
 
 function _languageItems(project) {
