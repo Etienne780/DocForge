@@ -25,7 +25,8 @@ import { NodeSettingsModal } from './helpers/NodeSettingsModalHelper.js';
 import { EntryPicker } from '@common/EntryPicker.js';
 import { findNodeInProject, rebuildLinkUsages } from '@data/LinkManager.js';
 import { CLIPBOARD_TYPE, writeClipboard, readClipboard, peekClipboard, getCutMark, clearCutMark } from '@core/Clipboard.js';
-import { buildNodeClip, readNodeClip, nodeFromText } from '@data/ClipboardData.js';
+import { buildNodeClip, readNodeClip, readNodeClipAssets, nodeFromText } from '@data/ClipboardData.js';
+import { rememberCopiedAssets, addPastedNodeAssets } from '@data/AssetImport.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -298,7 +299,8 @@ export default class DocSidebarLeft extends Component {
     if (!node)
       return;
 
-    const { payload, text } = buildNodeClip(node);
+    const { payload, text, assets } = buildNodeClip(node, this._activeProject);
+    await rememberCopiedAssets(this._activeProject, assets);
     const ok = await writeClipboard(CLIPBOARD_TYPE.NODES, payload, text, {
       cut: cut ? { ids: [nodeId], scope: this._activeProject?.id } : null,
     });
@@ -345,6 +347,9 @@ export default class DocSidebarLeft extends Component {
       eventBus.emit('toast:show', { message: t('common.clipboard.nothingToPaste'), type: 'error' });
       return;
     }
+    // the linked assets come along (another project: added, links fixed if renamed)
+    if (clip?.type === CLIPBOARD_TYPE.NODES)
+      await addPastedNodeAssets(project, readNodeClipAssets(clip.payload), nodes);
 
     notifyOpenProjectChange(() => {
       const list = parentId ? findNode(parentId, tab.nodes)?.children : tab.nodes;

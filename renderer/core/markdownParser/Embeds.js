@@ -14,7 +14,7 @@ import { hashString } from '@common/Common.js';
 import { session } from '@core/SessionState.js';
 import { PROJECT_ASSETS_DIR } from '@core/AppMeta.js';
 import { getMimeTypeByFileName } from '@core/MimeTypes.js';
-import { findAssetByName } from '@data/AssetManager.js';
+import { findAssetByName, decodeAssetName } from '@data/AssetManager.js';
 import { getAssetCache } from '@data/AssetCache.js';
 import { parsePropertyBlock } from './Properties.js';
 import { unescapeText } from './Escapes.js';
@@ -38,7 +38,7 @@ const EMBED_ONLY_SEGMENT_REGEX = /^(?:\s*\x00EMBED\d+\x00)+\s*$/;
 export function resolveEmbedTarget(raw, project) {
   const href = raw.replace(/^<|>$/g, '').trim();
   const ext = name => (name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
-  const decode = text => { try { return decodeURI(text); } catch { return text; } };
+  const decode = decodeAssetName;
 
   if (href.toLowerCase().startsWith(`${PROJECT_ASSETS_DIR}/`)) {
     const name = decode(href.slice(PROJECT_ASSETS_DIR.length + 1));

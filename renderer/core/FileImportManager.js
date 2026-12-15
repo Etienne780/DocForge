@@ -9,6 +9,7 @@ import {
 import { eventBus } from '@core/EventBus.js';
 import { isPlatformWeb, getPendingFiles, readTextFile, readBinaryFile } from '@core/Platform.js';
 import { onModalClose } from '@core/ModalBuilder.js';
+import { getMimeTypeByFileName } from '@core/MimeTypes.js';
 import { closeProject, getOpenProject } from '@data/ProjectManager.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
 import { t } from '@core/i18n/I18n.js';
@@ -20,6 +21,9 @@ import { t } from '@core/i18n/I18n.js';
 //
 // An incoming file: { name, path, read, readBytes } - path is null on web,
 // read() resolves with the file content as string, readBytes() as Uint8Array (null on failure).
+//
+// Other files (no DocForge file) go to the asset handler (setAssetFileHandler, the doc
+// editor while an entry is open): they become assets of the open project.
 
 const _handlers = {
   [FILE_EXTENSION_PROJECT]:          _handleProject,
@@ -32,6 +36,18 @@ const _handlers = {
 const _queue = [];
 let _ready = false;
 let _processing = false;
+
+/** @type {((files: Array<{ name: string, blob: Blob }>) => boolean)|null} */
+let _assetFileHandler = null;
+
+/**
+ * Receiver of files that are no DocForge files. It returns false if it can't
+ * take them now (they are reported as unsupported).
+ * @param {((files: Array<{ name: string, blob: Blob }>) => boolean)|null} handler - null removes it
+ */
+export function setAssetFileHandler(handler) {
+  _assetFileHandler = handler;
+}
 
 /**
  * Marks the app as ready (loader done) and handles everything queued so far,
@@ -63,8 +79,28 @@ export function importFilePaths(paths) {
  * @param {Array<{ name: string, path: string|null, read: Function, readBytes: Function }>} files
  */
 export function importFiles(files) {
+  const assetFiles = files.filter(file => !isImportableFile(file.name));
+  if (assetFiles.length && _assetFileHandler) {
+    _importAssetFiles(assetFiles);
+    files = files.filter(file => isImportableFile(file.name));
+  }
   _queue.push(...files);
   _processQueue();
+}
+
+async function _importAssetFiles(files) {
+  const loaded = [];
+  for (const file of files) {
+    const bytes = await file.readBytes();
+    if (bytes)
+      loaded.push({ name: file.name, blob: new Blob([bytes], { type: getMimeTypeByFileName(file.name) }) });
+    else
+      eventBus.emit('toast:show', { message: t('data.fileImport.openFailed', { name: file.name, error: '-' }), type: 'error' });
+  }
+  if (!loaded.length)
+    return;
+  if (!_assetFileHandler?.(loaded))
+    loaded.forEach(file => eventBus.emit('toast:show', { message: t('data.fileImport.unsupported', { name: file.name }), type: 'error' }));
 }
 
 /**

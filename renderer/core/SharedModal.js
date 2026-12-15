@@ -14,6 +14,7 @@ import { buildExportLanguageStyleModal } from './modal/export/ExportLanguageStyl
 import { buildImportDocThemeModal } from './modal/import/ImportDocThemeModal.js';
 import { buildImportLanguageModal } from './modal/import/ImportLanguageModal.js';
 import { buildImportLanguageStyleModal } from './modal/import/ImportLanguageStyleModal.js';
+import { buildImportAssetsModal } from './modal/import/ImportAssetsModal.js';
 
 /* 
   Call following events to open a specific modal:
@@ -35,6 +36,7 @@ import { buildImportLanguageStyleModal } from './modal/import/ImportLanguageStyl
   ImportDocThemeModal | show:modal:importDocTheme | { projectId?, data?, filePath? } | application-import_doc_theme-modal
   ImportLanguageModal | show:modal:importLanguage | { projectId?, data?, filePath? } | application-import_language-modal
   ImportLanguageStyleModal | show:modal:importLanguageStyle | { projectId?, langId?, data?, filePath? } | application-import_language_style-modal
+  ImportAssetsModal | show:modal:importAssets | { items, resolve } | application-import_assets-modal
 
 */
 
@@ -54,6 +56,7 @@ const _sharedModals = {
   importDocTheme: null,
   importLanguage: null,
   importLanguageStyle: null,
+  importAssets: null,
 };
 
 const _builders = {
@@ -72,6 +75,7 @@ const _builders = {
   importDocTheme: buildImportDocThemeModal,
   importLanguage: buildImportLanguageModal,
   importLanguageStyle: buildImportLanguageStyleModal,
+  importAssets: buildImportAssetsModal,
 };
 
 /** Per modal: event subscriptions and overlays (body children) made while it was built. */

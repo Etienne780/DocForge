@@ -915,3 +915,35 @@
   flex: 1;
   font-family: var(--font-family-mono);
 }
+
+/* ── Import Assets Modal ───────────────────────────────── */
+.asset-import-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  max-height: var(--modal-width-s);
+  margin-top: var(--spacing-xs);
+  overflow-y: auto;
+}
+
+.asset-import-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.asset-import-row--head {
+  font-size: 0.85em;
+}
+
+.asset-import-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-family-mono);
+}
+
+.asset-import-row__note {
+  grid-column: 2 / -1;
+}

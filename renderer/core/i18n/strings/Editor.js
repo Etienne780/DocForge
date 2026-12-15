@@ -180,6 +180,13 @@ export default {
     de: 'Die Vorschau des Eintrags konnte nicht erstellt werden'
   },
 
+  assets: {
+    importFailed: {
+      en: 'Failed to add the files',
+      de: 'Die Dateien konnten nicht hinzugefügt werden'
+    },
+  },
+
   linkModal: {
 
     title: {

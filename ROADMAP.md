@@ -234,7 +234,7 @@ Last updated: 03.11.2026
 
 ### PRIORITY 3 — Images & Assets
 - General image support in Markdown (`![alt](assets/x.png)`), in the preview and the HTML export
-- Images are always stored in the project (no references to files on the user's system). Drag & drop / paste copies the image into the project's assets
+- Images are always stored in the project (no references to files on the user's system). Drag & drop / paste copies the image into the project's assets [Fin]
 - Embeds: `![alt](target)` is the preview of a link target, `[text](target)` stays a plain link. Target = project asset or `http(s)` URL (CSP `img-src` needs `https:`). Types are told apart and edited in the structure edit modal
   - Preview registry: a preview type per kind of target (by MIME type / extension), new types can be added later. Anything without its own type gets the default preview: a simple card (name / domain, URL, icon, nothing is fetched) [Fin]
   - First types: image -> the image [Fin]; text / code file -> a short excerpt (code highlighted) [Fin], opens in a fullscreen modal to show the whole file; web pages for now only the default card [Fin]
@@ -243,14 +243,14 @@ Last updated: 03.11.2026
   - Folder project: files under `assets/`; paths in the `.md` files rewritten to the folder depth (`../../assets/x.png`) on save and back on load [Fin]
   - `.dfproj`: always a ZIP container (`project.json` + `assets/`, via `fflate`); old JSON files are still read and become a ZIP on the next save [Fin]
   - Web: move the whole web project storage from localStorage to IndexedDB (projects as JSON strings, assets as blobs), with a one-time migration of `recentProjects` [Fin]
-  - Templates and backups keep the asset bytes as blobs [Fin]; copying entries between projects takes the assets along (with the import step)
+  - Templates and backups keep the asset bytes as blobs [Fin]; copying entries between projects takes the assets along [Fin]
 - Storage adapter: rename `LocalStorageAdapter` to `WebStorageAdapter`; `subscribe` options get a neutral hint (e.g. `storageClass: 'large'`) that the web adapter maps to IndexedDB and Electron ignores. Adapter methods receive the options; `saveOnce`/`loadOnce`/`clearOnce` take them as a parameter. Separate blob API (`saveBlob`/`loadBlob`/`deleteBlob`) for assets [Fin]
 - `AssetCache` per open project: each asset is loaded only once (shared promise), all assets are preloaded in the background in batches without blocking, object URLs live until the project is closed (then revoked) [Fin]
   - Priority queue: loads already running are not changed, queued ones have a priority that can change. The assets of the open entry (and any asset the builder needs but doesn't have yet) move up, so they load in the next batch [Fin]
 - Builder: cached images get their `src` right away (no flicker while typing); not yet loaded ones get a placeholder with `width`/`height`, so the size is already right, and their `src` is set once loaded. HTML export loads all assets first and embeds or copies them
 - Embed properties as inline properties directly in front of the embed (like inline code): `{float=left width=200}![alt](assets/x.png)` [Fin]
   - The preview type comes from the target: asset -> `asset.previewType` if set, else `asset.mime`; URL -> file extension; otherwise the default type. `as=<type>` overrides it for one embed (e.g. `as=image` for a URL without extension, `as=card` to show an image only as a card) [Fin]
-  - On import the detected preview type is shown and can be changed if it is wrong; a changed type is stored as `asset.previewType` (also changeable later)
+  - On import the detected preview type is shown and can be changed if it is wrong (dialog only when a file is no image) [Fin]; a changed type is stored as `asset.previewType` [Fin] (also changeable later)
   - Common properties for all types (layout of the preview box): `width`, `height`, `align`, `float`, `caption`, `display=block|inline` (default: an embed alone on its line is a block, otherwise inline). Each preview type registers its own properties in the registry (image: `fit`, `clip`; text: `lines`, `lang`); unknown ones are ignored [Fin]
   - Properties that don't fit the type (e.g. the target changed from image to text file) stay in the text without effect; the modal marks them and offers to remove them
 - Image properties:

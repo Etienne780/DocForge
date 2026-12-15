@@ -11,11 +11,14 @@ import { cleanCopyNode, createNode, generateNodeId } from '@data/ProjectManager.
 import { MAX_SECTION_HEADING_LEVEL } from '@data/NodeTypes.js';
 import { findSyntaxState, findSyntaxStateRule } from '@data/SyntaxDefinitionManager.js';
 import { getEntry, getSchemaEntry } from '@data/DocThemeManager.js';
+import { findNodeAssets } from '@data/AssetImport.js';
+import { normalizeAssetList } from '@data/AssetManager.js';
 
 /**
  * Clipboard payloads (@core/Clipboard.js) of entries, language states / rules and theme values.
  * Each payload holds its data in the envelope of its persisted type, so it is migrated like a file:
- *   nodes:       { project: <project envelope { tabs: [{ nodes: [node] }] }> }
+ *   nodes:       { project: <project envelope { tabs: [{ nodes: [node] }], assets }> } (assets the entries
+ *                link to; their bytes stay in memory, see rememberCopiedAssets() in @data/AssetImport.js)
  *   syntaxRule / syntaxState: { language: <language envelope (states: all as stubs, the copied one
  *                with its rules / only the copied rule)>, stateId, ruleId }
  *   themeValue:  { theme: <theme envelope { settings: { entries: [entry] } }>, key, type }
@@ -25,13 +28,16 @@ import { getEntry, getSchemaEntry } from '@data/DocThemeManager.js';
 
 /**
  * @param {Object} node - with its children
- * @returns {{ payload: Object, text: string }} text: Markdown of the entry and its children
+ * @param {Object|null} [project] - the entry's project: the assets it links to are taken along
+ * @returns {{ payload: Object, text: string, assets: Object[] }} text: Markdown of the entry and its children
  */
-export function buildNodeClip(node) {
-  const data = { tabs: [{ nodes: [cleanCopyNode(node)] }] };
+export function buildNodeClip(node, project = null) {
+  const assets = project ? findNodeAssets(project, [node]) : [];
+  const data = { tabs: [{ nodes: [cleanCopyNode(node)] }], assets: structuredClone(assets) };
   return {
     payload: { project: wrapEntity('project', PROJECT_SCHEMA_VERSION, data) },
     text: _nodeMarkdown(node, 0),
+    assets,
   };
 }
 
@@ -42,6 +48,14 @@ export function buildNodeClip(node) {
 export function readNodeClip(payload) {
   const project = unwrapEntity(payload?.project, migrateProject);
   return (project?.tabs?.[0]?.nodes ?? []).map(_withNewIds);
+}
+
+/**
+ * @param {Object} payload
+ * @returns {Object[]} the assets the copied entries link to
+ */
+export function readNodeClipAssets(payload) {
+  return normalizeAssetList(unwrapEntity(payload?.project, migrateProject)?.assets);
 }
 
 /**

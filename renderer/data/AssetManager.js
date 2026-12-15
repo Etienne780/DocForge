@@ -100,10 +100,35 @@ export function normalizeAssetList(list) {
 
 /**
  * @param {Asset} asset
- * @returns {string} the path Markdown links use, e.g. `assets/logo.png`
+ * @returns {string} the path Markdown links use, URL-encoded, e.g. `assets/my%20logo.png`
  */
 export function getAssetPath(asset) {
-  return `${PROJECT_ASSETS_DIR}/${asset.name}`;
+  return `${PROJECT_ASSETS_DIR}/${encodeAssetName(asset.name)}`;
+}
+
+/** A file name for a link: URL-encoded, also `(` / `)` (they would end the link). */
+export function encodeAssetName(name) {
+  return encodeURIComponent(name).replace(/[()]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+
+/** A file name from a link (URL-decoded if possible). */
+export function decodeAssetName(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * Embed of an asset as Markdown.
+ * @param {Asset} asset
+ * @param {string} [alt] - default: the name without extension
+ * @returns {string} `![alt](assets/<name>)`
+ */
+export function buildAssetEmbed(asset, alt = null) {
+  const text = (alt ?? asset.name.replace(/\.[^.]+$/, '')).replace(/[[\]\\]/g, '\\$&');
+  return `![${text}](${getAssetPath(asset)})`;
 }
 
 /** @returns {Asset|null} */
@@ -142,9 +167,10 @@ export function fromFolderAssetLinks(content) {
     .replace(_DEFINITION_FOLDER, `$1${PROJECT_ASSETS_DIR}/`);
 }
 
-const _LINK_TARGET = String.raw`(?:<${PROJECT_ASSETS_DIR}\/([^>\n]+)>|${PROJECT_ASSETS_DIR}\/([^\s)]+))`;
-const _INLINE_ASSET = new RegExp(String.raw`\]\(\s*` + _LINK_TARGET, 'g');
-const _DEFINITION_ASSET = new RegExp(String.raw`^ {0,3}\[[^\]\n]+\]:[ \t]*` + _LINK_TARGET, 'gm');
+// prefix | target: <assets/name> (name as written) | assets/name (URL-encoded)
+const _LINK_TARGET = String.raw`(<${PROJECT_ASSETS_DIR}\/([^>\n]+)>|${PROJECT_ASSETS_DIR}\/([^\s)]+))`;
+const _INLINE_ASSET = new RegExp(String.raw`(\]\(\s*)` + _LINK_TARGET, 'g');
+const _DEFINITION_ASSET = new RegExp(String.raw`^( {0,3}\[[^\]\n]+\]:[ \t]*)` + _LINK_TARGET, 'gm');
 
 /**
  * Names of the assets a Markdown text links to (`](assets/<name>` and reference
@@ -155,16 +181,25 @@ const _DEFINITION_ASSET = new RegExp(String.raw`^ {0,3}\[[^\]\n]+\]:[ \t]*` + _L
 export function findAssetLinks(content) {
   const names = new Set();
   for (const regex of [_INLINE_ASSET, _DEFINITION_ASSET]) {
-    for (const match of (content ?? '').matchAll(regex)) {
-      const name = match[1] ?? match[2];
-      try {
-        names.add(decodeURI(name));
-      } catch {
-        names.add(name);
-      }
-    }
+    for (const match of (content ?? '').matchAll(regex))
+      names.add(match[3] ?? decodeAssetName(match[4]));
   }
   return [...names];
+}
+
+/**
+ * Changes the asset links of a Markdown text (e.g. an asset got another name).
+ * @param {string} content
+ * @param {(name: string) => string|null} rename - new name, null / same name: unchanged
+ * @returns {string}
+ */
+export function rewriteAssetLinks(content, rename) {
+  const replace = (match, prefix, target, angled, plain) => {
+    const name = angled ?? decodeAssetName(plain);
+    const next = rename(name);
+    return next && next !== name ? `${prefix}${PROJECT_ASSETS_DIR}/${encodeAssetName(next)}` : match;
+  };
+  return (content ?? '').replace(_INLINE_ASSET, replace).replace(_DEFINITION_ASSET, replace);
 }
 
 // ─── Bytes ───────────────────────────────────────────────────────────────────

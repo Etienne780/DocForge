@@ -13,6 +13,9 @@ import { getCurrentTheme } from '@data/DocThemeManager.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { answerAssetRequest } from '@data/AssetCache.js';
+import { importAssetFiles, getPastedFileName } from '@data/AssetImport.js';
+import { buildAssetEmbed } from '@data/AssetManager.js';
+import { setAssetFileHandler } from '@core/FileImportManager.js';
 import { debounce, setIframeContent, getProjectTabSize, escapeHTML } from '@common/Common.js'
 import { addTabIndenting, addLineBreakIndenting } from '@common/UIUtils.js';
 import {
@@ -89,6 +92,10 @@ export default class DocEditorArea extends Component {
 
     this._buildLinkModal();
     this._setupElementEvents();
+
+    // files dropped onto the app become assets, linked at the cursor
+    this._assetFileHandler = files => this._addAssetFiles(files);
+    setAssetFileHandler(this._assetFileHandler);
 
     this._loadActiveNode();
     this._applyEditorMode(settings.get('projectEditorMode'));
@@ -186,6 +193,37 @@ export default class DocEditorArea extends Component {
     this._lineNumbers.destroy();
     this._highlighter.destroy();
     window.removeEventListener('message', this._onPreviewMessage);
+    setAssetFileHandler(null);
+  }
+
+  // ─── Assets ───────────────────────────────────────────────────────────────
+
+  /**
+   * Adds files as assets of the project and inserts their embeds at the cursor
+   * (one per line). False if no entry can be edited.
+   * @param {{ name: string, blob: Blob }[]} files
+   * @returns {boolean}
+   */
+  _addAssetFiles(files) {
+    const input = this.element('editor-input');
+    const nodeId = session.get('activeNodeId');
+    if (input.disabled || !nodeId || !files.length)
+      return false;
+
+    importAssetFiles(files).then(assets => {
+      if (!assets?.length || session.get('activeNodeId') !== nodeId || input.disabled)
+        return;
+      const text = assets.map(asset => buildAssetEmbed(asset)).join('\n');
+      input.focus({ preventScroll: true });
+      if (!document.execCommand('insertText', false, text)) {
+        input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
+        this._onContentChange();
+      }
+    }).catch(error => {
+      console.error('[DocEditorArea] asset import failed:', error);
+      eventBus.emit('toast:show', { message: t('editor.assets.importFailed'), type: 'error' });
+    });
+    return true;
   }
 
   // ─── Reference links ──────────────────────────────────────────────────────
@@ -357,6 +395,15 @@ export default class DocEditorArea extends Component {
     const editorInput = this.element('editor-input');
     editorInput.addEventListener('input', () => {
       this._onContentChange();
+    });
+
+    // pasted files (e.g. screenshots) become assets
+    editorInput.addEventListener('paste', e => {
+      const files = [...(e.clipboardData?.files ?? [])];
+      if (!files.length)
+        return;
+      e.preventDefault();
+      this._addAssetFiles(files.map(file => ({ name: getPastedFileName(file), blob: file })));
     });
     
     addTabIndenting(editorInput, () => getProjectTabSize(this._activeProject));

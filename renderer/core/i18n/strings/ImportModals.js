@@ -272,6 +272,64 @@ export default {
     },
   },
 
+  assetsModal: {
+
+    title: {
+      en: 'Add Files',
+      de: 'Dateien hinzufügen'
+    },
+
+    intro: {
+      en: 'The files are added to the project. Check how they are shown:',
+      de: 'Die Dateien werden dem Projekt hinzugefügt. Prüfe, wie sie angezeigt werden:'
+    },
+
+    name: {
+      en: 'File',
+      de: 'Datei'
+    },
+
+    type: {
+      en: 'Shown as',
+      de: 'Anzeigen als'
+    },
+
+    syntax: {
+      en: 'Syntax definition',
+      de: 'Syntaxdefinition'
+    },
+
+    noSyntax: {
+      en: 'None',
+      de: 'Keine'
+    },
+
+    detected: {
+      en: 'detected',
+      de: 'erkannt'
+    },
+
+    existing: {
+      en: 'already in the project',
+      de: 'schon im Projekt'
+    },
+
+    types: {
+      image: {
+        en: 'Image',
+        de: 'Bild'
+      },
+      text: {
+        en: 'Text excerpt',
+        de: 'Textauszug'
+      },
+      card: {
+        en: 'Card',
+        de: 'Karte'
+      },
+    },
+  },
+
   styleModal: {
 
     title: {

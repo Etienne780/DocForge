@@ -357,6 +357,7 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `ImportDocThemeModal` | `show:modal:importDocTheme` | `{ projectId?, data?, filePath? }` | `application-import_doc_theme-modal` |
 | `ImportLanguageModal` | `show:modal:importLanguage` | `{ projectId?, data?, filePath? }` | `application-import_language-modal` |
 | `ImportLanguageStyleModal` | `show:modal:importLanguageStyle` | `{ projectId?, langId?, data?, filePath? }` | `application-import_language_style-modal` |
+| `ImportAssetsModal` | `show:modal:importAssets` | `{ items: AssetImportItem[], resolve(ok) }` (items changed in place: `previewType`, `lang`) | `application-import_assets-modal` |
 
 The theme/language/style import modals let the user pick the target project (open project + recents,
 see `ProjectPersistence.js`). `projectId`/`langId` only preselect. Passing `data` (file content as string
@@ -709,8 +710,11 @@ Images and other files of a project. Entries in `project.assets` (shape: §15 As
 ```js
 createAsset({ name, mime?, size?, hash?, previewType?, meta? })  // mime from the extension if empty
 normalizeAsset(raw) / normalizeAssetList(list)   // migration: fills fields, drops entries without name / duplicate names
-getAssetPath(asset) / findAsset(project, id) / findAssetByName(project, name)  // names ignore case
+getAssetPath(asset)  // `assets/<name>` URL-encoded (encodeAssetName(): also `(` `)`), decodeAssetName(text)
+buildAssetEmbed(asset, alt?)  // `![alt](assets/<name>)`, alt default: name without extension
+findAsset(project, id) / findAssetByName(project, name)  // names ignore case
 findAssetLinks(content)  // names linked as `](assets/<name>` or `[ref]: assets/<name>`, `<...>` / URL-decoded
+rewriteAssetLinks(content, name => newName | null)  // changes those links (written URL-encoded)
 toFolderAssetLinks(content) / fromFolderAssetLinks(content)  // assets/ <-> ../../assets/ in folder .md files
 setAssetBlob(project, id, blob, { unsaved = true })
 markAssetsUnsaved(project, ids = all) / markAssetsSaved(project, ids) / getUnsavedAssets(project)
@@ -726,6 +730,28 @@ are written, files in `assets/` that are no asset anymore are removed, web -> th
 (`saveOpenProject()` / `saveProject()`). Removing a web project from the recents deletes its blobs. A project
 created from a template, imported or restored from a backup as a copy gets the place of its bytes as
 `AssetSource` and all assets unsaved. Backups store the bytes of the unsaved assets (§16 Backups).
+
+**Import** (`@data/AssetImport.js`): files dropped onto the app (`setAssetFileHandler()` of `FileImportManager`,
+set by `DocEditorArea`: every file that is no DocForge file, while an entry can be edited) or pasted into the
+editor (`paste` with files; screenshots `image.png` get `getPastedFileName()`: `pasted-<date>-<time>.png`)
+become assets of the open project; their embeds go to the cursor, one per line (`execCommand`, text undo).
+`prepareAssetImport()`: SHA-256 (`hashBlob()`); same bytes as an asset (or an earlier file of the import) ->
+that asset (`existing`), else a unique name (`getUniqueAssetName()`: `logo (2).png`), the detected type
+(`detectAssetPreviewType()`, same rules as the embeds) and language (`detectAssetLanguage()`, from the extension).
+Not only images: `ImportAssetsModal` shows type + syntax definition to change. `addImportedAssets()` (one
+`notifyOpenProjectChange(..., 'assets')`): `previewType` only if it differs from the detected one, meta of the
+type (image: `readImageSize()`, text: `{ lang }`), bytes unsaved.
+
+```js
+await importAssetFiles([{ name, blob }])   // -> assets (new or existing) | null (canceled / no project)
+await prepareAssetImport(project, files) / await addImportedAssets(project, items)
+findNodeAssets(project, nodes) / await rememberCopiedAssets(project, assets)
+await addPastedNodeAssets(project, clipAssets, nodes)   // adds / matches by id or hash, fixes the links of the nodes
+```
+
+Copied entries take their assets along: the clip holds the asset entries (`buildNodeClip(node, project)`),
+the bytes stay in memory (`rememberCopiedAssets()`, last copy only, lost when the app closes). A paste in another
+project adds them (same bytes: existing asset), renamed ones get their links rewritten; without bytes the link stays.
 `cloneProject()` shares the asset session fields (not the cache).
 
 **AssetCache** (`@data/AssetCache.js`): loaded assets of a project as object URLs, `getAssetCache(project)`
@@ -918,12 +944,14 @@ importFiles([{ name, path, read, readBytes }])   // path null on web, read() -> 
 // .dfproj is read as bytes (show:modal:importProject gets { data: Uint8Array })
 importFilePaths(paths)             // desktop: same, built from absolute paths
 isImportableFile(fileName)
+setAssetFileHandler(fn | null)     // fn([{ name, blob }]) -> boolean: receives the other files (assets, see §5)
 ```
 
 By extension: `.dfproj` opens the project on desktop (added to recents, asks about unsaved changes first)
 and shows `show:modal:importProject` with `{ data }` on web. `.dftheme` / `.dflang` / `.dflangstyle` show
 their import modal with `{ projectId: open project, data, filePath }`. `.dfapptheme` is imported directly
 as a new custom app theme (`importAppThemeFromText()`) and selected, with a success or error toast (no modal).
+Other files go to the asset handler (not queued); without one, or if it refuses, they are unsupported.
 Folders are not supported.
 
 ### AsyncRenderer
@@ -1030,7 +1058,7 @@ values (theme editor), with the right click menus and `Edit:copy` / `Edit:cut` /
   into a theme field if it fits (any CSS color is stored as hex).
 - `web application/x-docforge+json`: `{ kind: 'clipboard', storageVersion: CLIPBOARD_SCHEMA_VERSION, data: { type, token, payload }, appVersion }`.
   The payload keeps the item in the envelope of its own type, migrated on paste like a file:
-  `nodes` -> `{ project }` (a `project` envelope with `tabs[0].nodes`), `syntaxRule` / `syntaxState` ->
+  `nodes` -> `{ project }` (a `project` envelope with `tabs[0].nodes` and the `assets` they link to), `syntaxRule` / `syntaxState` ->
   `{ language, stateId, ruleId }` (a `language` envelope, the other states only as stubs for the
   reference matching), `themeValue` -> `{ theme, key, type }`. A newer envelope (also nested) is not pasted,
   the toast names `appVersion`. Where the custom format can't be read (some browsers), the last written
@@ -1048,7 +1076,7 @@ getCutMark(type) / clearCutMark()
 CLIPBOARD_TYPE    // NODES, SYNTAX_RULE, SYNTAX_STATE, THEME_VALUE
 
 // @data/ClipboardData.js
-buildNodeClip(node) / readNodeClip(payload) / nodeFromText(text)
+buildNodeClip(node, project?) / readNodeClip(payload) / readNodeClipAssets(payload) / nodeFromText(text)
 buildSyntaxClip(def, stateId, ruleId?) / readSyntaxClip(payload)   // -> { sourceDef, state, rule }
 buildThemeValueClip(theme, key) / readThemeValueClip(payload) / themeValueFromText(key, text)
 ```
