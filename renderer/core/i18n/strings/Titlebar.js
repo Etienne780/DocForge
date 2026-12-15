@@ -121,26 +121,6 @@ export default {
       de: 'Exportiert das Projekt'
     },
 
-    projectSettings: {
-      en: 'Project Settings',
-      de: 'Projekteinstellungen'
-    },
-
-    projectSettingsDescription: {
-      en: 'Settings of the open project',
-      de: 'Einstellungen des geöffneten Projekts'
-    },
-
-    assets: {
-      en: 'Files',
-      de: 'Dateien'
-    },
-
-    assetsDescription: {
-      en: 'Images and other files of the project: rename, replace, delete',
-      de: 'Bilder und andere Dateien des Projekts: umbenennen, ersetzen, löschen'
-    },
-
     reveal: {
       en: 'Reveal in File Explorer',
       de: 'Im Datei-Explorer anzeigen'
@@ -204,6 +184,26 @@ export default {
     redoDescription: {
       en: 'Redo the last undone change',
       de: 'Die zuletzt rückgängig gemachte Änderung wiederholen'
+    },
+
+    projectSettings: {
+      en: 'Project Settings',
+      de: 'Projekteinstellungen'
+    },
+
+    projectSettingsDescription: {
+      en: 'Settings of the open project',
+      de: 'Einstellungen des geöffneten Projekts'
+    },
+
+    assets: {
+      en: 'Assets',
+      de: 'Assets'
+    },
+
+    assetsDescription: {
+      en: 'Images and other files of the project: rename, replace, delete',
+      de: 'Bilder und andere Dateien des Projekts: umbenennen, ersetzen, löschen'
     },
   },
 

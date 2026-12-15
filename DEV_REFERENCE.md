@@ -757,7 +757,7 @@ the bytes stay in memory (`rememberCopiedAssets()`, last copy only, lost when th
 project adds them (same bytes: existing asset), renamed ones get their links rewritten; without bytes the link stays.
 `cloneProject()` shares the asset session fields (not the cache).
 
-**Editing** (`@data/AssetEdit.js`, used by `AssetManagerModal`: menu File > Files, command `project-assets`, project
+**Editing** (`@data/AssetEdit.js`, used by `AssetManagerModal`: menu Edit > Assets, command `project-assets`, project
 settings, embed form). Each change is one undo step; the bytes of a changed asset are loaded into memory and marked
 unsaved first, so a save after undo writes them again (folder files are read by name).
 

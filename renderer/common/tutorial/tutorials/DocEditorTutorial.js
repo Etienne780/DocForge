@@ -117,6 +117,7 @@ const toolbarButton = action => inEditor(`.editor-toolbar [data-toolbar-action="
 const modeButton = mode => inEditor(`.editor-mode-button[data-mode="${mode}"]`);
 const editorInput = () => inEditor('.editor-input-wrapper'); // with the line numbers
 const fileMenu = () => document.querySelector('.topbar .menu-item[data-menu="file"]');
+const editMenu = () => document.querySelector('.topbar .menu-item[data-menu="edit"]');
 
 /** The entry first (if it isn't open), then `then()`. */
 const openFirst = (node, then) => isOpen(node) ? then() : rowOrTree(node);
@@ -342,7 +343,7 @@ const useLinkStep = {
 const tagStep = {
   title: () => tx('steps.tag.title'),
   text: stepText('tag'),
-  target: fileMenu,
+  target: editMenu,
   checks: ctx => {
     const exists = !!findProjectTagByName(getOpenProject(), TAG);
     ctx.tagAtStart ??= exists;

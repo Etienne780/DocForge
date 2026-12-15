@@ -79,20 +79,6 @@ export const FILE_DROP_DOWN_ITEMS = [
   },
   { divider: true },
   {
-    name: tr('file.projectSettings'),
-    description: tr('file.projectSettingsDescription'),
-    platform: 'any',
-    views: ['docEditor'],
-    action: (view) => { eventBus.emit('show:modal:projectSettings', { project: getOpenProject() }); },
-  },
-  {
-    name: tr('file.assets'),
-    description: tr('file.assetsDescription'),
-    platform: 'any',
-    views: ['docEditor'],
-    action: (view) => { eventBus.emit('show:modal:assetManager'); },
-  },
-  {
     name: tr('file.reveal'),
     description: tr('file.revealDescription'),
     platform: '!web',
@@ -148,6 +134,21 @@ export const EDIT_DROP_DOWN_ITEMS = [
     shortcutContext: 'global',
     disabled: () => !canRedo(),
     action: () => { redoProjectChange(); },
+  },
+  { divider: true },
+  {
+    name: tr('edit.projectSettings'),
+    description: tr('edit.projectSettingsDescription'),
+    platform: 'any',
+    views: ['docEditor'],
+    action: (view) => { eventBus.emit('show:modal:projectSettings', { project: getOpenProject() }); },
+  },
+  {
+    name: tr('edit.assets'),
+    description: tr('edit.assetsDescription'),
+    platform: 'any',
+    views: ['docEditor'],
+    action: (view) => { eventBus.emit('show:modal:assetManager'); },
   },
 ];
 
@@ -390,6 +391,8 @@ export default class Titlebar extends Component {
         result.push(toMenuItem(entry));
       }
     }
+    if (result.at(-1)?.divider)
+      result.pop();
     return result;
   }
 

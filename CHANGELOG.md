@@ -50,7 +50,7 @@
 - Your preferences can be exported and imported as a file in the preferences, so you can take them to another computer, with or without your keyboard shortcuts
 - Keyboard shortcuts can also be exported and imported on their own in the preferences
 - Images and other files can now be embedded in entries: drag them onto the editor or paste them, and the preview shows the image, an excerpt of a text or code file, or a card for everything else; size, layout and the shown part of an image can be set in the edit window
-- The new files window lists the images and other files of a project, shows where they are used and lets you rename, replace or delete them
+- The new assets window (Edit menu) lists the images and other files of a project, shows where they are used and lets you rename, replace or delete them
 
 ### Changes
 - The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed
@@ -69,6 +69,7 @@
 - Clicking a language card in the appearance manager now opens the language editor right away, the aliases are set in its settings
 - Styles in the style list of a language now have a "⋯" menu (also on right click, hold Shift for quick actions) to rename, duplicate, export or delete them, renaming happens right in the list and a click opens the style
 - The overview window in the Help menu was removed, the tutorials now show how the app works
+- The project settings moved from the File menu to the Edit menu
 - Project files (`.dfproj`) are now saved compressed as a ZIP archive and are much smaller. Older project files can still be opened and are converted on the next save
 
 ### Fixes

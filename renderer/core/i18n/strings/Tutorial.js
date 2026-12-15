@@ -918,8 +918,8 @@ export default {
 
         text: {
           vars: ['tag'],
-          en: 'With **tags** you make different versions of one documentation, e.g. one for customers and one for the team. First add the tag `{tag}` to the list: **File** › **Project Settings**, section **Tags**, then save.\n\nThe list is optional, but with it DocForge marks typos in tag names.',
-          de: 'Mit **Tags** machst du verschiedene Fassungen einer Dokumentation, z. B. eine für Kunden und eine fürs Team. Lege zuerst den Tag `{tag}` in der Liste an: **Datei** › **Projekteinstellungen**, Bereich **Tags**, dann speichern.\n\nDie Liste ist optional, aber mit ihr markiert DocForge Tippfehler in Tag-Namen.'
+          en: 'With **tags** you make different versions of one documentation, e.g. one for customers and one for the team. First add the tag `{tag}` to the list: **Edit** › **Project Settings**, section **Tags**, then save.\n\nThe list is optional, but with it DocForge marks typos in tag names.',
+          de: 'Mit **Tags** machst du verschiedene Fassungen einer Dokumentation, z. B. eine für Kunden und eine fürs Team. Lege zuerst den Tag `{tag}` in der Liste an: **Bearbeiten** › **Projekteinstellungen**, Bereich **Tags**, dann speichern.\n\nDie Liste ist optional, aber mit ihr markiert DocForge Tippfehler in Tag-Namen.'
         },
       },
 

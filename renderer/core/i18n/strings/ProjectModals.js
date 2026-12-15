@@ -179,32 +179,32 @@ export default {
     },
 
     assets: {
-      en: 'Files',
-      de: 'Dateien'
+      en: 'Assets',
+      de: 'Assets'
     },
 
     manageAssets: {
-      en: 'Manage files...',
-      de: 'Dateien verwalten...'
+      en: 'Manage assets...',
+      de: 'Assets verwalten...'
     },
 
     assetCount: {
       vars: ['count'],
-      en: '{count} files in the project',
-      de: '{count} Dateien im Projekt'
+      en: '{count} assets in the project',
+      de: '{count} Assets im Projekt'
     },
   },
 
   assets: {
 
     title: {
-      en: 'Files',
-      de: 'Dateien'
+      en: 'Assets',
+      de: 'Assets'
     },
 
     search: {
-      en: 'Search files...',
-      de: 'Dateien suchen...'
+      en: 'Search assets...',
+      de: 'Assets suchen...'
     },
 
     empty: {

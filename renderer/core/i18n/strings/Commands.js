@@ -215,8 +215,8 @@ export default {
     },
 
     assets: {
-      en: 'Project: files',
-      de: 'Projekt: Dateien'
+      en: 'Project: assets',
+      de: 'Projekt: Assets'
     },
 
     save: {
