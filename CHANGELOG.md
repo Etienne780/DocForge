@@ -67,6 +67,7 @@
 - Clicking a language card in the appearance manager now opens the language editor right away, the aliases are set in its settings
 - Styles in the style list of a language now have a "⋯" menu (also on right click, hold Shift for quick actions) to rename, duplicate, export or delete them, renaming happens right in the list and a click opens the style
 - The overview window in the Help menu was removed, the tutorials now show how the app works
+- Project files (`.dfproj`) are now saved compressed as a ZIP archive and are much smaller. Older project files can still be opened and are converted on the next save
 
 ### Fixes
 - Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview
@@ -78,7 +79,7 @@
 - The "⋯" buttons of the cards in the appearance manager no longer show through the section header while scrolling
 
 ### Technical Changes
-- Project schema changed: `PROJECT_SCHEMA_VERSION` 4 -> 5, `themes`, `languages` and `languagesStyles` are stored in their own envelope (`theme` / `language` / `highlightStyle`), `docforge.config.json` is a `project` envelope; tags: `settings.tags` (`{ id, name, color, description }`) and per entry `tagExpression`, `inheritTags`, `propagateTags`
+- Project schema changed: `PROJECT_SCHEMA_VERSION` 4 -> 5, `themes`, `languages` and `languagesStyles` are stored in their own envelope (`theme` / `language` / `highlightStyle`), `docforge.config.json` is a `project` envelope; tags: `settings.tags` (`{ id, name, color, description }`) and per entry `tagExpression`, `inheritTags`, `propagateTags`; `assets` (`@data/AssetManager.js`)
 - Syntax definition schema changed: `SYNTAX_DEFINITION_SCHEMA_VERSION` 1 -> 2, `exampleCode` became the list `examples` (`{ id, name, code }`) plus `previewExampleId`, the `styles` of an exported `.dflang` are `languageStyle` envelopes
 - Project preset schema changed: `PRESET_PROJECT_SCHEMA_VERSION` 2 -> 3, `project` is a `project` envelope instead of `projectVersion` + snapshot
 - Theme preset schema changed: `PRESET_THEME_SCHEMA_VERSION` 1 -> 2, every theme is a `theme` envelope
@@ -111,6 +112,7 @@
 - Appearance manager: new `AppearanceLanguageStyleCards` (display `sty`, `appearanceManager:create` type `style`), `buildLanguageStyleCardFooter()`, `buildLanguageCardBody()` takes a style id
 - Storage: `LocalStorageAdapter` renamed to `WebStorageAdapter`, subscribe / `*Once` option `storageClass` (`STORAGE_CLASS`), web stores `large` slots (recent projects, project presets, backups) in IndexedDB; blob API `saveBlob()` / `loadBlob()` / `deleteBlob()` / `deleteBlobs()`; IPC `fs:writeBinary` / `fs:readBinary`
 - MIME types as constants in `@core/MimeTypes.js` (`MIME_TYPE`, `IMAGE_MIME_TYPES`, `TEXT_MIME_TYPES`)
+- `.dfproj` is a ZIP (`project.json` + `assets/`, `@core/ProjectArchive.js`), old JSON files are still read; folder projects got `assets/`; asset bytes of web projects, templates and backups as storage blobs
 - The web version can now store much larger projects, templates and backups, it is no longer limited by the small browser storage
 
 ## Version 2.5.0 — 2026-11-28

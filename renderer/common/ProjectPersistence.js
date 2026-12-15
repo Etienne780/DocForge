@@ -11,6 +11,7 @@ import {
   cloneProject,
 } from '@data/ProjectManager.js';
 import { storageManager } from '@core/storage/StorageManager.js';
+import { saveWebProjectAssets } from '@data/AssetManager.js';
 
 /**
  * Saves the open project: to its file/folder (desktop) or its recents entry (web).
@@ -88,12 +89,13 @@ async function _saveWebProject(project) {
   if (!entry)
     return false;
 
+  const assetsOk = await saveWebProjectAssets(project);
   entry.name = project.name;
   entry.project = cloneProject(project);
 
   const recentProjects = state.get('recentProjects');
   state.notify('recentProjects', { value: recentProjects, previousValue: recentProjects }, 'project');
-  return storageManager.saveNow('recentProjects');
+  return await storageManager.saveNow('recentProjects') && assetsOk;
 }
 
 /**
@@ -112,6 +114,10 @@ export async function saveProject(project) {
       throw new Error('Failed to write project file');
     }
   }
+
+  // ─── Web: the asset bytes go to storage ────────────────────
+  if (isPlatformWeb() && !(await saveWebProjectAssets(project)))
+    throw new Error('Failed to store the project assets');
 
   // ─── Web & Desktop: Add to recents (saves in state) ──────────
   const projectId = addRecentProject(project);

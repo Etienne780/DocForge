@@ -25,6 +25,16 @@ import { buildFormatGuide, isFormatGuideEnabled } from '@common/FormatGuideBuild
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { migrateTheme } from '@migration/ThemeMigration.js';
 import { migrateSyntaxDefinition } from '@migration/SyntaxDefinitionMigration.js';
+import { readProjectArchive, writeProjectArchive } from '@core/ProjectArchive.js';
+import {
+  createAsset,
+  findAssetByName,
+  normalizeAssetList,
+  setAssetBlob,
+  loadAssetBlobs,
+  getUnsavedAssets,
+  markAssetsSaved,
+} from '@data/AssetManager.js';
 import { t } from '@core/i18n/I18n.js';
 
 // Handles opening/saving projects as a live file or folder on disk.
@@ -57,7 +67,75 @@ export async function exportProjectAsFolder(project, targetFolderPath) {
   }
 
   const payload = JSON.stringify(serializeProject(project, 'folder'), null, 2);
-  return documentIO.write(targetFolderPath, 'folder', payload);
+  const assetFiles = (await loadAssetBlobs(project)).map(({ asset, blob }) => ({ name: asset.name, blob }));
+  return documentIO.write(targetFolderPath, 'folder', payload, { assetFiles });
+}
+
+/**
+ * The .dfproj bytes of a project: the stored project and the bytes of its assets.
+ * @param {Object} project
+ * @param {Object} storedProject - wrapStoredProject(cleanSaveProject / cleanExportProject)
+ * @returns {Promise<Uint8Array>}
+ */
+export async function buildProjectFile(project, storedProject) {
+  const assetFiles = (await loadAssetBlobs(project)).map(({ asset, blob }) => ({ name: asset.name, mime: asset.mime, blob }));
+  return writeProjectArchive(storedProject, assetFiles);
+}
+
+/**
+ * Reads the bytes of a .dfproj (ZIP or plain JSON from before 3.0.0).
+ * @param {Uint8Array} bytes
+ * @returns {Promise<{ parsed: Object, assetFiles: Map<string, Uint8Array> }>} parsed: the project envelope
+ * @throws if the file is no valid project file
+ */
+export async function readProjectFile(bytes) {
+  const { project, assetFiles } = await readProjectArchive(bytes);
+  return { parsed: project, assetFiles };
+}
+
+/**
+ * Puts the asset files of a .dfproj into the project's memory. Files without an
+ * entry in project.assets become new assets.
+ * @param {Object} project
+ * @param {Map<string, Uint8Array>} assetFiles - name -> bytes
+ * @param {Object} [options]
+ * @param {boolean} [options.unsaved=false] - true: the project is saved somewhere else (import)
+ */
+export function attachProjectFileAssets(project, assetFiles, { unsaved = false } = {}) {
+  project.assets ??= [];
+  for (const [name, bytes] of assetFiles) {
+    let asset = findAssetByName(project, name);
+    if (!asset) {
+      asset = createAsset({ name, size: bytes.byteLength });
+      project.assets.push(asset);
+    }
+    setAssetBlob(project, asset.id, new Blob([bytes], { type: asset.mime }), { unsaved });
+  }
+}
+
+/**
+ * The asset files of a .dfproj on disk (desktop), read completely.
+ * @param {string} filePath
+ * @returns {Promise<Map<string, Uint8Array>>} empty if the file can't be read
+ */
+export async function readProjectFileAssets(filePath) {
+  try {
+    const bytes = await documentIO.read(filePath, 'file');
+    return bytes ? (await readProjectFile(bytes)).assetFiles : new Map();
+  } catch (error) {
+    console.warn('[DocumentManager] reading the assets of a project file failed:', error);
+    return new Map();
+  }
+}
+
+/**
+ * Bytes of an asset of a folder project, null if missing (or on web).
+ * @param {string} folderPath
+ * @param {string} name
+ * @returns {Promise<Blob|null>}
+ */
+export function readProjectAsset(folderPath, name) {
+  return documentIO.readAsset(folderPath, name);
 }
 
 /**
@@ -83,9 +161,14 @@ export async function openDocument(kind, directPath = null, options = {}) {
   if (!result)
     return null;
 
+  const sourceKind = result.kind ?? kind;
   let parsed;
+  let assetFiles = new Map();
   try {
-    parsed = JSON.parse(result.data);
+    if (sourceKind === 'folder')
+      parsed = JSON.parse(result.data);
+    else
+      ({ parsed, assetFiles } = await readProjectFile(result.data));
   } catch (error) {
     eventBus.emit('toast:show', {
       message: t('data.document.invalidFile'),
@@ -101,7 +184,7 @@ export async function openDocument(kind, directPath = null, options = {}) {
     return null;
   }
 
-  const project = _deserializeProject(parsed, result.kind ?? kind);
+  const project = _deserializeProject(parsed, sourceKind);
   if (!project) {
     eventBus.emit('toast:show', {
       message: t('data.document.missingData'),
@@ -111,7 +194,9 @@ export async function openDocument(kind, directPath = null, options = {}) {
   }
 
   project.sourcePath = result.ref;
-  project.sourceKind = result.kind ?? kind;
+  project.sourceKind = sourceKind;
+  // a .dfproj can't be read in parts: its assets stay in memory
+  attachProjectFileAssets(project, assetFiles);
 
   if (openInEditor)
     openProjectInEditor(project, { addToRecents });
@@ -156,8 +241,19 @@ export async function saveDocument(project) {
       await _absorbNewDiskContent(project);
     }
 
-    const payload = JSON.stringify(serializeProject(project, project.sourceKind), null, 2);
-    ok = await documentIO.write(project.sourcePath, project.sourceKind, payload);
+    if (project.sourceKind === 'folder') {
+      const payload = JSON.stringify(serializeProject(project, 'folder'), null, 2);
+      const unsaved = await loadAssetBlobs(project, getUnsavedAssets(project));
+      const assetFiles = unsaved.map(({ asset, blob }) => ({ name: asset.name, blob }));
+      ok = await documentIO.write(project.sourcePath, 'folder', payload, { assetFiles });
+      if (ok)
+        markAssetsSaved(project, unsaved.map(({ asset }) => asset.id));
+    } else {
+      const assetIds = (project.assets ?? []).map(asset => asset.id);
+      ok = await documentIO.write(project.sourcePath, project.sourceKind, await buildProjectFile(project, serializeProject(project, 'file')));
+      if (ok)
+        markAssetsSaved(project, assetIds);
+    }
   } catch (error) {
     // a file of a newer app version appeared in the folder: saving would delete it as orphan
     if (!(error instanceof NewerFileVersionError))
@@ -334,6 +430,13 @@ async function _absorbNewDiskContent(project) {
       project.languages.push(lang);
   }
 
+  // files put into assets/ outside the app
+  project.assets = project.assets ?? [];
+  for (const name of disk.__assetFiles ?? []) {
+    if (!findAssetByName(project, name))
+      project.assets.push(createAsset({ name }));
+  }
+
   return project;
 }
 
@@ -471,6 +574,7 @@ export function serializeProject(project, kind) {
     settings: project.settings,
     languagesStyles: (project.languagesStyles ?? []).map(style => wrapEntity('highlightStyle', LANGUAGE_STYLE_SCHEMA_VERSION, style)),
     links: project.links ?? [],
+    assets: project.assets ?? [],
     tabs,
   };
 
@@ -485,6 +589,8 @@ export function serializeProject(project, kind) {
     __formatGuide: isFormatGuideEnabled(project) ? buildFormatGuide(project) : null,
     // docforge.exports.json, the profiles in the file's version
     exportProfiles: wrapEntity('exportProfiles', EXPORT_PROFILE_SCHEMA_VERSION, { profiles: project.exportProfiles ?? [] }),
+    // assets/: every other file there is removed
+    __assetNames: (project.assets ?? []).map(asset => asset.name),
   };
 }
 
@@ -597,11 +703,19 @@ function _reconcileFolderProject(parsed) {
     };
   });
 
+  // assets: the entries of the config, plus a new one for every other file in assets/
+  const assets = normalizeAssetList(parsed.project.assets);
+  for (const name of parsed.__assetFiles ?? []) {
+    if (!findAssetByName({ assets }, name))
+      assets.push(createAsset({ name }));
+  }
+
   return {
     ...parsed.project,
     tabs,
     themes: parsed.themes ?? [],
     languages: parsed.languages ?? [],
     exportProfiles: _unpackExportProfiles(parsed.exportProfiles),
+    assets,
   };
 }

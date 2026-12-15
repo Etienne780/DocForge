@@ -7,7 +7,7 @@ import {
   RECENT_PROJECT_SOURCE_TYPE_FILE,
 } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
-import { isPlatformWeb, getPendingFiles, readTextFile } from '@core/Platform.js';
+import { isPlatformWeb, getPendingFiles, readTextFile, readBinaryFile } from '@core/Platform.js';
 import { onModalClose } from '@core/ModalBuilder.js';
 import { closeProject, getOpenProject } from '@data/ProjectManager.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
@@ -18,8 +18,8 @@ import { t } from '@core/i18n/I18n.js';
 // "open with", see main/fs/FileOpenManager.js). Files are handled one after
 // another; each import modal has to be closed before the next file is shown.
 //
-// An incoming file: { name, path, read } - path is null on web,
-// read() resolves with the file content as string (null on failure).
+// An incoming file: { name, path, read, readBytes } - path is null on web,
+// read() resolves with the file content as string, readBytes() as Uint8Array (null on failure).
 
 const _handlers = {
   [FILE_EXTENSION_PROJECT]:          _handleProject,
@@ -54,12 +54,13 @@ export function importFilePaths(paths) {
     name: path.split(/[\\/]/).pop(),
     path,
     read: () => readTextFile(path),
+    readBytes: () => readBinaryFile(path),
   })));
 }
 
 /**
  * Queues incoming files, see the file shape above.
- * @param {Array<{ name: string, path: string|null, read: Function }>} files
+ * @param {Array<{ name: string, path: string|null, read: Function, readBytes: Function }>} files
  */
 export function importFiles(files) {
   _queue.push(...files);
@@ -109,7 +110,7 @@ async function _handleFile(file) {
 async function _handleProject(file) {
   // web: there is no live file, the project gets imported as a copy
   if (isPlatformWeb()) {
-    await _showImportModal('importProject', file);
+    await _showImportModal('importProject', file, { binary: true });
     return;
   }
 
@@ -143,8 +144,8 @@ async function _handleAppTheme(file) {
   eventBus.emit('toast:show', { message: t('data.fileImport.appThemeImported', { name: theme.name }), type: 'success' });
 }
 
-async function _showImportModal(modalName, file) {
-  const data = await file.read();
+async function _showImportModal(modalName, file, { binary = false } = {}) {
+  const data = await (binary ? file.readBytes() : file.read());
   if (data == null) {
     eventBus.emit('toast:show', { message: t('data.fileImport.readFailed', { name: file.name }), type: 'error' });
     return;

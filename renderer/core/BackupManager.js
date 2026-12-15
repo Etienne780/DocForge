@@ -8,6 +8,7 @@ import { generateId } from '@common/Common.js';
 import { getOpenProject, hasUnsavedChanges, cleanSaveProject, wrapStoredProject, notifyProjectChange } from '@data/ProjectManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { replaceProjectContent, notifyProjectReplaced } from '@data/ProjectHistory.js';
+import { getUnsavedAssets, copyAssetsToStorage, addAssetSource, markAssetsUnsaved, getProjectAssetSources } from '@data/AssetManager.js';
 import { t } from '@core/i18n/I18n.js';
 
 export const BACKUP_VERSION = 2;
@@ -34,13 +35,16 @@ const _FILE_OPTIONS = { storageClass: STORAGE_CLASS.large };
  * @property {string} date  - ISO 8601 creation timestamp
  * @property {string} label - e.g. `"Auto-Backup"`
  * @property {{ project: object }} data - `wrapEntity('project', …)` of the project (raw project in slots migrated from version 1)
+ * @property {{ prefix: string, ids: string[] }} [assets] - assets that were not saved at the project's
+ *   own source yet, their bytes are storage blobs `<prefix>:<assetId>` (see _assetPrefix)
  */
 
 /**
  * @typedef {Object} BackupFile
  * @brief Stored under `backups:<fileId>`, one per project.
- * @property {number}       version - @see BACKUP_VERSION
- * @property {BackupSlot[]} slots   - newest first (max: _MAX_SLOTS_PER_PROJECT)
+ * @property {number}       version  - @see BACKUP_VERSION
+ * @property {BackupSlot[]} slots    - newest first (max: _MAX_SLOTS_PER_PROJECT)
+ * @property {string[]}     assetIds - asset bytes stored for the slots (`<_assetPrefix>:<assetId>`)
  */
 
 /**
@@ -81,6 +85,29 @@ export function getSlotProject(slot) {
 }
 
 /**
+ * Lets a project read the asset bytes a backup slot stored (the assets that were not saved yet).
+ * @param {Object} project
+ * @param {BackupSlot} slot
+ * @param {Object} [options]
+ * @param {boolean} [options.asCopy=false] - the project is saved somewhere new: the assets saved at
+ *   the backed up project's location are read from there, every asset counts as unsaved
+ */
+export function addBackupAssetSources(project, slot, { asCopy = false } = {}) {
+  if (slot?.assets?.prefix)
+    addAssetSource(project, { type: 'storage', prefix: slot.assets.prefix });
+
+  if (!asCopy) {
+    markAssetsUnsaved(project, slot?.assets?.ids ?? []);
+    return;
+  }
+
+  const slotProject = getSlotProject(slot);
+  for (const source of slotProject ? getProjectAssetSources(slotProject) : [])
+    addAssetSource(project, source);
+  markAssetsUnsaved(project);
+}
+
+/**
  * Replaces the content of the open project with a backup, in place (id, location
  * and session stay). The result counts as unsaved until the user saves it and is
  * one undo step ("Restore backup").
@@ -93,6 +120,7 @@ export function restoreBackupIntoOpenProject(slot) {
   if (!project || !backupProject)
     return false;
 
+  addBackupAssetSources(project, slot);
   notifyProjectChange(project, p => replaceProjectContent(p, cleanSaveProject(backupProject)), null, {
     history: { label: t('data.history.restoreBackup') },
   });
@@ -183,6 +211,7 @@ class BackupManager {
 
     file.slots = slots;
     if (slots.length > 0) {
+      await this._pruneAssets(fileId, file);
       const ok = await storageManager.saveOnce(this._fileKey(fileId), file, _FILE_OPTIONS);
       eventBus.emit('backupManager:change');
       return ok;
@@ -191,6 +220,7 @@ class BackupManager {
     this._index.projects = this._index.projects.filter(e => e.fileId !== fileId);
     this._files.delete(fileId);
     await storageManager.clearOnce(this._fileKey(fileId), _FILE_OPTIONS);
+    await storageManager.deleteBlobs(this._assetPrefix(fileId));
     const ok = await this._saveIndex();
     eventBus.emit('backupManager:change');
     return ok;
@@ -231,6 +261,37 @@ class BackupManager {
     return `backups:${fileId}`;
   }
 
+  /** Storage key segment of the asset bytes of a backup file. */
+  _assetPrefix(fileId) {
+    return `backupAssets:${fileId}`;
+  }
+
+  /**
+   * Stores the bytes of the project's unsaved assets that the file doesn't have yet.
+   * @returns {Promise<{ prefix: string, ids: string[] }|null>} the slot's `assets`, null without unsaved assets
+   */
+  async _storeUnsavedAssets(fileId, file, project) {
+    const unsaved = getUnsavedAssets(project);
+    if (!unsaved.length)
+      return null;
+
+    const prefix = this._assetPrefix(fileId);
+    const stored = new Set(file.assetIds);
+    const { written } = await copyAssetsToStorage(project, prefix, unsaved.filter(asset => !stored.has(asset.id)));
+    written.forEach(id => stored.add(id));
+    file.assetIds = [...stored];
+    return { prefix, ids: unsaved.map(asset => asset.id).filter(id => stored.has(id)) };
+  }
+
+  /** Removes the stored asset bytes no slot of the file uses anymore. */
+  async _pruneAssets(fileId, file) {
+    const used = new Set(file.slots.flatMap(slot => slot.assets?.ids ?? []));
+    const prefix = this._assetPrefix(fileId);
+    for (const id of file.assetIds.filter(id => !used.has(id)))
+      await storageManager.deleteBlob(`${prefix}:${id}`);
+    file.assetIds = file.assetIds.filter(id => used.has(id));
+  }
+
   _findEntry(projectKey) {
     return this._index.projects.find(e => e.projectKey === projectKey) ?? null;
   }
@@ -263,8 +324,12 @@ class BackupManager {
       label: 'Auto-Backup',
       data:  { project: wrapStoredProject(structuredClone(cleanSaveProject(project))) },
     };
+    const assets = await this._storeUnsavedAssets(entry.fileId, file, project);
+    if (assets)
+      slot.assets = assets;
 
     file.slots = [slot, ...file.slots].slice(0, _MAX_SLOTS_PER_PROJECT);
+    await this._pruneAssets(entry.fileId, file);
     entry.projectName = project.name;
     entry.sourcePath = project.sourcePath ?? null;
     entry.lastBackupAt = slot.date;
@@ -285,6 +350,7 @@ class BackupManager {
       this._files.set(fileId, {
         version: BACKUP_VERSION,
         slots: Array.isArray(data?.slots) ? data.slots : [],
+        assetIds: Array.isArray(data?.assetIds) ? data.assetIds : [],
       });
     }
     return this._files.get(fileId);

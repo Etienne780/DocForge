@@ -82,6 +82,6 @@ async function _createTemplate({ project, recentProjectId }, name, description) 
     return;
   }
 
-  createProjectPreset(sourceProject, { name, description });
+  await createProjectPreset(sourceProject, { name, description });
   eventBus.emit('toast:show', { message: t('projectModals.template.created', { name }), type: 'success' });
 }

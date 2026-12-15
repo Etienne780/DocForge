@@ -13,6 +13,7 @@ import { migrateTheme } from './ThemeMigration.js';
 import { migrateSyntaxDefinition } from './SyntaxDefinitionMigration.js';
 import { migrateHighlightStyle } from './LanguageStyleMigration.js';
 import { migrateExportProfile } from './ExportProfileMigration.js';
+import { normalizeAssetList } from '@data/AssetManager.js';
 import { THEME_SCHEMA_VERSION, SYNTAX_DEFINITION_SCHEMA_VERSION, LANGUAGE_STYLE_SCHEMA_VERSION, EXPORT_PROFILE_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { wrapEntity, isEnvelope, unwrapNestedEntity } from '@core/Envelope.js';
 
@@ -93,6 +94,7 @@ const migrationSteps = {
   // Entries without one have the schema that was current up to project schema 4.
   // Folder projects bring their themes/languages from their own files (already wrapped).
   // Tags (settings.tags, node tag fields) and exportProfiles: defaults come from migrateProject / migrateNode.
+  // Assets (project.assets, see @data/AssetManager.js): the list comes from migrateProject.
   5: (project) => ({
     ...project,
     themes:          _wrapLegacyEntries(project?.themes, 'theme', 2),
@@ -134,6 +136,7 @@ export function migrateProject(raw, storedVersion = 0) {
     exportProfiles: Array.isArray(project.exportProfiles)
       ? project.exportProfiles.map(entry => unwrapNestedEntity(entry, migrateExportProfile, EXPORT_PROFILE_SCHEMA_VERSION)).filter(Boolean)
       : defaultProject.exportProfiles,
+    assets: normalizeAssetList(project.assets),
   };
 
   // removes old props or user added ones

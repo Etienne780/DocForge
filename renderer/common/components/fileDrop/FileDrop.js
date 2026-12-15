@@ -73,6 +73,7 @@ export default class FileDrop extends Component {
       name: file.name,
       path: getPathForFile(file),
       read: () => file.text(),
+      readBytes: async () => new Uint8Array(await file.arrayBuffer()),
     })));
   }
 }

@@ -8,6 +8,7 @@ import {
   getBackupProjectKey,
   getSlotProject,
   restoreBackupIntoOpenProject,
+  addBackupAssetSources,
 } from '@core/BackupManager.js';
 import { uniqueSlug } from '@core/DocumentManager.js';
 import {
@@ -481,6 +482,7 @@ export function buildBackupManagerModal() {
       sourceKind: null,
       session: createProjectSession(),
     };
+    addBackupAssetSources(restored, activeSlot, { asCopy: true });
 
     if (!isPlatformWeb()) {
       // ask where to put it before writing anything

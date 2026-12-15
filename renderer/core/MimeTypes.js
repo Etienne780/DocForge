@@ -56,3 +56,40 @@ export const TEXT_MIME_TYPES = Object.freeze([
   MIME_TYPE.xml,
   MIME_TYPE.yaml,
 ]);
+
+/** File extension (lower case, without dot) -> MIME type, for files without a known type. */
+const MIME_TYPE_BY_EXTENSION = Object.freeze({
+  json: MIME_TYPE.json,
+  zip:  MIME_TYPE.zip,
+  pdf:  MIME_TYPE.pdf,
+  html: MIME_TYPE.html,
+  htm:  MIME_TYPE.html,
+  css:  MIME_TYPE.css,
+  js:   MIME_TYPE.javascript,
+  mjs:  MIME_TYPE.javascript,
+  md:   MIME_TYPE.markdown,
+  txt:  MIME_TYPE.text,
+  png:  MIME_TYPE.png,
+  jpg:  MIME_TYPE.jpeg,
+  jpeg: MIME_TYPE.jpeg,
+  gif:  MIME_TYPE.gif,
+  webp: MIME_TYPE.webp,
+  avif: MIME_TYPE.avif,
+  svg:  MIME_TYPE.svg,
+  bmp:  MIME_TYPE.bmp,
+  ico:  MIME_TYPE.ico,
+  csv:  MIME_TYPE.csv,
+  xml:  MIME_TYPE.xml,
+  yaml: MIME_TYPE.yaml,
+  yml:  MIME_TYPE.yaml,
+});
+
+/**
+ * @param {string} fileName
+ * @returns {string} the MIME type of its extension, '' if unknown
+ */
+export function getMimeTypeByFileName(fileName) {
+  const index = (fileName ?? '').lastIndexOf('.');
+  const extension = index === -1 ? '' : fileName.slice(index + 1).toLowerCase();
+  return MIME_TYPE_BY_EXTENSION[extension] ?? '';
+}

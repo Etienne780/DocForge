@@ -7,7 +7,8 @@ import {
 import { unwrapEntity, findNewerEnvelope, NewerFileVersionError } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
 import { pickImportFile, pickImportFolder, isPlatformWeb } from '@core/Platform.js';
-import { readFolderProjectData } from '@core/DocumentManager.js';
+import { readFolderProjectData, readProjectFile, attachProjectFileAssets } from '@core/DocumentManager.js';
+import { addAssetSource, markAssetsUnsaved } from '@data/AssetManager.js';
 import { openRecentProject } from '@data/ProjectManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { setHTML, escapeHTML } from '@common/Common.js';
@@ -101,6 +102,9 @@ export function buildImportProjectModal() {
   // ─── State ──────────────────────────────────────────────────────
   importProjectModal._state = {
     pendingImportObj: null,
+    // where the asset bytes of the picked project come from
+    pendingAssetFiles: new Map(),  // .dfproj: name -> bytes
+    pendingAssetSources: [],       // folder: AssetSource
     selectedPath: null,
     saveType: RECENT_PROJECT_SOURCE_TYPE_FILE,
   };
@@ -124,11 +128,11 @@ export function buildImportProjectModal() {
   }
 
   // ─── Event: show:modal:importProject ──────────────────────────
-  // payload: { data?, filePath? } - with data the file pick is skipped
-  eventBus.on('show:modal:importProject', (payload = {}) => {
+  // payload: { data?, filePath? } - data: the .dfproj bytes, with data the file pick is skipped
+  eventBus.on('show:modal:importProject', async (payload = {}) => {
     _resetToSelectSection(importProjectModal);
 
-    if (payload.data && !_showProjectFromData(importProjectModal, payload.data, payload.filePath ?? null))
+    if (payload.data && !(await _showProjectFromData(importProjectModal, payload.data, payload.filePath ?? null)))
       return;
 
     openModal(importProjectModal);
@@ -152,7 +156,7 @@ export function buildImportProjectModal() {
  */
 async function _handleImportFilePick(modal) {
   try {
-    const result = await pickImportFile([FILE_EXTENSION_PROJECT_LOCAL.replace('.', '')]);
+    const result = await pickImportFile([FILE_EXTENSION_PROJECT_LOCAL.replace('.', '')], { binary: true });
 
     if (result.canceled)
       return;
@@ -169,7 +173,7 @@ async function _handleImportFilePick(modal) {
       return;
     }
 
-    _showProjectFromData(modal, result.data, result.filePath);
+    await _showProjectFromData(modal, result.data, result.filePath);
 
   } catch (error) {
     eventBus.emit('toast:show', { message: t('importModals.failed', { entity: ENTITY(), error }), type: 'error' });
@@ -179,17 +183,18 @@ async function _handleImportFilePick(modal) {
 /**
  * Parses the content of a `.dfproj` file and - if valid - shows the import preview.
  * @param {HTMLElement} modal - The modal DOM element
- * @param {string} data - The file content
+ * @param {Uint8Array} data - The file content (ZIP, or JSON from before 3.0.0)
  * @param {string|null} filePath - The file path (null on web)
- * @returns {boolean} false if the data was invalid
+ * @returns {Promise<boolean>} false if the data was invalid
  */
-function _showProjectFromData(modal, data, filePath) {
+async function _showProjectFromData(modal, data, filePath) {
   let obj;
+  let assetFiles;
   try {
-    obj = JSON.parse(data);
+    ({ parsed: obj, assetFiles } = await readProjectFile(data));
   } catch {
     eventBus.emit('toast:show', {
-      message: t('importModals.invalidJson', { entity: ENTITY() }),
+      message: t('importModals.invalidFile', { entity: ENTITY() }),
       type: 'error'
     });
     return false;
@@ -203,6 +208,8 @@ function _showProjectFromData(modal, data, filePath) {
 
   const projectData = unwrapEntity(obj, migrateProject, PROJECT_SCHEMA_VERSION);
   modal._state.pendingImportObj = { project: projectData };
+  modal._state.pendingAssetFiles = assetFiles;
+  modal._state.pendingAssetSources = [];
   if (filePath)
     modal._state.selectedPath = filePath;
   modal._state.saveType = RECENT_PROJECT_SOURCE_TYPE_FILE;
@@ -230,6 +237,8 @@ async function _handleImportFolderPick(modal) {
     const obj = { project: projectData };
 
     modal._state.pendingImportObj = obj;
+    modal._state.pendingAssetFiles = new Map();
+    modal._state.pendingAssetSources = [{ type: 'folder', path: result.filePath }];
     if (result.filePath)
       modal._state.selectedPath = result.filePath;
     modal._state.saveType = RECENT_PROJECT_SOURCE_TYPE_FOLDER;
@@ -250,6 +259,10 @@ async function _handleImport(modal) {
 
   try {
     const project = importProject(objToImport);
+    // the asset bytes come along with the save
+    attachProjectFileAssets(project, modal._state.pendingAssetFiles, { unsaved: true });
+    modal._state.pendingAssetSources.forEach(source => addAssetSource(project, source));
+    markAssetsUnsaved(project);
 
     // Desktop: Select save location
     if (!isPlatformWeb()) {
@@ -408,6 +421,8 @@ function _showProjectImportPreview(modal, obj) {
  */
 function _resetToSelectSection(modal) {
   modal._state.pendingImportObj = null;
+  modal._state.pendingAssetFiles = new Map();
+  modal._state.pendingAssetSources = [];
   modal._state.selectedPath = null;
   modal._state.saveType = RECENT_PROJECT_SOURCE_TYPE_FILE;
 

@@ -12,12 +12,14 @@ import {
   RECENT_PROJECT_SOURCE_TYPE_FOLDER,
   FORMAT_GUIDE_FILE,
   PROJECT_EXPORTS_FILE,
+  PROJECT_ASSETS_DIR,
 } from '@core/AppMeta.js'
 import { wrapEntity, isEnvelope } from '@core/Envelope.js';
 import { uniqueSlug } from '@core/DocumentManager.js';
 import { generateNodeId } from '@data/ProjectManager.js';
 import { normalizeLineEndings } from '@common/Common.js';
 import { isGeneratedFormatGuide } from '@common/FormatGuideBuilder.js';
+import { toFolderAssetLinks, fromFolderAssetLinks } from '@data/AssetManager.js';
 
 import { DocumentIOAdapter } from './DocumentIOAdapter.js';
 import { t } from '@core/i18n/I18n.js';
@@ -29,6 +31,7 @@ const LANGUAGES_DIR = PROJECT_LANGUAGES_DIR;
 const TABS_DIR = PROJECT_TABS_DIR;
 const LANG_EXT = FILE_EXTENSION_SYNTAXDEFINITION;
 const THEME_EXT = FILE_EXTENSION_DOCTHEME;
+const ASSETS_DIR = PROJECT_ASSETS_DIR;
 
 // See @core/AppMeta.js for the full on-disk layout of a 'folder' project.
 export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
@@ -53,15 +56,24 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   }
 
   async read(ref, kind) {
-    return kind === RECENT_PROJECT_SOURCE_TYPE_FOLDER 
-        ? this._readFolder(ref) 
-        : (await window.electronAPI.readFile(ref)).data;
+    if (kind === RECENT_PROJECT_SOURCE_TYPE_FOLDER)
+      return this._readFolder(ref);
+
+    const result = await window.electronAPI.readBinaryFile(ref);
+    return result.ok ? result.data : null;
   }
 
-  async write(ref, kind, data) {
+  async write(ref, kind, data, { assetFiles = [] } = {}) {
     return kind === RECENT_PROJECT_SOURCE_TYPE_FOLDER 
-        ? this._writeFolder(ref, data) 
-        : (await window.electronAPI.writeFile(ref, data)).ok;
+        ? this._writeFolder(ref, data, assetFiles) 
+        : (await window.electronAPI.writeBinaryFile(ref, data)).ok;
+  }
+
+  async readAsset(folderPath, name) {
+    const assetsDirPath = await window.electronAPI.joinPath(folderPath, ASSETS_DIR);
+    const filePath = await window.electronAPI.joinPath(assetsDirPath, name);
+    const result = await window.electronAPI.readBinaryFile(filePath);
+    return result.ok ? new Blob([result.data]) : null;
   }
 
   async pickSaveTarget(kind, suggestedName) {
@@ -90,6 +102,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   //     themes:    [wrapEntity('theme', ...), ...],     (as stored, migrated by migrateProject)
   //     languages: [wrapEntity('language', ...), ...],
   //     __nodeContents: { [folderName]: { [fileName]: { name, content, id } } }
+  //     __assetFiles: [name, ...]   (files in assets/, read lazily by AssetManager)
   //   }
   //
   // A project can have several user-created themes - which one is active is
@@ -112,8 +125,18 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
     const languages = await this._readLanguages(folderPath);
     const __nodeContents = await this._readAllTabFolders(folderPath);
     const exportProfiles = await this._readExportProfiles(folderPath);
+    const __assetFiles = await this._listAssetFiles(folderPath);
 
-    return JSON.stringify({ project: config, themes, languages, exportProfiles, __nodeContents });
+    return JSON.stringify({ project: config, themes, languages, exportProfiles, __nodeContents, __assetFiles });
+  }
+
+  /** Names of the files in assets/ (no subfolders). */
+  async _listAssetFiles(folderPath) {
+    const assetsDirPath = await window.electronAPI.joinPath(folderPath, ASSETS_DIR);
+    const dirResult = await window.electronAPI.readDir(assetsDirPath);
+    if (!dirResult.ok)
+      return [];
+    return dirResult.entries.filter(entry => !entry.isDirectory && !_isSystemFile(entry.name)).map(entry => entry.name);
   }
 
   /** docforge.exports.json as stored (envelope), null if missing or unreadable. */
@@ -233,7 +256,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
         const { frontmatter, content } = _splitFrontmatter(normalizeLineEndings(fileResult.data));
         const id = frontmatter.id || generateNodeId();
         const name = frontmatter.name || fileName;
-        tabNodeContents[fileName] = { name, content, id };
+        tabNodeContents[fileName] = { name, content: fromFolderAssetLinks(content), id };
       }
 
       nodeContents[entry.name] = tabNodeContents;
@@ -244,8 +267,8 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
 
   // ─── Folder write ───────────────────────────────────────────────────────
 
-  async _writeFolder(folderPath, jsonString) {
-    const { project, themes, languages, exportProfiles, __nodeContents, __deletedTabFolders, __deletedNodeFiles, __formatGuide } = JSON.parse(jsonString);
+  async _writeFolder(folderPath, jsonString, assetFiles = []) {
+    const { project, themes, languages, exportProfiles, __nodeContents, __deletedTabFolders, __deletedNodeFiles, __formatGuide, __assetNames } = JSON.parse(jsonString);
 
     await window.electronAPI.mkdir(folderPath);
 
@@ -262,7 +285,40 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
     allOk = await this._writeTabFolders(folderPath, project.tabs ?? [], __nodeContents ?? {}) && allOk;
     allOk = await this._writeFormatGuide(folderPath, __formatGuide ?? null) && allOk;
     allOk = await this._writeExportProfiles(folderPath, exportProfiles ?? null) && allOk;
+    allOk = await this._writeAssets(folderPath, assetFiles, __assetNames ?? []) && allOk;
 
+    return allOk;
+  }
+
+  /**
+   * Writes the given asset files to assets/ and removes the files there that are
+   * no asset of the project anymore (the save absorbed new files on disk before).
+   * @param {string} folderPath
+   * @param {{ name: string, blob: Blob }[]} assetFiles - only the ones not on disk yet
+   * @param {string[]} assetNames - every asset of the project
+   * @returns {Promise<boolean>}
+   */
+  async _writeAssets(folderPath, assetFiles, assetNames) {
+    const assetsDirPath = await window.electronAPI.joinPath(folderPath, ASSETS_DIR);
+    let allOk = true;
+
+    for (const { name, blob } of assetFiles) {
+      const filePath = await window.electronAPI.joinPath(assetsDirPath, name);
+      const data = new Uint8Array(await blob.arrayBuffer());
+      allOk = (await window.electronAPI.writeBinaryFile(filePath, data)).ok && allOk;
+    }
+
+    const current = new Set(assetNames.map(name => name.toLowerCase()));
+    const dirResult = await window.electronAPI.readDir(assetsDirPath);
+    if (!dirResult.ok)
+      return allOk;
+
+    for (const entry of dirResult.entries) {
+      if (entry.isDirectory || _isSystemFile(entry.name) || current.has(entry.name.toLowerCase()))
+        continue;
+      const filePath = await window.electronAPI.joinPath(assetsDirPath, entry.name);
+      allOk = (await window.electronAPI.removePath(filePath)).ok && allOk;
+    }
     return allOk;
   }
 
@@ -408,7 +464,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
 
       for (const [fileName, { name, content, id }] of Object.entries(tabNodeContents)) {
         const filePath = await window.electronAPI.joinPath(tabDirPath, `${fileName}.md`);
-        const written = (await window.electronAPI.writeFile(filePath, _buildFrontmatter(id, name, content))).ok;
+        const written = (await window.electronAPI.writeFile(filePath, _buildFrontmatter(id, name, toFolderAssetLinks(content)))).ok;
         allOk = allOk && written;
       }
 
@@ -483,6 +539,11 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
 
     return allOk;
   }
+}
+
+/** Files the OS puts into folders (.DS_Store, Thumbs.db, ...), never assets. */
+function _isSystemFile(name) {
+  return name.startsWith('.') || /^(thumbs\.db|desktop\.ini)$/i.test(name);
 }
 
 /**

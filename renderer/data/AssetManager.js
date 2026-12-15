@@ -1,0 +1,340 @@
+// Assets of a project (images and other files) and their bytes.
+//
+// Entries are stored in project.assets (see createAsset), Markdown links to them
+// with the path `assets/<name>` (getAssetPath).
+//
+// The bytes are not part of the project object. At runtime they live in the session:
+// - session.assetData:       Map assetId -> Blob, loaded or added bytes
+// - session.unsavedAssetIds: Set of asset ids whose bytes are not at the project's own source yet
+// - session.assetSources:    other places to read bytes from (AssetSource), e.g. the template
+//                            a project was created from or the folder it was imported from
+// The project's own source: file project -> the .dfproj (all bytes are loaded with the file),
+// folder project -> <folder>/assets/<name>, web -> storage blobs `assets:<projectId>:<assetId>`.
+
+import { PROJECT_ASSETS_DIR } from '@core/AppMeta.js';
+import { isPlatformWeb } from '@core/Platform.js';
+import { storageManager } from '@core/storage/StorageManager.js';
+import { getMimeTypeByFileName } from '@core/MimeTypes.js';
+import { readProjectAsset, readProjectFileAssets } from '@core/DocumentManager.js';
+import { generateId } from '@common/Common.js';
+
+/**
+ * @typedef {Object} Asset
+ * @property {string}      id
+ * @property {string}      name        - file name with extension, unique in the project, path `assets/<name>`
+ * @property {string}      mime        - '' if unknown
+ * @property {number}      size        - bytes, 0 if unknown
+ * @property {string|null} hash        - SHA-256 (hex) of the bytes, null if unknown
+ * @property {string|null} previewType - chosen preview type, null = detected from the MIME type
+ * @property {Object}      meta        - data of the effective preview type (images: { width, height })
+ */
+
+/**
+ * @typedef {Object} AssetSource
+ * @property {'storage'|'folder'|'file'} type
+ * @property {string} [prefix] - storage: blobs at `<prefix>:<assetId>`
+ * @property {string} [path]   - folder: a project folder, bytes at `<path>/assets/<name>`;
+ *                               file: a .dfproj, read completely on first use
+ */
+
+export function generateAssetId() {
+  return 'asset_' + generateId();
+}
+
+/**
+ * @param {Object} fields
+ * @param {string} fields.name
+ * @param {string} [fields.mime] - detected from the name if empty
+ * @returns {Asset}
+ */
+export function createAsset({ name, mime = '', size = 0, hash = null, previewType = null, meta = {} }) {
+  return {
+    id: generateAssetId(),
+    name,
+    mime: mime || getMimeTypeByFileName(name),
+    size,
+    hash,
+    previewType,
+    meta,
+  };
+}
+
+/**
+ * A stored asset entry with every field, null if it has no name.
+ * @param {*} raw
+ * @returns {Asset|null}
+ */
+export function normalizeAsset(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.name !== 'string' || !raw.name)
+    return null;
+
+  return {
+    id: typeof raw.id === 'string' && raw.id ? raw.id : generateAssetId(),
+    name: raw.name,
+    mime: typeof raw.mime === 'string' && raw.mime ? raw.mime : getMimeTypeByFileName(raw.name),
+    size: Number.isFinite(raw.size) && raw.size >= 0 ? raw.size : 0,
+    hash: typeof raw.hash === 'string' && raw.hash ? raw.hash : null,
+    previewType: typeof raw.previewType === 'string' && raw.previewType ? raw.previewType : null,
+    meta: raw.meta && typeof raw.meta === 'object' && !Array.isArray(raw.meta) ? raw.meta : {},
+  };
+}
+
+/**
+ * The asset list of a stored project, duplicate names dropped.
+ * @param {*} list
+ * @returns {Asset[]}
+ */
+export function normalizeAssetList(list) {
+  if (!Array.isArray(list))
+    return [];
+
+  const names = new Set();
+  return list.map(normalizeAsset).filter(asset => {
+    const key = asset?.name.toLowerCase();
+    if (!asset || names.has(key))
+      return false;
+    names.add(key);
+    return true;
+  });
+}
+
+/**
+ * @param {Asset} asset
+ * @returns {string} the path Markdown links use, e.g. `assets/logo.png`
+ */
+export function getAssetPath(asset) {
+  return `${PROJECT_ASSETS_DIR}/${asset.name}`;
+}
+
+/** @returns {Asset|null} */
+export function findAsset(project, assetId) {
+  return project?.assets?.find(asset => asset.id === assetId) ?? null;
+}
+
+/** @returns {Asset|null} case-insensitive, like file names on Windows / macOS */
+export function findAssetByName(project, name) {
+  const key = name?.toLowerCase();
+  return project?.assets?.find(asset => asset.name.toLowerCase() === key) ?? null;
+}
+
+// ─── Links in folder projects ────────────────────────────────────────────────
+//
+// In the app every entry links to `assets/<name>`. The .md files of a folder project
+// lie in tabs/<tab>/, so they link to `../../assets/<name>` and work in other
+// Markdown viewers too. Rewritten on save (toFolderAssetLinks) and load (fromFolderAssetLinks).
+
+const _INLINE_PROJECT = /(\]\(\s*<?)assets\//g;
+const _INLINE_FOLDER = /(\]\(\s*<?)\.\.\/\.\.\/assets\//g;
+const _DEFINITION_PROJECT = /^( {0,3}\[[^\]\n]+\]:[ \t]*<?)assets\//gm;
+const _DEFINITION_FOLDER = /^( {0,3}\[[^\]\n]+\]:[ \t]*<?)\.\.\/\.\.\/assets\//gm;
+
+/** @param {string} content - entry content as in the app */
+export function toFolderAssetLinks(content) {
+  return (content ?? '')
+    .replace(_INLINE_PROJECT, `$1../../${PROJECT_ASSETS_DIR}/`)
+    .replace(_DEFINITION_PROJECT, `$1../../${PROJECT_ASSETS_DIR}/`);
+}
+
+/** @param {string} content - content of an .md file of a folder project */
+export function fromFolderAssetLinks(content) {
+  return (content ?? '')
+    .replace(_INLINE_FOLDER, `$1${PROJECT_ASSETS_DIR}/`)
+    .replace(_DEFINITION_FOLDER, `$1${PROJECT_ASSETS_DIR}/`);
+}
+
+// ─── Bytes ───────────────────────────────────────────────────────────────────
+
+/** The asset fields of the session, created when missing. */
+function _assetSession(project) {
+  project.session ??= {};
+  const session = project.session;
+  if (!(session.assetData instanceof Map))
+    session.assetData = new Map();
+  if (!(session.unsavedAssetIds instanceof Set))
+    session.unsavedAssetIds = new Set();
+  if (!Array.isArray(session.assetSources))
+    session.assetSources = [];
+  return session;
+}
+
+/** Storage key of an asset of a web project. */
+export function getWebAssetKey(projectId, assetId) {
+  return `${getWebAssetPrefix(projectId)}:${assetId}`;
+}
+
+/** Storage key segment of all assets of a web project. */
+export function getWebAssetPrefix(projectId) {
+  return `assets:${projectId}`;
+}
+
+/**
+ * Keeps the bytes of an asset in memory.
+ * @param {Object} project
+ * @param {string} assetId
+ * @param {Blob} blob
+ * @param {Object} [options]
+ * @param {boolean} [options.unsaved=true] - false: the bytes are at the project's own source already
+ */
+export function setAssetBlob(project, assetId, blob, { unsaved = true } = {}) {
+  const session = _assetSession(project);
+  session.assetData.set(assetId, blob);
+  if (unsaved)
+    session.unsavedAssetIds.add(assetId);
+}
+
+/**
+ * Marks assets as not at the project's own source yet, e.g. after the project
+ * got a new source (save as, import, created from a template).
+ * @param {Object} project
+ * @param {string[]|null} [assetIds] - null = all assets
+ */
+export function markAssetsUnsaved(project, assetIds = null) {
+  const session = _assetSession(project);
+  for (const id of assetIds ?? (project.assets ?? []).map(asset => asset.id))
+    session.unsavedAssetIds.add(id);
+}
+
+/** @param {string[]} assetIds - now written to the project's own source */
+export function markAssetsSaved(project, assetIds) {
+  const session = _assetSession(project);
+  for (const id of assetIds)
+    session.unsavedAssetIds.delete(id);
+}
+
+/** @returns {Asset[]} assets whose bytes are not at the project's own source yet */
+export function getUnsavedAssets(project) {
+  const unsaved = _assetSession(project).unsavedAssetIds;
+  return (project.assets ?? []).filter(asset => unsaved.has(asset.id));
+}
+
+/**
+ * Another place to read asset bytes from, checked after the project's own source.
+ * @param {Object} project
+ * @param {AssetSource} source
+ */
+export function addAssetSource(project, source) {
+  _assetSession(project).assetSources.push(source);
+}
+
+/**
+ * The bytes of an asset: from memory, the project's own source or another source
+ * (see addAssetSource). Loaded bytes stay in memory.
+ * @param {Object} project
+ * @param {Asset} asset
+ * @returns {Promise<Blob|null>} with the asset's MIME type, null if not found
+ */
+export async function getAssetBlob(project, asset) {
+  const session = _assetSession(project);
+  const cached = session.assetData.get(asset.id);
+  if (cached)
+    return cached;
+
+  let blob = await _readOwnSource(project, asset);
+  for (const source of session.assetSources) {
+    if (blob)
+      break;
+    blob = await _readSource(source, asset);
+  }
+  if (!blob)
+    return null;
+
+  if (asset.mime && blob.type !== asset.mime)
+    blob = new Blob([blob], { type: asset.mime });
+  session.assetData.set(asset.id, blob);
+  return blob;
+}
+
+/**
+ * The bytes of several assets.
+ * @param {Object} project
+ * @param {Asset[]} [assets] - default: all assets of the project
+ * @returns {Promise<{ asset: Asset, blob: Blob }[]>} only the assets that were found
+ */
+export async function loadAssetBlobs(project, assets = project.assets ?? []) {
+  const result = [];
+  for (const asset of assets) {
+    const blob = await getAssetBlob(project, asset);
+    if (blob)
+      result.push({ asset, blob });
+    else
+      console.warn(`[AssetManager] bytes of asset "${asset.name}" not found`);
+  }
+  return result;
+}
+
+async function _readOwnSource(project, asset) {
+  if (isPlatformWeb())
+    return project.id ? storageManager.loadBlob(getWebAssetKey(project.id, asset.id)) : null;
+  if (project.sourceKind === 'folder' && project.sourcePath)
+    return readProjectAsset(project.sourcePath, asset.name);
+  return null;
+}
+
+async function _readSource(source, asset) {
+  if (source?.type === 'storage' && source.prefix)
+    return storageManager.loadBlob(`${source.prefix}:${asset.id}`);
+  if (source?.type === 'folder' && source.path)
+    return readProjectAsset(source.path, asset.name);
+  if (source?.type === 'file' && source.path) {
+    if (!_fileSourceFiles.has(source))
+      _fileSourceFiles.set(source, readProjectFileAssets(source.path));
+    const bytes = (await _fileSourceFiles.get(source)).get(asset.name);
+    return bytes ? new Blob([bytes]) : null;
+  }
+  return null;
+}
+
+/** file source -> Promise<Map name -> bytes>, read once, freed with the source */
+const _fileSourceFiles = new WeakMap();
+
+/**
+ * Sources of the assets of a project as it is stored at its own location
+ * (e.g. the project of a backup, to read the assets that were saved already).
+ * @param {Object} project - with id, sourcePath and sourceKind
+ * @returns {AssetSource[]}
+ */
+export function getProjectAssetSources(project) {
+  if (isPlatformWeb())
+    return project?.id ? [{ type: 'storage', prefix: getWebAssetPrefix(project.id) }] : [];
+  if (!project?.sourcePath)
+    return [];
+  return [{ type: project.sourceKind === 'folder' ? 'folder' : 'file', path: project.sourcePath }];
+}
+
+// ─── Storage copies (web projects, templates, backups) ───────────────────────
+
+/**
+ * Writes the bytes of assets to storage blobs `<prefix>:<assetId>`. Assets whose
+ * bytes are not found are skipped (warning), they don't count as failed.
+ * @param {Object} project
+ * @param {string} prefix
+ * @param {Asset[]} [assets] - default: all assets
+ * @returns {Promise<{ written: string[], ok: boolean }>} ids of the written assets, ok = no write failed
+ */
+export async function copyAssetsToStorage(project, prefix, assets = project.assets ?? []) {
+  const written = [];
+  let ok = true;
+  for (const { asset, blob } of await loadAssetBlobs(project, assets)) {
+    if (await storageManager.saveBlob(`${prefix}:${asset.id}`, blob))
+      written.push(asset.id);
+    else
+      ok = false;
+  }
+  return { written, ok };
+}
+
+/**
+ * Web: writes the unsaved assets of a project to its storage blobs.
+ * @param {Object} project - with its final id
+ * @returns {Promise<boolean>} false if an asset could not be written
+ */
+export async function saveWebProjectAssets(project) {
+  const { written, ok } = await copyAssetsToStorage(project, getWebAssetPrefix(project.id), getUnsavedAssets(project));
+  markAssetsSaved(project, written);
+  return ok;
+}
+
+/** Web: removes every stored asset of a project. */
+export function deleteWebProjectAssets(projectId) {
+  return storageManager.deleteBlobs(getWebAssetPrefix(projectId));
+}

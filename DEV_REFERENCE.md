@@ -412,8 +412,9 @@ getAllProjectPresets()
 //    user presets: factory() unwraps preset.project (project envelope) with migrateProject
 //    built-ins with devOnly: true (PROJECT_PRESETS) are only listed when isDevelopment(),
 //    e.g. 'dev-test' (core/presets/DevTestProjectPreset.js): a project that uses every feature
-createProjectPreset(project, { name, description? })  // saves a copy (wrapStoredProject(cleanExportProject)) as user template
-renameProjectPreset(id, name) / removeProjectPreset(id)
+await createProjectPreset(project, { name, description? })  // saves a copy (wrapStoredProject(cleanExportProject)) as user template,
+                                                       // asset bytes as blobs getPresetAssetPrefix(id); factory() reads them from there
+renameProjectPreset(id, name) / removeProjectPreset(id)  // remove also deletes the asset blobs
 ```
 
 ### Cleaning for Save / Export
@@ -692,6 +693,39 @@ Closing the dialog (or exporting) with such changes asks to save them in the pro
 The save shortcut saves the profile there (without one: new profile), not the project (`setModalSaveHandler`). The preview filter lists the
 profiles too (`ItemMenu` without actions) and takes their tags.
 
+### Assets (`@data/AssetManager.js`)
+
+Images and other files of a project. Entries in `project.assets` (shape: §15 Asset), Markdown links to
+`assets/<name>` (`getAssetPath()`). The bytes are not in the project object:
+
+| Where | Bytes |
+|---|---|
+| `session.assetData` | `Map<assetId, Blob>`, loaded or added; a `.dfproj` loads all of them on open |
+| own source | file: the `.dfproj` (only in memory after open); folder: `<folder>/assets/<name>`; web: blob `assets:<projectId>:<assetId>` |
+| `session.assetSources` | `AssetSource[]` read after the own source: `{ type: 'storage', prefix }` (blobs `<prefix>:<assetId>`), `{ type: 'folder', path }`, `{ type: 'file', path }` (a .dfproj, read once) |
+| `session.unsavedAssetIds` | bytes not at the own source yet: written by the next save |
+
+```js
+createAsset({ name, mime?, size?, hash?, previewType?, meta? })  // mime from the extension if empty
+normalizeAsset(raw) / normalizeAssetList(list)   // migration: fills fields, drops entries without name / duplicate names
+getAssetPath(asset) / findAsset(project, id) / findAssetByName(project, name)  // names ignore case
+toFolderAssetLinks(content) / fromFolderAssetLinks(content)  // assets/ <-> ../../assets/ in folder .md files
+setAssetBlob(project, id, blob, { unsaved = true })
+markAssetsUnsaved(project, ids = all) / markAssetsSaved(project, ids) / getUnsavedAssets(project)
+addAssetSource(project, source) / getProjectAssetSources(project)  // sources of a project at its own location
+await getAssetBlob(project, asset)     // memory -> own source -> other sources, null if missing; stays in memory
+await loadAssetBlobs(project, assets?) // [{ asset, blob }], missing ones skipped with a warning
+await copyAssetsToStorage(project, prefix, assets?)  // -> { written: ids, ok }
+await saveWebProjectAssets(project) / deleteWebProjectAssets(projectId)
+```
+
+Saving: file -> the whole ZIP with every asset (`buildProjectFile()`), folder -> only the unsaved assets
+are written, files in `assets/` that are no asset anymore are removed, web -> the unsaved assets to storage
+(`saveOpenProject()` / `saveProject()`). Removing a web project from the recents deletes its blobs. A project
+created from a template, imported or restored from a backup as a copy gets the place of its bytes as
+`AssetSource` and all assets unsaved. Backups store the bytes of the unsaved assets (§16 Backups).
+`cloneProject()` shares the asset session fields.
+
 ### Undo / Redo (`@data/ProjectHistory.js`)
 
 Every tracked `notifyProjectChange()` of the open project is recorded: `prepareHistoryStep()` runs
@@ -814,11 +848,18 @@ await readFolderProjectData(folderPath)  // migrated project; throws NewerFileVe
 getSaveCapabilities(project)   // -> { canSave, canSaveAs, canSaveAsFolder }
 serializeProject(project, kind)
 slugify(name) / uniqueSlug(name, usedNames)  // filesystem-safe names (collision -> "Name (2)")
+// .dfproj (ZIP, see @core/ProjectArchive.js) and assets
+await buildProjectFile(project, storedProject)   // -> Uint8Array with every asset
+await readProjectFile(bytes)                     // -> { parsed: project envelope, assetFiles: Map<name, bytes> }; throws if invalid
+attachProjectFileAssets(project, assetFiles, { unsaved = false })  // bytes into session.assetData, unknown files become assets
+await readProjectFileAssets(filePath)            // asset files of a .dfproj on disk
+await readProjectAsset(folderPath, name)         // Blob of <folder>/assets/<name>, null if missing
 ```
 
 `DocumentIOAdapter` (`core/documentIO/`) is the interface that each platform implements:
-`supportsLiveSave()`, `supportsFolders()`, `open(kind)`, `read(ref, kind)`,
-`write(ref, kind, data)`, `pickSaveTarget(kind, suggestedName)`.
+`supportsLiveSave()`, `supportsFolders()`, `open(kind)`, `read(ref, kind)` (file: `Uint8Array`, folder: JSON string),
+`write(ref, kind, data, { assetFiles })` (file: `Uint8Array`; folder: JSON string + asset files to write),
+`readAsset(folderPath, name)`, `pickSaveTarget(kind, suggestedName)`.
 There are two implementations: `ElectronDocumentIOAdapter` and `WebDocumentIOAdapter`.
 
 ### Platform
@@ -834,6 +875,8 @@ watcherAPI.ignorePathTree(project) / releasePathTree(project) / isPathIgnored(pr
 watcherAPI.isWatching(id) / onFileChanged(cb) / onError(cb)   // no-ops on web
 trashPath(path) / pathExists(path)   // -> Promise<boolean>, false on web
 readTextFile(path)     // -> Promise<string|null>, null on web
+readBinaryFile(path)   // -> Promise<Uint8Array|null>, null on web
+pickImportFile(extensions, { binary = false })  // file picker + read; binary: data is a Uint8Array
 getPathForFile(file)   // path of a dropped File, null on web
 getPendingFiles()      // -> Promise<string[]>, files the app was started with (call once), [] on web
 exportWithSaveDialog(content, fileName, extension, mimeType)   // save dialog + write -> Promise<boolean>
@@ -852,7 +895,8 @@ file waits until no modal is open.
 
 ```js
 startFileImports()                 // marks the app ready, pulls the pending files, handles the queue
-importFiles([{ name, path, read }])   // path null on web, read() -> Promise<string|null>
+importFiles([{ name, path, read, readBytes }])   // path null on web, read() -> Promise<string|null>, readBytes() -> Promise<Uint8Array|null>
+// .dfproj is read as bytes (show:modal:importProject gets { data: Uint8Array })
 importFilePaths(paths)             // desktop: same, built from absolute paths
 isImportableFile(fileName)
 ```
@@ -1160,7 +1204,8 @@ an image / text preview; code files without a registered MIME type are detected 
 
 | Module | Export | Purpose |
 |---|---|---|
-| `@core/BackupManager.js` | `backupManager`, `initBackup()`, `BACKUP_VERSION`, `getBackupProjectKey()`, `getSlotProject()`, `restoreBackupIntoOpenProject()` | Crash backups, see §16 Backups |
+| `@core/BackupManager.js` | `backupManager`, `initBackup()`, `BACKUP_VERSION`, `getBackupProjectKey()`, `getSlotProject()`, `restoreBackupIntoOpenProject()`, `addBackupAssetSources()` | Crash backups, see §16 Backups |
+| `@core/ProjectArchive.js` | `isZipData()`, `writeProjectArchive(storedProject, assetFiles)`, `readProjectArchive(bytes)` | `.dfproj` ZIP (`project.json` + `assets/`), also reads the plain JSON before 3.0.0 |
 | `@core/BlobManager.js` | `blobManager` | Cached blob URLs (theme CSS etc.), sections e.g. `DOC_THEME_BLOB_SECTION` |
 | `@core/UpdateManager.js` | `updateManager` | Wraps `electronAPI.updater`, drives `UpdateModal` |
 | `@core/DOMObserver.js` | `domObserver` | Global DOM mutation observer |
@@ -2521,6 +2566,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
   languagesStyles: [ /* HighlightStyle, ... */ ],  // project-specific styles (any language)
   links:           [ /* Link, ... */ ],            // reference links (see §5 Reference Links)
   exportProfiles:  [ /* ExportProfile, ... */ ],   // saved export settings (see §5 Export Profiles)
+  assets:          [ /* Asset, ... */ ],           // images and other files (see §5 Assets)
   settings: {
     isThemePreset:  true,          // true -> currentThemeId refers to a built-in preset
     currentThemeId: 'theme_Dark',  // null = fallback theme
@@ -2554,6 +2600,10 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
     renamedNodeIds: {},  // { [nodeId]: { tabFolderName, fileName } }
     deletedThemeIds:    {},  // { [themeId]: true }
     deletedLanguageIds: {},  // { [langId]: true }
+    // asset bytes (see §5 Assets)
+    assetData:       Map,    // assetId -> Blob
+    unsavedAssetIds: Set,    // bytes not at the project's own source yet
+    assetSources:    [],     // AssetSource: other places to read bytes from
   },
 }
 ```
@@ -2701,12 +2751,26 @@ A custom rule matches the text of a whole token (word list: equal, regex: `^(?:p
 into tokens: styles stay shareable and built-in languages keep their structure. Empty patterns and invalid
 regexes are ignored. The worker tests every token before tokens are joined (`customId` blocks joining).
 
+### Asset
+
+```js
+{
+  id:          'asset_…',
+  name:        'logo.png',   // file name, unique in the project (ignoring case), Markdown: assets/logo.png
+  mime:        'image/png',  // '' = unknown (MIME_TYPE, @core/MimeTypes.js)
+  size:        48211,        // bytes, 0 = unknown
+  hash:        null,         // SHA-256 hex of the bytes, null = unknown
+  previewType: null,         // chosen preview type, null = from the MIME type
+  meta:        {},           // data of the effective preview type, e.g. { width, height } for images
+}
+```
+
 ### RecentProject
 
 ```js
 // Desktop
 { id, name, lastOpenedAt, sourcePath, sourceKind: 'file' | 'folder' }
-// Web - full snapshot, no file on disk
+// Web - full snapshot, no file on disk; asset bytes in storage blobs assets:<id>:<assetId>
 { id, name, lastOpenedAt, project: <Project>, sourceKind: 'in-app' }
 ```
 
@@ -2718,6 +2782,7 @@ regexes are ignored. The worker tests every token before tokens are joined (`cus
   createdAt,
   project: wrapStoredProject(cleanExportProject(p)),  // project envelope, storageVersion = schema it was saved with
 }
+// asset bytes: storage blobs presetAssets:<id>:<assetId> (getPresetAssetPrefix)
 ```
 
 ### Folder-Project Layout (`sourceKind === 'folder'`)
@@ -2736,6 +2801,8 @@ their names, made filesystem-safe with `uniqueSlug()` (collisions become
   docforge.exports.json    <- PROJECT_EXPORTS_FILE, exportProfiles envelope { profiles }, written once there were profiles
   themes/                  <- PROJECT_THEMES_DIR, one <slug>.dftheme per project.themes[]
   languages/               <- PROJECT_LANGUAGES_DIR, one <slug>.dflang per project.languages[]
+  assets/                  <- PROJECT_ASSETS_DIR, one file per project.assets[] (named asset.name), config lists the entries;
+                              .md files link to ../../assets/<name> (toFolderAssetLinks / fromFolderAssetLinks)
   tabs/                    <- PROJECT_TABS_DIR
     <tab folderName>/
       <node fileName>.md     flat, one file per node regardless of tree depth
@@ -2861,8 +2928,12 @@ for the ack only 500 ms, then without a timeout) and, on web, `beforeunload` (br
 
 ```js
 'backups:index'     // { version, projects: [{ fileId, projectKey, projectName, sourcePath, lastBackupAt, resolvedAt }] }
-'backups:<fileId>'  // { version, slots: [{ id, date, label, data: { project: wrapStoredProject(…) } }] }  newest first, max 10
+'backups:<fileId>'  // { version, slots: [{ id, date, label, data: { project: wrapStoredProject(…) }, assets? }], assetIds }  newest first, max 10
 ```
+
+A slot stores the bytes of the project's unsaved assets as blobs `backupAssets:<fileId>:<assetId>`
+(`slot.assets = { prefix, ids }`, `assetIds` = all stored for the file, unused ones are removed when slots go).
+`restoreBackupIntoOpenProject()` / `addBackupAssetSources(project, slot, { asCopy })` let the project read them.
 
 `projectKey` (`getBackupProjectKey()`) is `<sourceKind>:<sourcePath>` on desktop, `id:<projectId>` on web.
 `resolvedAt` is set on save, "Don't save", reloading external changes and a declined recovery. If

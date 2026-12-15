@@ -191,10 +191,12 @@ export function cancelAppClose() {
  * Opens a file picker and returns the file content.
  *
  * @param {string[]} extensions Allowed extensions (e.g. ['json']). Use ['*'] for all files.
+ * @param {Object} [options]
+ * @param {boolean} [options.binary=false] - data as Uint8Array instead of text
  *
- * @returns {Promise<{ canceled: boolean, data: string|null, fileName?: string, filePath?: string, filePaths?: string[], extension?: string }>}
+ * @returns {Promise<{ canceled: boolean, data: string|Uint8Array|null, fileName?: string, filePath?: string, filePaths?: string[], extension?: string }>}
  */
-export async function pickImportFile(extensions = ['*']) {
+export async function pickImportFile(extensions = ['*'], { binary = false } = {}) {
   const getExtension = (fileName) => {
     const index = fileName.lastIndexOf('.');
     return index !== -1 ? fileName.substring(index + 1) : '';
@@ -226,6 +228,14 @@ export async function pickImportFile(extensions = ['*']) {
 
     const filePaths = result.filePaths;
     const filePath = filePaths[0];
+    const fileName = filePath.split(/[\\/]/).pop();
+
+    if (binary) {
+      const bytes = await readBinaryFile(filePath);
+      return bytes
+        ? buildResult(filePath, fileName, bytes)
+        : { canceled: false, data: null, error: t('data.platform.readFailed') };
+    }
 
     const loadedData = await window.electronAPI.readFile(filePath);
     if (!loadedData.ok) {
@@ -244,8 +254,6 @@ export async function pickImportFile(extensions = ['*']) {
     } else {
       data = null;
     }
-
-    const fileName = filePath.split(/[\\/]/).pop();
 
     return buildResult(filePath, fileName, data);
   }
@@ -268,9 +276,9 @@ export async function pickImportFile(extensions = ['*']) {
       }
 
       const arrayBuffer = await file.arrayBuffer();
-      const text = new TextDecoder('utf-8').decode(arrayBuffer);
+      const data = binary ? new Uint8Array(arrayBuffer) : new TextDecoder('utf-8').decode(arrayBuffer);
 
-      resolve(buildResult(null, file.name, text));
+      resolve(buildResult(null, file.name, data));
     };
 
     input.click();
@@ -430,6 +438,21 @@ export async function readTextFile(path) {
   }
 
   _displayNotSupportedInWebWarn('readTextFile');
+  return null;
+}
+
+/**
+ * Reads a file as bytes from an absolute path (desktop only).
+ * @param {string} path
+ * @returns {Promise<Uint8Array|null>} null on failure / web
+ */
+export async function readBinaryFile(path) {
+  if (window.electronAPI) {
+    const result = await window.electronAPI.readBinaryFile(path);
+    return result?.ok ? result.data : null;
+  }
+
+  _displayNotSupportedInWebWarn('readBinaryFile');
   return null;
 }
 

@@ -1,6 +1,6 @@
 import { pickSaveTarget, isPlatformWeb } from '@core/Platform.js';
 import { zipSync, strToU8 } from 'fflate';
-import { exportProjectAsFolder as writeProjectFolder, uniqueSlug } from '@core/DocumentManager.js';
+import { exportProjectAsFolder as writeProjectFolder, uniqueSlug, buildProjectFile } from '@core/DocumentManager.js';
 import { cleanExportProject, wrapStoredProject } from '@data/ProjectManager.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
 import { filterProjectByTags, collectTagIssues } from '@data/TagManager.js';
@@ -141,7 +141,7 @@ export async function exportProjectAsFolder(project, folderName = null, { begin 
 }
 
 /**
- * Saves the project as a .dfproj file (exportProjectAsJSON).
+ * Saves a copy of the project as a .dfproj file with its assets (see @core/ProjectArchive.js).
  * @param {Object} project
  * @param {string|null} fileName
  * @param {{ begin?: ExportBegin }} [options]
@@ -150,30 +150,15 @@ export async function exportProjectAsFolder(project, folderName = null, { begin 
 export async function exportProjectAsFile(project, fileName = null, { begin = null } = {}) {
   if (!project)
     return { success: false, message: t('common.export.invalidProject') };
-  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), FILE_EXTENSION_PROJECT, MIME_TYPE.json);
+  const target = await pickSaveTarget(normalizeFileName(fileName ?? project.name), FILE_EXTENSION_PROJECT, MIME_TYPE.zip);
   if (!target)
     return { success: false, message: 'UserAbort' };
 
   return _runJob(begin, async job => {
-    const ok = await target.write(exportProjectAsJSON(project));
+    const ok = await target.write(await buildProjectFile(project, wrapStoredProject(cleanExportProject(project))));
     job.report(1);
     return { success: ok, message: ok ? t('exportModals.project.exported', { name: project.name }) : t('common.export.failed', { message: '' }) };
   });
-}
-
-/**
- * Converts a project into a JSON export string.
- *
- * This function:
- * - cleans the project
- * - optionally includes linked docTheme
- * - serializes everything into formatted JSON
- *
- * @param {Object} project - The project to export
- * @returns {string} JSON export string
- */
-export function exportProjectAsJSON(project) {
-  return JSON.stringify(wrapStoredProject(cleanExportProject(project)), null, 2);
 }
 
 /**

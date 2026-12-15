@@ -24,6 +24,8 @@ import { migrateProject } from '@migration/ProjectMigration.js';
 import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
 import { removeNodeIdsFromLinkRefs } from '@data/LinkManager.js';
 import { prepareHistoryStep, commitHistoryStep } from '@data/ProjectHistory.js';
+import { addAssetSource, markAssetsUnsaved, copyAssetsToStorage, deleteWebProjectAssets } from '@data/AssetManager.js';
+import { storageManager } from '@core/storage/StorageManager.js';
 import { generateId, isQueryMatchesBuiltIn, normalizeTabSize, getProjectTabSize, DEFAULT_TAB_SIZE } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -73,6 +75,7 @@ export function createProject(name) {
     languagesStyles: [],  // all custome language styles
     links: [],            // reference links, see @data/LinkManager.js
     exportProfiles: [],   // saved export settings, see @data/ExportProfileManager.js
+    assets: [],           // images and other files, see @data/AssetManager.js
     // only a new project takes the tab size of the preferences, loaded ones keep theirs (or the default)
     settings: { ...createProjectSettings(), tabSize: normalizeTabSize(getSettingNumber('defaultTabSize')) },
 
@@ -238,6 +241,10 @@ export function createProjectSession() {
     savedVersion: 0,   // version at the last save, unsaved changes if they differ
     history: null,     // undo / redo steps (@data/ProjectHistory.js), created on the first change
     recoveryChecked: false, // DocEditorView offered the crash backup already
+    // asset bytes, see @data/AssetManager.js
+    assetData: new Map(),        // assetId -> Blob
+    unsavedAssetIds: new Set(),  // bytes not at the project's own source yet
+    assetSources: [],            // other places to read bytes from
   };
 
   return defaultSession;
@@ -399,7 +406,8 @@ export function addRecentProject(project) {
     });
 
     if (recentProjects.length > 0) {
-      recentProjects.splice(oldestIndex, 1);
+      const [removed] = recentProjects.splice(oldestIndex, 1);
+      _deleteRecentProjectAssets(removed);
     }
   }
 
@@ -418,12 +426,19 @@ export function removeRecentProject(projectId) {
 
   for (let i = 0; i < recentProjects.length; i++) {
     if (recentProjects[i].id === projectId) {
-      recentProjects.splice(i, 1);
+      const [removed] = recentProjects.splice(i, 1);
+      _deleteRecentProjectAssets(removed);
       break;
     }
   } 
 
   state.set('recentProjects', recentProjects);
+}
+
+/** Web: the project of a recents entry only lives there, its assets go with it. */
+function _deleteRecentProjectAssets(entry) {
+  if (entry?.project && entry.id)
+    deleteWebProjectAssets(entry.id);
 }
 
 /**
@@ -718,7 +733,15 @@ export function markProjectSaved(project, version = project?.session?.version) {
  * @returns {Object}
  */
 export function cloneProject(project) {
-  return { ...structuredClone(cleanSaveProject(project)), session: createProjectSession() };
+  const session = createProjectSession();
+  // asset bytes are immutable blobs: the copy can share them
+  if (project.session?.assetData instanceof Map)
+    session.assetData = new Map(project.session.assetData);
+  if (project.session?.unsavedAssetIds instanceof Set)
+    session.unsavedAssetIds = new Set(project.session.unsavedAssetIds);
+  if (Array.isArray(project.session?.assetSources))
+    session.assetSources = [...project.session.assetSources];
+  return { ...structuredClone(cleanSaveProject(project)), session };
 }
 
 function _emitUnsavedChange(project, wasUnsaved) {
@@ -885,7 +908,10 @@ export function getAllProjectPresets() {
           lastOpenedAt: Date.now(),
           session: createProjectSession(),
         };
-        
+
+        // the asset bytes stay with the template until the new project is saved
+        addAssetSource(newProject, { type: 'storage', prefix: getPresetAssetPrefix(p.id) });
+        markAssetsUnsaved(newProject);
         return newProject;
       }
     };
@@ -894,16 +920,22 @@ export function getAllProjectPresets() {
   return [...builtInPresets, ...userMapped];
 }
 
+/** Storage key segment of the asset bytes of a user template. */
+export function getPresetAssetPrefix(presetId) {
+  return `presetAssets:${presetId}`;
+}
+
 /**
  * Saves a copy of the project as a user template (state.projectPresets).
  * Everything is kept except ids, paths and session data (see cleanExportProject).
+ * The asset bytes are stored as blobs (getPresetAssetPrefix).
  * @param {Object} project
  * @param {Object} options
  * @param {string} options.name
  * @param {string} [options.description]
- * @returns {Object} the new preset entry
+ * @returns {Promise<Object>} the new preset entry
  */
-export function createProjectPreset(project, { name, description = '' }) {
+export async function createProjectPreset(project, { name, description = '' }) {
   const preset = {
     id: generateId(),
     name,
@@ -912,6 +944,7 @@ export function createProjectPreset(project, { name, description = '' }) {
     project: JSON.parse(JSON.stringify(wrapStoredProject(cleanExportProject(project)))),
   };
 
+  await copyAssetsToStorage(project, getPresetAssetPrefix(preset.id));
   state.set('projectPresets', [...(state.get('projectPresets') ?? []), preset]);
   return preset;
 }
@@ -928,6 +961,7 @@ export function renameProjectPreset(presetId, newName) {
 export function removeProjectPreset(presetId) {
   const presets = state.get('projectPresets') ?? [];
   state.set('projectPresets', presets.filter(p => p.id !== presetId));
+  storageManager.deleteBlobs(getPresetAssetPrefix(presetId));
 }
 
 // ─── Node Tree Operations ─────────────────────────────────────────────────────
