@@ -1,7 +1,7 @@
 import { APP_NAME, APP_VERSION } from '@core/AppMeta.js';
 import { getThemeValue, ResolveProjectTheme, getFallbackTheme } from '@data/DocThemeManager.js';
 import { parseMarkdownAsync, cleanupCodeBlockCache } from '@core/markdownParser/MarkdownParser.js';
-import { getCachedThemeStyleUrl, buildLanguageCssForContent, buildLanguageCssForProject } from './StyleCache.js';
+import { getCachedThemeStyleUrl, buildLanguageCssForContent, buildLanguageCssForProject, buildEmbedStyleLink } from './StyleCache.js';
 import {
   buildHead, buildSearchBar, buildHeader, buildToc, buildSidebar, buildTabNav,
   buildDynamicContentAndTemplates, buildPageSections, createBuildYielder
@@ -18,7 +18,7 @@ import { MIME_TYPE } from '@core/MimeTypes.js';
 export { getThemeColorVar, buildThemeCSS, buildBaseCSS } from './ThemeCss.js';
 export {
   buildLanguageCssForProject, getCachedThemeStyleUrl, getCachedThemeStyleContent,
-  getCachedLanguageStyle, revokeThemeCache
+  getCachedLanguageStyle, revokeThemeCache, buildEmbedStyleLink
 } from './StyleCache.js';
 export {
   buildHead, buildSearchBar, buildHeader, buildToc, buildSidebar, buildTabNav,
@@ -57,6 +57,7 @@ export async function buildNodePreview(content, codeBlockCache, theme = null, pr
     
     <link rel="stylesheet" href="${styleUrl}">
     ${languageCss}
+    ${buildEmbedStyleLink(bodyHTML)}
   </head>
   <body class="preview-root">
     <div class="dynamic-content preview-root main">
@@ -110,7 +111,7 @@ export async function buildDocument(project, theme = null, { signal = null } = {
   cleanupCodeBlockCache(project.session.codeBlockCache);
   
   const parts = {
-    head:        buildHead({ project: project, theme: resolvedTheme }),
+    head:        buildHead({ project: project, theme: resolvedTheme }) + buildEmbedStyleLink(dynamicArea),
     header:      buildHeader(project.name, headerShow, headerSearchHtml),
     tabNav:      buildTabNav(tabs, hasHeader, tabNavSearchHtml),
     sidebar:     buildSidebar(tabs, project, resolvedTheme, headerShow),
@@ -154,6 +155,7 @@ export async function buildPageDocument(project, theme = null, { signal = null }
   <title>${escapeHTML(node.name)}</title>
   <link rel="stylesheet" href="${getCachedThemeStyleUrl(resolvedTheme)}">
   ${buildLanguageCssForProject(project, resolvedTheme, 'url')}
+  ${buildEmbedStyleLink(body)}
   </head>
   <body class="preview-root">
     <div class="dynamic-content preview-root main" data-node-id="${node.id}">
@@ -252,6 +254,7 @@ export async function buildPrintDocument(project, theme = null, {
   <link rel="stylesheet" href="${getCachedThemeStyleUrl(resolvedTheme)}">
   ${buildLanguageCssForProject(project, resolvedTheme, 'url')}
   <link rel="stylesheet" href="${_getPageStyleUrl(buildPrintPageCss({ pageSize, landscape, margins }))}">
+  ${buildEmbedStyleLink(content)}
   </head>
   <body class="print-root">
     <div class="print-content">

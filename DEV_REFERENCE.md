@@ -739,8 +739,10 @@ open project is closed or replaced. Caches of other projects: `disposeAssetCache
 ```js
 const cache = getAssetCache(project);
 cache.getUrl(id) / cache.getBlob(id)        // sync, null if not loaded
+cache.isMissing(id)                         // loaded already and not found
 await cache.load(id, priority = needed)     // -> { url, blob } | null; raises the priority of a queued load
 cache.prioritize(ids, priority = entry) / cache.preloadAll() / cache.invalidate(id) / cache.dispose()
+answerAssetRequest(event, project)          // 'assets:pending' of a preview iframe -> true if it was one (§14 Embeds)
 ```
 
 ### Undo / Redo (`@data/ProjectHistory.js`)
@@ -2279,6 +2281,7 @@ live next to it in `core/markdownParser/`, one module per element:
 | `Escapes.js` | backslash escapes (`escapes`, `restore-escapes`) |
 | `Tables.js` / `Lists.js` / `Sections.js` / `Toc.js` / `Footnotes.js` | the transforms of that element |
 | `Inline.js` | bold / italic, links, link anchors, reference links |
+| `Embeds.js` / `EmbedTypes.js` | embeds `![alt](target)` (`embeds`, restored after the code blocks), generated embed CSS, the preview types |
 | `ParserUtils.js` | helpers shared by several modules (`FENCED_CODE_REGEX`, `ESCAPE_REGEX`, `isBlankLine`, `addLineAttribute`, ...) |
 
 Code fences: `lang` or `diff` / `diff:lang` (lines starting with `+`/`-` become added/removed; `parseDiffLines()`: `+x` -> `x`, `+ x` -> `  x` (the marker becomes a space, the column stays), git format (every non-empty context line starts with a space) removes the first character of every line).
@@ -2349,6 +2352,38 @@ Inline code: `{lang=cpp}\`code\`` (properties directly in front, no space) is hi
 `renderInlineCode()` as `<code class="syntax-definition-highlight code-inline-highlight">`. A `{...}` that
 isn't valid property syntax stays text. `_getLanguageTagsByText()` in `htmlBuilder/StyleCache.js` also collects these
 languages for the language CSS.
+
+Embeds: `{props}![alt](target "title")` (props directly in front like inline code; an invalid `{...}` stays
+text). `embeds` runs after `extract-inline-code` (code stays code) and puts `\x00EMBED<i>\x00`
+(`ctx.embeds[i]`: `{ props, alt, title, target }`); escapes and inline code in alt / props are plain text.
+Target (`resolveEmbedTarget()`): `assets/<name>` (`<...>` with spaces or URL-encoded) -> `kind: 'asset'`
+(`asset` null if not in the project), `http(s)://` -> `'url'`, else `'other'`. `parseParagraphs` puts a line of
+only embeds into `<div class="embed-line">`: alone `\x00EMBEDB<i>\x00` (default display block), several
+`\x00EMBEDL<i>\x00` (side by side); there block elements (`<figure>`, code) are allowed, in the text only
+`<span>`s. `restoreEmbedsAsync()` renders them after the code blocks.
+
+Preview types (`EmbedTypes.js`): `registerEmbedType({ id, props, matches(target, ctx), render(env) })`,
+`resolveEmbedType()`: `as=<id>` -> `asset.previewType` -> first type whose `matches` is true -> `card`.
+`render` returns HTML or null (shown as card); `env`: `embed`, `ctx`, `markup` (`block` / `inline`),
+`display`, `classes(extra)` (`embed embed--<display> embed--align-* embed--float-*`), `rule(css)`.
+
+| Type | Props | Output |
+|---|---|---|
+| common | `width` / `height` (px or %), `align=left\|center\|right` (block), `float=left\|right`, `caption`, `display=block\|inline`, `as` | |
+| `image` (image MIME types, assets and `https:` URLs) | `fit=contain\|cover` (both sizes set), `clip=x,y,w,h` (px of the original or %) | `<img class="embed-img">`, with clip `.embed-clip` (aspect ratio of the clip, the image moved / scaled in it), with clip + both sizes `.embed-clip-frame` (container, the clip fit in with `cqw`/`cqh`); caption: `<figure class="embed-figure">` (`display: table`, in the text a `<span>`). `width`/`height` attributes from `asset.meta` (px clips need them). Not loaded yet: no `src`, `data-asset-id` + `data-asset-pending` + `.embed--loading` |
+| `text` (own assets: text MIME types, or an extension with a syntax definition) | `lines=N` (default `EMBED_TEXT_DEFAULT_LINES` = 8), `lang` | the first lines as code block (`renderCodeExcerpt()`, tag = file name) + `.embed-text__more`; language: `lang` -> `asset.meta.lang` -> extension (`getEmbedTextLanguage()`, also in `_getLanguageTagsByText()`). Only alone on a line with display block, else card. Waits for the bytes |
+| `card` (default) | | `.embed--card`: extension badge, alt / name, domain or name; URLs as link; `.embed-card--missing` ("Asset not found") for missing assets / bytes and `other` targets |
+
+`ctx.assets` (option `assets`, `AssetCache` API: `getUrl`, `load`, `isMissing`): default the cache of the open project
+(`session.openProject`), none for other projects (step 7: export). Images not loaded yet are requested with
+priority `needed`. The runtimes (`SharedRuntime.js`: `initAssetLoading()`, `requestPendingAssets(root)`; node preview
+on load, export document on every page shown) send `{ source: 'doc-assets', type: 'assets:pending', ids }` to the app;
+`answerAssetRequest(event, project)` (`@data/AssetCache.js`, used by `DocEditorArea` and `ThemeDocPreview`) answers
+each id with `{ type: 'asset', assetId, url | null }` once loaded (sets `src`, or `.embed--missing`), only for the open project.
+
+Generated CSS: sizes and clips are rules, `registerEmbedRule(css)` (`&` = the element) -> class `emb-<hash>`
+(same CSS, same class). `buildEmbedCss(html)` returns the rules a document uses; every builder adds them as
+blob stylesheet (`buildEmbedStyleLink(html)` in `StyleCache.js`, last 32 kept). Static rules: `exportCss/Embeds.css`.
 
 No `style` attributes: the app's CSP (`style-src 'self' blob:`) also applies to the blob preview
 iframe and blocks them. Use classes or plain HTML attributes for generated markup.
@@ -2423,7 +2458,7 @@ Ordered lists: items are `1.` (shown as written) or `n.` (previous number + 1, f
 gets `value="<n>"` only when its number is not the previous one + 1. Lists and headings directly next
 to text (no blank line) are split out of the paragraph in `parseParagraphs`.
 
-`options`: `codeBlockCache` (Map), `nodeId` (unique link anchor ids), `lineAnchors` (boolean, adds
+`options`: `codeBlockCache` (Map), `nodeId` (unique link anchor ids), `assets` (see Embeds), `lineAnchors` (boolean, adds
 `data-line="<source line, 0-based>"` to every top-level block). For `lineAnchors` the `line-markers`
 transform puts a `\x01L<n>\x01` marker line in front of every block after a blank line,
 `parseParagraphs` moves it onto the next block, code blocks get it on restore. Only
@@ -2466,8 +2501,8 @@ buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true
 | Module | Content |
 |---|---|
 | `ThemeCss.js` | theme -> CSS variables, `buildBaseCSS()` (fills the generated rules into the static CSS) |
-| `exportCss/*.css` | static CSS of the export and the previews, one file per element (`Base`, `Layout`, `Text`, `CodeBlocks`, `Toc`, `Lists`, `Footnotes`, `Tree`, `Sections`, `Tables`, `Search`, `Print`); `/* @generated ... */` placeholders. `exportCss/ExportCss.js` loads them with `?raw` and joins them in order (`EXPORT_CSS`); no `@import`, the CSS is written into the export / preview iframes. A new file must be added to that list. `npm run check:css` (`scripts/CheckCss.js`, also before `npm run build`) warns about duplicates: a selector with more than one block with real properties, or a custom property set twice for the same selector (same `@media` context); blocks that only set custom properties don't count, `/* allow-duplicate */` before a rule excludes it; also reports files missing in `ExportCss.js`. It also checks all `*.global.css` of the app together (a selector alone in more than one block, the same selector list twice, a custom property twice; see Scoped CSS in §8) |
-| `StyleCache.js` | theme and language style blobs, `revokeThemeCache()` |
+| `exportCss/*.css` | static CSS of the export and the previews, one file per element (`Base`, `Layout`, `Text`, `CodeBlocks`, `Toc`, `Lists`, `Footnotes`, `Tree`, `Sections`, `Tables`, `Embeds`, `Search`, `Print`); `/* @generated ... */` placeholders. `exportCss/ExportCss.js` loads them with `?raw` and joins them in order (`EXPORT_CSS`); no `@import`, the CSS is written into the export / preview iframes. A new file must be added to that list. `npm run check:css` (`scripts/CheckCss.js`, also before `npm run build`) warns about duplicates: a selector with more than one block with real properties, or a custom property set twice for the same selector (same `@media` context); blocks that only set custom properties don't count, `/* allow-duplicate */` before a rule excludes it; also reports files missing in `ExportCss.js`. It also checks all `*.global.css` of the app together (a selector alone in more than one block, the same selector list twice, a custom property twice; see Scoped CSS in §8) |
+| `StyleCache.js` | theme and language style blobs, `revokeThemeCache()`, generated embed CSS (`buildEmbedStyleLink()`) |
 | `DocumentLayout.js` | HTML parts (head, header, sidebar, tab nav, toc, page templates) |
 | `DocumentScript.js` | search index, script blobs; wraps the runtime files into an IIFE |
 | `runtime/*.js` | browser code of the export (`DocumentRuntime.js`), the node preview (`PreviewRuntime.js`) and a single exported page (`PageRuntime.js`: `[[links]]` scroll inside the page, `#id` in the URL reveals that element), shared parts (`SharedRuntime.js`: `revealInSections()`, `initCodeCopy()`, `initTocLinks()`, ...). Not modules: loaded with `?raw`, data (`allNodes`, `searchIndex`, `scrollEl`, ...) is injected as variables in front |

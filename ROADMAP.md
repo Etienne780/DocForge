@@ -236,8 +236,8 @@ Last updated: 03.11.2026
 - General image support in Markdown (`![alt](assets/x.png)`), in the preview and the HTML export
 - Images are always stored in the project (no references to files on the user's system). Drag & drop / paste copies the image into the project's assets
 - Embeds: `![alt](target)` is the preview of a link target, `[text](target)` stays a plain link. Target = project asset or `http(s)` URL (CSP `img-src` needs `https:`). Types are told apart and edited in the structure edit modal
-  - Preview registry: a preview type per kind of target (by MIME type / extension), new types can be added later. Anything without its own type gets the default preview: a simple card (name / domain, URL, icon, nothing is fetched)
-  - First types: image -> the image; text / code file -> a short excerpt (code highlighted), opens in a fullscreen modal to show the whole file; web pages for now only the default card
+  - Preview registry: a preview type per kind of target (by MIME type / extension), new types can be added later. Anything without its own type gets the default preview: a simple card (name / domain, URL, icon, nothing is fetched) [Fin]
+  - First types: image -> the image [Fin]; text / code file -> a short excerpt (code highlighted) [Fin], opens in a fullscreen modal to show the whole file; web pages for now only the default card [Fin]
 - Asset data in the project: `assets[]` with `{ id, name, mime, size, hash, previewType, meta }` [Fin]. `name` is the original file name (unique, `logo (2).png` on collision), Markdown links to `assets/<name>`. `meta` holds the data specific to the effective preview type (`previewType` if set, else derived from `mime`; images: `{ width, height }` of the original, text: syntax definition), filled on import and added later if missing; when the type changes, `meta` is rebuilt for the new type. Same `hash` on import = same asset
 - Storage per format:
   - Folder project: files under `assets/`; paths in the `.md` files rewritten to the folder depth (`../../assets/x.png`) on save and back on load [Fin]
@@ -248,20 +248,21 @@ Last updated: 03.11.2026
 - `AssetCache` per open project: each asset is loaded only once (shared promise), all assets are preloaded in the background in batches without blocking, object URLs live until the project is closed (then revoked) [Fin]
   - Priority queue: loads already running are not changed, queued ones have a priority that can change. The assets of the open entry (and any asset the builder needs but doesn't have yet) move up, so they load in the next batch [Fin]
 - Builder: cached images get their `src` right away (no flicker while typing); not yet loaded ones get a placeholder with `width`/`height`, so the size is already right, and their `src` is set once loaded. HTML export loads all assets first and embeds or copies them
-- Embed properties as inline properties directly in front of the embed (like inline code): `{float=left width=200}![alt](assets/x.png)`
-  - The preview type comes from the target: asset -> `asset.previewType` if set, else `asset.mime`; URL -> file extension; otherwise the default type. `as=<type>` overrides it for one embed (e.g. `as=image` for a URL without extension, `as=card` to show an image only as a card)
+- Embed properties as inline properties directly in front of the embed (like inline code): `{float=left width=200}![alt](assets/x.png)` [Fin]
+  - The preview type comes from the target: asset -> `asset.previewType` if set, else `asset.mime`; URL -> file extension; otherwise the default type. `as=<type>` overrides it for one embed (e.g. `as=image` for a URL without extension, `as=card` to show an image only as a card) [Fin]
   - On import the detected preview type is shown and can be changed if it is wrong; a changed type is stored as `asset.previewType` (also changeable later)
-  - Common properties for all types (layout of the preview box): `width`, `height`, `align`, `float`, `caption`. Each preview type registers its own properties in the registry (image: `fit`, `clip`; text: `lines`, `lang`); the builder passes each type only its own, unknown ones are ignored
+  - Common properties for all types (layout of the preview box): `width`, `height`, `align`, `float`, `caption`, `display=block|inline` (default: an embed alone on its line is a block, otherwise inline). Each preview type registers its own properties in the registry (image: `fit`, `clip`; text: `lines`, `lang`); unknown ones are ignored [Fin]
   - Properties that don't fit the type (e.g. the target changed from image to text file) stay in the text without effect; the modal marks them and offers to remove them
 - Image properties:
-  - `width` / `height` in px or %; `width`/`height` attributes always hold the aspect ratio, so the placeholder is right before loading
-  - Both set: `fit` decides how the box is kept, the aspect ratio is always kept (no stretching): `fit=contain` (default, the whole image is visible and scaled into the box) or `fit=cover` (the box is filled, the overflowing part is cut off)
-  - `align=left|center|right` (own block), `float=left|right` (text flows around), neither = inline in the text
-  - `caption="..."` -> `<figure>` + `<figcaption>`
-  - `clip=x,y,w,h` (each value px or %, e.g. `clip=10%,40,50%,200`): show only a part of the image; the clip counts as the image for size and aspect ratio. Wrapper with `overflow: hidden` (no `object-view-box`, it is Chromium only)
-  - Per-image values (`%` width, clip) as generated CSS rules in a blob stylesheet (CSP-conform), cached by content
+  - `width` / `height` in px or %; `width`/`height` attributes always hold the aspect ratio, so the placeholder is right before loading [Fin]
+  - Both set: `fit` decides how the box is kept, the aspect ratio is always kept (no stretching): `fit=contain` (default, the whole image is visible and scaled into the box) or `fit=cover` (the box is filled, the overflowing part is cut off) [Fin]
+  - `align=left|center|right` (own block), `float=left|right` (text flows around), neither = inline in the text [Fin]
+  - `caption="..."` -> `<figure>` + `<figcaption>` [Fin]
+  - `clip=x,y,w,h` (each value px or %, e.g. `clip=10%,40,50%,200`): show only a part of the image; the clip counts as the image for size and aspect ratio. Wrapper with `overflow: hidden` (no `object-view-box`, it is Chromium only) [Fin]
+  - Per-image values (`%` width, clip) as generated CSS rules in a blob stylesheet (CSP-conform), cached by content [Fin]
 - Text / code assets get a syntax definition assigned (project languages or presets, same names as `lang=` of code blocks), stored in the asset's `meta`; preset from the file extension on import, changeable on import and later. Used by the excerpt and the fullscreen modal
-- Text / code properties: `lines=N` (length of the excerpt, fixed default), `lang` (overrides the asset's syntax definition for one embed; for URLs the default comes from the extension)
+- Text / code properties: `lines=N` (length of the excerpt, default 8), `lang` (overrides the asset's syntax definition for one embed; for URLs the default comes from the extension) [Fin]
+- Editor: syntax highlighting of embeds (`{props}![alt](target)`) and autocompletion (asset names after `](assets/`, properties of the embed's type in `{...}`)
 - Embeds as a new type in the structure edit modal (`StructureEditModal`): resolves the preview type like the builder and shows the common fields plus the fields of the type. Image: clip editor: `x`/`y`/`w`/`h` inputs above a preview of the whole image, draw / move / resize the clip rect on the image, inputs and rect stay in sync, px/% toggle, area outside the clip darkened
 
 ### PRIORITY 4 — Diagrams

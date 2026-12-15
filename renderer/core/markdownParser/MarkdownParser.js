@@ -11,6 +11,7 @@ import { extractTocs, buildTocs } from './Toc.js';
 import { extractFootnoteDefinitions, buildFootnotes, appendFootnotes } from './Footnotes.js';
 import { applyTagFilter } from '@core/tags/TagFilter.js';
 import { parseInlineFormatting, parseLinks, parseLinkAnchors, parseReferenceLinks, parseCheckMarks } from './Inline.js';
+import { extractEmbeds, restoreEmbedsAsync, wrapEmbedLine, EMBED_LINE_REGEX_SOURCE } from './Embeds.js';
 
 // Entry point of the parser: context, pipeline and public API. The transforms
 // are split by element into the other modules of this folder.
@@ -23,6 +24,11 @@ export { TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, MAX_TABLE_LINE_WID
 export { TOC_STYLES } from './Toc.js';
 export { LIST_BULLETS } from './Lists.js';
 export { ESCAPE_REGEX } from './ParserUtils.js';
+export { buildEmbedCss, findEmbedLanguages, resolveEmbedTarget } from './Embeds.js';
+export {
+  registerEmbedType, getEmbedType, getEmbedTypeIds, resolveEmbedType, getEmbedTypeProps,
+  EMBED_COMMON_PROPS, EMBED_TEXT_DEFAULT_LINES
+} from './EmbedTypes.js';
 
 /**
  * @typedef {Object} ParseContext
@@ -33,6 +39,8 @@ export { ESCAPE_REGEX } from './ParserUtils.js';
  * @property {number[]|null} lineMap - Source line of every line left after removing comments
  * @property {number[]|null} tagLineMap - Source line of every line left by the tag filter
  * @property {BlockProperties[]} properties - Property blocks of non-code elements
+ * @property {Object[]} embeds        - `![alt](target)` embeds, referenced by \x00EMBED<i>\x00 (Embeds.js)
+ * @property {import('@data/AssetCache.js').AssetCache|null} assets - loaded asset bytes / URLs
  */
 
 /**
@@ -56,6 +64,7 @@ function createContext(source, theme = null, project = null, options = null) {
     footnoteLabels: [], // labels of [^label]: definitions, referenced by \x05FN<i>\x05 line prefixes
     footnotesHTML: '',  // list of the used footnotes, appended after the paragraphs
     sections: [],       // { open } of ::: sections, referenced by \x06S<i>\x06 placeholder lines
+    embeds: [],         // { props, alt, title, target } of embeds, referenced by \x00EMBED<i>\x00 (Embeds.js)
   };
 
   const addOption = ({ field, defaultValue, validationFn, errorMsg }) => {
@@ -86,6 +95,15 @@ function createContext(source, theme = null, project = null, options = null) {
     defaultValue: null,
     validationFn: value => typeof value === 'string',
     errorMsg: 'nodeId is not a string. Using null.'
+  });
+
+  // asset URLs / bytes of embeds (getUrl, load, isMissing like AssetCache); default: the cache
+  // of the open project, none for other projects
+  addOption({
+    field: 'assets',
+    defaultValue: null,
+    validationFn: value => typeof value?.getUrl === 'function' && typeof value?.load === 'function',
+    errorMsg: 'assets has no getUrl / load. Using null.'
   });
 
   // adds data-line="<source line>" to every top-level block (preview scroll sync)
@@ -186,6 +204,11 @@ function parseHeadings(ctx) {
 
 const EMPTY_LINE_HTML = '<div class="md-empty-line"></div>';
 
+// blocks that share a segment with text (no blank line between), split out by parseParagraphs
+const PARAGRAPH_BLOCK_SPLIT_REGEX = new RegExp(
+  String.raw`(\x00CODEBLOCK_\d+\x00|^<h[1-6][ >].*<\/h[1-6]>$|^<ul[ >].*<\/ul>$|^<ol>.*<\/ol>$|^<div class="doc-toc[^"]*">.*<\/div>$|^<details class="doc-section".*$|^<\/div><\/details>$|`
+  + EMBED_LINE_REGEX_SOURCE + ')', 'm');
+
 /**
  * Wraps text blocks into paragraphs.
  * The first blank line between two blocks only separates them; every
@@ -199,6 +222,10 @@ function parseParagraphs(ctx) {
 
     if (!segment)
       return '';
+
+    const embedLine = wrapEmbedLine(segment);
+    if (embedLine)
+      return embedLine;
 
     const isBlock = /^<(h[1-6]|ul|ol|blockquote|pre|div|table|hr|p|details)/.test(segment) || segment === SECTION_CLOSE_HTML;
     const isCodeRef = /^\x00CODEBLOCK_\d+\x00$/.test(segment);
@@ -230,7 +257,7 @@ function parseParagraphs(ctx) {
     // A code block, heading or list directly next to text (no blank line) shares
     // its segment, so split it out and wrap the text around it separately.
     // section tags (buildSections) are always their own segment
-    part.split(/(\x00CODEBLOCK_\d+\x00|^<h[1-6][ >].*<\/h[1-6]>$|^<ul[ >].*<\/ul>$|^<ol>.*<\/ol>$|^<div class="doc-toc[^"]*">.*<\/div>$|^<details class="doc-section".*$|^<\/div><\/details>$)/m)
+    part.split(PARAGRAPH_BLOCK_SPLIT_REGEX)
       .map(wrapSegment)
       .filter(Boolean)
       .forEach((html, n) => {
@@ -284,6 +311,7 @@ const SYNC_TRANSFORM_PIPELINE  = [
   { name: 'sections',              fn: extractSections        },
   { name: 'footnote-definitions',  fn: extractFootnoteDefinitions },
   { name: 'extract-inline-code',   fn: extractInlineCode      },
+  { name: 'embeds',                fn: extractEmbeds          },
   { name: 'escape-html',           fn: escapeHtmlChars        },
   { name: 'section-tags',          fn: buildSections          },
   { name: 'tables',                fn: parseTables            },
@@ -319,6 +347,7 @@ const SYNC_TRANSFORM_PIPELINE  = [
  * @param {string} [options.nodeId] - Node being parsed (unique link anchor ids).
  * @param {boolean} [options.lineAnchors] - Adds data-line (source line, 0-based) to every top-level block.
  * @param {Set<string>|string[]|null} [options.activeTags] - Tag filter (@core/tags/TagFilter.js), null: unfiltered
+ * @param {Object} [options.assets] - asset URLs / bytes for embeds (AssetCache API), default: the open project's cache
  * @returns {Promise<string>} The generated HTML.
  */
 export async function parseMarkdownAsync(source, theme = null, project = null, options = null) {
@@ -343,6 +372,7 @@ export async function parseMarkdownAsync(source, theme = null, project = null, o
   }
 
   ctx = await restoreCodeBlocksAsync(ctx);
+  ctx = await restoreEmbedsAsync(ctx);
   return ctx.html;
 }
 

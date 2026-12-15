@@ -8,7 +8,7 @@
 
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
-import { findNode } from '@data/ProjectManager.js';
+import { findNode, getOpenProject } from '@data/ProjectManager.js';
 import { findAsset, findAssetByName, findAssetLinks, getAssetBlob } from '@data/AssetManager.js';
 
 /** Queue priorities, higher loads first. */
@@ -42,6 +42,11 @@ export class AssetCache {
   /** @returns {string|null} object URL if loaded */
   getUrl(assetId) {
     return this._entries.get(assetId)?.result?.url ?? null;
+  }
+
+  /** @returns {boolean} loaded already and not found */
+  isMissing(assetId) {
+    return this._entries.get(assetId)?.state === 'missing';
   }
 
   /** @returns {Blob|null} bytes if loaded */
@@ -175,6 +180,29 @@ export function disposeAssetCache(project) {
   project?.session?.assetCache?.dispose();
   if (project?.session)
     project.session.assetCache = null;
+}
+
+/**
+ * Answers the 'assets:pending' message of a document runtime (SharedRuntime.js):
+ * loads each asset with priority `needed` and sends its URL back. Only for the
+ * open project (its cache is disposed on close).
+ * @param {MessageEvent} event - from a preview iframe of the app
+ * @param {Object} project - the project the document was built from
+ * @returns {boolean} the message was an asset request
+ */
+export function answerAssetRequest(event, project) {
+  const msg = event.data;
+  if (msg?.source !== 'doc-assets' || msg.type !== 'assets:pending')
+    return false;
+  if (!Array.isArray(msg.ids) || !project || project !== getOpenProject())
+    return true;
+
+  const cache = getAssetCache(project);
+  for (const assetId of msg.ids) {
+    cache.load(assetId, ASSET_PRIORITY.needed).then(loaded =>
+      event.source?.postMessage({ source: 'doc-assets', type: 'asset', assetId, url: loaded?.url ?? null }, '*'));
+  }
+  return true;
 }
 
 let _openProject = null;

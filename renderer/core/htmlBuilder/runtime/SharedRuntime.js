@@ -256,3 +256,47 @@ function initKeyForward() {
     } catch (err) {}
   });
 }
+
+// -- Embeds not loaded yet ------------------------------------------------
+// Images without src (data-asset-pending): the app answers 'assets:pending' with
+// an 'asset' message per id once it is loaded (url null: bytes not found).
+var ASSET_SOURCE = 'doc-assets';
+var assetUrls = {};
+
+function applyAssetTo(el, url) {
+  el.removeAttribute('data-asset-pending');
+  el.classList.remove('embed--loading');
+  if (url) {
+    el.alt = el.getAttribute('data-alt') || '';
+    el.src = url;
+  } else {
+    el.classList.add('embed--missing');
+  }
+}
+
+// root: the shown content; URLs already received are set right away
+function requestPendingAssets(root) {
+  var ids = [];
+  root.querySelectorAll('[data-asset-pending]').forEach(function (el) {
+    var id = el.getAttribute('data-asset-id');
+    if (Object.prototype.hasOwnProperty.call(assetUrls, id))
+      applyAssetTo(el, assetUrls[id]);
+    else if (ids.indexOf(id) === -1)
+      ids.push(id);
+  });
+  if (ids.length && window.parent !== window)
+    window.parent.postMessage({ source: ASSET_SOURCE, type: 'assets:pending', ids: ids }, '*');
+}
+
+function initAssetLoading() {
+  window.addEventListener('message', function (e) {
+    var msg = e.data;
+    if (!msg || msg.source !== ASSET_SOURCE || msg.type !== 'asset')
+      return;
+    assetUrls[msg.assetId] = msg.url;
+    document.querySelectorAll('[data-asset-pending]').forEach(function (el) {
+      if (el.getAttribute('data-asset-id') === msg.assetId)
+        applyAssetTo(el, msg.url);
+    });
+  });
+}

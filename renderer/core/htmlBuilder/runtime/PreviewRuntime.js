@@ -121,4 +121,6 @@ window.docPreview = {
   scrollByLines: scrollByLines
 };
 
+initAssetLoading();
+requestPendingAssets(document);
 window.parent.postMessage({ source: SOURCE, type: 'ready' }, '*');

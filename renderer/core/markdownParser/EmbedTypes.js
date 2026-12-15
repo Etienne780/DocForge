@@ -1,0 +1,329 @@
+// Preview types of embeds (`![alt](target)`): a type per kind of target, the
+// default card for everything else. New types: registerEmbedType().
+
+import { escapeHTML } from '@common/Common.js';
+import { IMAGE_MIME_TYPES, TEXT_MIME_TYPES } from '@core/MimeTypes.js';
+import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
+import { renderCodeExcerpt } from './CodeBlocks.js';
+
+/**
+ * @typedef {Object} EmbedTarget
+ * @property {'asset'|'url'|'other'} kind
+ * @property {string}       href   - the target as written (without <>)
+ * @property {string}       name   - asset: file name; url: last path segment or the domain
+ * @property {string}       ext    - file extension, lower case, '' if none
+ * @property {string}       mime   - asset: asset.mime; url: from the extension
+ * @property {Object|null}  asset  - asset entry, null if not in the project
+ * @property {string}       [domain] - url
+ */
+
+/**
+ * @typedef {Object} EmbedRenderEnv
+ * @property {Object}  embed     - { props, alt, title, target: EmbedTarget }
+ * @property {Object}  ctx       - parse context (project, assets, theme, ...)
+ * @property {'block'|'inline'} markup - block: may use block elements (own line), inline: only <span>s
+ * @property {'block'|'inline'} display
+ * @property {(extra?: string[]) => string} classes - layout classes (display, align, float) + extra
+ * @property {(css: string) => string} rule - registers a generated CSS rule (`&` = the element), returns its class
+ */
+
+/**
+ * @typedef {Object} EmbedType
+ * @property {string}   id
+ * @property {string[]} props  - own properties (besides the common ones)
+ * @property {(target: EmbedTarget, ctx: Object) => boolean} matches - detected for this target
+ * @property {(env: EmbedRenderEnv) => string|Promise<string>|null} render - null: render as card
+ */
+
+/** Properties every type takes: layout of the preview box. */
+export const EMBED_COMMON_PROPS = Object.freeze(['width', 'height', 'align', 'float', 'caption', 'display', 'as']);
+
+export const EMBED_CARD_TYPE = 'card';
+
+/** @type {EmbedType[]} checked in order, the card last */
+const _types = [];
+
+/**
+ * Adds a preview type, checked before the ones added earlier (except the card).
+ * @param {EmbedType} type
+ */
+export function registerEmbedType(type) {
+  const index = _types.findIndex(t => t.id === type.id);
+  if (index !== -1)
+    _types.splice(index, 1);
+  _types.unshift(type);
+}
+
+/** @returns {EmbedType|null} */
+export function getEmbedType(id) {
+  return _types.find(t => t.id === id) ?? null;
+}
+
+/** @returns {string[]} ids of all types */
+export function getEmbedTypeIds() {
+  return _types.map(t => t.id);
+}
+
+/**
+ * The preview type of an embed: `as=` if it names a type, else the asset's
+ * previewType, else detected from the target.
+ * @param {EmbedTarget} target
+ * @param {Object<string, string|true>} props
+ * @param {Object} ctx
+ * @returns {EmbedType}
+ */
+export function resolveEmbedType(target, props, ctx) {
+  const forced = typeof props.as === 'string' ? getEmbedType(props.as) : null;
+  if (forced)
+    return forced;
+  const chosen = target.asset?.previewType ? getEmbedType(target.asset.previewType) : null;
+  if (chosen)
+    return chosen;
+  return _types.find(t => t.id !== EMBED_CARD_TYPE && t.matches(target, ctx)) ?? getEmbedType(EMBED_CARD_TYPE);
+}
+
+/** Properties of an embed that its type uses (common + own). */
+export function getEmbedTypeProps(type) {
+  return [...EMBED_COMMON_PROPS, ...(type?.props ?? [])];
+}
+
+// ─── Lengths ─────────────────────────────────────────────────────────────────
+
+/**
+ * '200' / '200px' / '50%' -> { value, unit }
+ * @returns {{ value: number, unit: 'px'|'%' }|null}
+ */
+export function parseEmbedLength(text) {
+  const match = typeof text === 'string' ? text.trim().match(/^(\d+(?:\.\d+)?)(px|%)?$/) : null;
+  return match ? { value: Number(match[1]), unit: match[2] === '%' ? '%' : 'px' } : null;
+}
+
+const _cssLength = length => `${_round(length.value)}${length.unit}`;
+const _round = value => Math.round(value * 1000) / 1000;
+
+// ─── Image ───────────────────────────────────────────────────────────────────
+
+/**
+ * clip=x,y,w,h (px of the original or %) -> fractions of the original image.
+ * @returns {{ x: number, y: number, w: number, h: number }|null} null if invalid,
+ *   or px values without the original size
+ */
+export function parseEmbedClip(text, size) {
+  const parts = typeof text === 'string' ? text.split(',').map(parseEmbedLength) : [];
+  if (parts.length !== 4 || parts.some(p => !p))
+    return null;
+
+  const fraction = (part, full) => part.unit === '%' ? part.value / 100 : (full ? part.value / full : null);
+  const [x, y, w, h] = [
+    fraction(parts[0], size?.width), fraction(parts[1], size?.height),
+    fraction(parts[2], size?.width), fraction(parts[3], size?.height),
+  ];
+  if ([x, y, w, h].some(v => v === null) || w <= 0 || h <= 0)
+    return null;
+
+  const cx = Math.min(Math.max(x, 0), 1);
+  const cy = Math.min(Math.max(y, 0), 1);
+  return { x: cx, y: cy, w: Math.min(w, 1 - cx) || w, h: Math.min(h, 1 - cy) || h };
+}
+
+/** Original size of an image asset (meta, filled on import), null if unknown. */
+function _imageSize(target) {
+  const meta = target.asset?.meta;
+  return meta?.width > 0 && meta?.height > 0 ? { width: meta.width, height: meta.height } : null;
+}
+
+function _isImage(target) {
+  return IMAGE_MIME_TYPES.includes(target.mime);
+}
+
+function renderImage(env) {
+  const { embed, ctx } = env;
+  const { target, props } = embed;
+
+  let src = null;
+  let pending = false;
+  if (target.kind === 'asset') {
+    const id = target.asset.id;
+    if (ctx.assets?.isMissing?.(id))
+      return null;
+    src = ctx.assets?.getUrl(id) ?? null;
+    if (!src) {
+      pending = true;
+      ctx.assets?.load(id);
+    }
+  } else if (target.kind === 'url' && /^https:/i.test(target.href)) {
+    src = target.href;
+  } else {
+    return null;
+  }
+
+  const size = _imageSize(target);
+  const clip = size ? parseEmbedClip(props.clip, size) : null;
+  // size of what is shown: the clip counts as the image
+  const shown = size ? { width: size.width * (clip?.w ?? 1), height: size.height * (clip?.h ?? 1) } : null;
+  const width = parseEmbedLength(props.width);
+  const height = parseEmbedLength(props.height);
+  const cover = props.fit === 'cover';
+  const caption = typeof props.caption === 'string' && props.caption ? props.caption : null;
+  // a % width with caption is the width of the figure, the image fills it
+  const widthOnFigure = !!caption && width?.unit === '%';
+
+  const boxCss = [];
+  if (width && !widthOnFigure)
+    boxCss.push(`width: ${_cssLength(width)};`);
+  if (widthOnFigure)
+    boxCss.push('width: 100%;');
+  if (height)
+    boxCss.push(`height: ${_cssLength(height)};`);
+
+  const attrs = [];
+  if (shown)
+    attrs.push(`width="${Math.round(shown.width)}" height="${Math.round(shown.height)}"`);
+  const alt = escapeHTML(embed.alt);
+  const title = embed.title ? ` title="${escapeHTML(embed.title)}"` : '';
+  const srcAttr = src
+    ? `src="${escapeHTML(src)}" alt="${alt}"`
+    : `alt="" data-alt="${alt}" data-asset-id="${escapeHTML(target.asset.id)}" data-asset-pending`;
+  const loading = pending ? ' embed--loading' : '';
+
+  let box;
+  if (!clip) {
+    if (width && height)
+      boxCss.push(`object-fit: ${cover ? 'cover' : 'contain'};`);
+    const cls = boxCss.length ? ' ' + env.rule(`& { ${boxCss.join(' ')} }`) : '';
+    const imgClasses = caption ? `embed-img${cls}${loading}` : env.classes(['embed--image', 'embed-img', cls.trim(), loading.trim()]);
+    box = `<img class="${imgClasses}" ${srcAttr} ${attrs.join(' ')}${title}>`;
+  } else {
+    const ratio = shown.width / shown.height;
+    const imgRule = `& img { width: ${_round(100 / clip.w)}%; height: ${_round(100 / clip.h)}%;`
+      + ` left: ${_round(-clip.x / clip.w * 100)}%; top: ${_round(-clip.y / clip.h * 100)}%; }`;
+    const img = `<img class="embed-clip__img${loading}" ${srcAttr} ${attrs.join(' ')}${title}>`;
+
+    if (width && height) {
+      // the box has the given size, the clip is fit into it
+      const fn = cover ? 'max' : 'min';
+      const inner = env.rule(`& { aspect-ratio: ${_round(ratio)}; width: ${fn}(100cqw, ${_round(ratio * 100)}cqh); } ${imgRule}`);
+      const frame = env.rule(`& { ${boxCss.join(' ')} }`);
+      const frameClasses = caption ? `embed-clip-frame ${frame}` : env.classes(['embed--image', 'embed-clip-frame', frame]);
+      box = `<span class="${frameClasses}"><span class="embed-clip ${inner}">${img}</span></span>`;
+    } else {
+      if (!width && !height)
+        boxCss.push(`width: ${Math.round(shown.width)}px;`);
+      const cls = env.rule(`& { aspect-ratio: ${_round(ratio)}; ${boxCss.join(' ')} } ${imgRule}`);
+      const clipClasses = caption ? `embed-clip ${cls}` : env.classes(['embed--image', 'embed-clip', cls]);
+      box = `<span class="${clipClasses}">${img}</span>`;
+    }
+  }
+
+  if (!caption)
+    return box;
+
+  const figureRule = widthOnFigure ? env.rule(`& { width: ${_cssLength(width)}; }`) : '';
+  const figureClasses = env.classes(['embed--image', 'embed-figure', figureRule]);
+  return env.markup === 'block'
+    ? `<figure class="${figureClasses}">${box}<figcaption class="embed-caption">${escapeHTML(caption)}</figcaption></figure>`
+    : `<span class="${figureClasses}">${box}<span class="embed-caption">${escapeHTML(caption)}</span></span>`;
+}
+
+// ─── Text / code ─────────────────────────────────────────────────────────────
+
+/** Lines of the excerpt without `lines=`. */
+export const EMBED_TEXT_DEFAULT_LINES = 8;
+const MAX_EMBED_TEXT_LINES = 500;
+
+/** Syntax definition name of a text embed: `lang=`, the asset's meta.lang, else the extension. */
+export function getEmbedTextLanguage(target, props, ctx) {
+  if (typeof props.lang === 'string' && props.lang)
+    return props.lang;
+  if (typeof target.asset?.meta?.lang === 'string' && target.asset.meta.lang)
+    return target.asset.meta.lang;
+  return target.ext && findSyntaxDefinitionByName(target.ext, ctx.project?.languages) ? target.ext : null;
+}
+
+function _isText(target, ctx) {
+  if (TEXT_MIME_TYPES.includes(target.mime) || target.mime.startsWith('text/'))
+    return true;
+  return !target.mime && !!target.ext && !!findSyntaxDefinitionByName(target.ext, ctx.project?.languages);
+}
+
+/** decoded text of a blob, read once */
+const _blobTexts = new WeakMap();
+
+async function _readText(blob) {
+  if (!_blobTexts.has(blob))
+    _blobTexts.set(blob, blob.text());
+  return _blobTexts.get(blob);
+}
+
+async function renderText(env) {
+  const { embed, ctx } = env;
+  const { target, props } = embed;
+  // only own assets are read; a code block doesn't fit into a line of text
+  if (target.kind !== 'asset' || env.markup !== 'block' || env.display !== 'block' || !ctx.assets)
+    return null;
+
+  const loaded = await ctx.assets.load(target.asset.id);
+  if (!loaded)
+    return null;
+
+  const count = Math.min(Math.max(parseInt(props.lines, 10) || EMBED_TEXT_DEFAULT_LINES, 1), MAX_EMBED_TEXT_LINES);
+  const lines = (await _readText(loaded.blob)).replace(/\r\n?/g, '\n').split('\n');
+  if (lines.length > 1 && lines[lines.length - 1] === '')
+    lines.pop();
+  const rest = lines.length - count;
+
+  const code = await renderCodeExcerpt(lines.slice(0, count).join('\n'), getEmbedTextLanguage(target, props, ctx), target.name, ctx);
+  const width = parseEmbedLength(props.width);
+  const widthRule = width ? env.rule(`& { width: ${_cssLength(width)}; }`) : '';
+  const more = rest > 0 ? `<div class="embed-text__more">+${rest} lines</div>` : '';
+  return `<div class="${env.classes(['embed--text', widthRule])}" data-asset-id="${escapeHTML(target.asset.id)}">${code}${more}</div>`;
+}
+
+// ─── Card (default) ──────────────────────────────────────────────────────────
+
+/**
+ * Card of a target: name / domain, the link and an icon, nothing is fetched.
+ * Also shown for targets a type can't show and for missing assets.
+ * @param {EmbedRenderEnv} env
+ * @param {Object} [options]
+ * @param {boolean} [options.missing] - the asset or its bytes are not found
+ */
+export function renderEmbedCard(env, { missing = false } = {}) {
+  const { target } = env.embed;
+  const badge = escapeHTML((target.ext || (target.kind === 'url' ? 'url' : 'file')).slice(0, 4).toUpperCase());
+  const title = escapeHTML(env.embed.alt || target.name || target.href);
+  const sub = missing
+    ? 'Asset not found'
+    : target.kind === 'url' ? target.domain ?? target.href : target.name;
+  const classes = env.classes(['embed--card', missing ? 'embed-card--missing' : '']);
+  const body = `<span class="embed-card__icon">${badge}</span>`
+    + `<span class="embed-card__body"><span class="embed-card__title">${title}</span>`
+    + `<span class="embed-card__sub">${escapeHTML(sub)}</span></span>`;
+
+  if (target.kind === 'url' && !missing)
+    return `<a class="${classes}" href="${escapeHTML(target.href)}" target="_blank" rel="noopener" title="${escapeHTML(target.href)}">${body}</a>`;
+  return `<span class="${classes}" title="${escapeHTML(target.href)}">${body}</span>`;
+}
+
+// ─── Built-in types ──────────────────────────────────────────────────────────
+
+_types.push(
+  {
+    id: 'image',
+    props: ['fit', 'clip'],
+    matches: target => _isImage(target),
+    render: renderImage,
+  },
+  {
+    id: 'text',
+    props: ['lines', 'lang'],
+    matches: (target, ctx) => target.kind === 'asset' && _isText(target, ctx),
+    render: renderText,
+  },
+  {
+    id: EMBED_CARD_TYPE,
+    props: [],
+    matches: () => true,
+    render: env => renderEmbedCard(env),
+  },
+);

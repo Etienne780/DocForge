@@ -126,6 +126,20 @@ async function renderFencedCodeBlock(block, ctx) {
 }
 
 /**
+ * Renders code like a fenced code block (excerpt of a text embed).
+ * @param {string} code
+ * @param {string|null} langName
+ * @param {string|null} label - text of the tag, null: the language
+ * @param {ParseContext} ctx
+ * @returns {Promise<string>}
+ */
+export async function renderCodeExcerpt(code, langName, label, ctx) {
+  const block = { langName, code, isDiff: false, properties: { props: label ? { label } : {}, targets: [] } };
+  const { html, recognized } = await renderCodeBlockBody(block, ctx);
+  return buildCodeBlockHTML(html, block, recognized, ctx.tabSize);
+}
+
+/**
  * Renders the <pre> of a fenced code block (highlighted if the language is known).
  * @returns {Promise<{ html: string, recognized: boolean|null }>}
  */

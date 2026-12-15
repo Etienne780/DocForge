@@ -12,6 +12,7 @@ import { findNodeInProject, updateLinkUsagesForNode, findLinkBySlug, getLinkStat
 import { getCurrentTheme } from '@data/DocThemeManager.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
+import { answerAssetRequest } from '@data/AssetCache.js';
 import { debounce, setIframeContent, getProjectTabSize, escapeHTML } from '@common/Common.js'
 import { addTabIndenting, addLineBreakIndenting } from '@common/UIUtils.js';
 import {
@@ -189,15 +190,19 @@ export default class DocEditorArea extends Component {
 
   // ─── Reference links ──────────────────────────────────────────────────────
 
-  /** Clicks on [[slug]] links in the preview: select the target entry and scroll to the anchor. */
+  /**
+   * Clicks on [[slug]] links in the preview: select the target entry and scroll to the anchor.
+   * Embeds not loaded yet: send each asset's URL once it is loaded.
+   */
   _handlePreviewMessage(e) {
     const preview = this.element('preview-pane');
     if (!preview || e.source !== preview.contentWindow)
       return;
-    if (e.data?.source !== 'doc-preview' || e.data.type !== 'ref')
+    if (answerAssetRequest(e, this._activeProject))
       return;
 
-    this._openNode(e.data.nodeId, e.data.anchor);
+    if (e.data?.source === 'doc-preview' && e.data.type === 'ref')
+      this._openNode(e.data.nodeId, e.data.anchor);
   }
 
   /** Selects an entry in any tab and scrolls the preview to an anchor element id. */

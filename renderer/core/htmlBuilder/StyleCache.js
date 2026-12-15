@@ -4,6 +4,7 @@ import { DOC_THEME_BLOB_SECTION, getLanguageStyleId } from '@data/DocThemeManage
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
 import { buildCombinedCSS } from './ThemeCss.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
+import { buildEmbedCss, findEmbedLanguages } from '@core/markdownParser/MarkdownParser.js';
 
 // ─── Theme & Language Style Cache ─────────────────────────────────────────────
 
@@ -84,7 +85,7 @@ export function getCachedThemeStyleContent(theme) {
 }
 
 export function getCachedLanguageStyle(project, content, theme, type) {
-  const tags = _getLanguageTagsByText(content);
+  const tags = [..._getLanguageTagsByText(content), ...findEmbedLanguages(content, project)];
   const results = new Set();
 
   if (!theme || !project)
@@ -127,6 +128,37 @@ function _getLanguageTagsByText(text) {
     tags.push(m[1]);
 
   return tags;
+}
+
+// ─── Embed Styles ──────────────────────────────────────────────────────────────
+
+/** generated embed CSS -> blob URL, the oldest are revoked */
+const _embedStyleUrls = new Map();
+const MAX_EMBED_STYLES = 32;
+
+/**
+ * Stylesheet link with the generated embed rules (sizes, clip) a document uses.
+ * @param {string} html - the document body
+ * @returns {string} '' if it has none
+ */
+export function buildEmbedStyleLink(html) {
+  const css = buildEmbedCss(html);
+  if (!css)
+    return '';
+
+  let url = _embedStyleUrls.get(css);
+  if (url) {
+    _embedStyleUrls.delete(css);
+  } else {
+    url = URL.createObjectURL(new Blob([css], { type: MIME_TYPE.css }));
+    if (_embedStyleUrls.size >= MAX_EMBED_STYLES) {
+      const [oldCss, oldUrl] = _embedStyleUrls.entries().next().value;
+      URL.revokeObjectURL(oldUrl);
+      _embedStyleUrls.delete(oldCss);
+    }
+  }
+  _embedStyleUrls.set(css, url);
+  return `<link rel="stylesheet" href="${url}">`;
 }
 
 export function revokeThemeCache(id) {

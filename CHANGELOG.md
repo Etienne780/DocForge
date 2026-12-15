@@ -113,6 +113,7 @@
 - Storage: `LocalStorageAdapter` renamed to `WebStorageAdapter`, subscribe / `*Once` option `storageClass` (`STORAGE_CLASS`), web stores `large` slots (recent projects, project presets, backups) in IndexedDB; blob API `saveBlob()` / `loadBlob()` / `deleteBlob()` / `deleteBlobs()`; IPC `fs:writeBinary` / `fs:readBinary`
 - MIME types as constants in `@core/MimeTypes.js` (`MIME_TYPE`, `IMAGE_MIME_TYPES`, `TEXT_MIME_TYPES`)
 - `.dfproj` is a ZIP (`project.json` + `assets/`, `@core/ProjectArchive.js`), old JSON files are still read; folder projects got `assets/`; asset bytes of web projects, templates and backups as storage blobs; `AssetCache` (object URLs, priority queue, event `asset:loaded`)
+- Embeds `{props}![alt](target)` (`markdownParser/Embeds.js`, preview types in `EmbedTypes.js`, `registerEmbedType()`), generated embed CSS (`buildEmbedCss()`, `exportCss/Embeds.css`); CSP `img-src` allows `https:`
 - The web version can now store much larger projects, templates and backups, it is no longer limited by the small browser storage
 
 ## Version 2.5.0 — 2026-11-28

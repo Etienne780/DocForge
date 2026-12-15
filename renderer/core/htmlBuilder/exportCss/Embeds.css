@@ -1,0 +1,212 @@
+/* -- Embeds ---------------------------------------------------------------- */
+/* ![alt](target) previews (markdownParser/Embeds.js). Sizes and clips are
+   generated rules (.emb-<hash>), these are the shared ones. */
+
+/* an embed-only line */
+.embed-line {
+  margin: 0 0 var(--gap-p, 14px);
+}
+
+.embed {
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.embed--block {
+  display: block;
+}
+
+.embed--inline {
+  display: inline-block;
+}
+
+.embed--align-left {
+  margin-right: auto;
+}
+
+.embed--align-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.embed--align-right {
+  margin-left: auto;
+}
+
+.embed--float-left {
+  float: left;
+  margin: 0 1em 0.5em 0;
+}
+
+.embed--float-right {
+  float: right;
+  margin: 0 0 0.5em 1em;
+}
+
+/* -- Image -- */
+.embed-img {
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* not loaded yet: the box keeps its size (width / height attributes) */
+.embed--loading {
+  background: var(--bg2);
+  border-radius: 4px;
+  min-width: 48px;
+  min-height: 32px;
+}
+
+/* bytes not found after the preview was built */
+.embed--missing {
+  outline: 2px dashed var(--code-diff-removed, var(--brd));
+  outline-offset: -2px;
+}
+
+/* clip: the box shows a part of the image, the image is moved and scaled in it */
+.embed-clip {
+  position: relative;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.embed--block.embed-clip,
+.embed-figure .embed-clip {
+  display: block;
+}
+
+.embed--inline.embed-clip {
+  display: inline-block;
+}
+
+.embed-clip__img {
+  position: absolute;
+  max-width: none;
+  object-fit: contain;
+}
+
+/* clip with width and height: the clip is fit into the box (fit=contain / cover) */
+.embed-clip-frame {
+  container-type: size;
+  overflow: hidden;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.embed--block.embed-clip-frame,
+.embed-figure .embed-clip-frame {
+  display: flex;
+}
+
+.embed--inline.embed-clip-frame {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.embed-clip-frame > .embed-clip {
+  flex: none;
+}
+
+/* caption: the figure is as wide as the image, the caption wraps below it */
+.embed-figure {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.embed-figure.embed--block {
+  display: table;
+}
+
+.embed-figure.embed--inline {
+  display: inline-table;
+}
+
+.embed-figure .embed-img {
+  display: block;
+}
+
+.embed-caption {
+  display: table-caption;
+  caption-side: bottom;
+  padding-top: 6px;
+  font-size: 0.9em;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* -- Text / code excerpt -- */
+.embed--text > .code-block-wrapper {
+  margin-bottom: 0;
+}
+
+.embed-text__more {
+  padding: 4px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+/* -- Card (default) -- */
+.embed--card {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--brd);
+  border-radius: 6px;
+  background: var(--bg2);
+  color: var(--text);
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.embed--card.embed--block {
+  display: flex;
+  width: fit-content;
+}
+
+a.embed--card:hover {
+  border-color: var(--accent);
+}
+
+.embed-card__icon {
+  flex: none;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 0.75em;
+  color: var(--muted);
+}
+
+.embed-card__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.embed-card__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.embed-card__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+.embed-card--missing {
+  border-style: dashed;
+  border-color: var(--code-diff-removed, var(--brd));
+}
+
+.embed-card--missing .embed-card__sub {
+  color: var(--code-diff-removed, var(--muted));
+}

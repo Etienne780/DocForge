@@ -13,6 +13,7 @@ import footnotes from './Footnotes.css?raw';
 import tree from './Tree.css?raw';
 import sections from './Sections.css?raw';
 import tables from './Tables.css?raw';
+import embeds from './Embeds.css?raw';
 import search from './Search.css?raw';
 import print from './Print.css?raw';
 
@@ -27,6 +28,7 @@ export const EXPORT_CSS = [
   tree,
   sections,
   tables,
+  embeds,
   search,
   print,
 ].join('\n');

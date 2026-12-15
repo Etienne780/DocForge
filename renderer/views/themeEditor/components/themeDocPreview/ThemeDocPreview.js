@@ -9,6 +9,7 @@ import { selectTab, createLoadingOverlay, createLoadingStatus } from '@common/UI
 import { getSettingNumber } from '@core/Settings.js';
 import { getFlashMixColor } from '@common/ColorFlash.js';
 import { t } from '@core/i18n/I18n.js';
+import { answerAssetRequest } from '@data/AssetCache.js';
 
 // animated amount of white mixed into the color under the mouse in the theme editor
 const FLASH_AMOUNT_VAR = '--df-flash-amount';
@@ -39,6 +40,13 @@ export default class ThemeDocPreview extends Component {
       tabAction: this._activeSource,
       isParent: false,
     });
+
+    // embeds of the open project that were not loaded yet
+    this._onFrameMessage = e => {
+      if (e.source && (e.source === this._front.contentWindow || e.source === this._back.contentWindow))
+        answerAssetRequest(e, this._getActiveProject());
+    };
+    window.addEventListener('message', this._onFrameMessage);
 
     this._updatePreview = debounce(() => {
       revokeThemeCache(this._activeTheme.id);
@@ -111,6 +119,7 @@ export default class ThemeDocPreview extends Component {
   }
 
   onDestroy() {
+    window.removeEventListener('message', this._onFrameMessage);
     this._flashAnimation?.cancel();
     this._updatePreview?.cancel();
     this._renderToken++;

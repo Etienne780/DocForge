@@ -1,0 +1,228 @@
+// Embeds: `![alt](target)` shows a preview of the target (EmbedTypes.js), with
+// inline properties directly in front: `{float=left width=200}![alt](assets/x.png)`.
+//
+// `embeds` runs after the inline code is extracted (code stays code) and replaces
+// every embed by \x00EMBED<i>\x00. An embed-only line becomes its own block
+// (`<div class="embed-line">`, see parseParagraphs): one embed alone (\x00EMBEDB<i>\x00)
+// is a block, several (\x00EMBEDL<i>\x00) stand side by side. The others stay in the
+// text. restoreEmbedsAsync renders them after the code blocks.
+//
+// Per-embed values (sizes, clip) are generated CSS rules (no inline styles, CSP):
+// registerEmbedRule() gives a class `emb-<hash>`, buildEmbedCss(html) the rules a document uses.
+
+import { hashString } from '@common/Common.js';
+import { session } from '@core/SessionState.js';
+import { PROJECT_ASSETS_DIR } from '@core/AppMeta.js';
+import { getMimeTypeByFileName } from '@core/MimeTypes.js';
+import { findAssetByName } from '@data/AssetManager.js';
+import { getAssetCache } from '@data/AssetCache.js';
+import { parsePropertyBlock } from './Properties.js';
+import { unescapeText } from './Escapes.js';
+import { resolveEmbedType, renderEmbedCard, getEmbedTextLanguage } from './EmbedTypes.js';
+
+// {props}? ![alt](<target> "title"?)
+const EMBED_REGEX = /(\{[^{}\n]*\})?!\[([^\]\n]*)\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+"([^"\n]*)")?\s*\)/g;
+const EMBED_PLACEHOLDER_REGEX = /\x00EMBED([BL]?)(\d+)\x00/g;
+const INLINE_CODE_PLACEHOLDER_REGEX = /\x00INLINECODE(\d+)\x00/g;
+
+/** A line of only embeds, split out of its paragraph (parseParagraphs). */
+export const EMBED_LINE_REGEX_SOURCE = '^(?:[ \\t]*\\x00EMBED\\d+\\x00)+[ \\t]*$';
+const EMBED_ONLY_SEGMENT_REGEX = /^(?:\s*\x00EMBED\d+\x00)+\s*$/;
+
+/**
+ * The target of an embed.
+ * @param {string} raw - as written, <...> allowed
+ * @param {Object|null} project
+ * @returns {import('./EmbedTypes.js').EmbedTarget}
+ */
+export function resolveEmbedTarget(raw, project) {
+  const href = raw.replace(/^<|>$/g, '').trim();
+  const ext = name => (name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
+  const decode = text => { try { return decodeURI(text); } catch { return text; } };
+
+  if (href.toLowerCase().startsWith(`${PROJECT_ASSETS_DIR}/`)) {
+    const name = decode(href.slice(PROJECT_ASSETS_DIR.length + 1));
+    const asset = findAssetByName(project, name);
+    return { kind: 'asset', href, name, ext: ext(name), mime: asset?.mime ?? getMimeTypeByFileName(name), asset };
+  }
+
+  if (/^https?:\/\//i.test(href)) {
+    let url = null;
+    try { url = new URL(href); } catch { /* stays a plain target */ }
+    if (url) {
+      const name = decode(url.pathname.split('/').filter(Boolean).pop() ?? '') || url.hostname;
+      return { kind: 'url', href, name, ext: ext(url.pathname), mime: getMimeTypeByFileName(url.pathname), asset: null, domain: url.hostname };
+    }
+  }
+
+  return { kind: 'other', href, name: decode(href.split('/').pop() ?? href), ext: ext(href), mime: '', asset: null };
+}
+
+/** The assets of the open project (cache), none for other projects (e.g. export copies). */
+function _defaultAssets(project) {
+  return project && project === session.get('openProject') ? getAssetCache(project) : null;
+}
+
+/**
+ * Replaces embeds by placeholders (ctx.embeds[i]). A {...} in front that isn't
+ * valid property syntax stays text.
+ * @param {import('./MarkdownParser.js').ParseContext} ctx
+ * @returns {import('./MarkdownParser.js').ParseContext}
+ */
+export function extractEmbeds(ctx) {
+  if (!ctx.html.includes('!['))
+    return ctx;
+
+  const plain = text => unescapeText((text ?? '').replace(INLINE_CODE_PLACEHOLDER_REGEX, (_, i) => ctx.inlineCodes[i]?.code ?? ''));
+
+  ctx.html = ctx.html.replace(EMBED_REGEX, (match, propsText, alt, target, title) => {
+    const properties = propsText ? parsePropertyBlock(propsText.slice(1, -1)) : null;
+    const props = {};
+    for (const [name, value] of Object.entries(properties?.props ?? {}))
+      props[name] = typeof value === 'string' ? plain(value) : value;
+
+    const i = ctx.embeds.length;
+    ctx.embeds.push({
+      props,
+      alt: plain(alt),
+      title: title ? plain(title) : '',
+      target: resolveEmbedTarget(plain(target), ctx.project),
+    });
+    return `${properties ? '' : propsText ?? ''}\x00EMBED${i}\x00`;
+  });
+
+  if (ctx.embeds.length && ctx.assets === null)
+    ctx.assets = _defaultAssets(ctx.project);
+  return ctx;
+}
+
+/**
+ * Wraps a paragraph segment of only embeds into its own block, null for other segments.
+ * @param {string} segment - trimmed
+ * @returns {string|null}
+ */
+export function wrapEmbedLine(segment) {
+  if (!EMBED_ONLY_SEGMENT_REGEX.test(segment))
+    return null;
+  const mark = segment.match(/\x00EMBED\d+\x00/g).length === 1 ? 'B' : 'L';
+  return `<div class="embed-line">${segment.replace(/\x00EMBED(\d+)\x00/g, `\x00EMBED${mark}$1\x00`)}</div>`;
+}
+
+const ALIGNS = ['left', 'center', 'right'];
+const FLOATS = ['left', 'right'];
+
+/**
+ * Renders one embed.
+ * @param {Object} embed - entry of ctx.embeds
+ * @param {''|'B'|'L'} line - '': in the text, B: alone on its line, L: on a line of only embeds
+ * @param {Object} ctx
+ * @returns {Promise<string>}
+ */
+async function renderEmbed(embed, line, ctx) {
+  // block elements (figure, code) only outside of the text
+  const ownLine = line !== '';
+  const { props, target } = embed;
+  const align = ALIGNS.includes(props.align) ? props.align : null;
+  const float = FLOATS.includes(props.float) ? props.float : null;
+  const display = props.display === 'block' || props.display === 'inline'
+    ? props.display
+    : (align || line === 'B' ? 'block' : 'inline');
+
+  const env = {
+    embed,
+    ctx,
+    markup: ownLine ? 'block' : 'inline',
+    display,
+    classes: (extra = []) => [
+      'embed',
+      `embed--${display}`,
+      align && display === 'block' ? `embed--align-${align}` : '',
+      float ? `embed--float-${float}` : '',
+      ...extra,
+    ].filter(Boolean).join(' '),
+    rule: registerEmbedRule,
+  };
+
+  const missing = () => target.kind === 'other'
+    || (target.kind === 'asset' && (!target.asset || !!ctx.assets?.isMissing?.(target.asset.id)));
+  if (missing())
+    return renderEmbedCard(env, { missing: true });
+
+  const type = resolveEmbedType(target, props, ctx);
+  try {
+    const html = await type.render(env);
+    if (html)
+      return html;
+  } catch (error) {
+    console.warn(`[Embeds] ${type.id} preview of '${target.href}' failed:`, error);
+  }
+  return renderEmbedCard(env, { missing: missing() });
+}
+
+/**
+ * Puts the rendered embeds in place of their placeholders.
+ * @param {import('./MarkdownParser.js').ParseContext} ctx
+ * @returns {Promise<import('./MarkdownParser.js').ParseContext>}
+ */
+export async function restoreEmbedsAsync(ctx) {
+  if (!ctx.embeds.length)
+    return ctx;
+
+  const found = [...ctx.html.matchAll(EMBED_PLACEHOLDER_REGEX)];
+  const rendered = await Promise.all(found.map(([, block, i]) => renderEmbed(ctx.embeds[i], block, ctx)));
+  let n = 0;
+  ctx.html = ctx.html.replace(EMBED_PLACEHOLDER_REGEX, () => rendered[n++]);
+  return ctx;
+}
+
+// ─── Generated CSS ───────────────────────────────────────────────────────────
+
+/** class -> CSS rule text */
+const _rules = new Map();
+
+/**
+ * @param {string} css - rules, `&` stands for the element
+ * @returns {string} class of the element, `emb-<hash>` (same CSS, same class)
+ */
+export function registerEmbedRule(css) {
+  const cls = `emb-${hashString(css)}`;
+  if (!_rules.has(cls))
+    _rules.set(cls, css.replaceAll('&', `.${cls}`));
+  return cls;
+}
+
+/**
+ * The generated rules a document uses.
+ * @param {string} html
+ * @returns {string} CSS, '' if none
+ */
+export function buildEmbedCss(html) {
+  const classes = new Set(html.match(/\bemb-[0-9a-z]+\b/g) ?? []);
+  return [...classes].map(cls => _rules.get(cls)).filter(Boolean).join('\n');
+}
+
+// ─── Languages ───────────────────────────────────────────────────────────────
+
+/**
+ * Syntax definition names of the text embeds in a Markdown text (their
+ * highlight styles must be in the document).
+ * @param {string} content
+ * @param {Object|null} project
+ * @returns {string[]}
+ */
+export function findEmbedLanguages(content, project) {
+  if (!content?.includes('!['))
+    return [];
+  const ctx = { project };
+  const names = new Set();
+  for (const [, propsText, , target] of content.matchAll(EMBED_REGEX)) {
+    const props = (propsText ? parsePropertyBlock(propsText.slice(1, -1)) : null)?.props ?? {};
+    const resolved = resolveEmbedTarget(target, project);
+    if (resolved.kind === 'other' || resolveEmbedType(resolved, props, ctx).id !== 'text')
+      continue;
+    const lang = getEmbedTextLanguage(resolved, props, ctx);
+    if (lang)
+      names.add(lang);
+  }
+  return [...names];
+}

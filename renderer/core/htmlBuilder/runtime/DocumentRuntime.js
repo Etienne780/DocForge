@@ -202,6 +202,7 @@ function loadNode(nodeId, updateUrl, onDone, onContent) {
     dynamicContent.innerHTML = '';
     dynamicContent.appendChild(clone);
     dynamicContent.scrollTop = 0;
+    requestPendingAssets(dynamicContent);
     buildToc();
     onContent?.();
 
@@ -586,6 +587,7 @@ window.docNav = {
 };
 
 // -- Initialization ---------------------------------------
+initAssetLoading();
 var savedTab = null;
 try { 
   savedTab = sessionStorage.getItem('_docActiveTab'); 

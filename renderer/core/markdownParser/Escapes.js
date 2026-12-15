@@ -32,6 +32,16 @@ export function extractEscapes(ctx) {
 }
 
 /**
+ * Turns the escape placeholders of a text back into their plain characters
+ * (text that is HTML-escaped later, e.g. alt text of an embed).
+ * @param {string} text
+ * @returns {string}
+ */
+export function unescapeText(text) {
+  return text.replace(ESCAPE_PLACEHOLDER_REGEX, (_, char) => String.fromCharCode(char.charCodeAt(0) - PLACEHOLDER_OFFSET));
+}
+
+/**
  * Turns the escape placeholders back into their (HTML-escaped) characters.
  * @param {import('./MarkdownParser.js').ParseContext} ctx
  * @returns {import('./MarkdownParser.js').ParseContext}
