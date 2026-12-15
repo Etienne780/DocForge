@@ -7,7 +7,7 @@ import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import { state } from '@core/State.js';
 import { setCheckBox, isCheckedBoxActive } from '@common/UIUtils.js';
-import { getEmbedTypeLabel } from '@data/AssetImport.js';
+import { getEmbedTypeLabel, formatAssetSize, LARGE_ASSET_SIZE } from '@data/AssetImport.js';
 
 const tx = key => escapeHTML(t(`importModals.assetsModal.${key}`));
 
@@ -28,6 +28,10 @@ export function buildImportAssetsModal() {
       <div class="form-group">
         <span class="body-label">${tx('intro')}</span>
         <div class="asset-import-list" data-asset-import-list></div>
+      </div>
+      <div class="form-group form-group--spaced hidden" data-asset-large>
+        <span class="body-label asset-import-warning">${escapeHTML(t('importModals.assetsModal.large', { size: formatAssetSize(LARGE_ASSET_SIZE) }))}</span>
+        <ul class="asset-import-warning__list" data-asset-large-list></ul>
       </div>
       <div class="form-row form-group--spaced">
         <button class="checkbox-element" data-checkbox="true" data-asset-insert></button>
@@ -104,6 +108,11 @@ function _render(modal, items) {
     </div>${rows.join('')}`;
 
   // the syntax definition only matters for text
+  const large = items.filter(item => item.large && !item.existing);
+  modal.querySelector('[data-asset-large]').classList.toggle('hidden', !large.length);
+  modal.querySelector('[data-asset-large-list]').innerHTML = large
+    .map(item => `<li>${escapeHTML(item.name)} (${escapeHTML(formatAssetSize(item.blob.size))})</li>`).join('');
+
   list.querySelectorAll('[data-asset-type]').forEach(select => {
     select.addEventListener('change', () => {
       select.closest('.asset-import-row').querySelector('[data-asset-lang]')

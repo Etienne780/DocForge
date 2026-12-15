@@ -318,6 +318,12 @@ export default {
       en: 'Insert at the cursor',
       de: 'Am Cursor einfügen'
     },
+
+    large: {
+      vars: ['size'],
+      en: 'Large files (from {size}) make saving and loading the project slower and Git repositories bigger:',
+      de: 'Große Dateien (ab {size}) machen das Speichern und Laden des Projekts langsamer und Git-Repositorys größer:'
+    },
   },
 
   styleModal: {

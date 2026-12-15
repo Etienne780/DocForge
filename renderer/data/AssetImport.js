@@ -6,7 +6,7 @@
 // preview type and the meta of that type (image: { width, height }, text: { lang }).
 
 import { eventBus } from '@core/EventBus.js';
-import { t, hasString } from '@core/i18n/I18n.js';
+import { t, hasString, getUiLanguage } from '@core/i18n/I18n.js';
 import { getMimeTypeByFileName } from '@core/MimeTypes.js';
 import { resolveEmbedType } from '@core/markdownParser/MarkdownParser.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
@@ -25,9 +25,23 @@ import {
  * @property {string}      detectedType - preview type detected from the file
  * @property {string}      previewType - chosen preview type (dialog)
  * @property {string|null} lang        - text: syntax definition name
+ * @property {boolean}     large       - new file of LARGE_ASSET_SIZE or more (warning in the dialog)
  */
 
+/** From this size (bytes) the import dialog warns about a file. */
+export const LARGE_ASSET_SIZE = 50 * 1024 * 1024;
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/** Size for the UI: `512 B`, `1,5 KB`, `12 MB`. */
+export function formatAssetSize(bytes) {
+  const format = (value, unit) => `${value.toLocaleString(getUiLanguage(), { maximumFractionDigits: 1 })} ${unit}`;
+  if (!(bytes >= 1024))
+    return format(bytes || 0, 'B');
+  if (bytes < 1024 * 1024)
+    return format(bytes / 1024, 'KB');
+  return format(bytes / (1024 * 1024), 'MB');
+}
 
 /** SHA-256 of the bytes (hex), null if not available. */
 export async function hashBlob(blob) {
@@ -133,14 +147,14 @@ export async function prepareAssetImport(project, files) {
     const hash = await hashBlob(blob);
     const existing = (hash && (project.assets ?? []).find(asset => asset.hash === hash)) || (hash && byHash.get(hash)) || null;
     if (existing) {
-      items.push({ name: existing.name, blob, mime, hash, existing, detectedType: null, previewType: null, lang: null });
+      items.push({ name: existing.name, blob, mime, hash, existing, detectedType: null, previewType: null, lang: null, large: false });
       continue;
     }
 
     const unique = getUniqueAssetName(project, name, taken);
     taken.add(unique.toLowerCase());
     const detectedType = detectAssetPreviewType(project, { name: unique, mime });
-    const item = { name: unique, blob, mime, hash, existing: null, detectedType, previewType: detectedType, lang: detectAssetLanguage(project, unique) };
+    const item = { name: unique, blob, mime, hash, existing: null, detectedType, previewType: detectedType, lang: detectAssetLanguage(project, unique), large: blob.size >= LARGE_ASSET_SIZE };
     if (hash)
       byHash.set(hash, item);
     items.push(item);
@@ -184,7 +198,7 @@ export async function addImportedAssets(project, items) {
 
 /**
  * Imports files as assets of the open project. A single image is added right away (insert: true);
- * several files or one that is no image open the dialog (preview type, syntax definition, insert).
+ * several files, one that is no image or a large one open the dialog (preview type, syntax definition, insert).
  * @param {{ name: string, blob: Blob }[]} files
  * @returns {Promise<{ assets: Object[], insert: boolean }|null>} the assets (new or existing), null if canceled
  */
@@ -194,7 +208,7 @@ export async function importAssetFiles(files) {
     return null;
 
   const items = await prepareAssetImport(project, files);
-  const ask = items.length > 1 || items.some(item => !item.existing && item.detectedType !== 'image');
+  const ask = items.length > 1 || items.some(item => !item.existing && (item.detectedType !== 'image' || item.large));
   const choice = ask ? await _askImportOptions(items) : { insert: true };
   if (!choice || project !== getOpenProject())
     return null;

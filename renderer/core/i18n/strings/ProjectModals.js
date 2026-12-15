@@ -193,6 +193,31 @@ export default {
       en: '{count} assets in the project',
       de: '{count} Assets im Projekt'
     },
+
+    gitLfs: {
+      en: 'Set up Git LFS for assets',
+      de: 'Git LFS für Assets einrichten'
+    },
+
+    gitLfsHint: {
+      en: 'Adds rules to .gitattributes in the project folder, so Git stores images, videos and other large files with Git LFS. Git LFS must be installed.',
+      de: 'Ergänzt die .gitattributes im Projektordner, damit Git Bilder, Videos und andere große Dateien mit Git LFS speichert. Git LFS muss installiert sein.'
+    },
+
+    gitLfs_added: {
+      en: 'Git LFS rules added to .gitattributes',
+      de: 'Git-LFS-Regeln in .gitattributes ergänzt'
+    },
+
+    gitLfs_exists: {
+      en: '.gitattributes already has all Git LFS rules',
+      de: '.gitattributes enthält schon alle Git-LFS-Regeln'
+    },
+
+    gitLfs_failed: {
+      en: "Couldn't write .gitattributes",
+      de: '.gitattributes konnte nicht geschrieben werden'
+    },
   },
 
   assets: {

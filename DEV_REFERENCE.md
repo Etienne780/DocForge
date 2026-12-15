@@ -737,8 +737,8 @@ created from a template, imported or restored from a backup as a copy gets the p
 **Import** (`@data/AssetImport.js`): files dropped onto the app (`setAssetFileHandler()` of `FileImportManager`,
 set by `DocEditorArea`: every file that is no DocForge file, while an entry can be edited) or pasted into the
 editor (`paste` with files; screenshots `image.png` get `getPastedFileName()`: `pasted-<date>-<time>.png`)
-become assets of the open project. One image is added right away and its embed goes to the cursor; several files or
-one that is no image open `ImportAssetsModal`, whose checkbox "Insert at the cursor" (last choice in state
+become assets of the open project. One image is added right away and its embed goes to the cursor; several files,
+one that is no image or a large one (`LARGE_ASSET_SIZE`, 50 MB: listed as a warning) open `ImportAssetsModal`, whose checkbox "Insert at the cursor" (last choice in state
 `assetImportInsert`) decides whether the embeds go to the cursor, one per line (`execCommand`, text undo).
 Dropped folders are refused with a message (`isFolder` of the incoming file, `webkitGetAsEntry()` in `FileDrop`).
 `prepareAssetImport()`: SHA-256 (`hashBlob()`); same bytes as an asset (or an earlier file of the import) ->
@@ -772,6 +772,10 @@ await renameAsset(project, assetId, name)     // + links in every entry ('tabs:n
 await replaceAssetFile(project, assetId, { name, blob })  // 'replaced' | 'same' | null; new id, same name and type
 await deleteAssets(project, assetIds)         // links stay (card "not found")
 ```
+
+Project settings of a desktop folder project: "Set up Git LFS for assets" adds the missing
+`assets/*.<ext> filter=lfs diff=lfs merge=lfs -text` lines (`GIT_LFS_EXTENSIONS`: images, video, audio, pdf, zip)
+to `.gitattributes` in the project folder, existing content and line endings are kept.
 
 **AssetCache** (`@data/AssetCache.js`): loaded assets of a project as object URLs, `getAssetCache(project)`
 (in `session.assetCache`, created on first use). Each asset loads once (shared promise); loads wait in a

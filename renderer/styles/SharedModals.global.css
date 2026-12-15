@@ -822,6 +822,10 @@
   width: 90px;
 }
 
+.project-settings__assets {
+  align-items: center;
+}
+
 /* tag list (ProjectSettingsTags.js): "⋯" per row, with Shift held the quick actions instead */
 .project-tags {
   display: flex;
@@ -946,6 +950,18 @@
 
 .asset-import-row__note {
   grid-column: 2 / -1;
+}
+
+.asset-import-warning {
+  color: var(--text-warning);
+}
+
+.asset-import-warning__list {
+  margin: 0;
+  padding-left: var(--spacing-m);
+  font-size: var(--font-size-s);
+  color: var(--text-warning);
+  overflow-wrap: anywhere;
 }
 
 /* ── Asset Manager Modal ──────────────────────────────── */

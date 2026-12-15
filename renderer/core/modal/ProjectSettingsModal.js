@@ -1,7 +1,7 @@
 import { buildStandardModal, openModal, closeModal, onModalClose } from '@core/ModalBuilder.js';
 import { eventBus } from '@core/EventBus.js';
 import { FORMAT_GUIDE_FILE } from '@core/AppMeta.js';
-import { exportWithSaveDialog } from '@core/Platform.js';
+import { exportWithSaveDialog, isPlatformWeb } from '@core/Platform.js';
 import { createFormatGuideSettings, setFormatGuideSettings, setProjectTabSize, setProjectTags } from '@data/ProjectManager.js';
 import { ProjectSettingsTags } from './ProjectSettingsTags.js';
 import { getProjectTabSize, normalizeTabSize, TAB_SIZE_RANGE } from '@common/Common.js';
@@ -21,6 +21,15 @@ const tabSizeId = `${modalId}-tab_size`;
 const tagsId = `${modalId}-tags`;
 const assetsId = `${modalId}-assets`;
 const assetsCountId = `${modalId}-assets_count`;
+const gitLfsId = `${modalId}-git_lfs`;
+
+// assets that Git LFS should keep out of the history (folder projects)
+const GIT_LFS_EXTENSIONS = [
+  'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico', 'tif', 'tiff', 'psd',
+  'mp4', 'mov', 'webm', 'mkv', 'avi', 'm4v',
+  'mp3', 'wav', 'ogg', 'flac', 'm4a',
+  'pdf', 'zip', '7z',
+];
 
 export function buildProjectSettingsModal() {
   let activeProject = null;
@@ -43,9 +52,15 @@ export function buildProjectSettingsModal() {
       </span>
       <div id="${tagsId}"></div>
       <div class="form-section-label form-group--spaced">${tx('assets')}</div>
-      <div class="form-row">
+      <div class="form-row project-settings__assets">
         <button id="${assetsId}" class="button button--secondary">${tx('manageAssets')}</button>
         <span class="body-label text-muted" id="${assetsCountId}"></span>
+      </div>
+      <div class="form-group--spaced" data-git-lfs>
+        <div class="form-row">
+          <button id="${gitLfsId}" class="button button--secondary">${tx('gitLfs')}</button>
+        </div>
+        <span class="body-label text-muted">${tx('gitLfsHint')}</span>
       </div>
       <div class="form-section-label form-group--spaced">${tx('formatGuide')}</div>
       <div class="form-row">
@@ -91,6 +106,16 @@ export function buildProjectSettingsModal() {
     },
   }));
 
+  document.getElementById(gitLfsId).addEventListener('click', async () => {
+    if (!activeProject?.sourcePath)
+      return;
+    const result = await _addGitLfsRules(activeProject.sourcePath);
+    eventBus.emit('toast:show', {
+      message: t(`projectModals.settings.gitLfs_${result}`),
+      type: result === 'failed' ? 'error' : 'success',
+    });
+  });
+
   document.getElementById(guideExportId).addEventListener('click', async () => {
     if (!activeProject)
       return;
@@ -120,6 +145,8 @@ export function buildProjectSettingsModal() {
     document.getElementById(tabSizeId).value = String(getProjectTabSize(project));
     tagList.load(project);
     _showAssetCount(project);
+    const folder = !isPlatformWeb() && project.sourceKind === 'folder' && !!project.sourcePath;
+    settingsModal.querySelector('[data-git-lfs]').classList.toggle('hidden', !folder);
 
     openModal(settingsModal);
   });
@@ -135,6 +162,30 @@ function _readTabSize(project) {
 
 function _showAssetCount(project) {
   document.getElementById(assetsCountId).textContent = t('projectModals.settings.assetCount', { count: project.assets?.length ?? 0 });
+}
+
+/**
+ * Adds the Git LFS rules for assets that are missing in `.gitattributes` of the project folder.
+ * @returns {Promise<'added'|'exists'|'failed'>}
+ */
+async function _addGitLfsRules(folderPath) {
+  const api = window.electronAPI;
+  const path = await api.joinPath(folderPath, '.gitattributes');
+  const read = (await api.pathExists(path))?.exists ? await api.readFile(path) : { ok: true, data: '' };
+  if (!read?.ok)
+    return 'failed';
+
+  const text = read.data ?? '';
+  const present = new Set(text.split(/\r?\n/).map(line => line.trim().split(/\s+/)[0]));
+  const missing = GIT_LFS_EXTENSIONS.map(ext => `assets/*.${ext}`).filter(pattern => !present.has(pattern));
+  if (!missing.length)
+    return 'exists';
+
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = ['# DocForge assets (Git LFS)', ...missing.map(pattern => `${pattern} filter=lfs diff=lfs merge=lfs -text`)];
+  const prefix = !text ? '' : text.endsWith('\n') ? eol : eol + eol;
+  const result = await api.writeFile(path, text + prefix + lines.join(eol) + eol);
+  return result?.ok ? 'added' : 'failed';
 }
 
 function _readForm() {

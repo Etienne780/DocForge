@@ -51,6 +51,7 @@
 - Keyboard shortcuts can also be exported and imported on their own in the preferences
 - Images and other files can now be embedded in entries: drag them onto the editor or paste them, and the preview shows the image, an excerpt of a text or code file, or a card for everything else; size, layout and the shown part of an image can be set in the edit window, and HTML and PDF exports contain them too. The editor highlights embeds, marks missing files and suggests files and settings while typing
 - The new assets window (Edit menu) lists the images and other files of a project, shows where they are used and lets you rename, replace or delete them
+- Folder projects can set up Git LFS for their images, videos and other large files with one click in the project settings
 
 ### Changes
 - The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed

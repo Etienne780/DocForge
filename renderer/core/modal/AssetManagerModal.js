@@ -6,11 +6,11 @@ import { getOpenProject } from '@data/ProjectManager.js';
 import { getPresetLanguages } from '@data/SyntaxDefinitionManager.js';
 import { findAsset, getAssetBlob } from '@data/AssetManager.js';
 import { getAssetCache } from '@data/AssetCache.js';
-import { detectAssetPreviewType, getEmbedTypeLabel, updateAssetPreview } from '@data/AssetImport.js';
+import { detectAssetPreviewType, getEmbedTypeLabel, updateAssetPreview, formatAssetSize } from '@data/AssetImport.js';
 import { getAssetUsages, checkAssetName, renameAsset, replaceAssetFile, deleteAssets } from '@data/AssetEdit.js';
 import { askChoice } from '@common/BaseModals.js';
 import { escapeHTML } from '@common/Common.js';
-import { t, getUiLanguage } from '@core/i18n/I18n.js';
+import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`projectModals.assets.${key}`, vars));
 
@@ -70,7 +70,7 @@ export function buildAssetManagerModal() {
       const type = asset.previewType ?? detectAssetPreviewType(project, asset);
       return `<button class="asset-manager__item${asset.id === selectedId ? ' asset-manager__item--active' : ''}" data-asset-id="${escapeHTML(asset.id)}">
           <span class="asset-manager__item-name" title="${escapeHTML(asset.name)}">${escapeHTML(asset.name)}</span>
-          <span class="asset-manager__item-info">${escapeHTML(getEmbedTypeLabel(type))} · ${escapeHTML(_formatSize(asset.size))}${unused ? ` · <span class="asset-manager__unused">${tx('unused')}</span>` : ''}</span>
+          <span class="asset-manager__item-info">${escapeHTML(getEmbedTypeLabel(type))} · ${escapeHTML(formatAssetSize(asset.size))}${unused ? ` · <span class="asset-manager__unused">${tx('unused')}</span>` : ''}</span>
         </button>`;
     }).join('') : `<span class="form-tags-empty">${assets.length ? tx('noMatch') : tx('empty')}</span>`;
 
@@ -98,7 +98,7 @@ export function buildAssetManagerModal() {
       <div class="asset-manager__preview" data-asset-preview>
         <span class="asset-manager__badge">${escapeHTML(ext)}</span>
       </div>
-      <div class="asset-manager__info text-muted">${escapeHTML(asset.mime || '?')} · ${escapeHTML(_formatSize(asset.size))}${escapeHTML(size)}</div>
+      <div class="asset-manager__info text-muted">${escapeHTML(asset.mime || '?')} · ${escapeHTML(formatAssetSize(asset.size))}${escapeHTML(size)}</div>
 
       <div class="asset-manager__detail-wrapper">
         <div class="form-group form-group--spaced">
@@ -325,11 +325,3 @@ function _languageNames(project, current) {
   return [...new Set(names)].sort((a, b) => a.localeCompare(b));
 }
 
-function _formatSize(bytes) {
-  const format = (value, unit) => `${value.toLocaleString(getUiLanguage(), { maximumFractionDigits: 1 })} ${unit}`;
-  if (!(bytes >= 1024))
-    return format(bytes || 0, 'B');
-  if (bytes < 1024 * 1024)
-    return format(bytes / 1024, 'KB');
-  return format(bytes / (1024 * 1024), 'MB');
-}
