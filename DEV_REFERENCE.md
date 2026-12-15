@@ -2714,7 +2714,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
     ],
   },
 
-  sourcePath: null,   // absolute path; null on web
+  sourcePath: null,   // absolute path (file: the .dfproj, folder: the project folder); null on web
   sourceKind: null,   // 'file' | 'folder' | 'in-app' (web) | null
 
   // runtime only - stripped on save (cleanSaveProject)
@@ -3096,7 +3096,7 @@ getPathForFile(file)                          // path of a dropped File (webUtil
 updater.checkForUpdates() / downloadUpdate() / installNow()
 updater.onChecking / onAvailable / onNotAvailable / onProgress / onDownloaded / onError (cb)
 getUserDataPath() / getExePath() / joinPath(...segments)
-writeFile(path, data)        // -> { ok, error }
+writeFile(path, data)        // utf8, atomic (temp file + rename) -> { ok, error }
 readFile(path)               // -> { ok, data, error }
 writeBinaryFile(path, data)  // data: Uint8Array -> { ok, error }
 readBinaryFile(path)         // -> { ok, data: Uint8Array, error }
@@ -3151,6 +3151,9 @@ addTabIndenting(input) / addLineBreakIndenting(input)
 bindNoWhitespaceInput(input)   // space key types nothing, pasted whitespace becomes '-' (language names / aliases)
 ```
 
+`@common/Common.js`: `setHTML(element, html)` sanitizes and drops `<iframe>`s: create iframes with
+`document.createElement('iframe')` and fill them with `setIframeContent(iframe, html)`.
+
 `@common/MenuManager.js`: one shared menu host for all dropdowns and context menus. The host is a `popover` in the top layer, so menus are never clipped by an `overflow` of the opening element and show above modals. Panels are built on open and removed on close. Each panel is placed next to its anchor (or the cursor), flipped/shifted to stay inside the viewport and capped at the viewport height (then it scrolls).
 
 ```js
@@ -3186,6 +3189,36 @@ parseColor(value)                       // any CSS color -> { r, g, b, a } | nul
 ```
 
 Closes on a press outside, `Escape` and scrolling outside the picker; follows the anchor on resize. Components that use it call `closeColorPicker()` in `onDestroy()`. The theme editor (`ThemeContentHelper.js`) opens it to the right with `allowAlpha: false` and all theme colors as palette (`"<header>: <label>"`).
+
+### UI Conventions & CSS
+
+**Theme variables** (`renderer/main.global.css`, defined for `[data-theme="dark"]` and `"light"`; app themes
+override them). Only use variables that exist: there is no `--danger` and no `--accent-subtle`.
+
+| Purpose | Variables |
+|---|---|
+| Backgrounds, darkest to lightest (dark theme) | `--background-dark`, `--background` (page), `--background-elevated` (modals, cards, sidebars), `--background-raised` (hover), `--background-surface`, `--background-overlay` |
+| Text | `--text-primary`, `--text-muted`, `--text-warning` |
+| Error / danger | `--background-danger` (also as text color, `.text-error`), `--background-danger-lighter` / `-darker` |
+| Accent | `--accent-color` (text, borders), `--accent-bg` (selected item), `--accent-bg-lighter` / `-darker`, `--focus-ring` |
+| Borders | `--border-color`, `--border-color-secondary` |
+| Links / code | `--link-color`, `--link-underline`, `--code-background`, `--code-text` |
+| Sizes | `--spacing-xxs` (4px) … `--spacing-xxxl` (40px), `--font-size-xs` (10) / `-s` (12, UI default) / `-m` (14) / `-l` (18), `--modal-width-s/m/l/xl/xxl` |
+
+**Shared looks**
+- Settings-like windows look like the preferences view (`PreferencesView.css`): table of contents on the left
+  (muted items, active one `--accent-bg`, scrolling marks the visible section), sections as cards
+  (`--background-elevated` on `--background`, title with a bottom border), rows with label + small muted
+  description on the left and the control on the right. Example: `ProjectSettingsModal` (`.project-settings*`).
+- Selected entry of a list in a modal (asset manager): accent border + `--accent-bg-darker` + inset accent bar.
+- Global CSS: `main.global.css` (renderer root), shared modal CSS in `styles/SharedModals.global.css`;
+  `npm run build` fails on duplicate selectors (`check:css`).
+
+**Quirks of the global form classes**
+- `.form-group` has `height: 100%`: inside a flex column it stretches; set `height: auto` there.
+- `.form-row` is a flex row without `align-items`: add `align-items: center` for button + text.
+- `.modal__body` has `padding: var(--spacing-m)`; a modal with its own full-size layout removes it
+  (`.modal__body:has(> .project-settings)`).
 
 ### Tutorials (`@common/tutorial/`)
 
