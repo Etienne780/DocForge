@@ -22,6 +22,8 @@ import { resolveEmbedType, renderEmbedCard, getEmbedTextLanguage } from './Embed
 
 // {props}? ![alt](<target> "title"?)
 const EMBED_REGEX = /(\{[^{}\n]*\})?!\[([^\]\n]*)\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+"([^"\n]*)")?\s*\)/g;
+// in the editor the escapes are still written: `\]` in the alt text, `\![` is no embed
+const EMBED_SOURCE_REGEX = /(\{[^{}\n]*\})?(?<!\\)!\[((?:\\.|[^\]\n\\])*)\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+"([^"\n]*)")?\s*\)/g;
 const EMBED_PLACEHOLDER_REGEX = /\x00EMBED([BL]?)(\d+)\x00/g;
 const INLINE_CODE_PLACEHOLDER_REGEX = /\x00INLINECODE(\d+)\x00/g;
 
@@ -199,6 +201,50 @@ export function registerEmbedRule(css) {
 export function buildEmbedCss(html) {
   const classes = new Set(html.match(/\bemb-[0-9a-z]+\b/g) ?? []);
   return [...classes].map(cls => _rules.get(cls)).filter(Boolean).join('\n');
+}
+
+// ─── Editor ──────────────────────────────────────────────────────────────────
+
+/**
+ * @typedef {Object} EmbedSource
+ * @property {number} start - column of the embed (its `{props}` included)
+ * @property {number} end   - column after it
+ * @property {string|null} propsText - `{...}` as written, null if none
+ * @property {Object<string, string|true>} props - an invalid `{...}` in front is not part of the embed
+ * @property {string} alt
+ * @property {string} target - as written, <...> included
+ * @property {string} title
+ */
+
+/**
+ * Embeds of one Markdown line (not in inline code), as written (escapes not resolved).
+ * @param {string} line
+ * @returns {EmbedSource[]}
+ */
+export function findEmbedsInLine(line) {
+  const code = [...line.matchAll(/(`+)[^\n]*?\1(?!`)/g)].map(m => [m.index, m.index + m[0].length]);
+  const inCode = (start, end) => code.some(([from, to]) => start < to && end > from);
+
+  const embeds = [];
+  for (const match of line.matchAll(EMBED_SOURCE_REGEX)) {
+    const [text, propsText, alt, target, title] = match;
+    const properties = propsText ? parsePropertyBlock(propsText.slice(1, -1)) : null;
+    // an invalid {...} is text in front of the embed
+    const start = match.index + (propsText && !properties ? propsText.length : 0);
+    const end = match.index + text.length;
+    if (inCode(start, end))
+      continue;
+    embeds.push({
+      start,
+      end,
+      propsText: properties ? propsText : null,
+      props: properties ? { ...properties.props } : {},
+      alt,
+      target,
+      title: title ?? '',
+    });
+  }
+  return embeds;
 }
 
 // ─── Languages ───────────────────────────────────────────────────────────────

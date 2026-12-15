@@ -628,6 +628,10 @@ export function describeChange(a, b) {
   if (links)
     return { label: links.label, target: null };
 
+  const assets = _describeList(a.assets, b.assets, 'asset');
+  if (assets)
+    return { label: assets.label, target: null };
+
   const profiles = _describeList(a.exportProfiles, b.exportProfiles, 'exportProfile');
   if (profiles)
     return { label: profiles.label, target: null };

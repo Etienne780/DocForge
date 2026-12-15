@@ -357,6 +357,7 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `ImportDocThemeModal` | `show:modal:importDocTheme` | `{ projectId?, data?, filePath? }` | `application-import_doc_theme-modal` |
 | `ImportLanguageModal` | `show:modal:importLanguage` | `{ projectId?, data?, filePath? }` | `application-import_language-modal` |
 | `ImportLanguageStyleModal` | `show:modal:importLanguageStyle` | `{ projectId?, langId?, data?, filePath? }` | `application-import_language_style-modal` |
+| `AssetManagerModal` | `show:modal:assetManager` | `{ assetId?, onClose?({ leave }) }` (leave: an entry was opened) | `application-asset_manager-modal` |
 | `ImportAssetsModal` | `show:modal:importAssets` | `{ items: AssetImportItem[], resolve(ok) }` (items changed in place: `previewType`, `lang`) | `application-import_assets-modal` |
 
 The theme/language/style import modals let the user pick the target project (open project + recents,
@@ -718,6 +719,7 @@ rewriteAssetLinks(content, name => newName | null)  // changes those links (writ
 toFolderAssetLinks(content) / fromFolderAssetLinks(content)  // assets/ <-> ../../assets/ in folder .md files
 setAssetBlob(project, id, blob, { unsaved = true })
 markAssetsUnsaved(project, ids = all) / markAssetsSaved(project, ids) / getUnsavedAssets(project)
+markAssetsRemoved(project, ids)  // deleted / replaced: the next web save deletes their blobs (if still no asset)
 addAssetSource(project, source) / getProjectAssetSources(project)  // sources of a project at its own location
 await getAssetBlob(project, asset)     // memory -> own source -> other sources, null if missing; stays in memory
 await loadAssetBlobs(project, assets?) // [{ asset, blob }], missing ones skipped with a warning
@@ -747,12 +749,25 @@ await importAssetFiles([{ name, blob }])   // -> assets (new or existing) | null
 await prepareAssetImport(project, files) / await addImportedAssets(project, items)
 findNodeAssets(project, nodes) / await rememberCopiedAssets(project, assets)
 await addPastedNodeAssets(project, clipAssets, nodes)   // adds / matches by id or hash, fixes the links of the nodes
+await updateAssetPreview(project, assetId, { previewType, lang })  // type override ('' = detected) + text language, rebuilds meta
 ```
 
 Copied entries take their assets along: the clip holds the asset entries (`buildNodeClip(node, project)`),
 the bytes stay in memory (`rememberCopiedAssets()`, last copy only, lost when the app closes). A paste in another
 project adds them (same bytes: existing asset), renamed ones get their links rewritten; without bytes the link stays.
 `cloneProject()` shares the asset session fields (not the cache).
+
+**Editing** (`@data/AssetEdit.js`, used by `AssetManagerModal`: menu File > Files, command `project-assets`, project
+settings, embed form). Each change is one undo step; the bytes of a changed asset are loaded into memory and marked
+unsaved first, so a save after undo writes them again (folder files are read by name).
+
+```js
+getAssetUsages(project)                       // Map<lower case name, [{ nodeId, name, tabName }]>
+checkAssetName(project, assetId, name)        // 'empty' | 'invalid' (file system) | 'taken' | null
+await renameAsset(project, assetId, name)     // + links in every entry ('tabs:nodes', else 'assets')
+await replaceAssetFile(project, assetId, { name, blob })  // 'replaced' | 'same' | null; new id, same name and type
+await deleteAssets(project, assetIds)         // links stay (card "not found")
+```
 
 **AssetCache** (`@data/AssetCache.js`): loaded assets of a project as object URLs, `getAssetCache(project)`
 (in `session.assetCache`, created on first use). Each asset loads once (shared promise); loads wait in a
@@ -2177,6 +2192,14 @@ element). The button or `Edit:structure` (`Ctrl+.`, `editor:edit-structure`) ope
 Applying replaces the property block and the opening fence line in one `execCommand` (undo history); an empty
 result removes the block. Unknown properties are kept.
 
+- Embed (type `'embed'`, `{ firstLine, line, embed, index }` from `findEmbedsInLine()`): found when the cursor column is
+  inside an embed, before every block structure (not in code blocks / comments). Form: `helpers/StructureEditEmbed.js`
+  (`createEmbedForm({ embed, project, languages, overlayId })` -> `{ html, bind(modal), read() }`): target (asset list),
+  alt, `as` (automatic = detected type), layout (common props), the props of the type (image: `fit`, `clip` with
+  `helpers/ClipEditor.js`: draw / move / resize a rect on the image, px or %; text: `lines`, `lang`), props the type
+  doesn't use (remove / keep) and for own assets how the file is shown by default plus a button to the asset manager
+  (on top; afterwards the target follows a rename, going to an entry closes both). `read()` -> `{ text }`; applying
+  replaces only the embed's range in the line (changed meanwhile: the embed with the same `index` in the line).
 - `[toc]`: title, look (`style`, default `card` is left out), headings (`depth` 1-3, all = left out), `numbered`.
 - Section (type `'section'`, `structure.section = { indent, title }`): found on its `::: Title` line, or as the innermost
   section around the cursor when no other structure is there (`_enclosingSectionStart()`, `elementEnd` = closing `:::`).
@@ -2201,6 +2224,7 @@ findStructureAt(lines, lineIndex, getLineState) -> { type: 'table' | 'code' | 't
   props: { start, end } | null, firstLine, fence?: { indent, ticks, lang, rest } } | null
 readStructureProperties(lines, structure) -> { props, targets: [{ type, index: '0,2-4', props }] }
 formatStructureProperties(properties, indent?) -> string   // '' without properties, one line up to 80 chars
+formatPropertyList(props) -> string                         // 'a=1 b="x y" flag' (no braces), used for embed props
 buildStructureHead(structure, lines, propertiesText, lang?) -> string   // new text for firstLine..elementStart
 parseMarkdownTable(tableLines) -> { header, aligns, rows }   // split like the parser ([[a|b]], inline code), '\|' -> '|'
 formatMarkdownTable(table, indent?) -> string                // aligned columns, '|' in cells escaped as '\|'
@@ -2399,7 +2423,7 @@ Preview types (`EmbedTypes.js`): `registerEmbedType({ id, props, matches(target,
 |---|---|---|
 | common | `width` / `height` (px or %), `align=left\|center\|right` (block), `float=left\|right`, `caption`, `display=block\|inline`, `as` | |
 | `image` (image MIME types, assets and `https:` URLs) | `fit=contain\|cover` (both sizes set), `clip=x,y,w,h` (px of the original or %) | `<img class="embed-img">`, with clip `.embed-clip` (aspect ratio of the clip, the image moved / scaled in it), with clip + both sizes `.embed-clip-frame` (container, the clip fit in with `cqw`/`cqh`); caption: `<figure class="embed-figure">` (`display: table`, in the text a `<span>`). `width`/`height` attributes from `asset.meta` (px clips need them). Not loaded yet: no `src`, `data-asset-id` + `data-asset-pending` + `.embed--loading` |
-| `text` (own assets: text MIME types, or an extension with a syntax definition) | `lines=N` (default `EMBED_TEXT_DEFAULT_LINES` = 8), `lang` | the first lines as code block (`renderCodeExcerpt()`, tag = file name) + `.embed-text__more`; language: `lang` -> `asset.meta.lang` -> extension (`getEmbedTextLanguage()`, also in `_getLanguageTagsByText()`). Only alone on a line with display block, else card. Waits for the bytes |
+| `text` (own assets: text MIME types, or an extension with a syntax definition) | `lines=N` (default `EMBED_TEXT_DEFAULT_LINES` = 4), `lang` | the first lines as code block (`renderCodeExcerpt()`, tag = file name) + `.embed-text__more`; language: `lang` -> `asset.meta.lang` -> extension (`getEmbedTextLanguage()`, also in `_getLanguageTagsByText()`). Only alone on a line with display block, else card. Waits for the bytes |
 | `card` (default) | | `.embed--card`: extension badge, alt / name, domain or name; URLs as link; `.embed-card--missing` ("Asset not found") for missing assets / bytes and `other` targets |
 
 `ctx.assets` (option `assets`, `AssetCache` API: `getUrl`, `load`, `isMissing`): default the cache of the open project
@@ -2408,6 +2432,13 @@ priority `needed`. The runtimes (`SharedRuntime.js`: `initAssetLoading()`, `requ
 on load, export document on every page shown) send `{ source: 'doc-assets', type: 'assets:pending', ids }` to the app;
 `answerAssetRequest(event, project)` (`@data/AssetCache.js`, used by `DocEditorArea` and `ThemeDocPreview`) answers
 each id with `{ type: 'asset', assetId, url | null }` once loaded (sets `src`, or `.embed--missing`), only for the open project.
+Text excerpts of assets (`.embed--text[data-asset-id]`, class `embed--openable`, `data-lang`) post
+`{ source: 'doc-preview', type: 'asset:open', assetId, lang }` on click (not on the copy button);
+`DocEditorArea` opens the whole file (`helpers/AssetTextModal.js`: `openAssetTextModal({ project, assetId, lang, theme })`,
+a code block with `numbers copy label` rendered by `buildNodePreview()` in an iframe).
+
+`findEmbedsInLine(line)` (editor, raw line: `\]` in the alt, `\![` is no embed, inline code skipped) ->
+`[{ start, end, propsText, props, alt, target, title }]`; an invalid `{...}` is not part of the range.
 
 Generated CSS: sizes and clips are rules, `registerEmbedRule(css)` (`&` = the element) -> class `emb-<hash>`
 (same CSS, same class). `buildEmbedCss(html)` returns the rules a document uses; every builder adds them as
@@ -2685,6 +2716,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
     unsavedAssetIds: Set,    // bytes not at the project's own source yet
     assetSources:    [],     // AssetSource: other places to read bytes from
     assetCache:      null,   // AssetCache, created on first use
+    removedAssetIds: Set,    // deleted / replaced assets, their web blobs are deleted on save
   },
 }
 ```

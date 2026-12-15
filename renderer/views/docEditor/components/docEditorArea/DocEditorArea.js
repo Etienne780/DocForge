@@ -16,6 +16,7 @@ import { answerAssetRequest } from '@data/AssetCache.js';
 import { importAssetFiles, getPastedFileName } from '@data/AssetImport.js';
 import { buildAssetEmbed } from '@data/AssetManager.js';
 import { setAssetFileHandler } from '@core/FileImportManager.js';
+import { openAssetTextModal } from './helpers/AssetTextModal.js';
 import { debounce, setIframeContent, getProjectTabSize, escapeHTML } from '@common/Common.js'
 import { addTabIndenting, addLineBreakIndenting } from '@common/UIUtils.js';
 import {
@@ -138,6 +139,13 @@ export default class DocEditorArea extends Component {
         this._handleToolbarAction(action);
     });
 
+    // assets added or shown differently: the embeds change
+    this.subscribe('session:change:openProject:assets', () => {
+      const input = this.element('editor-input');
+      if (!input.disabled)
+        this._renderPreview(input.value);
+    });
+
     // reference links
     this.subscribe('editor:insert', ({ text }) => this._insertText(text));
     this.subscribe('editor:open-node', ({ nodeId, anchor }) => this._openNode(nodeId, anchor));
@@ -241,6 +249,8 @@ export default class DocEditorArea extends Component {
 
     if (e.data?.source === 'doc-preview' && e.data.type === 'ref')
       this._openNode(e.data.nodeId, e.data.anchor);
+    else if (e.data?.source === 'doc-preview' && e.data.type === 'asset:open')
+      openAssetTextModal({ project: this._activeProject, assetId: e.data.assetId, lang: e.data.lang, theme: getCurrentTheme(this._activeProject) });
   }
 
   /** Selects an entry in any tab and scrolls the preview to an anchor element id. */

@@ -4,7 +4,8 @@ import { getEmbedTypeIds } from '@core/markdownParser/MarkdownParser.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { getPresetLanguages } from '@data/SyntaxDefinitionManager.js';
 import { escapeHTML } from '@common/Common.js';
-import { t, hasString } from '@core/i18n/I18n.js';
+import { t } from '@core/i18n/I18n.js';
+import { getEmbedTypeLabel } from '@data/AssetImport.js';
 
 const tx = key => escapeHTML(t(`importModals.assetsModal.${key}`));
 
@@ -57,11 +58,6 @@ export function buildImportAssetsModal() {
   return modal;
 }
 
-/** Name of a preview type, its id for types without a text. */
-function _typeLabel(id) {
-  const key = `importModals.assetsModal.types.${id}`;
-  return hasString(key) ? t(key) : id;
-}
 
 function _languageNames() {
   const project = getOpenProject();
@@ -83,7 +79,7 @@ function _render(modal, items) {
     }
 
     const typeOptions = types.map(id =>
-      `<option value="${escapeHTML(id)}"${id === item.previewType ? ' selected' : ''}>${escapeHTML(_typeLabel(id))}${id === item.detectedType ? ` (${tx('detected')})` : ''}</option>`).join('');
+      `<option value="${escapeHTML(id)}"${id === item.previewType ? ' selected' : ''}>${escapeHTML(getEmbedTypeLabel(id))}${id === item.detectedType ? ` (${tx('detected')})` : ''}</option>`).join('');
     const langOptions = [`<option value="">${tx('noSyntax')}</option>`, ...languages.map(name =>
       `<option value="${escapeHTML(name)}"${name === item.lang ? ' selected' : ''}>${escapeHTML(name)}</option>`)].join('');
 

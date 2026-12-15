@@ -202,6 +202,10 @@ const COMMANDS = [
     run: () => eventBus.emit('show:modal:projectSettings', { project: getOpenProject() }),
   },
   {
+    id: 'project-assets', label: tr('project.assets'), views: ['docEditor'],
+    run: () => eventBus.emit('show:modal:assetManager'),
+  },
+  {
     id: 'project-reveal', label: tr('project.reveal'), platform: '!web', views: ['docEditor', 'appearanceManager'],
     run: () => revealOpenProject(),
   },

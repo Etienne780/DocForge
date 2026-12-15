@@ -214,6 +214,11 @@ export default {
       de: 'Projekt: Einstellungen'
     },
 
+    assets: {
+      en: 'Project: files',
+      de: 'Projekt: Dateien'
+    },
+
     save: {
       en: 'Project: save',
       de: 'Projekt: speichern'

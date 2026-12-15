@@ -41,6 +41,11 @@ export default {
       en: 'Section',
       de: 'Abschnitt'
     },
+
+    embed: {
+      en: 'Embed',
+      de: 'Embed'
+    },
   },
 
   title: {
@@ -313,6 +318,220 @@ export default {
     indentTabs: {
       en: 'Tabs',
       de: 'Tabs'
+    },
+  },
+
+  embed: {
+
+    target: {
+      en: 'Target',
+      de: 'Ziel'
+    },
+
+    alt: {
+      en: 'Alt text',
+      de: 'Alternativtext'
+    },
+
+    as: {
+      en: 'Shown as',
+      de: 'Anzeigen als'
+    },
+
+    asAuto: {
+      vars: ['type'],
+      en: 'Automatic ({type})',
+      de: 'Automatisch ({type})'
+    },
+
+    asAutoMissing: {
+      en: 'Automatic',
+      de: 'Automatisch'
+    },
+
+    assetMissing: {
+      en: 'This file is not in the project, the embed shows a card.',
+      de: 'Diese Datei ist nicht im Projekt, das Embed zeigt eine Karte.'
+    },
+
+    targetUnknown: {
+      en: 'Use assets/<name> for a file of the project or an https:// URL.',
+      de: 'Nutze assets/<name> für eine Datei des Projekts oder eine https://-URL.'
+    },
+
+    layout: {
+      en: 'Layout',
+      de: 'Layout'
+    },
+
+    width: {
+      en: 'Width',
+      de: 'Breite'
+    },
+
+    height: {
+      en: 'Height',
+      de: 'Höhe'
+    },
+
+    displayMode: {
+      en: 'Display',
+      de: 'Darstellung'
+    },
+
+    align: {
+      en: 'Align',
+      de: 'Ausrichtung'
+    },
+
+    float: {
+      en: 'Float',
+      de: 'Umfließen'
+    },
+
+    auto: {
+      en: 'Automatic',
+      de: 'Automatisch'
+    },
+
+    none: {
+      en: 'None',
+      de: 'Keine'
+    },
+
+    caption: {
+      en: 'Caption',
+      de: 'Bildunterschrift'
+    },
+
+    image: {
+      en: 'Image',
+      de: 'Bild'
+    },
+
+    fit: {
+      en: 'Fit',
+      de: 'Einpassen'
+    },
+
+    fitContain: {
+      en: 'Whole image (contain)',
+      de: 'Ganzes Bild (contain)'
+    },
+
+    fitCover: {
+      en: 'Fill the box (cover)',
+      de: 'Box füllen (cover)'
+    },
+
+    fitHint: {
+      en: 'Only used when width and height are both set.',
+      de: 'Wird nur genutzt, wenn Breite und Höhe gesetzt sind.'
+    },
+
+    clip: {
+      title: {
+        en: 'Cut-out',
+        de: 'Ausschnitt'
+      },
+
+      unit: {
+        en: 'Unit',
+        de: 'Einheit'
+      },
+
+      clear: {
+        en: 'Whole image',
+        de: 'Ganzes Bild'
+      },
+
+      hint: {
+        en: 'Drag on the image to draw a cut-out, drag it to move it, drag its corners to resize it.',
+        de: 'Ziehe auf dem Bild, um einen Ausschnitt zu zeichnen, ziehe ihn zum Verschieben und an den Ecken zum Ändern der Größe.'
+      },
+    },
+
+    text: {
+      en: 'Text excerpt',
+      de: 'Textauszug'
+    },
+
+    lines: {
+      en: 'Lines',
+      de: 'Zeilen'
+    },
+
+    language: {
+      en: 'Syntax definition',
+      de: 'Syntaxdefinition'
+    },
+
+    noLanguage: {
+      en: 'None',
+      de: 'Keine'
+    },
+
+    textHint: {
+      en: 'A click on the excerpt in the preview shows the whole file.',
+      de: 'Ein Klick auf den Auszug in der Vorschau zeigt die ganze Datei.'
+    },
+
+    unused: {
+      en: 'Without effect',
+      de: 'Ohne Wirkung'
+    },
+
+    unusedHint: {
+      en: 'These properties are not used by this type. They stay in the text unless you remove them.',
+      de: 'Diese Eigenschaften nutzt dieser Typ nicht. Sie bleiben im Text, wenn du sie nicht entfernst.'
+    },
+
+    keep: {
+      en: 'Keep',
+      de: 'Behalten'
+    },
+
+    remove: {
+      en: 'Remove',
+      de: 'Entfernen'
+    },
+
+    assetInfo: {
+      vars: ['name', 'type'],
+      en: 'File {name}, shown as {type} by default',
+      de: 'Datei {name}, standardmäßig angezeigt als {type}'
+    },
+
+    manageAsset: {
+      en: 'Edit file...',
+      de: 'Datei bearbeiten...'
+    },
+
+    values: {
+      left: {
+        en: 'Left',
+        de: 'Links'
+      },
+
+      center: {
+        en: 'Center',
+        de: 'Mitte'
+      },
+
+      right: {
+        en: 'Right',
+        de: 'Rechts'
+      },
+
+      block: {
+        en: 'Own line (block)',
+        de: 'Eigene Zeile (Block)'
+      },
+
+      inline: {
+        en: 'In the text (inline)',
+        de: 'Im Text (inline)'
+      },
     },
   },
 

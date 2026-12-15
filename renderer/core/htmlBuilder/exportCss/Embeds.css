@@ -141,6 +141,10 @@
   margin-bottom: 0;
 }
 
+.embed--openable {
+  cursor: pointer;
+}
+
 .embed-text__more {
   padding: 4px 12px;
   font-family: var(--font-mono);

@@ -19,6 +19,8 @@ const guidePreferencesId = `${modalId}-guide_preferences`;
 const guideExportId = `${modalId}-guide_export`;
 const tabSizeId = `${modalId}-tab_size`;
 const tagsId = `${modalId}-tags`;
+const assetsId = `${modalId}-assets`;
+const assetsCountId = `${modalId}-assets_count`;
 
 export function buildProjectSettingsModal() {
   let activeProject = null;
@@ -40,6 +42,11 @@ export function buildProjectSettingsModal() {
         ${escapeHTML(t('tags.settings.hint'))}
       </span>
       <div id="${tagsId}"></div>
+      <div class="form-section-label form-group--spaced">${tx('assets')}</div>
+      <div class="form-row">
+        <button id="${assetsId}" class="button button--secondary">${tx('manageAssets')}</button>
+        <span class="body-label text-muted" id="${assetsCountId}"></span>
+      </div>
       <div class="form-section-label form-group--spaced">${tx('formatGuide')}</div>
       <div class="form-row">
         <button id="${guideEnabledId}" class="checkbox-element" data-checkbox="true"></button>
@@ -75,6 +82,15 @@ export function buildProjectSettingsModal() {
   const tagList = new ProjectSettingsTags(document.getElementById(tagsId));
   onModalClose(settingsModal, () => tagList.close());
 
+  document.getElementById(assetsId).addEventListener('click', () => eventBus.emit('show:modal:assetManager', {
+    onClose: ({ leave }) => {
+      if (leave)
+        closeModal(settingsModal);
+      else if (activeProject)
+        _showAssetCount(activeProject);
+    },
+  }));
+
   document.getElementById(guideExportId).addEventListener('click', async () => {
     if (!activeProject)
       return;
@@ -103,6 +119,7 @@ export function buildProjectSettingsModal() {
     document.getElementById(guidePreferencesId).value = formatGuide.preferences;
     document.getElementById(tabSizeId).value = String(getProjectTabSize(project));
     tagList.load(project);
+    _showAssetCount(project);
 
     openModal(settingsModal);
   });
@@ -114,6 +131,10 @@ export function buildProjectSettingsModal() {
 function _readTabSize(project) {
   const raw = document.getElementById(tabSizeId).value.trim();
   return raw && Number.isFinite(Number(raw)) ? normalizeTabSize(raw) : getProjectTabSize(project);
+}
+
+function _showAssetCount(project) {
+  document.getElementById(assetsCountId).textContent = t('projectModals.settings.assetCount', { count: project.assets?.length ?? 0 });
 }
 
 function _readForm() {

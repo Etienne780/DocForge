@@ -5,6 +5,22 @@
  */
 export default {
 
+  // preview types of embeds (EmbedTypes.js), getEmbedTypeLabel()
+  embedTypes: {
+    image: {
+      en: 'Image',
+      de: 'Bild'
+    },
+    text: {
+      en: 'Text excerpt',
+      de: 'Textauszug'
+    },
+    card: {
+      en: 'Card',
+      de: 'Karte'
+    },
+  },
+
   cancel: {
     en: 'Cancel',
     de: 'Abbrechen'

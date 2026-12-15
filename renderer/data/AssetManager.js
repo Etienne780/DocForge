@@ -214,6 +214,8 @@ function _assetSession(project) {
     session.unsavedAssetIds = new Set();
   if (!Array.isArray(session.assetSources))
     session.assetSources = [];
+  if (!(session.removedAssetIds instanceof Set))
+    session.removedAssetIds = new Set();
   return session;
 }
 
@@ -260,6 +262,18 @@ export function markAssetsSaved(project, assetIds) {
   const session = _assetSession(project);
   for (const id of assetIds)
     session.unsavedAssetIds.delete(id);
+}
+
+/**
+ * Assets removed from the project (deleted, replaced): the next web save deletes their
+ * stored bytes if they are no asset again by then (undo). Folder / file saves drop them anyway.
+ * @param {Object} project
+ * @param {string[]} assetIds
+ */
+export function markAssetsRemoved(project, assetIds) {
+  const session = _assetSession(project);
+  for (const id of assetIds)
+    session.removedAssetIds.add(id);
 }
 
 /** @returns {Asset[]} assets whose bytes are not at the project's own source yet */
@@ -392,6 +406,13 @@ export async function copyAssetsToStorage(project, prefix, assets = project.asse
 export async function saveWebProjectAssets(project) {
   const { written, ok } = await copyAssetsToStorage(project, getWebAssetPrefix(project.id), getUnsavedAssets(project));
   markAssetsSaved(project, written);
+
+  const removed = _assetSession(project).removedAssetIds;
+  for (const id of [...removed]) {
+    if (!findAsset(project, id))
+      await storageManager.deleteBlob(getWebAssetKey(project.id, id));
+    removed.delete(id);
+  }
   return ok;
 }
 

@@ -6,6 +6,7 @@ import { buildCreateTemplateModal } from './modal/CreateTemplateModal.js';
 import { buildChangelogModal } from './modal/ChangelogModal.js';
 import { buildBackupManagerModal } from './modal/BackupManagerModal.js';
 import { buildProjectSettingsModal } from './modal/ProjectSettingsModal.js';
+import { buildAssetManagerModal } from './modal/AssetManagerModal.js';
 import { buildExportProjectModal } from './modal/export/ExportProjectModal.js';
 import { buildImportProjectModal } from './modal/import/ImportProjectModal.js';
 import { buildExportDocThemeModal } from './modal/export/ExportDocThemeModal.js';
@@ -28,6 +29,7 @@ import { buildImportAssetsModal } from './modal/import/ImportAssetsModal.js';
   ChangelogModal | show:modal:changelog | {} | application-changelog-modal
   BackupModal | show:modal:backupManager | {} | application-backup_manager-modal
   ProjectSettingsModal | show:modal:projectSettings | { project } | application-project_settings-modal
+  AssetManagerModal | show:modal:assetManager | { assetId?, onClose?({ leave }) } | application-asset_manager-modal
   ExportProjectModal | show:modal:exportProject | { Project: Object } | application-export_project-modal
   ImportProjectModal | show:modal:importProject | { } | application-import_project-modal
   ExportDocThemeModal | show:modal:exportDocTheme | { project, themeId } | application-export_doc_theme-modal
@@ -48,6 +50,7 @@ const _sharedModals = {
   changelog: null,
   backupManager: null,
   projectSettings: null,
+  assetManager: null,
   exportProject: null,
   importProject: null,
   exportDocTheme: null,
@@ -67,6 +70,7 @@ const _builders = {
   changelog: buildChangelogModal,
   backupManager: buildBackupManagerModal,
   projectSettings: buildProjectSettingsModal,
+  assetManager: buildAssetManagerModal,
   exportProject: buildExportProjectModal,
   importProject: buildImportProjectModal,
   exportDocTheme: buildExportDocThemeModal,

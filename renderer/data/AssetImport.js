@@ -6,6 +6,7 @@
 // preview type and the meta of that type (image: { width, height }, text: { lang }).
 
 import { eventBus } from '@core/EventBus.js';
+import { t, hasString } from '@core/i18n/I18n.js';
 import { getMimeTypeByFileName } from '@core/MimeTypes.js';
 import { resolveEmbedType } from '@core/markdownParser/MarkdownParser.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
@@ -88,6 +89,12 @@ const _ext = name => (name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
 export function detectAssetPreviewType(project, { name, mime }) {
   const target = { kind: 'asset', href: `assets/${name}`, name, ext: _ext(name), mime, asset: { name, mime, previewType: null, meta: {} } };
   return resolveEmbedType(target, {}, { project }).id;
+}
+
+/** Name of a preview type for the UI, its id for types without a text. */
+export function getEmbedTypeLabel(id) {
+  const key = `common.embedTypes.${id}`;
+  return hasString(key) ? t(key) : id;
 }
 
 /** Syntax definition name of a text file from its extension, null if none fits. */
@@ -213,6 +220,46 @@ export function getPastedFileName(file) {
   const pad = n => String(n).padStart(2, '0');
   const d = new Date();
   return `pasted-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;
+}
+
+/**
+ * Changes how an asset is shown by default (its embeds without `as=`). The meta is
+ * built again when the type changes (image: size, text: syntax definition).
+ * @param {Object} project - the open project
+ * @param {string} assetId
+ * @param {{ previewType: string|null, lang: string|null }} choice - previewType null: detected
+ * @returns {Promise<boolean>} false if nothing changed
+ */
+export async function updateAssetPreview(project, assetId, { previewType, lang }) {
+  const asset = findAsset(project, assetId);
+  if (!asset)
+    return false;
+
+  const detected = detectAssetPreviewType(project, asset);
+  const stored = previewType && previewType !== detected ? previewType : null;
+  const effective = stored ?? detected;
+  const typeChanged = (asset.previewType ?? detected) !== effective;
+
+  let meta = asset.meta ?? {};
+  if (effective === 'text') {
+    meta = typeChanged ? {} : { ...meta };
+    delete meta.lang;
+    if (lang)
+      meta.lang = lang;
+  } else if (typeChanged) {
+    const blob = effective === 'image' ? await getAssetBlob(project, asset) : null;
+    meta = blob ? (await readImageSize(blob)) ?? {} : {};
+  }
+
+  if (stored === asset.previewType && JSON.stringify(meta) === JSON.stringify(asset.meta ?? {}))
+    return false;
+  if (project !== getOpenProject())
+    return false;
+  notifyOpenProjectChange(() => {
+    asset.previewType = stored;
+    asset.meta = meta;
+  }, 'assets');
+  return true;
 }
 
 // ─── Copied entries ──────────────────────────────────────────────────────────

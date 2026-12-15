@@ -947,3 +947,197 @@
 .asset-import-row__note {
   grid-column: 2 / -1;
 }
+
+/* ── Asset Manager Modal ──────────────────────────────── */
+.asset-manager {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  height: calc(100vh / 2);
+  min-height: 420px;
+}
+
+.asset-manager__sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-height: 0;
+  padding: var(--spacing-s) var(--spacing-s) var(--spacing-s) 0;
+  border-right: 1px solid var(--border-color);
+}
+
+.asset-manager__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.asset-manager__item,
+.asset-manager__usage {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.asset-manager__item:hover,
+.asset-manager__usage:hover {
+  background: var(--background-raised);
+}
+
+.asset-manager__item--active {
+  border-color: var(--border-color);
+  background: var(--accent-subtle);
+}
+
+.asset-manager__item-name,
+.asset-manager__usage-name {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: var(--font-size-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asset-manager__item-name {
+  font-family: var(--font-family-mono);
+}
+
+.asset-manager__item-info,
+.asset-manager__usage-tab {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.asset-manager__unused {
+  color: var(--background-danger);
+}
+
+.asset-manager__detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--spacing-s);
+  padding-top: 0px;
+  overflow-y: auto;
+}
+
+.asset-manager__detail-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.asset-manager__detail-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: 0 1px;
+}
+
+/* .form-group is 100% high */
+.asset-manager__detail-wrapper .form-group {
+  height: auto;
+}
+
+.asset-manager__preview {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  height: 180px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--spacing-xxs);
+  background: var(--background-elevated);
+}
+
+/* shrinks while the details scroll and stays on top; margin-bottom grows by the same
+   amount, so the layout keeps its height and the content doesn't jump */
+@supports (animation-timeline: scroll()) {
+  .asset-manager__preview {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    animation: asset-preview-shrink linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 120px;
+  }
+}
+
+@keyframes asset-preview-shrink {
+  from { height: 180px; margin-bottom: 0; }
+  to   { height: 80px; border-top-left-radius: 0; border-top-right-radius: 0; margin-bottom: 120px; }
+}
+
+.asset-manager__image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.asset-manager__text {
+  align-self: stretch;
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-xs) var(--spacing-s);
+  overflow: hidden;
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  white-space: pre;
+}
+
+.asset-manager__badge {
+  padding: var(--spacing-xxs) var(--spacing-s);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+  text-transform: uppercase;
+}
+
+.asset-manager__info {
+  margin-top: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+}
+
+.asset-manager__row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.asset-manager__row .form-input {
+  flex: 1;
+}
+
+.asset-manager__row--fields {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.asset-manager__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.asset-manager__error {
+  color: var(--background-danger);
+}
+
+.asset-manager__usages {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

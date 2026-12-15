@@ -11,12 +11,13 @@ import {
   formatMarkdownTable,
 } from './EditorStructures.js';
 import { openStructureEditModal } from './StructureEditModal.js';
+import { findEmbedsInLine } from '@core/markdownParser/MarkdownParser.js';
 
 /**
  * EditorStructureEdit - edit button at the left edge of the doc editor.
  *
- * While the cursor is in a table or code block (or the property block above it), a button sits
- * next to its first line. It (or the Edit:structure shortcut -> open()) opens the modal (properties,
+ * While the cursor is in a table or code block (or the property block above it), or in an embed
+ * (`{props}![alt](target)`, inline: it wins over the block around it), a button sits next to its first line. It (or the Edit:structure shortcut -> open()) opens the modal (properties,
  * for tables also a grid of the content); the result replaces the property block and the opening
  * fence (or the whole table) in one undo step.
  */
@@ -77,6 +78,17 @@ export class EditorStructureEdit {
     }
 
     const lines = this._textarea.value.split('\n');
+    if (structure.type === 'embed') {
+      openStructureEditModal({
+        type: 'embed',
+        embed: structure.embed,
+        project: this._getProject(),
+        languages: this._languageNames(),
+        onApply: result => this._applyEmbed(structure, lines, result),
+      });
+      return;
+    }
+
     openStructureEditModal({
       type: structure.type,
       properties: readStructureProperties(lines, structure),
@@ -102,8 +114,22 @@ export class EditorStructureEdit {
 
   _findAtCursor() {
     const { value, selectionStart } = this._textarea;
-    const lineIndex = value.slice(0, selectionStart).split('\n').length - 1;
-    return findStructureAt(value.split('\n'), lineIndex, i => this._highlighter.getLineStartState(i));
+    const before = value.slice(0, selectionStart);
+    const lineIndex = before.split('\n').length - 1;
+    const lines = value.split('\n');
+    const getLineState = i => this._highlighter.getLineStartState(i);
+
+    // an embed at the cursor (not in fenced code / comments)
+    const state = getLineState(lineIndex);
+    if (!state?.fence && !state?.comment) {
+      const column = selectionStart - (before.lastIndexOf('\n') + 1);
+      const embeds = findEmbedsInLine(lines[lineIndex]);
+      const index = embeds.findIndex(e => column >= e.start && column <= e.end);
+      if (index >= 0)
+        return { type: 'embed', firstLine: lineIndex, line: lineIndex, embed: embeds[index], index };
+    }
+
+    return findStructureAt(lines, lineIndex, getLineState);
   }
 
   _place() {
@@ -163,6 +189,36 @@ export class EditorStructureEdit {
       this._closeAutocomplete();
       this.update();
     }
+  }
+
+  /** Replaces the embed in its line (one undo step). */
+  _applyEmbed(structure, lines, { text }) {
+    const textarea = this._textarea;
+    const current = textarea.value.split('\n');
+    let embed = structure.embed;
+    // changed meanwhile (e.g. an asset renamed in the asset manager): the embed is found again by its index
+    if (textarea.value !== lines.join('\n')) {
+      const before = findEmbedsInLine(lines[structure.line]);
+      const after = current.length === lines.length ? findEmbedsInLine(current[structure.line]) : [];
+      embed = after.length === before.length ? after[structure.index] : null;
+      if (!embed)
+        return eventBus.emit('toast:show', { message: t('editorTools.entryChanged'), type: 'warning' });
+    }
+
+    const lineStart = current.slice(0, structure.line).reduce((sum, line) => sum + line.length + 1, 0);
+    const start = lineStart + embed.start;
+    const end = lineStart + embed.end;
+    if (textarea.value.slice(start, end) === text)
+      return;
+
+    textarea.focus({ preventScroll: true });
+    textarea.setSelectionRange(start, end);
+    if (!document.execCommand('insertText', false, text)) {
+      textarea.setRangeText(text, start, end, 'end');
+      textarea.dispatchEvent(new Event('input'));
+    }
+    this._closeAutocomplete();
+    this.update();
   }
 
   /**

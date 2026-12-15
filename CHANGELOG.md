@@ -49,7 +49,8 @@
 - Values in the doc theme editor can be copied and pasted with a right click or `Ctrl+C` / `Ctrl+V`, colors also from other programs
 - Your preferences can be exported and imported as a file in the preferences, so you can take them to another computer, with or without your keyboard shortcuts
 - Keyboard shortcuts can also be exported and imported on their own in the preferences
-- Images and other files can now be embedded in entries: drag them onto the editor or paste them, and the preview shows the image, an excerpt of a text or code file, or a card for everything else
+- Images and other files can now be embedded in entries: drag them onto the editor or paste them, and the preview shows the image, an excerpt of a text or code file, or a card for everything else; size, layout and the shown part of an image can be set in the edit window
+- The new files window lists the images and other files of a project, shows where they are used and lets you rename, replace or delete them
 
 ### Changes
 - The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed
@@ -116,6 +117,7 @@
 - `.dfproj` is a ZIP (`project.json` + `assets/`, `@core/ProjectArchive.js`), old JSON files are still read; folder projects got `assets/`; asset bytes of web projects, templates and backups as storage blobs; `AssetCache` (object URLs, priority queue, event `asset:loaded`)
 - Asset import `@data/AssetImport.js` (drop / paste into the editor, `ImportAssetsModal`, `setAssetFileHandler()`), entry clips carry their `assets`
 - Embeds `{props}![alt](target)` (`markdownParser/Embeds.js`, preview types in `EmbedTypes.js`, `registerEmbedType()`), generated embed CSS (`buildEmbedCss()`, `exportCss/Embeds.css`); CSP `img-src` allows `https:`
+- Structure edit for embeds (`StructureEditEmbed.js`, `ClipEditor.js`, `findEmbedsInLine()`), asset defaults via `updateAssetPreview()`, preview message `asset:open` (`AssetTextModal.js`); `@data/AssetEdit.js` (rename, replace, delete, usages) and `AssetManagerModal`
 - The web version can now store much larger projects, templates and backups, it is no longer limited by the small browser storage
 
 ## Version 2.5.0 — 2026-11-28

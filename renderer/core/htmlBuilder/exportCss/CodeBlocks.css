@@ -83,6 +83,7 @@ pre code {
   background: var(--cbg);
   border: 1px solid var(--cbrd);
   border-radius: 4px;
+  box-shadow: 0 0 5px 5px var(--cbg); /* fades the code below */
   cursor: pointer;
   transition: color .15s, border-color .15s;
 }
@@ -100,8 +101,9 @@ pre code {
   pointer-events: none;
 }
 
-/* {numbers}: grid with the tag above the number column in the same grid column, so both
-   always have the same width. The tag is in the flow here instead of absolute. */
+/* {numbers}: grid, the tag in the flow above the number column. The numbers decide the column
+   width: the tag spans both columns (a long tag reaches over the code), ::before fills the
+   column above the numbers when the tag is shorter. */
 .code-block-wrapper--numbered {
   --code-gutter-bg: color-mix(in srgb, var(--text) 5%, var(--cbg));
   display: grid;
@@ -118,10 +120,27 @@ pre code {
   grid-area: copy;
 }
 
-.code-block-wrapper--numbered .code-language-tag {
+.code-block-wrapper--numbered::before {
+  content: "";
   grid-area: tag;
+  border: 2px solid var(--cbrd);
+  border-bottom: none;
+  border-radius: 4px 4px 0 0;
+  background: var(--code-gutter-bg);
+}
+
+.code-block-wrapper--numbered.code-block-wrapper--no-tag::before {
+  content: none;
+}
+
+.code-block-wrapper--numbered .code-language-tag {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-width: 0;
   position: static;
-  width: auto;
+  width: fit-content;
+  z-index: 1;
   height: calc(var(--font-size-code-tag) + var(--sp-xs));
   background: var(--code-gutter-bg);
 }

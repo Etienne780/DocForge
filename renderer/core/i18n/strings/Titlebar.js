@@ -131,6 +131,16 @@ export default {
       de: 'Einstellungen des geöffneten Projekts'
     },
 
+    assets: {
+      en: 'Files',
+      de: 'Dateien'
+    },
+
+    assetsDescription: {
+      en: 'Images and other files of the project: rename, replace, delete',
+      de: 'Bilder und andere Dateien des Projekts: umbenennen, ersetzen, löschen'
+    },
+
     reveal: {
       en: 'Reveal in File Explorer',
       de: 'Im Datei-Explorer anzeigen'

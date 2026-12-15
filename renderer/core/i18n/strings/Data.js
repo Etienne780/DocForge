@@ -123,6 +123,11 @@ export default {
         en: 'export profile',
         de: 'Export-Profil'
       },
+
+      asset: {
+        en: 'file',
+        de: 'Datei'
+      },
     },
 
     nounsPlural: {
@@ -160,6 +165,11 @@ export default {
       exportProfile: {
         en: 'export profiles',
         de: 'Export-Profile'
+      },
+
+      asset: {
+        en: 'files',
+        de: 'Dateien'
       },
     },
   },

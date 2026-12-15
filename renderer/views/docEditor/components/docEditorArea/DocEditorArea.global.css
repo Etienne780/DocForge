@@ -293,3 +293,126 @@
   font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
+
+/* ── Embed form (StructureEditEmbed.js) ──────────────────── */
+
+/* a label above its field, several side by side in a wrapping row */
+.structure-edit__field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.structure-edit__unused {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.structure-edit__unused-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+}
+
+.structure-edit__unused-row--removed code {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* ── Clip editor (ClipEditor.js) ─────────────────────────── */
+
+.clip-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.clip-editor__fields {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.clip-editor__field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+.clip-editor__field .form-input {
+  width: 64px;
+}
+
+/* as big as the shown image: the rect is placed in % of it */
+.clip-editor__stage {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.clip-editor__img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  pointer-events: none;
+}
+
+/* the area outside the clip is darkened by the shadow */
+.clip-editor__rect {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--accent-color);
+  box-shadow: 0 0 0 9999px var(--backdrop-color);
+  cursor: move;
+}
+
+.clip-editor__handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--accent-color);
+  background: var(--background);
+}
+
+.clip-editor__handle--nw { left: -5px;  top: -5px;    cursor: nwse-resize; }
+.clip-editor__handle--ne { right: -5px; top: -5px;    cursor: nesw-resize; }
+.clip-editor__handle--sw { left: -5px;  bottom: -5px; cursor: nesw-resize; }
+.clip-editor__handle--se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+
+/* ── Whole text file (AssetTextModal.js) ──────────────────── */
+
+.asset-text-modal .modal__body {
+  padding: 0;
+}
+
+.asset-text-modal__frame {
+  display: block;
+  width: 100%;
+  height: 70vh;
+  border: none;
+}
+
+/* embed form: the asset of the target, button to the asset manager */
+.structure-edit__asset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-s);
+  margin-top: var(--spacing-m);
+  padding-top: var(--spacing-s);
+  border-top: 1px solid var(--border-color);
+}

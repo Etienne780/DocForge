@@ -86,6 +86,13 @@ export const FILE_DROP_DOWN_ITEMS = [
     action: (view) => { eventBus.emit('show:modal:projectSettings', { project: getOpenProject() }); },
   },
   {
+    name: tr('file.assets'),
+    description: tr('file.assetsDescription'),
+    platform: 'any',
+    views: ['docEditor'],
+    action: (view) => { eventBus.emit('show:modal:assetManager'); },
+  },
+  {
     name: tr('file.reveal'),
     description: tr('file.revealDescription'),
     platform: '!web',

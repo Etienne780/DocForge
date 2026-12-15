@@ -313,21 +313,6 @@ export default {
       en: 'already in the project',
       de: 'schon im Projekt'
     },
-
-    types: {
-      image: {
-        en: 'Image',
-        de: 'Bild'
-      },
-      text: {
-        en: 'Text excerpt',
-        de: 'Textauszug'
-      },
-      card: {
-        en: 'Card',
-        de: 'Karte'
-      },
-    },
   },
 
   styleModal: {

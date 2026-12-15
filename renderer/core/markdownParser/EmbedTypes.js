@@ -228,7 +228,7 @@ function renderImage(env) {
 // ─── Text / code ─────────────────────────────────────────────────────────────
 
 /** Lines of the excerpt without `lines=`. */
-export const EMBED_TEXT_DEFAULT_LINES = 8;
+export const EMBED_TEXT_DEFAULT_LINES = 4;
 const MAX_EMBED_TEXT_LINES = 500;
 
 /** Syntax definition name of a text embed: `lang=`, the asset's meta.lang, else the extension. */
@@ -273,10 +273,13 @@ async function renderText(env) {
   const rest = lines.length - count;
 
   const code = await renderCodeExcerpt(lines.slice(0, count).join('\n'), getEmbedTextLanguage(target, props, ctx), target.name, ctx);
+
   const width = parseEmbedLength(props.width);
   const widthRule = width ? env.rule(`& { width: ${_cssLength(width)}; }`) : '';
   const more = rest > 0 ? `<div class="embed-text__more">+${rest} lines</div>` : '';
-  return `<div class="${env.classes(['embed--text', widthRule])}" data-asset-id="${escapeHTML(target.asset.id)}">${code}${more}</div>`;
+  const lang = getEmbedTextLanguage(target, props, ctx);
+  return `<div class="${env.classes(['embed--text', widthRule])}" data-asset-id="${escapeHTML(target.asset.id)}"`
+    + `${lang ? ` data-lang="${escapeHTML(lang)}"` : ''} title="${escapeHTML(target.name)}">${code}${more}</div>`;
 }
 
 // ─── Card (default) ──────────────────────────────────────────────────────────

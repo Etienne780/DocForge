@@ -24,10 +24,10 @@ export { TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, MAX_TABLE_LINE_WID
 export { TOC_STYLES } from './Toc.js';
 export { LIST_BULLETS } from './Lists.js';
 export { ESCAPE_REGEX } from './ParserUtils.js';
-export { buildEmbedCss, findEmbedLanguages, resolveEmbedTarget } from './Embeds.js';
+export { buildEmbedCss, findEmbedLanguages, resolveEmbedTarget, findEmbedsInLine } from './Embeds.js';
 export {
   registerEmbedType, getEmbedType, getEmbedTypeIds, resolveEmbedType, getEmbedTypeProps,
-  EMBED_COMMON_PROPS, EMBED_TEXT_DEFAULT_LINES
+  EMBED_COMMON_PROPS, EMBED_TEXT_DEFAULT_LINES, getEmbedTextLanguage, parseEmbedLength, parseEmbedClip
 } from './EmbedTypes.js';
 
 /**

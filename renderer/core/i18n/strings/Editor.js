@@ -185,6 +185,10 @@ export default {
       en: 'Failed to add the files',
       de: 'Die Dateien konnten nicht hinzugefügt werden'
     },
+    notFound: {
+      en: 'The file was not found in the project',
+      de: 'Die Datei wurde im Projekt nicht gefunden'
+    },
   },
 
   linkModal: {

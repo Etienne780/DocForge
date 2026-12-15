@@ -177,6 +177,165 @@ export default {
       en: 'No project open.',
       de: 'Kein Projekt geöffnet.'
     },
+
+    assets: {
+      en: 'Files',
+      de: 'Dateien'
+    },
+
+    manageAssets: {
+      en: 'Manage files...',
+      de: 'Dateien verwalten...'
+    },
+
+    assetCount: {
+      vars: ['count'],
+      en: '{count} files in the project',
+      de: '{count} Dateien im Projekt'
+    },
+  },
+
+  assets: {
+
+    title: {
+      en: 'Files',
+      de: 'Dateien'
+    },
+
+    search: {
+      en: 'Search files...',
+      de: 'Dateien suchen...'
+    },
+
+    empty: {
+      en: 'The project has no files yet. Drag images or other files onto the editor to add them.',
+      de: 'Das Projekt hat noch keine Dateien. Zieh Bilder oder andere Dateien auf den Editor, um sie hinzuzufügen.'
+    },
+
+    noMatch: {
+      en: 'No file found.',
+      de: 'Keine Datei gefunden.'
+    },
+
+    unused: {
+      en: 'unused',
+      de: 'ungenutzt'
+    },
+
+    removeUnused: {
+      vars: ['count'],
+      en: 'Remove unused ({count})',
+      de: 'Ungenutzte entfernen ({count})'
+    },
+
+    removeUnusedTitle: {
+      en: 'Remove unused files',
+      de: 'Ungenutzte Dateien entfernen'
+    },
+
+    removeUnusedMessage: {
+      vars: ['count', 'names'],
+      en: 'Remove {count} files that no entry uses ({names})?',
+      de: '{count} Dateien entfernen, die kein Eintrag nutzt ({names})?'
+    },
+
+    name: {
+      en: 'File name',
+      de: 'Dateiname'
+    },
+
+    rename: {
+      en: 'Rename',
+      de: 'Umbenennen'
+    },
+
+    renameHint: {
+      en: 'The links in all entries are changed too.',
+      de: 'Die Links in allen Einträgen werden mit geändert.'
+    },
+
+    name_empty: {
+      en: 'Enter a name.',
+      de: 'Gib einen Namen ein.'
+    },
+
+    name_invalid: {
+      en: 'The name contains characters a file name can\'t have (\\ / : * ? " < > |) or ends with a dot or space.',
+      de: 'Der Name enthält Zeichen, die ein Dateiname nicht haben darf (\\ / : * ? " < > |), oder endet mit einem Punkt oder Leerzeichen.'
+    },
+
+    name_taken: {
+      en: 'Another file already has this name.',
+      de: 'Eine andere Datei hat diesen Namen schon.'
+    },
+
+    shownAs: {
+      en: 'Shown as',
+      de: 'Anzeigen als'
+    },
+
+    syntax: {
+      en: 'Syntax definition',
+      de: 'Syntaxdefinition'
+    },
+
+    noSyntax: {
+      en: 'None',
+      de: 'Keine'
+    },
+
+    shownAsHint: {
+      en: 'How the embeds of this file are shown, unless an embed sets its own "Shown as".',
+      de: 'Wie die Embeds dieser Datei angezeigt werden, außer ein Embed legt sein eigenes „Anzeigen als“ fest.'
+    },
+
+    replace: {
+      en: 'Replace file...',
+      de: 'Datei ersetzen...'
+    },
+
+    sameFile: {
+      en: 'The chosen file is the same as the current one.',
+      de: 'Die gewählte Datei ist dieselbe wie die aktuelle.'
+    },
+
+    delete: {
+      en: 'Delete',
+      de: 'Löschen'
+    },
+
+    deleteTitle: {
+      en: 'Delete file',
+      de: 'Datei löschen'
+    },
+
+    deleteMessage: {
+      vars: ['name'],
+      en: 'Delete "{name}" from the project?',
+      de: '„{name}“ aus dem Projekt löschen?'
+    },
+
+    deleteUsedMessage: {
+      vars: ['name', 'count'],
+      en: '"{name}" is used in {count} entries. Delete it anyway? Its embeds then show that the file is missing.',
+      de: '„{name}“ wird in {count} Einträgen genutzt. Trotzdem löschen? Ihre Embeds zeigen dann, dass die Datei fehlt.'
+    },
+
+    usages: {
+      vars: ['count'],
+      en: 'Used in ({count})',
+      de: 'Verwendet in ({count})'
+    },
+
+    notUsed: {
+      en: 'No entry uses this file.',
+      de: 'Kein Eintrag nutzt diese Datei.'
+    },
+
+    openEntry: {
+      en: 'Open entry',
+      de: 'Eintrag öffnen'
+    },
   },
 
   template: {

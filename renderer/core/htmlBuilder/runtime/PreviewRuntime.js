@@ -85,8 +85,20 @@ function scrollToAnchor(id) {
   }
 }
 
-// Reference links are handled by the editor (select the target entry)
+// Reference links are handled by the editor (select the target entry),
+// a click on a text excerpt opens the whole file there
 document.addEventListener('click', e => {
+  var excerpt = e.target.closest('.embed--text[data-asset-id]');
+  if (excerpt && !e.target.closest('.code-copy')) {
+    window.parent.postMessage({
+      source: SOURCE,
+      type: 'asset:open',
+      assetId: excerpt.getAttribute('data-asset-id'),
+      lang: excerpt.getAttribute('data-lang'),
+    }, '*');
+    return;
+  }
+
   var ref = e.target.closest('.doc-ref[data-ref-node]');
   if (!ref)
     return;
@@ -123,4 +135,8 @@ window.docPreview = {
 
 initAssetLoading();
 requestPendingAssets(document);
+// text excerpts open the whole file (click handler above)
+document.querySelectorAll('.embed--text[data-asset-id]').forEach(function (el) {
+  el.classList.add('embed--openable');
+});
 window.parent.postMessage({ source: SOURCE, type: 'ready' }, '*');

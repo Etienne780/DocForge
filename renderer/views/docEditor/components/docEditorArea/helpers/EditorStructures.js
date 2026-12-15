@@ -127,12 +127,12 @@ export function readStructureProperties(lines, structure) {
  */
 export function formatStructureProperties({ props, targets }, indent = '') {
   const entries = [];
-  const list = _formatPropertyList(props);
+  const list = formatPropertyList(props);
   if (list)
     entries.push(list);
 
   for (const target of targets) {
-    const targetList = _formatPropertyList(target.props);
+    const targetList = formatPropertyList(target.props);
     const index = target.index.replace(/[ \t]/g, '');
     if (targetList && index)
       entries.push(`${target.type} ${index}: ${targetList}`);
@@ -415,7 +415,7 @@ function _formatIndexList(indices) {
 }
 
 /** { hl: true, width: '120', label: 'A B' } -> 'hl width=120 label="A B"' */
-function _formatPropertyList(props) {
+export function formatPropertyList(props) {
   return Object.entries(props)
     .filter(([, value]) => value !== false && value !== null && value !== undefined && value !== '')
     .map(([name, value]) => {
