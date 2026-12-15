@@ -310,6 +310,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `appearanceManager:create` | `{ type }` (`'theme'` \| `'language'` \| `'style'`) | `openAppearanceManager({ create })` (`@common/AppearanceNav.js`), directly or via `AppearanceManagerView` after mount | `AppearanceDocThemeCards` / `AppearanceLanguageThemeCards` / `AppearanceLanguageStyleCards` (open their creation dialog; the style one asks for name and language) |
 | `backupManager:change` | - | `BackupManager` | `BackupManagerModal` |
 | `project:unsavedChange` | `{ project, unsaved }` (only when the flag flips) | `notifyProjectChange`, `markProjectSaved`, `setProjectVersion` | `Navbar`, `BackupManager` |
+| `asset:loaded` | `{ project, assetId }` | `AssetCache` (bytes found, object URL ready) | - (builder: set the `src` of placeholders) |
 | `appThemes:change` | - | `@data/AppThemeManager.js` (theme added, renamed, deleted, colors changed) | `PreferencesView` |
 | `i18n:change` | `{ language }` | `initI18n()` (`settings.uiLanguage` changed and the resolved language is a different one) | `InitEvents` (loads `Titlebar` / `Navbar` again and shows the current route with `force`) |
 | `preferences:show-section` | `{ section \| null }` | `openPreferences()` while the preferences are open | `PreferencesView` (scrolls to the section) |
@@ -709,6 +710,7 @@ Images and other files of a project. Entries in `project.assets` (shape: §15 As
 createAsset({ name, mime?, size?, hash?, previewType?, meta? })  // mime from the extension if empty
 normalizeAsset(raw) / normalizeAssetList(list)   // migration: fills fields, drops entries without name / duplicate names
 getAssetPath(asset) / findAsset(project, id) / findAssetByName(project, name)  // names ignore case
+findAssetLinks(content)  // names linked as `](assets/<name>` or `[ref]: assets/<name>`, `<...>` / URL-decoded
 toFolderAssetLinks(content) / fromFolderAssetLinks(content)  // assets/ <-> ../../assets/ in folder .md files
 setAssetBlob(project, id, blob, { unsaved = true })
 markAssetsUnsaved(project, ids = all) / markAssetsSaved(project, ids) / getUnsavedAssets(project)
@@ -724,7 +726,22 @@ are written, files in `assets/` that are no asset anymore are removed, web -> th
 (`saveOpenProject()` / `saveProject()`). Removing a web project from the recents deletes its blobs. A project
 created from a template, imported or restored from a backup as a copy gets the place of its bytes as
 `AssetSource` and all assets unsaved. Backups store the bytes of the unsaved assets (§16 Backups).
-`cloneProject()` shares the asset session fields.
+`cloneProject()` shares the asset session fields (not the cache).
+
+**AssetCache** (`@data/AssetCache.js`): loaded assets of a project as object URLs, `getAssetCache(project)`
+(in `session.assetCache`, created on first use). Each asset loads once (shared promise); loads wait in a
+priority queue (`ASSET_PRIORITY`: `background` < `entry` < `needed`), at most 4 run at a time, running ones
+are not changed. `initAssetCache()` (bootstrap): the open project preloads all assets in the background,
+the assets linked by the open entry move up (`activeNodeId`); the cache is disposed (URLs revoked) when the
+open project is closed or replaced. Caches of other projects: `disposeAssetCache(project)`.
+`setAssetBlob()` invalidates the asset in the cache.
+
+```js
+const cache = getAssetCache(project);
+cache.getUrl(id) / cache.getBlob(id)        // sync, null if not loaded
+await cache.load(id, priority = needed)     // -> { url, blob } | null; raises the priority of a queued load
+cache.prioritize(ids, priority = entry) / cache.preloadAll() / cache.invalidate(id) / cache.dispose()
+```
 
 ### Undo / Redo (`@data/ProjectHistory.js`)
 
@@ -2604,6 +2621,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
     assetData:       Map,    // assetId -> Blob
     unsavedAssetIds: Set,    // bytes not at the project's own source yet
     assetSources:    [],     // AssetSource: other places to read bytes from
+    assetCache:      null,   // AssetCache, created on first use
   },
 }
 ```

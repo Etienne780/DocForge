@@ -142,6 +142,31 @@ export function fromFolderAssetLinks(content) {
     .replace(_DEFINITION_FOLDER, `$1${PROJECT_ASSETS_DIR}/`);
 }
 
+const _LINK_TARGET = String.raw`(?:<${PROJECT_ASSETS_DIR}\/([^>\n]+)>|${PROJECT_ASSETS_DIR}\/([^\s)]+))`;
+const _INLINE_ASSET = new RegExp(String.raw`\]\(\s*` + _LINK_TARGET, 'g');
+const _DEFINITION_ASSET = new RegExp(String.raw`^ {0,3}\[[^\]\n]+\]:[ \t]*` + _LINK_TARGET, 'gm');
+
+/**
+ * Names of the assets a Markdown text links to (`](assets/<name>` and reference
+ * definitions), without duplicates. Names in `<...>` may hold spaces, others are URL-decoded.
+ * @param {string} content
+ * @returns {string[]}
+ */
+export function findAssetLinks(content) {
+  const names = new Set();
+  for (const regex of [_INLINE_ASSET, _DEFINITION_ASSET]) {
+    for (const match of (content ?? '').matchAll(regex)) {
+      const name = match[1] ?? match[2];
+      try {
+        names.add(decodeURI(name));
+      } catch {
+        names.add(name);
+      }
+    }
+  }
+  return [...names];
+}
+
 // ─── Bytes ───────────────────────────────────────────────────────────────────
 
 /** The asset fields of the session, created when missing. */
@@ -178,6 +203,7 @@ export function getWebAssetPrefix(projectId) {
 export function setAssetBlob(project, assetId, blob, { unsaved = true } = {}) {
   const session = _assetSession(project);
   session.assetData.set(assetId, blob);
+  session.assetCache?.invalidate(assetId);
   if (unsaved)
     session.unsavedAssetIds.add(assetId);
 }

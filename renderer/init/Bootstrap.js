@@ -14,6 +14,7 @@ import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js'
 import { setCodeHighlighter, setHtmlCodeLineSplitter } from '@core/markdownParser/MarkdownParser.js';
 import { confirmLeaveOpenProject, initUnsavedChangesGuard } from '@common/UnsavedChangesGuard.js';
 import { initAppThemes, initColorMode } from '@data/AppThemeManager.js';
+import { initAssetCache } from '@data/AssetCache.js';
 import { initI18n } from '@core/i18n/I18n.js';
 import { initTutorials } from '@common/tutorial/TutorialManager.js';
 
@@ -66,6 +67,7 @@ export async function bootstrap() {
 
   viewManager.init(document.getElementById('app'));
   initUnsavedChangesGuard();
+  initAssetCache();
   updateManager.init();
   
   initColorMode();

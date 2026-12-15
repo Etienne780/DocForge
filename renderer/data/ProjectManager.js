@@ -245,6 +245,7 @@ export function createProjectSession() {
     assetData: new Map(),        // assetId -> Blob
     unsavedAssetIds: new Set(),  // bytes not at the project's own source yet
     assetSources: [],            // other places to read bytes from
+    assetCache: null,            // loaded assets as object URLs (@data/AssetCache.js), created on first use
   };
 
   return defaultSession;
