@@ -194,9 +194,14 @@ export default {
       de: '{count} Assets im Projekt'
     },
 
+    gitLfsLabel: {
+      en: 'Git LFS for assets',
+      de: 'Git LFS für Assets'
+    },
+
     gitLfs: {
-      en: 'Set up Git LFS for assets',
-      de: 'Git LFS für Assets einrichten'
+      en: 'Set up',
+      de: 'Einrichten'
     },
 
     gitLfsHint: {

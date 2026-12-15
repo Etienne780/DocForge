@@ -810,6 +810,104 @@
 
 /* ── Project Settings Modal ─────────────────────────────────── */
 
+/* same look as the preferences view: table of contents + sections as cards */
+.project-settings {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  height: calc(100vh / 2);
+  min-height: 420px;
+  overflow: hidden;
+}
+
+.modal__body:has(> .project-settings) {
+  padding: 0;
+}
+
+.project-settings__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--spacing-s) var(--spacing-xs);
+  border-right: 1px solid var(--border-color);
+}
+
+.project-settings__nav-item {
+  padding: var(--spacing-xxs) var(--spacing-s);
+  border: none;
+  border-radius: var(--spacing-xxs);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--font-size-s);
+  text-align: left;
+  cursor: pointer;
+}
+
+.project-settings__nav-item:hover {
+  color: var(--text-primary);
+  background: var(--background-raised);
+}
+
+.project-settings__nav-item--active {
+  color: var(--text-primary);
+  background: var(--accent-bg);
+}
+
+.project-settings__content {
+  min-height: 0;
+  padding: 0 var(--spacing-s) var(--spacing-s);
+  overflow-y: auto;
+  background: var(--background);
+}
+
+.project-settings__section {
+  margin-top: var(--spacing-s);
+  padding: var(--spacing-xs);
+  border-radius: var(--spacing-xs);
+  background: var(--background-elevated);
+}
+
+.project-settings__section-title {
+  margin: 0 0 var(--spacing-xs);
+  padding-bottom: var(--spacing-xxs);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: var(--font-size-m, 1rem);
+  font-weight: 600;
+}
+
+.project-settings__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-s);
+  padding: var(--spacing-xs) var(--spacing-xxs);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.project-settings__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  padding: var(--spacing-xs) var(--spacing-xxs);
+}
+
+.project-settings__label {
+  color: var(--text-primary);
+  font-size: var(--font-size-s);
+}
+
+.project-settings__description {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.project-settings__actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 var(--spacing-xxs) var(--spacing-xxs);
+}
+
 .project-settings__textarea {
   min-height: 140px;
   resize: vertical;
@@ -820,10 +918,6 @@
 
 .project-settings__number {
   width: 90px;
-}
-
-.project-settings__assets {
-  align-items: center;
 }
 
 /* tag list (ProjectSettingsTags.js): "⋯" per row, with Shift held the quick actions instead */
@@ -1012,7 +1106,7 @@
 .asset-manager__item--active,
 .asset-manager__item--active:hover {
   border-color: var(--accent-color);
-  background: var(--accent-subtle);
+  background: var(--accent-bg-darker);
   box-shadow: inset 3px 0 0 var(--accent-color);
 }
 

@@ -71,6 +71,7 @@
 - Styles in the style list of a language now have a "⋯" menu (also on right click, hold Shift for quick actions) to rename, duplicate, export or delete them, renaming happens right in the list and a click opens the style
 - The overview window in the Help menu was removed, the tutorials now show how the app works
 - The project settings moved from the File menu to the Edit menu
+- The project settings window has a new look
 - Project files (`.dfproj`) are now saved compressed as a ZIP archive and are much smaller. Older project files can still be opened and are converted on the next save
 
 ### Fixes

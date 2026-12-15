@@ -23,6 +23,14 @@ const assetsId = `${modalId}-assets`;
 const assetsCountId = `${modalId}-assets_count`;
 const gitLfsId = `${modalId}-git_lfs`;
 
+// sidebar of the modal, in this order
+const SECTIONS = [
+  { id: 'editor', label: () => tx('editor') },
+  { id: 'tags', label: () => escapeHTML(t('tags.settings.title')) },
+  { id: 'assets', label: () => tx('assets') },
+  { id: 'formatGuide', label: () => tx('formatGuide') },
+];
+
 // assets that Git LFS should keep out of the history (folder projects)
 const GIT_LFS_EXTENSIONS = [
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico', 'tif', 'tiff', 'psd',
@@ -37,49 +45,63 @@ export function buildProjectSettingsModal() {
   const settingsModal = buildStandardModal(modalId, {
     title: t('projectModals.settings.title'),
     bodyHTML: `
-      <div class="form-section-label">${tx('editor')}</div>
-      <div class="form-group">
-        <label class="form-label" for="${tabSizeId}">${tx('tabSize')}</label>
-        <input id="${tabSizeId}" type="number" class="form-input project-settings__number"
-          min="${TAB_SIZE_RANGE.min}" max="${TAB_SIZE_RANGE.max}" step="1">
-      </div>
-      <span class="body-label text-muted">
-        ${tx('tabSizeHint')}
-      </span>
-      <div class="form-section-label form-group--spaced">${escapeHTML(t('tags.settings.title'))}</div>
-      <span class="body-label text-muted">
-        ${escapeHTML(t('tags.settings.hint'))}
-      </span>
-      <div id="${tagsId}"></div>
-      <div class="form-section-label form-group--spaced">${tx('assets')}</div>
-      <div class="form-row project-settings__assets">
-        <button id="${assetsId}" class="button button--secondary">${tx('manageAssets')}</button>
-        <span class="body-label text-muted" id="${assetsCountId}"></span>
-      </div>
-      <div class="form-group--spaced" data-git-lfs>
-        <div class="form-row">
-          <button id="${gitLfsId}" class="button button--secondary">${tx('gitLfs')}</button>
+      <div class="project-settings">
+        <nav class="project-settings__nav">
+          ${SECTIONS.map(({ id, label }) => `<button type="button" class="project-settings__nav-item" data-section="${id}">${label()}</button>`).join('')}
+        </nav>
+        <div class="project-settings__content" data-settings-content>
+          <section class="project-settings__section" data-section-id="editor">
+            <h3 class="project-settings__section-title">${tx('editor')}</h3>
+            <div class="project-settings__row">
+              <div>
+                <label class="project-settings__label" for="${tabSizeId}">${tx('tabSize')}</label>
+                <div class="project-settings__description">${tx('tabSizeHint')}</div>
+              </div>
+              <input id="${tabSizeId}" type="number" class="form-input project-settings__number"
+                min="${TAB_SIZE_RANGE.min}" max="${TAB_SIZE_RANGE.max}" step="1">
+            </div>
+          </section>
+          <section class="project-settings__section" data-section-id="tags">
+            <h3 class="project-settings__section-title">${escapeHTML(t('tags.settings.title'))}</h3>
+            <div class="project-settings__description">${escapeHTML(t('tags.settings.hint'))}</div>
+            <div id="${tagsId}"></div>
+          </section>
+          <section class="project-settings__section" data-section-id="assets">
+            <h3 class="project-settings__section-title">${tx('assets')}</h3>
+            <div class="project-settings__row">
+              <div class="project-settings__label" id="${assetsCountId}"></div>
+              <button id="${assetsId}" class="button button--secondary">${tx('manageAssets')}</button>
+            </div>
+            <div class="project-settings__row" data-git-lfs>
+              <div>
+                <div class="project-settings__label">${tx('gitLfsLabel')}</div>
+                <div class="project-settings__description">${tx('gitLfsHint')}</div>
+              </div>
+              <button id="${gitLfsId}" class="button button--secondary">${tx('gitLfs')}</button>
+            </div>
+          </section>
+          <section class="project-settings__section" data-section-id="formatGuide">
+            <h3 class="project-settings__section-title">${tx('formatGuide')}</h3>
+            <div class="project-settings__row">
+              <div>
+                <div class="project-settings__label">${tx('generate', { file: FORMAT_GUIDE_FILE })}</div>
+                <div class="project-settings__description">${tx('generateHint')}</div>
+              </div>
+              <button id="${guideEnabledId}" class="checkbox-element" data-checkbox="true"></button>
+            </div>
+            <div class="project-settings__block">
+              <label class="project-settings__label" for="${guidePreferencesId}">${tx('preferences')}</label>
+              <textarea id="${guidePreferencesId}" class="form-input project-settings__textarea" rows="8"
+                placeholder="${tx('preferencesPlaceholder')}"></textarea>
+            </div>
+            <div class="project-settings__actions">
+              <button id="${guideExportId}" class="button button--secondary">${tx('exportGuide')}</button>
+            </div>
+          </section>
         </div>
-        <span class="body-label text-muted">${tx('gitLfsHint')}</span>
-      </div>
-      <div class="form-section-label form-group--spaced">${tx('formatGuide')}</div>
-      <div class="form-row">
-        <button id="${guideEnabledId}" class="checkbox-element" data-checkbox="true"></button>
-        <span>${tx('generate', { file: FORMAT_GUIDE_FILE })}</span>
-      </div>
-      <span class="body-label text-muted">
-        ${tx('generateHint')}
-      </span>
-      <div class="form-group form-group--spaced">
-        <label class="form-label" for="${guidePreferencesId}">${tx('preferences')}</label>
-        <textarea id="${guidePreferencesId}" class="form-input project-settings__textarea" rows="8"
-          placeholder="${tx('preferencesPlaceholder')}"></textarea>
-      </div>
-      <div class="form-row form-group--spaced">
-        <button id="${guideExportId}" class="button button--secondary">${tx('exportGuide')}</button>
       </div>`,
     primaryLabel: t('common.save'),
-    wide: 'm',
+    wide: 'l',
     onPrimary: () => {
       if (!activeProject)
         return;
@@ -93,6 +115,30 @@ export function buildProjectSettingsModal() {
       closeModal(settingsModal);
     },
   });
+
+  // table of contents: click scrolls to the section, scrolling marks the visible one
+  const content = settingsModal.querySelector('[data-settings-content]');
+  const setActive = id => settingsModal.querySelectorAll('.project-settings__nav-item').forEach(item =>
+    item.classList.toggle('project-settings__nav-item--active', item.dataset.section === id));
+  const updateActive = () => {
+    const visible = [...content.querySelectorAll('[data-section-id]:not(.hidden)')];
+    let active = visible[0]?.dataset.sectionId;
+    for (const section of visible) {
+      if (section.offsetTop - content.offsetTop <= content.scrollTop + 40)
+        active = section.dataset.sectionId;
+    }
+    // at the very end the last section is active, even if it is short
+    if (content.scrollTop + content.clientHeight >= content.scrollHeight - 2)
+      active = visible.at(-1)?.dataset.sectionId ?? active;
+    setActive(active);
+  };
+  settingsModal.querySelector('.project-settings__nav').addEventListener('click', event => {
+    const id = event.target.closest('[data-section]')?.dataset.section;
+    const section = id && content.querySelector(`[data-section-id="${id}"]`);
+    if (section)
+      content.scrollTo({ top: section.offsetTop - content.offsetTop, behavior: 'smooth' });
+  });
+  content.addEventListener('scroll', updateActive);
 
   const tagList = new ProjectSettingsTags(document.getElementById(tagsId));
   onModalClose(settingsModal, () => tagList.close());
@@ -149,6 +195,8 @@ export function buildProjectSettingsModal() {
     settingsModal.querySelector('[data-git-lfs]').classList.toggle('hidden', !folder);
 
     openModal(settingsModal);
+    content.scrollTop = 0;
+    updateActive();
   });
 
   return settingsModal;
