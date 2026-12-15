@@ -208,13 +208,13 @@ export default {
     },
 
     empty: {
-      en: 'The project has no files yet. Drag images or other files onto the editor to add them.',
-      de: 'Das Projekt hat noch keine Dateien. Zieh Bilder oder andere Dateien auf den Editor, um sie hinzuzufügen.'
+      en: 'No assets',
+      de: 'Keine Assets'
     },
 
     noMatch: {
-      en: 'No file found.',
-      de: 'Keine Datei gefunden.'
+      en: 'No assets found',
+      de: 'Keine Assets gefunden'
     },
 
     unused: {
