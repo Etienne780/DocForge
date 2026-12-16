@@ -9,7 +9,9 @@ import { getAssetCache } from '@data/AssetCache.js';
 import { detectAssetPreviewType, getEmbedTypeLabel, updateAssetPreview, formatAssetSize } from '@data/AssetImport.js';
 import { getAssetUsages, checkAssetName, renameAsset, replaceAssetFile, deleteAssets } from '@data/AssetEdit.js';
 import { askChoice } from '@common/BaseModals.js';
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, setIframeContent } from '@common/Common.js';
+import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
+import { getCurrentTheme } from '@data/DocThemeManager.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`projectModals.assets.${key}`, vars));
@@ -215,6 +217,14 @@ export function buildAssetManagerModal() {
     }));
   };
 
+  // blob URL of the text preview, revoked when it is replaced or the modal closes
+  let previewFrame = null;
+  const _disposeFrame = () => {
+    if (previewFrame?.src.startsWith('blob:'))
+      URL.revokeObjectURL(previewFrame.src);
+    previewFrame = null;
+  };
+
   /** Image: the image; text: the first lines; else the extension badge. */
   const _renderPreview = async (project, asset, type, token) => {
     if (type !== 'image' && type !== 'text')
@@ -232,10 +242,21 @@ export function buildAssetManagerModal() {
       img.src = loaded.url;
       box.replaceChildren(img);
     } else if (blob) {
-      const pre = document.createElement('pre');
-      pre.className = 'asset-manager__text';
-      pre.textContent = (await blob.slice(0, 64 * 1024).text()).split(/\r\n?|\n/).slice(0, TEXT_PREVIEW_LINES).join('\n');
-      box.replaceChildren(pre);
+      // first lines as a code block with the syntax definition of the asset, like the embed
+      const text = (await blob.slice(0, 64 * 1024).text()).split(/\r\n?|\n/).slice(0, TEXT_PREVIEW_LINES).join('\n');
+      const lang = typeof asset.meta?.lang === 'string' && /^[\w#+.-]+$/.test(asset.meta.lang) ? asset.meta.lang : '';
+      const fence = '`'.repeat(Math.max(3, 1 + Math.max(0, ...(text.match(/`+/g) ?? []).map(run => run.length))));
+      const html = await buildNodePreview(`{label=none}\n${fence}${lang}\n${text}\n${fence}`, project.session?.codeBlockCache ?? null, getCurrentTheme(project), project, null, { bare: true });
+      if (token !== renderToken || !box.isConnected)
+        return;
+      // setHTML() drops iframes
+      const frame = document.createElement('iframe');
+      frame.className = 'asset-manager__text';
+      frame.title = asset.name;
+      box.replaceChildren(frame);
+      setIframeContent(frame, html);
+      _disposeFrame();
+      previewFrame = frame;
     }
   };
 
@@ -286,6 +307,7 @@ export function buildAssetManagerModal() {
     const callback = onClose;
     onClose = null;
     renderToken++;
+    _disposeFrame();
     callback?.({ leave: false });
   });
 

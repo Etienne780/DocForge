@@ -500,6 +500,30 @@
   will-change: scroll-position;
 }
 
+/* small preview of one block (buildNodePreview bare): no padding, no scrolling */
+.preview-root.preview-root--bare {
+  padding: 0;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+}
+
+.preview-root--bare > .code-block-wrapper {
+  margin: 0;
+}
+
+.preview-root--bare pre {
+  min-height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  border: none;
+}
+
+/* the frame of the code block is the one of the host (e.g. the asset manager preview) */
+.preview-root--bare .code-block-wrapper pre {
+  border-radius: 0;
+}
+
 /* -- Hidden templates container -------------------------------------------- */
 .node-templates {
   display: none;

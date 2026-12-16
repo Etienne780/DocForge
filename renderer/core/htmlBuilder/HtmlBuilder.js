@@ -32,8 +32,11 @@ export {
 
 // ─── Document Assembly ───────────────────────────────────────────────────────
 
-/** @param {{ activeTags?: Set<string>|string[]|null }} [options] - tag filter, null: unfiltered */
-export async function buildNodePreview(content, codeBlockCache, theme = null, project = null, nodeId = null, { activeTags = null } = {}) {
+/**
+ * @param {{ activeTags?: Set<string>|string[]|null, bare?: boolean }} [options] - activeTags: tag filter, null: unfiltered;
+ *   bare: no page padding and no scrolling (small previews, e.g. of a text asset)
+ */
+export async function buildNodePreview(content, codeBlockCache, theme = null, project = null, nodeId = null, { activeTags = null, bare = false } = {}) {
   const resolvedTheme = (theme && typeof theme === 'object') ? 
     theme : 
     (getFallbackTheme() ?? {});
@@ -59,8 +62,8 @@ export async function buildNodePreview(content, codeBlockCache, theme = null, pr
     ${languageCss}
     ${buildEmbedStyleLink(bodyHTML)}
   </head>
-  <body class="preview-root">
-    <div class="dynamic-content preview-root main">
+  <body class="preview-root${bare ? ' preview-root--bare' : ''}">
+    <div class="dynamic-content preview-root main${bare ? ' preview-root--bare' : ''}">
     ${bodyHTML}
     </div>
   </body>

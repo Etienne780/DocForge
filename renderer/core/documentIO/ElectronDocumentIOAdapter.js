@@ -282,7 +282,9 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
     // correct: the old content is removed first, then the new content for
     // that name is (re)written fresh by _writeTabFolders.
     allOk = await this._deleteExplicit(folderPath, __deletedTabFolders ?? [], __deletedNodeFiles ?? []) && allOk;
-    allOk = await this._writeTabFolders(folderPath, project.tabs ?? [], __nodeContents ?? {}) && allOk;
+
+    const tabs = (isEnvelope(project) ? project.data?.tabs : project.tabs) ?? [];
+    allOk = await this._writeTabFolders(folderPath, tabs, __nodeContents ?? {}) && allOk;
     allOk = await this._writeFormatGuide(folderPath, __formatGuide ?? null) && allOk;
     allOk = await this._writeExportProfiles(folderPath, exportProfiles ?? null) && allOk;
     allOk = await this._writeAssets(folderPath, assetFiles, __assetNames ?? []) && allOk;

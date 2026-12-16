@@ -1226,16 +1226,13 @@
   object-fit: contain;
 }
 
+/* text: the first lines as a code block of the doc theme (iframe) */
 .asset-manager__text {
   align-self: stretch;
   width: 100%;
-  margin: 0;
-  padding: var(--spacing-xs) var(--spacing-s);
-  overflow: hidden;
-  color: var(--text-muted);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-  white-space: pre;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
 }
 
 .asset-manager__badge {
