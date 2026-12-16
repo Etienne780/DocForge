@@ -105,10 +105,7 @@ export function buildAssetManagerModal() {
       <div class="asset-manager__detail-wrapper">
         <div class="form-group form-group--spaced">
           <label class="form-label" for="${modalId}-name">${tx('name')}</label>
-          <div class="asset-manager__row">
-            <input id="${modalId}-name" class="form-input" data-asset-name value="${escapeHTML(asset.name)}" spellcheck="false" autocomplete="off">
-            <button class="button button--secondary" data-asset-rename disabled>${tx('rename')}</button>
-          </div>
+          <input id="${modalId}-name" class="form-input" data-asset-name value="${escapeHTML(asset.name)}" spellcheck="false" autocomplete="off">
           <span class="body-label text-muted" data-asset-name-note>${tx('renameHint')}</span>
         </div>
 
@@ -151,28 +148,46 @@ export function buildAssetManagerModal() {
 
   const _bindDetail = (project, asset) => {
     const nameInput = detail.querySelector('[data-asset-name]');
-    const renameButton = detail.querySelector('[data-asset-rename]');
     const note = detail.querySelector('[data-asset-name-note]');
+    let renaming = false;
     const check = () => {
       const name = nameInput.value;
       const problem = name === asset.name ? null : checkAssetName(project, asset.id, name);
-      renameButton.disabled = name === asset.name || !!problem;
+      nameInput.classList.toggle('is-invalid', !!problem);
       note.textContent = problem ? problem.message : t('projectModals.assets.renameHint');
       note.classList.toggle('asset-manager__error', !!problem);
+      return problem;
     };
-    const rename = async () => {
-      if (renameButton.disabled)
+    const reset = () => {
+      nameInput.value = asset.name;
+      check();
+    };
+    // leaving the field saves; an unusable name falls back to the old one
+    const commit = async () => {
+      if (renaming || nameInput.value === asset.name)
         return;
+      if (check()) {
+        reset();
+        return;
+      }
+      renaming = true;
       await renameAsset(project, asset.id, nameInput.value);
+      renaming = false;
     };
     nameInput.addEventListener('input', check);
+    nameInput.addEventListener('blur', commit);
     nameInput.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
         event.preventDefault();
-        rename();
+        nameInput.blur();
+      } else if (event.key === 'Escape') {
+        // Escape: undo the field and leave it, the modal stays open
+        event.preventDefault();
+        event.stopPropagation();
+        reset();
+        nameInput.blur();
       }
     });
-    renameButton.addEventListener('click', rename);
 
     const typeSelect = detail.querySelector('[data-asset-type]');
     const langSelect = detail.querySelector('[data-asset-lang]');

@@ -274,11 +274,6 @@ export default {
       de: 'Dateiname'
     },
 
-    rename: {
-      en: 'Rename',
-      de: 'Umbenennen'
-    },
-
     renameHint: {
       en: 'The links in all entries are changed too.',
       de: 'Die Links in allen Einträgen werden mit geändert.'
