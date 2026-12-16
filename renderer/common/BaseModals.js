@@ -1,6 +1,5 @@
 import { buildModal, buildStandardModal, buildConfirmModal, isModalOpen, openModal, closeModal, onModalClose } from '@core/ModalBuilder.js';
-import { escapeHTML, isNameValid } from './Common.js'
-import { getValidationError } from './Validations.js';
+import { escapeHTML } from './Common.js'
 import { addCheckboxEventListener, isCheckedBoxActive } from './UIUtils.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -61,7 +60,7 @@ export function addModalEnterAction(overlay, {
  * DOM structure notes:
  * - The label element is marked with `data-role="rename-label"`.
  * - The input element is marked with `data-role="rename-input"`.
- * - The error element is marked with `data-role="error-msg"`. Exists only if validationType is a valid value
+ * - The error element is marked with `data-role="error-msg"`. Exists only with `validate`
  *   These attributes allow stable querying without relying on global IDs.
  *
  * Behavior:
@@ -74,8 +73,8 @@ export function addModalEnterAction(overlay, {
  * @param {string} [options.placeholder='name...'] - Placeholder text for the input field (HTML-escaped).
  * @param {string|number} [options.zIndex='1000'] - z-index applied to the modal element.
  * @param {Function|null} [options.onPrimary=null] - Callback executed when the primary action is triggered.
- * @param {string|null} [options.validationType=null] - Is the type of validation e.g. 'PROJECT', 'THEME'
- * @param {string} [options.validationRule='NAME_MIN_LENGTH'] - is the rule of the validation
+ * @param {((name: string) => ({ message: string }|null))|null} [options.validate=null] - validateName() of the
+ *   trimmed name, shown live below the input (see bindNameValidation); check it again in onPrimary
  *
  * @returns {HTMLElement} The constructed modal DOM element.
  *
@@ -96,39 +95,50 @@ export function addModalEnterAction(overlay, {
  *   }
  * });
  */
-export function buildRenameModal(modalId, { inputId, title = t('common.rename'), placeholder = t('common.namePlaceholder'), zIndex = '1000', onPrimary = null, validationType = null, validationRule = 'NAME_MIN_LENGTH',  }) {
+export function buildRenameModal(modalId, { inputId, title = t('common.rename'), placeholder = t('common.namePlaceholder'), zIndex = '1000', onPrimary = null, validate = null }) {
   const element = buildStandardModal(modalId, {
     title: title,
     bodyHTML: 
     `<div class="form-group">
       <label class="form-label" data-role="rename-label" for="${inputId}">${escapeHTML(t('common.name'))}</label>
       <input type="text" class="form-input" id="${inputId}" autocomplete="off" data-role="rename-input" placeholder="${escapeHTML(placeholder)}">
-      ${validationType ? `<span class="body-label text-error" data-role="error-msg">${getValidationError(validationType, validationRule)}</span>` : ''}
+      ${validate ? '<span class="body-label text-error invisible" data-role="error-msg"></span>' : ''}
     </div>`,
     primaryLabel:   t('common.save'),
     secondaryLabel: t('common.cancel'),
     onPrimary: onPrimary,
   });
 
-  if(validationType) {
-    const input = document.getElementById(inputId);
-    
-    input.addEventListener('input', () => {
-      const value = input.value.trim();
-      const errorElement = element.querySelector('[data-role="error-msg"]');
-
-      if(isNameValid(value, validationType)) {
-        errorElement.classList.add('invisible');
-      } else {
-        errorElement.classList.remove('invisible');
-      }
-    });
-  }
+  if (validate)
+    bindNameValidation(element.querySelector('[data-role="rename-input"]'), element.querySelector('[data-role="error-msg"]'), validate, { hideClass: 'invisible' });
 
   addModalEnterAction(element, { targetSelector: '[data-role="rename-input"]'});
   element.style.zIndex = zIndex;
 
   return element;
+}
+
+/**
+ * Shows the validateName() error of a name input live: the message in errorEl (hidden while valid)
+ * and `is-invalid` on the input. Checks on every input and when called.
+ * @param {HTMLInputElement} input
+ * @param {HTMLElement|null} errorEl
+ * @param {(name: string) => ({ message: string }|null)} validate - gets the trimmed value
+ * @param {{ hideClass?: string }} [options] - class that hides errorEl ('invisible' keeps its space)
+ * @returns {() => ({ message: string }|null)} checks now (e.g. on open or before saving)
+ */
+export function bindNameValidation(input, errorEl, validate, { hideClass = 'hidden' } = {}) {
+  const check = () => {
+    const error = validate(input.value.trim());
+    input.classList.toggle('is-invalid', !!error);
+    if (errorEl) {
+      errorEl.textContent = error?.message ?? '';
+      errorEl.classList.toggle(hideClass, !error);
+    }
+    return error;
+  };
+  input.addEventListener('input', check);
+  return check;
 }
 
 /**

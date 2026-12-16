@@ -1,12 +1,12 @@
 import { Component } from '@core/Component.js';
-import { escapeHTML, isNameValid, isQueryMatchesBuiltIn } from '@common/Common.js';
+import { escapeHTML, isQueryMatchesBuiltIn } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
-import { getValidationError } from '@common/Validations.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
-import { addModalEnterAction, buildRenameModal, buildConfirmationDeleteModal } from '@common/BaseModals.js';
+import { addModalEnterAction, buildRenameModal, buildConfirmationDeleteModal, bindNameValidation } from '@common/BaseModals.js';
 import { createActionMenu } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
 import { SearchSelect } from '@common/SearchSelect.js';
@@ -197,10 +197,10 @@ export default class AppearanceLanguageStyleCards extends Component {
     this._renameModal = buildRenameModal(this.elementId('rename-modal'), {
       inputId: this.elementId('rename-input'),
       title: t('appearance.styles.renameTitle'),
-      validationType: 'LANGUAGE',
+      validate: name => validateName(VALIDATION_TYPE.LANGUAGE_STYLE, name),
       onPrimary: () => {
         const value = this._renameModal.querySelector('[data-role="rename-input"]').value.trim();
-        if (!isNameValid(value, 'LANGUAGE'))
+        if (validateName(VALIDATION_TYPE.LANGUAGE_STYLE, value))
           return;
         closeModal(this._renameModal);
         // unchanged: no write (it would count as unsaved change of the project)
@@ -256,7 +256,7 @@ export default class AppearanceLanguageStyleCards extends Component {
         <div class="form-group">
           <label class="form-label" for="${nameId}">${escapeHTML(t('common.name'))}</label>
           <input type="text" class="form-input" id="${nameId}" autocomplete="off" data-create-name>
-          <span class="body-label text-error hidden" data-create-name-error>${getValidationError('LANGUAGE', 'NAME_MIN_LENGTH')}</span>
+          <span class="body-label text-error hidden" data-create-name-error></span>
         </div>
         <div class="form-group">
           <span class="form-label">${escapeHTML(t('appearance.styles.language'))}</span>
@@ -277,9 +277,8 @@ export default class AppearanceLanguageStyleCards extends Component {
     });
 
     const input = this._createModal.querySelector('[data-create-name]');
-    input.addEventListener('input', () => {
-      this._createModal.querySelector('[data-create-name-error]').classList.toggle('hidden', isNameValid(input.value.trim(), 'LANGUAGE'));
-    });
+    this._checkCreateName = bindNameValidation(input, this._createModal.querySelector('[data-create-name-error]'),
+      name => validateName(VALIDATION_TYPE.LANGUAGE_STYLE, name));
     addModalEnterAction(this._createModal, { targetId: nameId });
   }
 
@@ -287,6 +286,7 @@ export default class AppearanceLanguageStyleCards extends Component {
     const input = this._createModal.querySelector('[data-create-name]');
     input.value = t('appearance.styleList.newName');
     this._createModal.querySelectorAll('.text-error').forEach(el => el.classList.add('hidden'));
+    this._checkCreateName();
     this._languageSelect.refresh?.();
     openModal(this._createModal);
     input.focus();
@@ -296,7 +296,7 @@ export default class AppearanceLanguageStyleCards extends Component {
   _create() {
     const name = this._createModal.querySelector('[data-create-name]').value.trim();
     const langId = this._languageSelect.getValue();
-    if (!isNameValid(name, 'LANGUAGE'))
+    if (this._checkCreateName())
       return;
     if (!langId) {
       this._createModal.querySelector('[data-create-language-error]').classList.remove('hidden');

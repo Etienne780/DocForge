@@ -30,6 +30,7 @@ import { buildSyntaxClip, readSyntaxClip } from '@data/ClipboardData.js';
 import { askChoice } from '@common/BaseModals.js';
 import { DragDropHelper } from '@common/DragDropHelper.js';
 import { escapeHTML } from '@common/Common.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import {
   getExpandAllIcon,
   getCollapseAllIcon,
@@ -479,7 +480,9 @@ export default class LangSidebarLeft extends Component {
     const isFree = name => rule ? isSyntaxRuleNameFree(state, name, rule.id) : isSyntaxStateNameFree(lang, name, state.id);
     input.addEventListener('input', () => {
       const name = input.value.trim();
-      input.classList.toggle('is-invalid', !name || !isFree(name));
+      const error = name === oldName ? null : validateName(VALIDATION_TYPE.SYNTAX_NAME, name, { isTaken: n => !isFree(n) });
+      input.classList.toggle('is-invalid', !!error);
+      input.title = error?.message ?? '';
     });
     input.addEventListener('keydown', event => {
       event.stopPropagation(); // not the tree keys (arrows, Delete, F2)
@@ -514,9 +517,11 @@ export default class LangSidebarLeft extends Component {
     const state = findSyntaxState(lang, stateId);
 
     if (save && name !== oldName && state) {
-      const free = ruleId ? isSyntaxRuleNameFree(state, name, ruleId) : isSyntaxStateNameFree(lang, name, stateId);
-      if (!name || !free)
-        eventBus.emit('toast:show', { message: t(name ? 'languageEditor.props.nameTaken' : 'languageEditor.props.nameEmpty'), type: 'error' });
+      const error = validateName(VALIDATION_TYPE.SYNTAX_NAME, name, {
+        isTaken: n => !(ruleId ? isSyntaxRuleNameFree(state, n, ruleId) : isSyntaxStateNameFree(lang, n, stateId)),
+      });
+      if (error)
+        eventBus.emit('toast:show', { message: error.message, type: 'error' });
       else if (ruleId)
         updateSyntaxStateRule(getOpenProject(), lang.id, stateId, ruleId, { name });
       else

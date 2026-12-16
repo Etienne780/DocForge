@@ -4,10 +4,10 @@ import { t } from '@core/i18n/I18n.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
-import { getValidationError } from '@common/Validations.js';
-import { setHTML, isNameValid } from '@common/Common.js'
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
+import { setHTML } from '@common/Common.js'
 import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
-import { addModalEnterAction, buildRenameModal, buildConfirmationDeleteModal } from '@common/BaseModals.js';
+import { addModalEnterAction, buildRenameModal, buildConfirmationDeleteModal, bindNameValidation } from '@common/BaseModals.js';
 import { createActionMenu } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
 import {
@@ -141,13 +141,13 @@ export default class AppearanceDocThemeCards extends Component {
       `<div class="form-group">
         <label class="form-label" for="${themeInputId}">${escapeHTML(t('common.name'))}</label>
         <input type="text" class="form-input" id="${themeInputId}" autocomplete="off" placeholder="${escapeHTML(t('appearance.themes.namePlaceholder'))}">
-        <span class="body-label text-error" data-error-msg>${getValidationError('THEME', 'NAME_MIN_LENGTH')}</span>
+        <span class="body-label text-error hidden" data-error-msg></span>
       </div>`,
       primaryLabel: t('common.create'),
       secondaryLabel: t('common.cancel'),
       onPrimary: () => {
         const value = document.getElementById(themeInputId).value.trim();
-        if (!isNameValid(value, 'THEME'))
+        if (this._checkCreationName())
           return;
 
         addDocTheme(this._project, createDocTheme(value));
@@ -160,11 +160,8 @@ export default class AppearanceDocThemeCards extends Component {
     });
 
     const input = this.globalElement('theme-creation-input', this._themeCreationModal);
-    input.addEventListener('input', () => {
-      const value = input.value.trim();
-      const errorElement = this.query('[data-error-msg]', this._themeCreationModal);
-      errorElement.classList.toggle('hidden', isNameValid(value, 'THEME'));
-    });
+    this._checkCreationName = bindNameValidation(input, this.query('[data-error-msg]', this._themeCreationModal),
+      name => validateName(VALIDATION_TYPE.THEME, name));
 
     addModalEnterAction(this._themeCreationModal, { targetId: themeInputId });
   }
@@ -176,7 +173,7 @@ export default class AppearanceDocThemeCards extends Component {
       input.focus();
       input.select();
     }
-    this.query('[data-error-msg]', this._themeCreationModal)?.classList.add('hidden');
+    this._checkCreationName();
     openModal(this._themeCreationModal);
   }
 
@@ -187,10 +184,10 @@ export default class AppearanceDocThemeCards extends Component {
       inputId: this.elementId('rename-input'),
       title: t('appearance.themes.renameTitle'),
       placeholder: t('appearance.themes.namePlaceholder'),
-      validationType: 'THEME',
+      validate: name => validateName(VALIDATION_TYPE.THEME, name),
       onPrimary: () => {
         const value = this._renameModal.querySelector('[data-role="rename-input"]').value.trim();
-        if (!isNameValid(value, 'THEME'))
+        if (validateName(VALIDATION_TYPE.THEME, value))
           return;
 
         closeModal(this._renameModal);

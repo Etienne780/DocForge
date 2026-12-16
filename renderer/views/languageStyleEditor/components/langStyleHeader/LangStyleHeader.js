@@ -5,8 +5,8 @@ import { getOpenProject } from '@data/ProjectManager.js';
 import { getDocThemes, getPresetDocThemes } from '@data/DocThemeManager.js';
 import { renameHighlightStyle, duplicateHighlightStyle } from '@data/SyntaxDefinitionManager.js';
 import { SearchSelect } from '@common/SearchSelect.js';
-import { escapeHTML, isNameValid } from '@common/Common.js';
-import { getValidationError } from '@common/Validations.js';
+import { escapeHTML } from '@common/Common.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { bindColorSwatch, setSwatchColor, closeColorPicker } from '@common/ColorPicker.js';
 import { getPaletteIcon, getXIcon, getCopyIcon } from '@ui/Icon.js';
 import {
@@ -77,9 +77,9 @@ export default class LangStyleHeader extends Component {
     input.readOnly = this._readOnly;
 
     input.addEventListener('input', () => {
-      const invalid = !isNameValid(input.value.trim(), 'LANGUAGE');
-      input.classList.toggle('is-invalid', invalid);
-      input.title = invalid ? getValidationError('LANGUAGE', 'NAME_MIN_LENGTH') : '';
+      const error = validateName(VALIDATION_TYPE.LANGUAGE_STYLE, input.value.trim());
+      input.classList.toggle('is-invalid', !!error);
+      input.title = error?.message ?? '';
     });
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter')
@@ -94,10 +94,12 @@ export default class LangStyleHeader extends Component {
       const name = input.value.trim();
       if (!style || this._readOnly)
         return;
-      if (!isNameValid(name, 'LANGUAGE')) {
-        eventBus.emit('toast:show', { message: getValidationError('LANGUAGE', 'NAME_MIN_LENGTH'), type: 'error' });
+      const error = name === style.name ? null : validateName(VALIDATION_TYPE.LANGUAGE_STYLE, name);
+      if (error) {
+        eventBus.emit('toast:show', { message: error.message, type: 'error' });
         input.value = style.name;
         input.classList.remove('is-invalid');
+        input.title = '';
         return;
       }
       if (name !== style.name)

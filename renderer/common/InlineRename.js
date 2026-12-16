@@ -11,16 +11,13 @@ import { eventBus } from '@core/EventBus.js';
  * @param {HTMLElement} [options.row] - the entry (card, list row), default the parent of nameEl
  * @param {string} options.value - current name
  * @param {string} [options.ariaLabel]
- * @param {(name: string) => ({ message: string }|null)} [options.validate] - validateName() of the name: replaces
- *   isValid / invalidMessage, its message is the input's tooltip and the toast
- * @param {(name: string) => boolean} [options.isValid] - default: not empty
- * @param {string} [options.invalidMessage] - toast when an invalid name is confirmed (else the old name stays silently)
+ * @param {(name: string) => ({ message: string }|null)} [options.validate] - validateName() of the (trimmed) name;
+ *   its message is the input's tooltip and the toast. Default: not empty, the old name stays silently
  * @param {(name: string) => void} options.onSave - only with a valid, changed name
  * @param {(saved: boolean) => void} [options.onEnd] - after saving / canceling (e.g. render again)
  * @returns {{ finish: (save: boolean) => void }}
  */
-export function startInlineRename(nameEl, { row = nameEl.parentElement, value, ariaLabel = '', validate = null, isValid = name => !!name, invalidMessage = '', onSave, onEnd }) {
-  const errorOf = name => (validate ? validate(name)?.message ?? null : isValid(name) ? null : invalidMessage || ' ');
+export function startInlineRename(nameEl, { row = nameEl.parentElement, value, ariaLabel = '', validate = name => (name ? null : { message: '' }), onSave, onEnd }) {
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'inline-rename';
@@ -52,10 +49,10 @@ export function startInlineRename(nameEl, { row = nameEl.parentElement, value, a
 
     const name = input.value.trim();
     const changed = name !== (value ?? '').trim();
-    const error = errorOf(name);
+    const error = validate(name);
     const valid = !error;
-    if (save && changed && error?.trim())
-      eventBus.emit('toast:show', { message: error, type: 'error' });
+    if (save && changed && error?.message)
+      eventBus.emit('toast:show', { message: error.message, type: 'error' });
 
     // back to the name (the caller may render the row again anyway)
     row.classList.remove('is-renaming');
@@ -72,9 +69,9 @@ export function startInlineRename(nameEl, { row = nameEl.parentElement, value, a
   };
 
   input.addEventListener('input', () => {
-    const error = errorOf(input.value.trim());
+    const error = validate(input.value.trim());
     input.classList.toggle('is-invalid', !!error);
-    input.title = error?.trim() ?? '';
+    input.title = error?.message ?? '';
   });
   input.addEventListener('keydown', event => {
     event.stopPropagation(); // not the shortcuts / list keys

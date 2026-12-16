@@ -10,8 +10,9 @@ import {
   isHighlightStylesBuiltIn,
 } from '@data/SyntaxDefinitionManager.js';
 import { SearchSelect } from '@common/SearchSelect.js';
-import { escapeHTML, isNameValid } from '@common/Common.js';
-import { getValidationError } from '@common/Validations.js';
+import { escapeHTML } from '@common/Common.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
+import { bindNameValidation } from '@common/BaseModals.js';
 import { setCheckBox, isCheckedBoxActive, bindNoWhitespaceInput } from '@common/UIUtils.js';
 import { getCodeIcon, getSettingsIcon, getExternalLinkIcon } from '@ui/Icon.js';
 import {
@@ -81,8 +82,9 @@ export default class LangHeader extends Component {
     const input = this.element('name-input');
     bindNoWhitespaceInput(input);
     input.addEventListener('input', () => {
-      input.classList.toggle('is-invalid', !isNameValid(input.value.trim(), 'LANGUAGE'));
-      input.title = input.classList.contains('is-invalid') ? getValidationError('LANGUAGE', 'NAME_MIN_LENGTH') : '';
+      const error = validateName(VALIDATION_TYPE.LANGUAGE, input.value.trim());
+      input.classList.toggle('is-invalid', !!error);
+      input.title = error?.message ?? '';
     });
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter')
@@ -97,10 +99,12 @@ export default class LangHeader extends Component {
       const name = input.value.trim();
       if (!lang)
         return;
-      if (!isNameValid(name, 'LANGUAGE')) {
-        eventBus.emit('toast:show', { message: getValidationError('LANGUAGE', 'NAME_MIN_LENGTH'), type: 'error' });
+      const error = name === lang.name ? null : validateName(VALIDATION_TYPE.LANGUAGE, name);
+      if (error) {
+        eventBus.emit('toast:show', { message: error.message, type: 'error' });
         input.value = lang.name;
         input.classList.remove('is-invalid');
+        input.title = '';
         return;
       }
       if (name !== lang.name)
@@ -130,7 +134,7 @@ export default class LangHeader extends Component {
       },
       // a typed name that is no style yet creates one
       create: {
-        validate: name => isNameValid(name.trim(), 'LANGUAGE') ? null : getValidationError('LANGUAGE', 'NAME_MIN_LENGTH'),
+        validate: name => validateName(VALIDATION_TYPE.LANGUAGE_STYLE, name.trim())?.message ?? null,
         label: name => t('languageEditor.header.createStyle', { name: name.trim() }),
       },
       onChange: value => {
@@ -170,7 +174,7 @@ export default class LangHeader extends Component {
         <div class="form-section-label">${tx('settings.name')}</div>
         <input class="form-input" data-settings-name type="text" spellcheck="false" autocomplete="off">
         <div class="form-top-column">
-          <span class="body-label text-error hidden" data-settings-name-error>${escapeHTML(getValidationError('LANGUAGE', 'NAME_MIN_LENGTH'))}</span>
+          <span class="body-label text-error hidden" data-settings-name-error></span>
           <span class="body-label text-warning hidden" data-settings-overlap></span>
         </div>
 
@@ -199,10 +203,9 @@ export default class LangHeader extends Component {
     bindNoWhitespaceInput(nameInput);
     bindNoWhitespaceInput(aliasInput);
 
-    nameInput.addEventListener('input', () => {
-      modal.querySelector('[data-settings-name-error]').classList.toggle('hidden', isNameValid(nameInput.value.trim(), 'LANGUAGE'));
-      this._renderOverlap();
-    });
+    this._checkSettingsName = bindNameValidation(nameInput, modal.querySelector('[data-settings-name-error]'),
+      name => validateName(VALIDATION_TYPE.LANGUAGE, name));
+    nameInput.addEventListener('input', () => this._renderOverlap());
 
     const addAlias = () => {
       const value = aliasInput.value.trim();
@@ -276,10 +279,8 @@ export default class LangHeader extends Component {
     const name = modal.querySelector('[data-settings-name]').value.trim();
     if (!lang)
       return;
-    if (!isNameValid(name, 'LANGUAGE')) {
-      modal.querySelector('[data-settings-name-error]').classList.remove('hidden');
+    if (this._checkSettingsName())
       return;
-    }
 
     const changes = {};
     if (name !== lang.name)

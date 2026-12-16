@@ -12,6 +12,7 @@ import {
 import { escapeHTML } from '@common/Common.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { createActionMenu } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
 import { t } from '@core/i18n/I18n.js';
@@ -143,6 +144,7 @@ export default class HubTemplateGallery extends Component {
       row: card,
       value: preset.name,
       ariaLabel: t('hub.templates.renameTitle'),
+      validate: name => validateName(VALIDATION_TYPE.PROJECT, name),
       onSave: name => renameProjectPreset(preset.id, name),
       onEnd: () => {
         this._renaming = null;

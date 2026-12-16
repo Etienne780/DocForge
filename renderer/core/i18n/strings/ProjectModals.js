@@ -66,12 +66,6 @@ export default {
       de: 'Projekt importieren'
     },
 
-    nameTooShort: {
-      vars: ['min'],
-      en: 'Failed to create project, name has to be at least {min} characters long',
-      de: 'Das Projekt konnte nicht erstellt werden, der Name muss mindestens {min} Zeichen lang sein'
-    },
-
     saveFailed: {
       vars: ['message'],
       en: 'Failed to save project: {message}',

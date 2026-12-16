@@ -361,11 +361,6 @@ export default {
       de: 'Name des Zustands'
     },
 
-    nameEmpty: {
-      en: 'The name must not be empty.',
-      de: 'Der Name darf nicht leer sein.'
-    },
-
     nameTaken: {
       en: 'This name is already used here.',
       de: 'Dieser Name wird hier schon verwendet.'

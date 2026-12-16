@@ -1,4 +1,3 @@
-import { getValidation } from '@common/Validations.js';
 import { sanitizeHTML } from '@common/Dom.js'
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
@@ -130,27 +129,6 @@ export function hashString(str) {
     hash = Math.imul(hash, 0x01000193); // FNV prime
   }
   return (hash >>> 0).toString(36);
-}
-
-/**
- * @brief Checks whether a name meets the minimum length requirement for a given entity type.
- *
- * @param {string} name    - The name value to validate.
- * @param {string} [type]  - Entity type key (e.g. 'PROJECT'). Defaults to 'PROJECT'. types are from Validations.js
- * @returns {boolean} True if the name is valid, false otherwise.
- */
-export function isNameValid(name, type = 'PROJECT') {
-  if (typeof name !== 'string') {
-    console.error(`[Common] isNameValid() expects a string as 'name'. Received: ${typeof name}`);
-    return false;
-  }
-
-  const minLength = getValidation(type, 'NAME_MIN_LENGTH');
-  if (minLength === undefined) {
-    return false;
-  }
-
-  return name.length >= minLength;
 }
 
 /**

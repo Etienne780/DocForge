@@ -20,6 +20,7 @@ export const VALIDATION_TYPE = Object.freeze({
   LINK_ANCHOR: 'LINK_ANCHOR',
   LINK_NAME: 'LINK_NAME',
   TOKEN_TYPE: 'TOKEN_TYPE',
+  SYNTAX_NAME: 'SYNTAX_NAME',
 });
 
 /** Codes of validateName() errors. */
@@ -49,7 +50,7 @@ export const TOKEN_TYPE_NAME_REGEX = /^[a-z][a-z0-9-]*$/;
 
 /** @type {Object<string, ValidationRule>} */
 const RULES = {
-  PROJECT: { minLength: 3 },
+  PROJECT: { minLength: 3, fileName: true, messages: { invalid: 'common.validation.invalidFileName' } }, // also the file / folder name
   THEME: { minLength: 3 },
   LANGUAGE: { minLength: 2 },
   LANGUAGE_STYLE: { minLength: 2 },
@@ -71,6 +72,7 @@ const RULES = {
   },
   LINK_NAME: {},
   TOKEN_TYPE: { test: name => TOKEN_TYPE_NAME_REGEX.test(name), messages: { invalid: 'languageEditor.tokenTypes.invalid' } },
+  SYNTAX_NAME: { messages: { taken: 'languageEditor.props.nameTaken' } },
 };
 
 /** @returns {boolean} the name can be a file or folder name on every system */
@@ -113,22 +115,6 @@ export function validateName(type, name, { isTaken = null } = {}) {
 export function getValidationMessage(type, code, { value = '', other = '' } = {}) {
   const rule = _rule(type);
   return t(rule.messages?.[code] ?? `common.validation.${code}`, { min: rule.minLength ?? 0, value, other });
-}
-
-// ─── Old API (min length only), used until every caller uses validateName ───
-
-/** @returns {number|undefined} value of a rule: only 'NAME_MIN_LENGTH' */
-export function getValidation(type, validation) {
-  if (validation !== 'NAME_MIN_LENGTH') {
-    console.error(`[Validations] Unknown rule '${validation}'.`);
-    return undefined;
-  }
-  return _rule(type).minLength;
-}
-
-/** @returns {string} message of the min length of a type */
-export function getValidationError(type) {
-  return getValidationMessage(type, VALIDATION_CODE.TOO_SHORT);
 }
 
 function _rule(type) {

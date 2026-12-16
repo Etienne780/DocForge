@@ -4,10 +4,9 @@ import { t } from '@core/i18n/I18n.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
-import { getValidationError } from '@common/Validations.js';
-import { isNameValid } from '@common/Common.js'
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
-import { addModalEnterAction, buildRenameModal, buildConfirmationDeleteModal } from '@common/BaseModals.js';
+import { addModalEnterAction, buildRenameModal, buildConfirmationDeleteModal, bindNameValidation } from '@common/BaseModals.js';
 import { bindNoWhitespaceInput, createActionMenu } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
 import {
@@ -123,10 +122,10 @@ export default class AppearanceLanguageThemeCards extends Component {
       inputId: this.elementId('rename-input'),
       title: t('appearance.languages.renameTitle'),
       placeholder: t('appearance.languages.namePlaceholder'),
-      validationType: 'LANGUAGE',
+      validate: name => validateName(VALIDATION_TYPE.LANGUAGE, name),
       onPrimary: () => {
         const value = this._renameModal.querySelector('[data-role="rename-input"]').value.trim();
-        if (!isNameValid(value, 'LANGUAGE'))
+        if (validateName(VALIDATION_TYPE.LANGUAGE, value))
           return;
 
         closeModal(this._renameModal);
@@ -196,13 +195,13 @@ export default class AppearanceLanguageThemeCards extends Component {
       `<div class="form-group">
         <label class="form-label" for="${lanInputId}">${escapeHTML(t('common.name'))}</label>
         <input type="text" class="form-input" id="${lanInputId}" autocomplete="off" placeholder="${escapeHTML(t('appearance.languages.namePlaceholder'))}">
-        <span class="body-label text-error" data-error-msg>${getValidationError('LANGUAGE', 'NAME_MIN_LENGTH')}</span>
+        <span class="body-label text-error hidden" data-error-msg></span>
       </div>`,
       primaryLabel: t('common.create'),
       secondaryLabel: t('common.cancel'),
       onPrimary: () => {
         const value = document.getElementById(lanInputId).value.trim();
-        if (!isNameValid(value, 'LANGUAGE'))
+        if (this._checkCreationName())
           return;
 
         addSyntaxDefinition(this._project, createSyntaxDefinition(value));
@@ -217,11 +216,8 @@ export default class AppearanceLanguageThemeCards extends Component {
     const input = this.globalElement('lan-creation-input', this._langCreationModal);
     // names are code block tags: no whitespace
     bindNoWhitespaceInput(input);
-    input.addEventListener('input', () => {
-      const value = input.value.trim();
-      const errorElement = this.query('[data-error-msg]', this._langCreationModal);
-      errorElement.classList.toggle('hidden', isNameValid(value, 'LANGUAGE'));
-    });
+    this._checkCreationName = bindNameValidation(input, this.query('[data-error-msg]', this._langCreationModal),
+      name => validateName(VALIDATION_TYPE.LANGUAGE, name));
 
     addModalEnterAction(this._langCreationModal, { targetId: lanInputId });
   }
@@ -233,7 +229,7 @@ export default class AppearanceLanguageThemeCards extends Component {
       input.focus();
       input.select();
     }
-    this.query('[data-error-msg]', this._langCreationModal)?.classList.add('hidden');
+    this._checkCreationName();
     openModal(this._langCreationModal);
   }
 

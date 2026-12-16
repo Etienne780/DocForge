@@ -1007,16 +1007,6 @@ export function getFreeSyntaxName(base, names) {
   }
 }
 
-/** Allowed custom token type: starts with a-z, then a-z, 0-9 or '-' (used in CSS class names). */
-
-/**
- * @param {string} name
- * @returns {boolean}
- */
-export function isValidTokenTypeName(name) {
-  return typeof name === 'string' && TOKEN_TYPE_NAME_REGEX.test(name);
-}
-
 /**
  * All token types a language uses that are not built-in (TokenType), sorted.
  * @param {Object} def

@@ -18,10 +18,10 @@ import {
   hasTrashableProjectSource,
   trashRecentProjectSource
 } from '@data/ProjectManager.js';
-import { escapeHTML, formatTimeString, isNameValid } from '@common/Common.js'
+import { escapeHTML, formatTimeString } from '@common/Common.js'
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
-import { getValidationError } from '@common/Validations.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { renameRecentProject } from '@common/ProjectPersistence.js';
 import { createActionMenu, setCheckBox, isCheckedBoxActive } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
@@ -59,8 +59,7 @@ export default class HubRecentProjects extends Component {
       row: card,
       value: entry.name ?? '',
       ariaLabel: t('hub.recent.renameTitle'),
-      isValid: name => isNameValid(name, 'PROJECT'),
-      invalidMessage: getValidationError('PROJECT', 'NAME_MIN_LENGTH'),
+      validate: name => validateName(VALIDATION_TYPE.PROJECT, name),
       onSave: async name => {
         if (!(await renameRecentProject(projectId, name)))
           eventBus.emit('toast:show', { message: t('hub.recent.renameFailed'), type: 'error' });

@@ -12,8 +12,7 @@ import {
   getAllProjectPresets,
   openProjectInEditor,
 } from '@data/ProjectManager.js';
-import { isNameValid } from '@common/Common.js';
-import { getValidation, getValidationError } from '@common/Validations.js';
+import { validateName, getValidationMessage, VALIDATION_TYPE, VALIDATION_CODE } from '@common/Validations.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
 import { saveProject } from '@common/ProjectPersistence.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
@@ -46,7 +45,7 @@ export function buildCreateProjectModal() {
         <input type="text" class="form-input" id="${projectInputId}"
                autocomplete="off" placeholder="${tx('namePlaceholder')}">
 
-        <span id="${projectErrorId}" class="body-label text-error" data-error-msg>${getValidationError('PROJECT', 'NAME_MIN_LENGTH')}</span>
+        <span id="${projectErrorId}" class="body-label text-error" data-error-msg>${escapeHTML(getValidationMessage(VALIDATION_TYPE.PROJECT, VALIDATION_CODE.EMPTY))}</span>
 
         <!-- Save location – visible only on desktop -->
         <div class="form-group project-create-location desktop-only" data-section="location">
@@ -79,11 +78,9 @@ export function buildCreateProjectModal() {
 
     onPrimary: async () => {
       const value = document.getElementById(projectInputId).value.trim();
-      if (!isNameValid(value, 'PROJECT')) {
-        eventBus.emit('toast:show', {
-          message: t('projectModals.create.nameTooShort', { min: getValidation('PROJECT', 'NAME_MIN_LENGTH') }),
-          type: 'error'
-        });
+      const nameError = validateName(VALIDATION_TYPE.PROJECT, value);
+      if (nameError) {
+        eventBus.emit('toast:show', { message: nameError.message, type: 'error' });
         return;
       }
 
@@ -238,12 +235,14 @@ export function buildCreateProjectModal() {
       const pathInput = document.getElementById(projectPathId);
       const errorElement = document.getElementById(projectErrorId);
 
-      const validName = isNameValid(value, 'PROJECT');
+      const nameError = validateName(VALIDATION_TYPE.PROJECT, value);
 
       if (!errorElement || !pathInput)
         return;
 
-      if (validName) {
+      input.classList.toggle('is-invalid', !!nameError);
+      errorElement.textContent = nameError?.message ?? '';
+      if (!nameError) {
         errorElement.classList.add('invisible');
         createProjectModal._state.projectName = value;
       } else {
@@ -431,6 +430,7 @@ export function buildCreateProjectModal() {
     }
 
     if (input) {
+      input.classList.remove('is-invalid');
       input.focus();
       input.select();
     }

@@ -10,11 +10,11 @@ import {
   findHighlightStyle,
   getHighlightStylesForLang,
   getCustomTokenTypes,
-  isValidTokenTypeName,
   addHighlightStyle,
   getFreeSyntaxName,
 } from '@data/SyntaxDefinitionManager.js';
 import { eventBus } from '@core/EventBus.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 
 /**
  * Events between the parts of the language editor (all on the eventBus):
@@ -177,7 +177,7 @@ export function getTokenTypeOptions(lang, { allowNone = false } = {}) {
 
 /** `create` option of SearchSelect for custom token types. */
 export const TOKEN_TYPE_CREATE = Object.freeze({
-  validate: name => isValidTokenTypeName(name) ? null : t('languageEditor.tokenTypes.invalid'),
+  validate: name => validateName(VALIDATION_TYPE.TOKEN_TYPE, name)?.message ?? null,
   label: name => t('languageEditor.tokenTypes.create', { name }),
 });
 

@@ -25,6 +25,7 @@ import {
 } from '@data/SyntaxDefinitionManager.js';
 import { SearchSelect } from '@common/SearchSelect.js';
 import { escapeHTML } from '@common/Common.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { addCheckboxEventListener } from '@common/UIUtils.js';
 import {
   getExpandAllIcon,
@@ -499,7 +500,11 @@ export default class LangSidebarRight extends Component {
 
   _nameHead(kind, name, { badge = null, path = '', rootTag = false } = {}) {
     this._on('name', 'change', element => this._commitName(element));
-    this._on('name', 'input', element => element.classList.toggle('is-invalid', !this._isNameOk(element.value)));
+    this._on('name', 'input', element => {
+      const error = this._nameError(element.value);
+      element.classList.toggle('is-invalid', !!error);
+      element.title = error?.message ?? '';
+    });
     const badgeHTML = badge
       ? `<span class="lang-badge lang-badge--${badge.modifier}" title="${escapeHTML(badge.title)}">${escapeHTML(badge.text)}</span>`
       : `<span class="lang-props__state-icon" aria-hidden="true">${getStackIcon()}</span>`;
@@ -515,12 +520,15 @@ export default class LangSidebarRight extends Component {
       </div>`;
   }
 
-  _isNameOk(value) {
+  /** @returns {{ message: string }|null} validateName() of a state / rule name */
+  _nameError(value) {
     const name = value.trim();
     const { lang, state, rule } = this._current();
-    if (!name)
-      return false;
-    return rule ? isSyntaxRuleNameFree(state, name, rule.id) : isSyntaxStateNameFree(lang, name, state?.id);
+    if (name === (rule ? rule.name : state?.name))
+      return null;
+    return validateName(VALIDATION_TYPE.SYNTAX_NAME, name, {
+      isTaken: n => !(rule ? isSyntaxRuleNameFree(state, n, rule.id) : isSyntaxStateNameFree(lang, n, state?.id)),
+    });
   }
 
   _commitName(element) {
@@ -529,10 +537,12 @@ export default class LangSidebarRight extends Component {
     const old = rule ? rule.name : state?.name;
     if (name === old)
       return;
-    if (!this._isNameOk(name)) {
-      eventBus.emit('toast:show', { message: tr(name ? 'nameTaken' : 'nameEmpty'), type: 'error' });
+    const error = this._nameError(name);
+    if (error) {
+      eventBus.emit('toast:show', { message: error.message, type: 'error' });
       element.value = old ?? '';
       element.classList.remove('is-invalid');
+      element.title = '';
       return;
     }
     if (rule)

@@ -1434,8 +1434,9 @@ Used in: link modal (target), "Move to tab" and the create entry dialog (`NodeSe
 
 ### InlineRename (`@common/InlineRename.js`)
 
-Renaming happens in place, not in a dialog. `startInlineRename(nameEl, { row, value, ariaLabel, isValid, invalidMessage, onSave, onEnd })`
-replaces `nameEl` with an `.inline-rename` input: Enter / blur saves (`onSave(name)` only for a valid, changed name),
+Renaming happens in place, not in a dialog. `startInlineRename(nameEl, { row, value, ariaLabel, validate, onSave, onEnd })`
+replaces `nameEl` with an `.inline-rename` input: Enter / blur saves (`onSave(name)` only for a valid, changed name;
+`validate(name)` -> `validateName()` result, default not empty),
 Escape cancels, `onEnd(saved)` after both. Meanwhile `row` has `.is-renaming` (hides `.action-menu`), is not draggable
 and opens no context menu; keys and clicks in the input don't reach the row or the shortcuts. Returns `{ finish(save) }`.
 Callers skip their re-render while a rename runs and render in `onEnd`. Used by the hub (recent projects, templates);
@@ -1838,7 +1839,6 @@ getSyntaxStateReferences(def, stateId)       // [{ state, rule, field }] field: 
 isSyntaxStateNameFree(def, name, exceptStateId?) / isSyntaxRuleNameFree(state, name, exceptRuleId?)
 // state names (per language) and rule names (per state) are unique: imported styles match them by name
 getFreeSyntaxName(base, names)               // 'base', 'base 2', … (case insensitive)
-isValidTokenTypeName(name)                   // custom token types: /^[a-z][a-z0-9-]*$/ (CUSTOM_TOKEN_TYPE_REGEX), used in CSS class names
 getCustomTokenTypes(def)                     // token types of the language that are not in TokenType, sorted
 findSyntaxStateRule(state, ruleId)
 // in SyntaxDefinitionTypes.js (also used by the highlight worker):
@@ -3323,17 +3323,27 @@ validateName(VALIDATION_TYPE.ASSET, name, { isTaken: n => ... })  // -> null | {
 getValidationMessage(type, code, { value, other })   // message of a code, e.g. a hint before anything is entered
 isFileNameSafe(name)                    // no \ / : * ? " < > |, no control chars, no trailing dot / space, not . / ..
 TAG_NAME_REGEX / LINK_SLUG_REGEX / TOKEN_TYPE_NAME_REGEX   // used by TagExpression, LinkManager, SyntaxDefinitionManager
-// old API (min length only), until every caller uses validateName:
-getValidation(type, 'NAME_MIN_LENGTH') / getValidationError(type)   // isNameValid(name, type) in Common.js
 ```
 
+Showing it in the UI (`@common/BaseModals.js`, `@common/InlineRename.js`):
+
+```js
+const check = bindNameValidation(input, errorEl, name => validateName(type, name), { hideClass })
+// live on input: message in errorEl (hidden via hideClass, default 'hidden'), `is-invalid` on the input;
+// check() runs it now (on open, before saving) and returns the error
+buildRenameModal(id, { validate })      // same below its input ('invisible'); check again in onPrimary
+startInlineRename(nameEl, { validate }) // message as tooltip while typing, toast when confirmed
+```
+
+Name fields that save on blur (language / style header name, state and rule names) show the message as
+the input's `title` while typing and as a toast, then fall back to the old name.
+
 `VALIDATION_CODE`: `empty` (only whitespace), `tooShort` (trimmed length), `invalid` (`fileName` / `test`), `taken` (`isTaken`).
-`startInlineRename(nameEl, { validate })` (`@common/InlineRename.js`): `validate(name)` -> a `validateName()` result,
-its message is the input's tooltip and the toast (instead of `isValid` / `invalidMessage`).
 
 | `VALIDATION_TYPE` | Rules |
 |---|---|
-| `PROJECT`, `THEME` | min length 3 |
+| `PROJECT` | min length 3, file name safe (it becomes the file / folder name) |
+| `THEME` | min length 3 |
 | `LANGUAGE`, `LANGUAGE_STYLE` | min length 2 |
 | `ASSET` | file name safe; own messages for `invalid` / `taken` |
 | `TAG` | `TAG_NAME_REGEX` (`tags.settings.invalidName`, `duplicateName`) |
@@ -3341,6 +3351,7 @@ its message is the input's tooltip and the toast (instead of `isValid` / `invali
 | `LINK_ANCHOR` | `LINK_SLUG_REGEX` (`links.modal.anchorInvalid`) |
 | `LINK_NAME` | not empty |
 | `TOKEN_TYPE` | `TOKEN_TYPE_NAME_REGEX` (`languageEditor.tokenTypes.invalid`) |
+| `SYNTAX_NAME` | state / rule names in the language editor, unique via `isTaken` (`languageEditor.props.nameTaken`) |
 
 ---
 

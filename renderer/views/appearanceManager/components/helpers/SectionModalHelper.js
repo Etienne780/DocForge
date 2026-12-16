@@ -11,8 +11,8 @@ import {
   isHighlightStylesBuiltIn,
   generateHighlightStyleId,
 } from '@data/SyntaxDefinitionManager.js';
-import { escapeHTML, isNameValid, isQueryMatchesBuiltIn } from '@common/Common.js';
-import { getValidationError } from '@common/Validations.js';
+import { escapeHTML, isQueryMatchesBuiltIn } from '@common/Common.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { toggleMenu, addContextMenu } from '@common/MenuManager.js';
@@ -150,8 +150,7 @@ function _renameStyle(modalElement, styleId) {
     row,
     value: style.name,
     ariaLabel: t('appearance.rename'),
-    isValid: name => isNameValid(name, 'LANGUAGE'),
-    invalidMessage: getValidationError('LANGUAGE', 'NAME_MIN_LENGTH'),
+    validate: name => validateName(VALIDATION_TYPE.LANGUAGE_STYLE, name),
     onSave: name => notifyOpenProjectChange(() => {
       style.name = name;
     }, 'languagesStyles'),
