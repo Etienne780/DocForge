@@ -312,20 +312,15 @@ export default {
       de: 'Ganzer Eintrag'
     },
 
-    nameMissing: {
-      en: 'Name is missing.',
-      de: 'Der Name fehlt.'
-    },
-
     slugInvalid: {
       en: 'Slug may only contain a-z, 0-9 and single dashes.',
       de: 'Der Slug darf nur a-z, 0-9 und einzelne Bindestriche enthalten.'
     },
 
     slugUsed: {
-      vars: ['slug', 'name'],
-      en: 'Slug \'{slug}\' is already used by \'{name}\'.',
-      de: 'Der Slug \'{slug}\' wird bereits von \'{name}\' verwendet.'
+      vars: ['value', 'other'],
+      en: 'Slug \'{value}\' is already used by \'{other}\'.',
+      de: 'Der Slug \'{value}\' wird bereits von \'{other}\' verwendet.'
     },
 
     anchorInvalid: {

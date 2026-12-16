@@ -17,6 +17,8 @@ export const VALIDATION_TYPE = Object.freeze({
   ASSET: 'ASSET',
   TAG: 'TAG',
   LINK: 'LINK',
+  LINK_ANCHOR: 'LINK_ANCHOR',
+  LINK_NAME: 'LINK_NAME',
   TOKEN_TYPE: 'TOKEN_TYPE',
 });
 
@@ -41,7 +43,8 @@ export const TOKEN_TYPE_NAME_REGEX = /^[a-z][a-z0-9-]*$/;
  * @property {number} [minLength]
  * @property {(name: string) => boolean} [test] - allowed form (checked after the length)
  * @property {boolean} [fileName] - must be usable as a file name
- * @property {Object<string, string>} [messages] - i18n key per code, instead of common.validation.<code>
+ * @property {Object<string, string>} [messages] - i18n key per code, instead of common.validation.<code>;
+ *   vars: {min}, {value} (the name), {other} (what isTaken returned, if a string)
  */
 
 /** @type {Object<string, ValidationRule>} */
@@ -54,8 +57,19 @@ const RULES = {
     fileName: true,
     messages: { invalid: 'common.validation.invalidFileName', taken: 'common.validation.assetTaken' },
   },
-  TAG: { test: name => TAG_NAME_REGEX.test(name), messages: { invalid: 'tags.settings.invalidName' } },
-  LINK: { test: name => LINK_SLUG_REGEX.test(name), messages: { invalid: 'links.modal.slugInvalid' } },
+  TAG: {
+    test: name => TAG_NAME_REGEX.test(name),
+    messages: { invalid: 'tags.settings.invalidName', taken: 'tags.settings.duplicateName' },
+  },
+  LINK: {
+    test: name => LINK_SLUG_REGEX.test(name),
+    messages: { empty: 'links.modal.slugInvalid', invalid: 'links.modal.slugInvalid', taken: 'links.modal.slugUsed' },
+  },
+  LINK_ANCHOR: {
+    test: name => LINK_SLUG_REGEX.test(name),
+    messages: { empty: 'links.modal.anchorInvalid', invalid: 'links.modal.anchorInvalid' },
+  },
+  LINK_NAME: {},
   TOKEN_TYPE: { test: name => TOKEN_TYPE_NAME_REGEX.test(name), messages: { invalid: 'languageEditor.tokenTypes.invalid' } },
 };
 
@@ -68,13 +82,14 @@ export function isFileNameSafe(name) {
  * Checks a name against the rules of its type.
  * @param {string} type - VALIDATION_TYPE
  * @param {string} name - as entered (not trimmed here)
- * @param {{ isTaken?: (name: string) => boolean }} [options] - isTaken: another item already has the name
+ * @param {{ isTaken?: (name: string) => boolean|string }} [options] - isTaken: another item already has
+ *   the name; a string (e.g. the other item's name) is {other} in the message
  * @returns {{ code: string, message: string }|null} null: valid
  */
 export function validateName(type, name, { isTaken = null } = {}) {
   const rule = _rule(type);
   const value = typeof name === 'string' ? name : '';
-  const error = code => ({ code, message: getValidationMessage(type, code) });
+  const error = (code, other = '') => ({ code, message: getValidationMessage(type, code, { value, other }) });
 
   if (!value.trim())
     return error(VALIDATION_CODE.EMPTY);
@@ -82,8 +97,9 @@ export function validateName(type, name, { isTaken = null } = {}) {
     return error(VALIDATION_CODE.TOO_SHORT);
   if ((rule.fileName && !isFileNameSafe(value)) || (rule.test && !rule.test(value)))
     return error(VALIDATION_CODE.INVALID);
-  if (isTaken?.(value))
-    return error(VALIDATION_CODE.TAKEN);
+  const taken = isTaken?.(value);
+  if (taken)
+    return error(VALIDATION_CODE.TAKEN, typeof taken === 'string' ? taken : '');
   return null;
 }
 
@@ -91,11 +107,12 @@ export function validateName(type, name, { isTaken = null } = {}) {
  * Message of an error code for a type (e.g. a hint before anything is entered).
  * @param {string} type - VALIDATION_TYPE
  * @param {string} code - VALIDATION_CODE
+ * @param {{ value?: string, other?: string }} [vars]
  * @returns {string}
  */
-export function getValidationMessage(type, code) {
+export function getValidationMessage(type, code, { value = '', other = '' } = {}) {
   const rule = _rule(type);
-  return t(rule.messages?.[code] ?? `common.validation.${code}`, { min: rule.minLength ?? 0 });
+  return t(rule.messages?.[code] ?? `common.validation.${code}`, { min: rule.minLength ?? 0, value, other });
 }
 
 // ─── Old API (min length only), used until every caller uses validateName ───

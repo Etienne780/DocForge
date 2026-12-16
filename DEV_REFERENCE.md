@@ -3319,7 +3319,8 @@ of a type are data (`RULES`: `minLength`, `test`, `fileName`, own i18n key per c
 
 ```js
 validateName(VALIDATION_TYPE.ASSET, name, { isTaken: n => ... })  // -> null | { code, message }
-getValidationMessage(type, code)        // message of a code, e.g. a hint before anything is entered
+                                        // isTaken may return the other item's name: {other} in the message
+getValidationMessage(type, code, { value, other })   // message of a code, e.g. a hint before anything is entered
 isFileNameSafe(name)                    // no \ / : * ? " < > |, no control chars, no trailing dot / space, not . / ..
 TAG_NAME_REGEX / LINK_SLUG_REGEX / TOKEN_TYPE_NAME_REGEX   // used by TagExpression, LinkManager, SyntaxDefinitionManager
 // old API (min length only), until every caller uses validateName:
@@ -3327,14 +3328,18 @@ getValidation(type, 'NAME_MIN_LENGTH') / getValidationError(type)   // isNameVal
 ```
 
 `VALIDATION_CODE`: `empty` (only whitespace), `tooShort` (trimmed length), `invalid` (`fileName` / `test`), `taken` (`isTaken`).
+`startInlineRename(nameEl, { validate })` (`@common/InlineRename.js`): `validate(name)` -> a `validateName()` result,
+its message is the input's tooltip and the toast (instead of `isValid` / `invalidMessage`).
 
 | `VALIDATION_TYPE` | Rules |
 |---|---|
 | `PROJECT`, `THEME` | min length 3 |
 | `LANGUAGE`, `LANGUAGE_STYLE` | min length 2 |
 | `ASSET` | file name safe; own messages for `invalid` / `taken` |
-| `TAG` | `TAG_NAME_REGEX` (`tags.settings.invalidName`) |
-| `LINK` | `LINK_SLUG_REGEX` (`links.modal.slugInvalid`) |
+| `TAG` | `TAG_NAME_REGEX` (`tags.settings.invalidName`, `duplicateName`) |
+| `LINK` | slug, `LINK_SLUG_REGEX` (`links.modal.slugInvalid`, `slugUsed` with `{value}` / `{other}`) |
+| `LINK_ANCHOR` | `LINK_SLUG_REGEX` (`links.modal.anchorInvalid`) |
+| `LINK_NAME` | not empty |
 | `TOKEN_TYPE` | `TOKEN_TYPE_NAME_REGEX` (`languageEditor.tokenTypes.invalid`) |
 
 ---

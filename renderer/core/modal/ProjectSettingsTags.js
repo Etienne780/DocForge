@@ -5,7 +5,8 @@ import { askChoiceWithChecks } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { bindColorSwatch, setSwatchColor, closeColorPicker } from '@common/ColorPicker.js';
 import { getMoreIcon, getEditIcon, getTrashIcon } from '@ui/Icon.js';
-import { isValidTagName, normalizeTagName } from '@core/tags/TagExpression.js';
+import { normalizeTagName } from '@core/tags/TagExpression.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { createTag, getProjectTags, normalizeTagColor, collectUsedTagNames } from '@data/TagManager.js';
 
 const tx = (key, vars) => escapeHTML(t(`tags.settings.${key}`, vars));
@@ -123,14 +124,11 @@ export class ProjectSettingsTags {
     return this._tags.find(tag => tag.id === id) ?? null;
   }
 
-  /** @returns {string|null} error message */
-  _nameError(name, exceptId = null) {
-    if (!isValidTagName(name))
-      return t('tags.settings.invalidName');
-    const key = normalizeTagName(name);
-    if (this._tags.some(tag => tag.id !== exceptId && normalizeTagName(tag.name) === key))
-      return t('tags.settings.duplicateName');
-    return null;
+  /** @returns {{ code: string, message: string }|null} validateName() of a tag name */
+  _validateName(name, exceptId = null) {
+    return validateName(VALIDATION_TYPE.TAG, name, {
+      isTaken: value => this._tags.some(tag => tag.id !== exceptId && normalizeTagName(tag.name) === normalizeTagName(value)),
+    });
   }
 
   _showError(message) {
@@ -140,9 +138,9 @@ export class ProjectSettingsTags {
 
   _add() {
     const name = this._newInput.value.trim();
-    const error = this._nameError(name);
+    const error = this._validateName(name);
     if (error) {
-      this._showError(error);
+      this._showError(error.message);
       return;
     }
     this._tags.push(createTag(name));
@@ -223,8 +221,7 @@ export class ProjectSettingsTags {
       row,
       value: tag.name,
       ariaLabel: t('tags.settings.rename'),
-      isValid: name => !this._nameError(name, tag.id),
-      invalidMessage: t('tags.settings.invalidName'),
+      validate: name => this._validateName(name, tag.id),
       onSave: async name => {
         const oldName = tag.name;
         let inProject = false;

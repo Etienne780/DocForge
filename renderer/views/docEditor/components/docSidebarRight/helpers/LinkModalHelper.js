@@ -16,8 +16,8 @@ import {
   findAnchorsInContent,
   slugifyLinkName,
   isLinkSlugValid,
-  isLinkAnchorValid,
 } from '@data/LinkManager.js';
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 
 /**
  * Modal to create or edit a reference link (see @data/LinkManager.js).
@@ -195,19 +195,18 @@ export class LinkModal {
     const name = this._nameInput.value.trim();
     const slug = this._slugInput.value.trim();
 
-    if (!name)
-      return t('links.modal.nameMissing');
-    if (!isLinkSlugValid(slug))
-      return t('links.modal.slugInvalid');
+    const error = validateName(VALIDATION_TYPE.LINK_NAME, name)
+      ?? validateName(VALIDATION_TYPE.LINK, slug, {
+        isTaken: value => {
+          const existing = findLinkBySlug(this._project, value);
+          return existing && existing.id !== this._link?.id ? existing.name : false;
+        },
+      })
+      ?? (this._anchorAt ? validateName(VALIDATION_TYPE.LINK_ANCHOR, this._anchorInput.value.trim()) : null);
+    if (error)
+      return error.message;
 
-    const existing = findLinkBySlug(this._project, slug);
-    if (existing && existing.id !== this._link?.id)
-      return t('links.modal.slugUsed', { slug, name: existing.name });
-
-    if (this._anchorAt) {
-      if (!isLinkAnchorValid(this._anchorInput.value.trim()))
-        return t('links.modal.anchorInvalid');
-    } else if (!this._getTargetNodeId()) {
+    if (!this._anchorAt && !this._getTargetNodeId()) {
       return t('links.modal.chooseTarget');
     }
 
