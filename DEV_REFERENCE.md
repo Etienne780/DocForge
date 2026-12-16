@@ -3313,18 +3313,29 @@ formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph,
 
 ## 19. Validation
 
-`@common/Validations.js`
+`@common/Validations.js`: names across the app. One call checks a name and gives the message; the rules
+of a type are data (`RULES`: `minLength`, `test`, `fileName`, own i18n key per code in `messages`, else
+`common.validation.<code>`). Imports only i18n (it is loaded by `Common.js`, no cycles).
 
 ```js
-getValidation(type, rule)       // type: 'PROJECT' | 'THEME' | 'LANGUAGE'
-getValidationError(type, rule)
+validateName(VALIDATION_TYPE.ASSET, name, { isTaken: n => ... })  // -> null | { code, message }
+getValidationMessage(type, code)        // message of a code, e.g. a hint before anything is entered
+isFileNameSafe(name)                    // no \ / : * ? " < > |, no control chars, no trailing dot / space, not . / ..
+TAG_NAME_REGEX / LINK_SLUG_REGEX / TOKEN_TYPE_NAME_REGEX   // used by TagExpression, LinkManager, SyntaxDefinitionManager
+// old API (min length only), until every caller uses validateName:
+getValidation(type, 'NAME_MIN_LENGTH') / getValidationError(type)   // isNameValid(name, type) in Common.js
 ```
 
-| Type | Rule | Value |
-|---|---|---|
-| `PROJECT` | `NAME_MIN_LENGTH` | `3` |
-| `THEME` | `NAME_MIN_LENGTH` | `3` |
-| `LANGUAGE` | `NAME_MIN_LENGTH` | `2` |
+`VALIDATION_CODE`: `empty` (only whitespace), `tooShort` (trimmed length), `invalid` (`fileName` / `test`), `taken` (`isTaken`).
+
+| `VALIDATION_TYPE` | Rules |
+|---|---|
+| `PROJECT`, `THEME` | min length 3 |
+| `LANGUAGE`, `LANGUAGE_STYLE` | min length 2 |
+| `ASSET` | file name safe; own messages for `invalid` / `taken` |
+| `TAG` | `TAG_NAME_REGEX` (`tags.settings.invalidName`) |
+| `LINK` | `LINK_SLUG_REGEX` (`links.modal.slugInvalid`) |
+| `TOKEN_TYPE` | `TOKEN_TYPE_NAME_REGEX` (`languageEditor.tokenTypes.invalid`) |
 
 ---
 

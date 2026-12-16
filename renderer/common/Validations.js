@@ -1,75 +1,122 @@
 import { t } from '@core/i18n/I18n.js';
 
+// Validation of names across the app: one call checks a name and gives the message.
+//
+//   const error = validateName(VALIDATION_TYPE.ASSET, name, { isTaken: n => ... });
+//   if (error) show(error.message);   // error.code: 'empty' | 'tooShort' | 'invalid' | 'taken'
+//
+// The rules of a type are data (RULES): minLength, test (allowed form), fileName (safe as a
+// file name), messages (own text per code, else the common one).
+
+/** Kinds of names. */
+export const VALIDATION_TYPE = Object.freeze({
+  PROJECT: 'PROJECT',
+  THEME: 'THEME',
+  LANGUAGE: 'LANGUAGE',
+  LANGUAGE_STYLE: 'LANGUAGE_STYLE',
+  ASSET: 'ASSET',
+  TAG: 'TAG',
+  LINK: 'LINK',
+  TOKEN_TYPE: 'TOKEN_TYPE',
+});
+
+/** Codes of validateName() errors. */
+export const VALIDATION_CODE = Object.freeze({
+  EMPTY: 'empty',
+  TOO_SHORT: 'tooShort',
+  INVALID: 'invalid',
+  TAKEN: 'taken',
+});
+
+// characters no file name may have (Windows is the strictest)
+const FILE_NAME_INVALID_REGEX = /[\\/:*?"<>|\x00-\x1f]/;
+
+// forms of names, also used by their modules (TagExpression, LinkManager, SyntaxDefinitionManager)
+export const TAG_NAME_REGEX = /^[A-Za-z][A-Za-z0-9_-]*$/;
+export const LINK_SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const TOKEN_TYPE_NAME_REGEX = /^[a-z][a-z0-9-]*$/;
+
 /**
- * @file validations.js
- * @brief Central validation configuration for input validation across the application.
- *
- * Defines reusable rules per entity type and standardized error message generators.
- * Adjust rules here to propagate changes application-wide.
+ * @typedef {Object} ValidationRule
+ * @property {number} [minLength]
+ * @property {(name: string) => boolean} [test] - allowed form (checked after the length)
+ * @property {boolean} [fileName] - must be usable as a file name
+ * @property {Object<string, string>} [messages] - i18n key per code, instead of common.validation.<code>
  */
 
-/** @brief Validation rules grouped by entity type. */
-const VALIDATION_RULES = {
-    PROJECT: {
-        NAME_MIN_LENGTH: 3
-    },
-    THEME: {
-        NAME_MIN_LENGTH: 3
-    },
-    LANGUAGE: {
-        NAME_MIN_LENGTH: 2
-    }
+/** @type {Object<string, ValidationRule>} */
+const RULES = {
+  PROJECT: { minLength: 3 },
+  THEME: { minLength: 3 },
+  LANGUAGE: { minLength: 2 },
+  LANGUAGE_STYLE: { minLength: 2 },
+  ASSET: {
+    fileName: true,
+    messages: { invalid: 'common.validation.invalidFileName', taken: 'common.validation.assetTaken' },
+  },
+  TAG: { test: name => TAG_NAME_REGEX.test(name), messages: { invalid: 'tags.settings.invalidName' } },
+  LINK: { test: name => LINK_SLUG_REGEX.test(name), messages: { invalid: 'links.modal.slugInvalid' } },
+  TOKEN_TYPE: { test: name => TOKEN_TYPE_NAME_REGEX.test(name), messages: { invalid: 'languageEditor.tokenTypes.invalid' } },
 };
 
-/** @brief Error message generators keyed by validation rule. */
-const VALIDATION_ERRORS = {
-    NAME_MIN_LENGTH: (min) => t('common.nameMinLength', { min })
-};
-
-/**
- * @brief Retrieves a validation rule value for a given entity type.
- *
- * @param {string} type       - Entity type key (e.g. 'PROJECT', 'THEME').
- * @param {string} validation - Rule key within the entity (e.g. 'NAME_MIN_LENGTH').
- * @returns {number|string|undefined} The rule value, or undefined if not found.
- */
-export function getValidation(type, validation) {
-    if (!type || !validation) {
-        console.error(`[Validations] getValidation() requires both 'type' and 'validation' arguments. Received: type=${type}, validation=${validation}`);
-        return undefined;
-    }
-
-    if (!VALIDATION_RULES[type]) {
-        console.error(`[Validations] Unknown entity type '${type}'. Valid types are: ${Object.keys(VALIDATION_RULES).join(', ')}`);
-        return undefined;
-    }
-
-    if (VALIDATION_RULES[type][validation] === undefined) {
-        console.error(`[Validations] Unknown rule '${validation}' for type '${type}'. Valid rules are: ${Object.keys(VALIDATION_RULES[type]).join(', ')}`);
-        return undefined;
-    }
-
-    return VALIDATION_RULES[type][validation];
+/** @returns {boolean} the name can be a file or folder name on every system */
+export function isFileNameSafe(name) {
+  return !FILE_NAME_INVALID_REGEX.test(name) && name === name.trim() && !/\.$/.test(name) && name !== '.' && name !== '..';
 }
 
 /**
- * @brief Returns a formatted validation error message.
- *
- * @param {string} type       - Entity type key (e.g. 'PROJECT', 'THEME').
- * @param {string} validation - Validation rule key (e.g. 'NAME_MIN_LENGTH').
- * @returns {string|undefined} Formatted error message, or undefined if lookup fails.
+ * Checks a name against the rules of its type.
+ * @param {string} type - VALIDATION_TYPE
+ * @param {string} name - as entered (not trimmed here)
+ * @param {{ isTaken?: (name: string) => boolean }} [options] - isTaken: another item already has the name
+ * @returns {{ code: string, message: string }|null} null: valid
  */
-export function getValidationError(type, validation) {
-    if (!VALIDATION_ERRORS[validation]) {
-        console.error(`[Validations] Unknown error rule '${validation}'. Valid rules are: ${Object.keys(VALIDATION_ERRORS).join(', ')}`);
-        return undefined;
-    }
+export function validateName(type, name, { isTaken = null } = {}) {
+  const rule = _rule(type);
+  const value = typeof name === 'string' ? name : '';
+  const error = code => ({ code, message: getValidationMessage(type, code) });
 
-    const value = getValidation(type, validation);
+  if (!value.trim())
+    return error(VALIDATION_CODE.EMPTY);
+  if (rule.minLength && value.trim().length < rule.minLength)
+    return error(VALIDATION_CODE.TOO_SHORT);
+  if ((rule.fileName && !isFileNameSafe(value)) || (rule.test && !rule.test(value)))
+    return error(VALIDATION_CODE.INVALID);
+  if (isTaken?.(value))
+    return error(VALIDATION_CODE.TAKEN);
+  return null;
+}
 
-    if (value === undefined) {
-        return undefined;
-    }
+/**
+ * Message of an error code for a type (e.g. a hint before anything is entered).
+ * @param {string} type - VALIDATION_TYPE
+ * @param {string} code - VALIDATION_CODE
+ * @returns {string}
+ */
+export function getValidationMessage(type, code) {
+  const rule = _rule(type);
+  return t(rule.messages?.[code] ?? `common.validation.${code}`, { min: rule.minLength ?? 0 });
+}
 
-    return VALIDATION_ERRORS[validation](value);
+// ─── Old API (min length only), used until every caller uses validateName ───
+
+/** @returns {number|undefined} value of a rule: only 'NAME_MIN_LENGTH' */
+export function getValidation(type, validation) {
+  if (validation !== 'NAME_MIN_LENGTH') {
+    console.error(`[Validations] Unknown rule '${validation}'.`);
+    return undefined;
+  }
+  return _rule(type).minLength;
+}
+
+/** @returns {string} message of the min length of a type */
+export function getValidationError(type) {
+  return getValidationMessage(type, VALIDATION_CODE.TOO_SHORT);
+}
+
+function _rule(type) {
+  const rule = RULES[type];
+  if (!rule)
+    throw new Error(`[Validations] Unknown type '${type}'`);
+  return rule;
 }

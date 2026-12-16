@@ -106,10 +106,39 @@ export default {
     de: 'Möchtest du dieses Element wirklich löschen?'
   },
 
-  nameMinLength: {
-    vars: ['min'],
-    en: 'Value must be at least {min} characters long',
-    de: 'Der Wert muss mindestens {min} Zeichen lang sein'
+  // common/Validations.js: validateName() messages
+  validation: {
+
+    empty: {
+      en: 'Enter a name.',
+      de: 'Gib einen Namen ein.'
+    },
+
+    tooShort: {
+      vars: ['min'],
+      en: 'The name must be at least {min} characters long.',
+      de: 'Der Name muss mindestens {min} Zeichen lang sein.'
+    },
+
+    invalid: {
+      en: 'The name contains characters that aren\'t allowed.',
+      de: 'Der Name enthält Zeichen, die nicht erlaubt sind.'
+    },
+
+    taken: {
+      en: 'This name is already used.',
+      de: 'Dieser Name wird schon verwendet.'
+    },
+
+    invalidFileName: {
+      en: 'The name contains characters a file name can\'t have (\\ / : * ? " < > |) or ends with a dot or space.',
+      de: 'Der Name enthält Zeichen, die ein Dateiname nicht haben darf (\\ / : * ? " < > |), oder endet mit einem Punkt oder Leerzeichen.'
+    },
+
+    assetTaken: {
+      en: 'Another file already has this name.',
+      de: 'Eine andere Datei hat diesen Namen schon.'
+    },
   },
 
   newerFileVersion: {

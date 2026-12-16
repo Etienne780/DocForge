@@ -5,7 +5,8 @@
 //   primary := NAME | '(' expr ')'
 // NAME: [A-Za-z][A-Za-z0-9_-]*, compared lower-cased.
 
-const NAME_REGEX = /^[A-Za-z][A-Za-z0-9_-]*$/;
+import { TAG_NAME_REGEX } from '@common/Validations.js';
+
 const NAME_START_REGEX = /[A-Za-z]/;
 const NAME_CHAR_REGEX = /[A-Za-z0-9_-]/;
 
@@ -47,7 +48,7 @@ export const TAG_EXPRESSION_ERROR = Object.freeze({
  * @returns {boolean}
  */
 export function isValidTagName(name) {
-  return typeof name === 'string' && NAME_REGEX.test(name);
+  return typeof name === 'string' && TAG_NAME_REGEX.test(name);
 }
 
 /** Form names are compared in. */

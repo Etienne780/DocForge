@@ -3,6 +3,7 @@ import { eventBus } from '@core/EventBus.js';
 import { generateId } from '@common/Common.js';
 import { notifyOpenProjectChange, createProjectSession } from '@data/ProjectManager.js';
 import { t } from '@core/i18n/I18n.js';
+import { TOKEN_TYPE_NAME_REGEX } from '@common/Validations.js';
 import {
   TokenType,
   RegisterScope,
@@ -1007,14 +1008,13 @@ export function getFreeSyntaxName(base, names) {
 }
 
 /** Allowed custom token type: starts with a-z, then a-z, 0-9 or '-' (used in CSS class names). */
-export const CUSTOM_TOKEN_TYPE_REGEX = /^[a-z][a-z0-9-]*$/;
 
 /**
  * @param {string} name
  * @returns {boolean}
  */
 export function isValidTokenTypeName(name) {
-  return typeof name === 'string' && CUSTOM_TOKEN_TYPE_REGEX.test(name);
+  return typeof name === 'string' && TOKEN_TYPE_NAME_REGEX.test(name);
 }
 
 /**

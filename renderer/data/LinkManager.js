@@ -2,6 +2,7 @@ import { generateId } from '@common/Common.js';
 import { notifyProjectChange, flattenNodes, getNodePath } from '@data/ProjectManager.js';
 import { NODE_TYPE, getNodeType } from '@data/NodeTypes.js';
 import { t } from '@core/i18n/I18n.js';
+import { LINK_SLUG_REGEX } from '@common/Validations.js';
 
 // ─── Reference links ────────────────────────────────────────────────────────
 //
@@ -20,7 +21,6 @@ export const LINK_USAGE_REGEX = /\[\[([^\]|\n]+?)(?:\|([^\]\n]*))?\]\]/g;
 /** {#anchor} - group 1: anchor name (same characters as slugs, no '_' - it is emphasis) */
 export const LINK_ANCHOR_REGEX = /\{#([a-z0-9-]+)\}/g;
 
-const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function generateLinkId() {
   return 'link_' + generateId();
@@ -37,7 +37,7 @@ export function slugifyLinkName(name) {
 }
 
 export function isLinkSlugValid(slug) {
-  return SLUG_REGEX.test(slug ?? '');
+  return LINK_SLUG_REGEX.test(slug ?? '');
 }
 
 /** Anchor names follow the same rules as slugs. */
