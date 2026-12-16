@@ -742,6 +742,8 @@ export function cloneProject(project) {
     session.unsavedAssetIds = new Set(project.session.unsavedAssetIds);
   if (Array.isArray(project.session?.assetSources))
     session.assetSources = [...project.session.assetSources];
+  if (project.session?.knownAssetFiles instanceof Set)
+    session.knownAssetFiles = new Set(project.session.knownAssetFiles);
   return { ...structuredClone(cleanSaveProject(project)), session };
 }
 

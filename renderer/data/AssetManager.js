@@ -285,6 +285,21 @@ export function markAssetsSaved(project, assetIds) {
  * @param {Object} project
  * @param {string[]} assetIds
  */
+/**
+ * Files in assets/ of a folder project at the last read or save. A file that isn't an asset
+ * but was there is no new file from outside (an asset renamed or deleted in the app).
+ * @param {Object} project
+ * @param {string[]} names
+ */
+export function setKnownAssetFiles(project, names) {
+  _assetSession(project).knownAssetFiles = new Set(names.map(name => name.toLowerCase()));
+}
+
+/** @returns {boolean} the file was in assets/ at the last read or save (setKnownAssetFiles) */
+export function isKnownAssetFile(project, name) {
+  return !!project.session?.knownAssetFiles?.has(name.toLowerCase());
+}
+
 export function markAssetsRemoved(project, assetIds) {
   const session = _assetSession(project);
   for (const id of assetIds)

@@ -34,6 +34,8 @@ import {
   loadAssetBlobs,
   getUnsavedAssets,
   markAssetsSaved,
+  setKnownAssetFiles,
+  isKnownAssetFile,
 } from '@data/AssetManager.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -195,6 +197,8 @@ export async function openDocument(kind, directPath = null, options = {}) {
 
   project.sourcePath = result.ref;
   project.sourceKind = sourceKind;
+  if (sourceKind === 'folder')
+    setKnownAssetFiles(project, parsed.__assetFiles ?? []);
   // a .dfproj can't be read in parts: its assets stay in memory
   attachProjectFileAssets(project, assetFiles);
 
@@ -246,8 +250,11 @@ export async function saveDocument(project) {
       const unsaved = await loadAssetBlobs(project, getUnsavedAssets(project));
       const assetFiles = unsaved.map(({ asset, blob }) => ({ name: asset.name, blob }));
       ok = await documentIO.write(project.sourcePath, 'folder', payload, { assetFiles });
-      if (ok)
+      if (ok) {
         markAssetsSaved(project, unsaved.map(({ asset }) => asset.id));
+        // assets/ holds exactly the assets now
+        setKnownAssetFiles(project, (project.assets ?? []).map(asset => asset.name));
+      }
     } else {
       const assetIds = (project.assets ?? []).map(asset => asset.id);
       ok = await documentIO.write(project.sourcePath, project.sourceKind, await buildProjectFile(project, serializeProject(project, 'file')));
@@ -430,10 +437,10 @@ async function _absorbNewDiskContent(project) {
       project.languages.push(lang);
   }
 
-  // files put into assets/ outside the app
+  // files put into assets/ outside the app (not the old file of an asset renamed / deleted here)
   project.assets = project.assets ?? [];
   for (const name of disk.__assetFiles ?? []) {
-    if (!findAssetByName(project, name))
+    if (!findAssetByName(project, name) && !isKnownAssetFile(project, name))
       project.assets.push(createAsset({ name }));
   }
 
