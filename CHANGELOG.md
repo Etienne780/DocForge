@@ -72,6 +72,7 @@
 - The overview window in the Help menu was removed, the tutorials now show how the app works
 - The project settings moved from the File menu to the Edit menu
 - The project settings window has a new look
+- When creating a project, a file name changed in the save dialog is now used as the project name
 - Project files (`.dfproj`) are now saved compressed as a ZIP archive and are much smaller. Older project files can still be opened and are converted on the next save
 
 ### Fixes

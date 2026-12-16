@@ -97,6 +97,12 @@ export default {
       de: 'Die Ordnerauswahl ist nicht verfügbar.'
     },
 
+    fileNameNotUsed: {
+      vars: ['message'],
+      en: 'The file name can\'t be used as the project name: {message}',
+      de: 'Der Dateiname kann nicht als Projektname verwendet werden: {message}'
+    },
+
     selectFailed: {
       vars: ['message'],
       en: 'Failed to select location: {message}',

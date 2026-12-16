@@ -6,7 +6,7 @@ import {
 } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { isPlatformWeb } from '@core/Platform.js';
-import { getNumberOfSegments, normalizePath, combinePath, slicePath } from '@core/Path.js';
+import { getNumberOfSegments, getPathSegment, normalizePath, combinePath, slicePath } from '@core/Path.js';
 import {
   createProject,
   getAllProjectPresets,
@@ -214,6 +214,23 @@ export function buildCreateProjectModal() {
     _updatePathTooltip();
   }
 
+  /** A name changed in the save dialog becomes the project name, if it is valid. */
+  function _adoptFileName(fileName) {
+    const input = document.getElementById(projectInputId);
+    const hasExtension = fileName.toLowerCase().endsWith(FILE_EXTENSION_PROJECT);
+    const name = (hasExtension ? fileName.slice(0, -FILE_EXTENSION_PROJECT.length) : fileName).trim();
+    if (!input || !name || name === input.value.trim())
+      return;
+
+    const error = validateName(VALIDATION_TYPE.PROJECT, name);
+    if (error) {
+      eventBus.emit('toast:show', { message: t('projectModals.create.fileNameNotUsed', { message: error.message }), type: 'error' });
+      return;
+    }
+    input.value = name;
+    input.dispatchEvent(new Event('input'));
+  }
+
   function _setSavePathWithoutProjectName() {
     const pathInput = document.getElementById(projectPathId);
     const selectedPath = createProjectModal._state.selectedPath;
@@ -325,6 +342,7 @@ export function buildCreateProjectModal() {
               selectedPath = result.filePath;
 
               const sCount = getNumberOfSegments(selectedPath);
+              _adoptFileName(getPathSegment(selectedPath, sCount - 1));
               selectedPath = slicePath(selectedPath, 0, sCount - 1);
             }
           } else {
