@@ -97,9 +97,9 @@
   flex-shrink: 0;
   min-width: 20px;
   height: 18px;
-  padding: 0 3px;
+  padding: 0 var(--spacing-xxs);
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   font-family: 'JetBrains Mono', 'Fira Mono', monospace;
   font-size: var(--font-size-xs);
   color: var(--text-muted);
@@ -134,8 +134,8 @@
   flex-shrink: 0;
   min-width: 22px;
   height: 22px;
-  padding: 0 4px;
-  border-radius: 3px;
+  padding: 0 var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
   color: var(--text-muted);
 }
 

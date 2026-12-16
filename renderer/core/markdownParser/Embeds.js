@@ -24,6 +24,8 @@ import { resolveEmbedType, renderEmbedCard, getEmbedTextLanguage, buildAssetLink
 const EMBED_REGEX = /(\{[^{}\n]*\})?!\[([^\]\n]*)\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+"([^"\n]*)")?\s*\)/g;
 // in the editor the escapes are still written: `\]` in the alt text, `\![` is no embed
 const EMBED_SOURCE_REGEX = /(\{[^{}\n]*\})?(?<!\\)!\[((?:\\.|[^\]\n\\])*)\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+"([^"\n]*)")?\s*\)/g;
+// a normal link as written: `[text](<target> "title"?)`, not after `!` (embed) or `\`
+const LINK_SOURCE_REGEX = /(?<![!\\])\[((?:\\.|[^\]\n\\])*)\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+"([^"\n]*)")?\s*\)/g;
 const EMBED_PLACEHOLDER_REGEX = /\x00EMBED([BL]?)(\d+)\x00/g;
 const INLINE_CODE_PLACEHOLDER_REGEX = /\x00INLINECODE(\d+)\x00/g;
 
@@ -242,14 +244,16 @@ export function buildEmbedCss(html) {
  * @property {string} alt
  * @property {string} target - as written, <...> included
  * @property {string} title
+ * @property {boolean} preview - false: a normal link `[text](target)` (options.links)
  */
 
 /**
  * Embeds of one Markdown line (not in inline code), as written (escapes not resolved).
  * @param {string} line
+ * @param {{ links?: boolean }} [options] - links: normal links too (preview false), in line order
  * @returns {EmbedSource[]}
  */
-export function findEmbedsInLine(line) {
+export function findEmbedsInLine(line, { links = false } = {}) {
   const code = [...line.matchAll(/(`+)[^\n]*?\1(?!`)/g)].map(m => [m.index, m.index + m[0].length]);
   const inCode = (start, end) => code.some(([from, to]) => start < to && end > from);
 
@@ -270,9 +274,21 @@ export function findEmbedsInLine(line) {
       alt,
       target,
       title: title ?? '',
+      preview: true,
     });
   }
-  return embeds;
+  if (!links)
+    return embeds;
+
+  for (const match of line.matchAll(LINK_SOURCE_REGEX)) {
+    const [text, alt, target, title] = match;
+    const start = match.index;
+    const end = start + text.length;
+    if (inCode(start, end) || embeds.some(e => start < e.end && end > e.start))
+      continue;
+    embeds.push({ start, end, propsText: null, props: {}, alt, target, title: title ?? '', preview: false });
+  }
+  return embeds.sort((a, b) => a.start - b.start);
 }
 
 // ─── Languages ───────────────────────────────────────────────────────────────

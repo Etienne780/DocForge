@@ -56,8 +56,8 @@
   justify-content: center;
   width: var(--icon-button-size);
   height: var(--icon-button-size);
-  padding: 0 6px;
-  border-radius: 4px;
+  padding: 0 var(--spacing-xs);
+  border-radius: var(--spacing-xxs);
   font-size: var(--font-size-s);
   font-family: 'JetBrains Mono', monospace;
   color: var(--text-muted);
@@ -88,7 +88,7 @@
   align-items: center;
   background: var(--background-raised);
   border: 1px solid var(--border-color);
-  border-radius: 5px;
+  border-radius: var(--spacing-xxs);
   padding: 2px;
   gap: 1px;
   flex-shrink: 0;
@@ -101,7 +101,7 @@
   width: var(--icon-button-size-small);
   height: var(--icon-button-size-small);
   padding: calc(var(--spacing-xxs) / 2);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   font-size: var(--font-size-s);
   color: var(--text-muted);
   transition: background 0.1s, color 0.1s;
@@ -236,7 +236,7 @@
   justify-content: center;
   width: 16px;
   padding: 0;
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   color: var(--text-muted);
 }
 
@@ -409,9 +409,9 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  gap: 10px;
+  gap: var(--spacing-s);
   text-align: center;
-  padding: 40px;
+  padding: var(--spacing-xxxl);
 }
 .editor-empty-state__icon {
   font-size: var(--font-size-xxl);

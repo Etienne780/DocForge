@@ -4,7 +4,7 @@
 
 /* an embed-only line */
 .embed-line {
-  margin: 0 0 var(--gap-p, 14px);
+  margin: 0 0 var(--sp-xs);
 }
 
 .embed {
@@ -35,12 +35,12 @@
 
 .embed--float-left {
   float: left;
-  margin: 0 1em 0.5em 0;
+  margin: 0 var(--sp-m) var(--sp-s) 0;
 }
 
 .embed--float-right {
   float: right;
-  margin: 0 0 0.5em 1em;
+  margin: 0 0 var(--sp-s) var(--sp-m);
 }
 
 /* -- Image -- */
@@ -53,7 +53,7 @@
 /* not loaded yet: the box keeps its size (width / height attributes) */
 .embed--loading {
   background: var(--bg2);
-  border-radius: 4px;
+  border-radius: var(--sp-xxs);
   min-width: 48px;
   min-height: 32px;
 }
@@ -130,7 +130,7 @@
 .embed-caption {
   display: table-caption;
   caption-side: bottom;
-  padding-top: 6px;
+  padding-top: var(--sp-xs);
   font-size: 0.9em;
   color: var(--muted);
   text-align: center;
@@ -147,8 +147,8 @@
 
 .embed-text__more {
   display: flex;
-  gap: 12px;
-  padding: 4px 12px;
+  gap: var(--sp-s);
+  padding: var(--sp-xxs) var(--sp-s);
   font-family: var(--font-mono);
   font-size: 0.85em;
   color: var(--muted);
@@ -164,11 +164,11 @@
 .embed--card {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-xs);
   max-width: 100%;
-  padding: 8px 12px;
+  padding: var(--sp-xs) var(--sp-m);
   border: 1px solid var(--brd);
-  border-radius: 6px;
+  border-radius: var(--sp-xs);
   background: var(--bg2);
   color: var(--text);
   text-decoration: none;
@@ -186,8 +186,8 @@ a.embed--card:hover {
 
 .embed-card__icon {
   flex: none;
-  padding: 3px 6px;
-  border-radius: 4px;
+  padding: var(--sp-xxs) var(--sp-xs);
+  border-radius: var(--sp-xxs);
   background: var(--bg);
   font-family: var(--font-mono);
   font-size: 0.75em;

@@ -238,8 +238,8 @@
 .table-grid__button {
   min-width: 18px;
   height: 18px;
-  padding: 0 3px;
-  border-radius: 3px;
+  padding: 0 var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
 }

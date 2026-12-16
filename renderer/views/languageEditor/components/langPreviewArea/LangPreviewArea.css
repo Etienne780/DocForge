@@ -803,7 +803,7 @@ summary.lang-preview__drawer-section {
   bottom: calc(100% + 3px);
   z-index: 3;
   padding: 0 var(--spacing-xs);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   font-family: var(--font-family-base, inherit);
   font-size: 10.5px;
   font-weight: 600;
@@ -1013,7 +1013,7 @@ summary.lang-preview__drawer-section {
 .lang-debug__kv {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 3px var(--spacing-s);
+  gap: var(--spacing-xxs) var(--spacing-s);
   padding: 0 var(--spacing-s);
   font-size: var(--font-size-xs);
 }
@@ -1110,8 +1110,8 @@ button.lang-debug__frame:focus-visible {
 }
 
 .lang-debug__frame-count {
-  padding: 0 5px;
-  border-radius: 8px;
+  padding: 0 var(--spacing-xxs);
+  border-radius: var(--spacing-xs);
   font-size: 10.5px;
   line-height: 15px;
   background: var(--background-raised);
@@ -1148,7 +1148,7 @@ button.lang-debug__frame:focus-visible {
   gap: var(--spacing-xs);
   min-height: 20px;
   padding: 0 var(--spacing-xxs);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   font-size: var(--font-size-xs);
   line-height: 20px;
 }

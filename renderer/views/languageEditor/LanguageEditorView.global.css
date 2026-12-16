@@ -7,8 +7,8 @@
   flex-shrink: 0;
   min-width: 28px;
   height: 17px;
-  padding: 0 4px;
-  border-radius: 3px;
+  padding: 0 var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.03em;

@@ -106,7 +106,7 @@
 
 .button--tiny {
   font-size: 10px;
-  padding: 2px 8px;
+  padding: 2px var(--spacing-xs);
   height: 20px;
 }
 

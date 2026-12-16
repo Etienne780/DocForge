@@ -70,9 +70,9 @@
 .app__navbar_action {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--spacing-xs);
   height: 26px;
-  padding: 0 10px;
+  padding: 0 var(--spacing-s);
   font-size: var(--font-size-s);
   color: var(--text-muted);
   background: transparent;

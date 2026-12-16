@@ -10,6 +10,7 @@ import { getAssetCache } from '@data/AssetCache.js';
 import { detectAssetPreviewType, getEmbedTypeLabel } from '@data/AssetImport.js';
 import { ClipEditor } from './ClipEditor.js';
 import { formatPropertyList } from './EditorStructures.js';
+import { addCheckboxEventListener, isCheckedBoxActive } from '@common/UIUtils.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`structure.embed.${key}`, vars));
@@ -20,13 +21,14 @@ const DISPLAYS = ['block', 'inline'];
 const LENGTH_REGEX = /^\d+(?:\.\d+)?(?:px|%)?$/;
 
 /**
- * Form of an embed (`{props}![alt](target)`) in the structure edit modal: target and
- * alt text, the preview type (`as=`), the common layout properties, the fields of the
+ * Form of an embed (`{props}![alt](target)`) or a normal link (`[text](target)`) in the
+ * structure edit modal: "Show preview" switches between them (the `!`), target and
+ * alt / link text, the preview type (`as=`), the common layout properties, the fields of the
  * type (image: fit + clip editor, text: lines + language), properties without effect
  * for the type (can be removed) and, for assets, a button to the asset manager.
  *
  * @param {object} options
- * @param {{ props: Object, alt: string, target: string, title: string }} options.embed - as written
+ * @param {{ props: Object, alt: string, target: string, title: string, preview?: boolean }} options.embed - as written
  * @param {Object} options.project
  * @param {string[]} options.languages - suggestions for `lang`
  * @param {string} options.overlayId
@@ -43,7 +45,12 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
   const id = name => `${overlayId}-${name}`;
 
   const html = () => `
-    <div class="form-group">
+    <div class="structure-edit__check">
+      <button class="checkbox-element" data-checkbox="${embed.preview === false ? 'false' : 'true'}" data-embed-preview aria-label="${tx('preview')}"></button>
+      <span>${tx('preview')}</span>
+    </div>
+
+    <div class="form-group form-group--spaced">
       <label class="form-label" for="${id('target')}">${tx('target')}</label>
       <input id="${id('target')}" class="form-input" data-embed-field="target" list="${id('assets')}"
         value="${escapeHTML(embed.target.replace(/^<|>$/g, ''))}" spellcheck="false" autocomplete="off">
@@ -54,10 +61,11 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
     </div>
 
     <div class="form-group form-group--spaced">
-      <label class="form-label" for="${id('alt')}">${tx('alt')}</label>
+      <label class="form-label" for="${id('alt')}" data-embed-alt-label>${embed.preview === false ? tx('linkText') : tx('alt')}</label>
       <input id="${id('alt')}" class="form-input" data-embed-field="alt" value="${escapeHTML(embed.alt.replace(/\\([[\]\\])/g, '$1'))}" autocomplete="off">
     </div>
 
+    <div data-embed-preview-fields${embed.preview === false ? ' class="hidden"' : ''}>
     <div class="form-group form-group--spaced">
       <label class="form-label" for="${id('as')}">${tx('as')}</label>
       <select id="${id('as')}" class="structure-edit__select" data-embed-field="as"></select>
@@ -79,6 +87,7 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
 
     <div data-embed-type-fields></div>
     <div data-embed-unused></div>
+    </div>
     <div data-embed-asset></div>`;
 
   const bind = modal => {
@@ -95,6 +104,11 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
     asSelect.addEventListener('change', () => {
       _collectTypeFields(modal);
       _renderTypeArea(modal);
+    });
+    // without preview a normal link: no preview type and layout
+    addCheckboxEventListener(modal.querySelector('[data-embed-preview]'), checked => {
+      modal.querySelector('[data-embed-preview-fields]').classList.toggle('hidden', !checked);
+      modal.querySelector('[data-embed-alt-label]').textContent = t(`structure.embed.${checked ? 'alt' : 'linkText'}`);
     });
   };
 
@@ -284,6 +298,13 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
     if (!targetInput.value.trim())
       invalid(targetInput);
 
+    const { raw } = _resolve(modal);
+    const target = /\s/.test(raw) && !/^<.*>$/.test(raw) ? `<${raw}>` : raw;
+    const alt = field('alt').value.replace(/[[\]\\]/g, '\\$&');
+    // a normal link: no properties and no title (a link has none)
+    if (!isCheckedBoxActive(modal.querySelector('[data-embed-preview]')))
+      return valid ? { text: `[${alt}](${target})` } : null;
+
     for (const name of ['width', 'height']) {
       const input = field(name);
       const value = input.value.trim();
@@ -303,9 +324,6 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
     for (const name of state.removed)
       delete props[name];
 
-    const { raw } = _resolve(modal);
-    const target = /\s/.test(raw) && !/^<.*>$/.test(raw) ? `<${raw}>` : raw;
-    const alt = field('alt').value.replace(/[[\]\\]/g, '\\$&');
     const title = embed.title ? ` "${embed.title}"` : '';
     const list = formatPropertyList(_orderProps(props));
     const text = `${list ? `{${list}}` : ''}![${alt}](${target}${title})`;

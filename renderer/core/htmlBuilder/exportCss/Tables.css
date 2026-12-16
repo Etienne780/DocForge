@@ -4,7 +4,7 @@
    by the script (see buildStickyTableHeadJs). */
 .table-wrapper {
   overflow-x: auto;
-  margin: 14px 0;
+  margin: var(--sp-m) 0;
 }
 
 /* shifted while scrolling (sticky table heads): own layer, the table isn't repainted */
@@ -22,7 +22,7 @@ table {
 }
 
 th {
-  padding: var(--table-pad, 7px) 12px;
+  padding: var(--table-pad, 7px) var(--sp-s);
   background: var(--bg2);
   border: 1px solid var(--brd);
   text-align: left;
@@ -34,7 +34,7 @@ th {
 }
 
 td {
-  padding: var(--table-pad, 7px) 12px;
+  padding: var(--table-pad, 7px) var(--sp-s);
   border: 1px solid var(--brd);
   font-family: var(--font-body);
   color: var(--text);

@@ -123,7 +123,7 @@ export class EditorStructureEdit {
     const state = getLineState(lineIndex);
     if (!state?.fence && !state?.comment) {
       const column = selectionStart - (before.lastIndexOf('\n') + 1);
-      const embeds = findEmbedsInLine(lines[lineIndex]);
+      const embeds = findEmbedsInLine(lines[lineIndex], { links: true });
       const index = embeds.findIndex(e => column >= e.start && column <= e.end);
       if (index >= 0)
         return { type: 'embed', firstLine: lineIndex, line: lineIndex, embed: embeds[index], index };
@@ -198,8 +198,8 @@ export class EditorStructureEdit {
     let embed = structure.embed;
     // changed meanwhile (e.g. an asset renamed in the asset manager): the embed is found again by its index
     if (textarea.value !== lines.join('\n')) {
-      const before = findEmbedsInLine(lines[structure.line]);
-      const after = current.length === lines.length ? findEmbedsInLine(current[structure.line]) : [];
+      const before = findEmbedsInLine(lines[structure.line], { links: true });
+      const after = current.length === lines.length ? findEmbedsInLine(current[structure.line], { links: true }) : [];
       embed = after.length === before.length ? after[structure.index] : null;
       if (!embed)
         return eventBus.emit('toast:show', { message: t('editorTools.entryChanged'), type: 'warning' });

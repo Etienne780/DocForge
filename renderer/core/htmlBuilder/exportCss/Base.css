@@ -68,7 +68,7 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: var(--brd);
-  border-radius: 1px;
+  border-radius: var(--sp-xxs);
 }
 
 ::-webkit-scrollbar-thumb:hover {

@@ -36,21 +36,7 @@ html.print-doc body {
   break-inside: avoid;
 }
 
-/* language tag in the flow (absolute above the block it's cut at a page break or stays
-   behind on the previous page), kept on the page of the block */
-.print-doc .code-block-wrapper:not(.code-block-wrapper--no-tag, .code-block-wrapper--numbered) {
-  margin-top: calc(var(--gap-code) - var(--font-size-code-tag) - var(--sp-xs));
-}
-
-.print-doc .code-block-wrapper:not(.code-block-wrapper--numbered) .code-language-tag {
-  position: relative;
-  top: 0;
-  z-index: 1;
-  order: -1; /* after the pre in the HTML */
-  align-self: flex-start;
-  margin-bottom: -2px;
-}
-
+/* language tag (in the flow, CodeBlocks.css) kept on the page of the block */
 .print-doc .code-language-tag {
   break-after: avoid;
 }

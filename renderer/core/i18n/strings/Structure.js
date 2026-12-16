@@ -333,6 +333,16 @@ export default {
       de: 'Alternativtext'
     },
 
+    linkText: {
+      en: 'Link text',
+      de: 'Linktext'
+    },
+
+    preview: {
+      en: 'Show preview',
+      de: 'Vorschau anzeigen'
+    },
+
     as: {
       en: 'Shown as',
       de: 'Anzeigen als'

@@ -113,8 +113,8 @@
 }
 
 .tutorial__code {
-  padding: 0 3px;
-  border-radius: 3px;
+  padding: 0 var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
   background: var(--code-background);
   color: var(--code-text);
   font-family: var(--text-code-family);
@@ -158,7 +158,7 @@
   height: 14px;
   margin-top: 2px;
   border: 1px solid var(--border-color-secondary);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   color: var(--accent-color);
 }
 

@@ -98,7 +98,7 @@
   justify-content: center;
   width: var(--icon-button-size-small);
   height: var(--icon-button-size-small);
-  padding: 3px;
+  padding: var(--spacing-xxs);
   border-radius: var(--input-radius);
   color: var(--text-muted);
 }
@@ -185,7 +185,7 @@
 .color-picker__slider .color-picker__thumb {
   height: 16px;
   width: 8px;
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
 }
 
 /* ─── Inputs ────────────────────────────────────────────── */

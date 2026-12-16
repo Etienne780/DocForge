@@ -909,7 +909,7 @@
   text-overflow: ellipsis;
   white-space: pre;
   padding: 0 var(--spacing-xxs);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   background: var(--background-surface);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);

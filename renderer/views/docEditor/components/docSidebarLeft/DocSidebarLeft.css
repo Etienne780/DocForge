@@ -14,8 +14,8 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 4px;
-  padding: 8px 8px 6px;
+  gap: var(--spacing-xxs);
+  padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-xs);
   border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
   font-size: var(--font-size-xs);
@@ -96,7 +96,7 @@
 
 .project-manager-tree-node-element {
   color: var(--text-primary);
-  padding-left: var(--indent, 8px);
+  padding-left: var(--indent, var(--spacing-xs));
 }
 
 .project-manager-tree-node-placeholder {
@@ -112,10 +112,10 @@
   justify-content: center;
   width: 16px;
   height: 16px;
-  padding-bottom: 3px;
+  padding-bottom: var(--spacing-xxs);
   font-size: var(--font-size-s);
   color: var(--text-muted);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   flex-shrink: 0;
   transition: transform 0.15s, color 0.12s;
 }
@@ -216,7 +216,7 @@
   width: 20px;
   height: 20px;
   font-size: var(--font-size-s);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
 }
 .project-manager-tree-node__actions .icon-button--delete {
   color: #e05050;

@@ -27,7 +27,7 @@
   transform: translateX(-50%);
   width: max-content;
   max-width: 320px;
-  padding: 6px 10px;
+  padding: var(--sp-xs) var(--sp-s);
   font-family: var(--font-body);
   font-size: calc(var(--font-size, 16px) * 0.85);
   font-weight: 400;
@@ -36,7 +36,7 @@
   color: var(--text);
   background: var(--bg2);
   border: 1px solid var(--brd);
-  border-radius: 6px;
+  border-radius: var(--sp-xs);
   pointer-events: none;
   z-index: 20;
 }
@@ -58,7 +58,7 @@
 
 .doc-footnotes .doc-footnotes__list {
   margin: 0;
-  padding-left: 24px;
+  padding-left: var(--sp-xl);
   color: inherit;
 }
 
@@ -72,7 +72,7 @@
 }
 
 .doc-footnotes__back {
-  margin-left: 6px;
+  margin-left: var(--sp-xs);
   color: var(--muted);
   border-bottom: none;
 }

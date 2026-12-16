@@ -35,7 +35,7 @@
   align-items: center;
   gap: var(--spacing-xs);
   padding: var(--spacing-xxs) var(--spacing-xs);
-  border-radius: 5px;
+  border-radius: var(--spacing-xxs);
   font-family: 'Newsreader', Georgia, serif;
   font-size: var(--font-size-s);
   font-style: italic;
@@ -63,7 +63,7 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  margin-left: 4px;
+  margin-left: var(--spacing-xxs);
 }
 
 /* ── Left Actions ───────────────────────────────────────────── */
@@ -134,7 +134,7 @@
 .topbar-right__actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spacing-xxs);
   margin-left: auto;
   -webkit-app-region: no-drag;
 }
@@ -143,9 +143,9 @@
 .topbar__export-progress {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spacing-xxs);
   height: 22px;
-  padding: 0 6px;
+  padding: 0 var(--spacing-xs);
   border: none;
   border-radius: var(--spacing-xxs);
   background: none;

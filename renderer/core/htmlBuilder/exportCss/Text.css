@@ -13,7 +13,7 @@ h2 {
   font-family: var(--font-heading);
   font-size: var(--h2);
   font-weight: 600;
-  margin: var(--gap-h) 0 10px;
+  margin: var(--gap-h) 0 var(--sp-s);
   color: var(--heading-color);
 }
 
@@ -23,14 +23,14 @@ h3 {
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--heading-color);
-  margin: 24px 0 8px;
+  margin: var(--sp-xl) 0 var(--sp-xs);
 }
 
 h4 {
   font-family: var(--font-mono);
   font-size: var(--h4);
   color: var(--heading-color);
-  margin: 18px 0 6px;
+  margin: var(--sp-l) 0 var(--sp-xs);
 }
 
 /* -- Body text ------------------------------------------------------------- */
@@ -74,7 +74,7 @@ code {
   background: var(--cbg);
   color: var(--ctext);
   padding: var(--sp-xxs) var(--sp-xs);
-  border-radius: 3px;
+  border-radius: var(--sp-xxs);
   border: 2px solid var(--brd);
 }
 
@@ -96,8 +96,8 @@ code {
 
 /* -- Blockquote ------------------------------------------------------------ */
 blockquote {
-  margin: 14px 0;
-  padding: 8px 14px;
+  margin: var(--sp-m) 0;
+  padding: var(--sp-xs) var(--sp-m);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   color: var(--muted);
   border-radius: 0 var(--bq-radius, 5px) var(--bq-radius, 5px) 0;
@@ -111,5 +111,5 @@ blockquote {
 hr {
   border: none;
   border-top: 1px solid var(--brd);
-  margin: 24px 0;
+  margin: var(--sp-xl) 0;
 }

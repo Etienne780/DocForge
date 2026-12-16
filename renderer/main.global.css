@@ -465,7 +465,7 @@ select::picker(select) {
   border: 1px solid var(--border-color);
   border-radius: var(--input-radius);
   box-shadow: 0px 0px 15px 10px var(--popup-shadow-color);
-  margin-top: 4px;
+  margin-top: var(--spacing-xxs);
   /* the picker ends this far before the window edge (its height shrinks and it scrolls) */
   margin-bottom: var(--dropdown-viewport-margin);
   margin-inline-end: var(--dropdown-viewport-margin);
@@ -805,7 +805,7 @@ select::picker-icon {
   margin-left: auto;
   padding: 0 var(--spacing-xxs);
   border: 1px solid var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   background: var(--background-raised);
   color: var(--text-muted);
   font-family: var(--font-family-mono);
@@ -907,8 +907,8 @@ pre {
   font-size: var(--text-code-font-size);
   background: var(--code-background);
   color: var(--code-text);
-  padding: 2px 4px;
-  border-radius: 4px;
+  padding: 2px var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
 }
 
 .text-accent-caps {
@@ -949,7 +949,7 @@ pre {
   gap: var(--spacing-xs);
   padding: var(--spacing-xxs) var(--spacing-xs);
   margin: var(--spacing-xxs);
-  border-radius: 5px;
+  border-radius: var(--spacing-xxs);
   font-size: var(--font-size-s);
   font-weight: 500;
   color: var(--text-primary);
@@ -1095,7 +1095,7 @@ pre {
   width: var(--action-button-size);
   height: var(--action-button-size);
   font-size: calc(var(--action-button-size) - (var(--spacing-xxs) * 2));
-  border-radius: 4px;
+  border-radius: var(--spacing-xxs);
   color: var(--text-muted);
   padding: calc(var(--spacing-xxs) * 0.5);
 }
@@ -1331,7 +1331,7 @@ pre {
 }
 
 .form-group--spaced {
-  margin-top: 10px;
+  margin-top: var(--spacing-s);
 }
 
 .form-row {
@@ -1506,7 +1506,7 @@ pre {
 
 .form-top-actions {
   display: flex;
-  gap: 6px;
+  gap: var(--spacing-xs);
   flex-shrink: 0;
 }
 
@@ -1515,7 +1515,7 @@ pre {
 .form-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--spacing-xs);
   min-height: 28px;
 }
 
@@ -1524,7 +1524,7 @@ pre {
   align-items: center;
   gap: var(--spacing-xxs);
   padding: var(--spacing-xxs) var(--spacing-s);
-  border-radius: 20px;
+  border-radius: var(--spacing-l);
   background: var(--background-elevated);
   border: 1px solid var(--border-color);
   font-size: var(--font-size-s);
@@ -1698,7 +1698,7 @@ pre {
 .modal {
   background: var(--background-elevated);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--spacing-xs);
   width: var(--modal-width-s);
   min-width: 350px;
   min-height: 200px;
@@ -1729,7 +1729,7 @@ pre {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: var(--spacing-m) var(--spacing-l);
   border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
 }
@@ -2084,7 +2084,7 @@ pre {
 
 .hotkeys__key {
   min-width: 150px;
-  padding: 3px var(--spacing-s);
+  padding: var(--spacing-xxs) var(--spacing-s);
   border: 1px solid var(--border-color);
   border-radius: var(--spacing-xxs);
   background: var(--background-raised);
@@ -2378,20 +2378,20 @@ pre {
 
 .color-input-row {
   display: flex;
-  gap: 8px;
+  gap: var(--spacing-xs);
   align-items: center;
 }
 
 .color-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--spacing-s);
 }
 
 .range-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--spacing-s);
 }
 
 /* slider: filled track up to the value (--range-fill, 0% - 100%, set from JS) and a
@@ -2429,7 +2429,7 @@ pre {
   width: 8px;
   height: 18px;
   border: none;
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   /* a bit towards the text color: lighter in dark mode, so it stands out from the fill */
   background: color-mix(in srgb, var(--accent-color) 75%, var(--text-primary));
   transition: background 0.12s;
@@ -2563,11 +2563,11 @@ pre {
   width: 100%;
   background: var(--accent-color);
   opacity: 0.25;
-  border-radius: 4px;
+  border-radius: var(--spacing-xxs);
 }
 
 .export-nav__item {
-  padding-left: var(--indent, 16px);
+  padding-left: var(--indent, var(--spacing-m));
 }
 
 /* ── Search field (.search-wrapper) ────────────────────────────
@@ -2600,7 +2600,7 @@ pre {
   font-size: var(--font-size-m);
   flex-shrink: 0;
   line-height: 1;
-  margin-bottom: 4px;
+  margin-bottom: var(--spacing-xxs);
 }
 
 .search-input {

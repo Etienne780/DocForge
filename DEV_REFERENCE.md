@@ -2203,9 +2203,11 @@ element). The button or `Edit:structure` (`Ctrl+.`, `editor:edit-structure`) ope
 Applying replaces the property block and the opening fence line in one `execCommand` (undo history); an empty
 result removes the block. Unknown properties are kept.
 
-- Embed (type `'embed'`, `{ firstLine, line, embed, index }` from `findEmbedsInLine()`): found when the cursor column is
-  inside an embed, before every block structure (not in code blocks / comments). Form: `helpers/StructureEditEmbed.js`
-  (`createEmbedForm({ embed, project, languages, overlayId })` -> `{ html, bind(modal), read() }`): target (asset list),
+- Embed (type `'embed'`, `{ firstLine, line, embed, index }` from `findEmbedsInLine(line, { links: true })`): found when
+  the cursor column is inside an embed or a normal link `[text](target)`, before every block structure (not in code
+  blocks / comments). Form: `helpers/StructureEditEmbed.js`
+  (`createEmbedForm({ embed, project, languages, overlayId })` -> `{ html, bind(modal), read() }`): "Show preview"
+  (`embed.preview`; off: a normal link `[text](target)`, props and title dropped, the other fields hidden), target (asset list),
   alt, `as` (automatic = detected type), layout (common props), the props of the type (image: `fit`, `clip` with
   `helpers/ClipEditor.js`: draw / move / resize a rect on the image, px or %; text: `lines`, `lang`), props the type
   doesn't use (remove / keep) and for own assets how the file is shown by default plus a button to the asset manager
@@ -2455,8 +2457,9 @@ Text excerpts of assets (`.embed--text[data-asset-id]`, class `embed--openable`,
 `DocEditorArea` opens the whole file (`helpers/AssetTextModal.js`: `openAssetTextModal({ project, assetId, lang, theme })`,
 a code block with `numbers copy label` rendered by `buildNodePreview()` in an iframe).
 
-`findEmbedsInLine(line)` (editor, raw line: `\]` in the alt, `\![` is no embed, inline code skipped) ->
-`[{ start, end, propsText, props, alt, target, title }]`; an invalid `{...}` is not part of the range.
+`findEmbedsInLine(line, { links })` (editor, raw line: `\]` in the alt, `\![` is no embed, inline code skipped) ->
+`[{ start, end, propsText, props, alt, target, title, preview }]`; an invalid `{...}` is not part of the range;
+`links`: also normal links (`preview: false`), sorted by `start`.
 
 Generated CSS: sizes and clips are rules, `registerEmbedRule(css)` (`&` = the element) -> class `emb-<hash>`
 (same CSS, same class). `buildEmbedCss(html)` returns the rules a document uses; every builder adds them as

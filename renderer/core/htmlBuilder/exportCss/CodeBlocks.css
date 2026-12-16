@@ -30,11 +30,11 @@ pre code {
 
 .code-block-wrapper pre {
   margin: 0 0 var(--sp-xs);
-  border-radius: 0 6px 6px 6px;
+  border-radius: 0 var(--sp-xs) var(--sp-xs) var(--sp-xs);
 }
 
 .code-block-wrapper--no-tag pre {
-  border-radius: 6px;
+  border-radius: var(--sp-xs);
 }
 
 .code-language-tag {
@@ -48,13 +48,28 @@ pre code {
   padding: 0 var(--sp-xs);
   border: 2px solid var(--cbrd);
   border-bottom: none;
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--sp-xxs) var(--sp-xxs) 0 0;
   background: var(--cbg);
   font-family: var(--font-mono);
   font-size: var(--font-size-code-tag);
   color: var(--ctag-text);
   text-transform: uppercase;
   letter-spacing: 0.08em;
+}
+
+/* the tag in the flow (absolute above the block it would reach into a floated embed before
+   it, and a page break could cut it off): first in the wrapper, the wrapper starts higher */
+.code-block-wrapper:not(.code-block-wrapper--no-tag, .code-block-wrapper--numbered) {
+  margin-top: calc(var(--gap-code) - var(--font-size-code-tag) - var(--sp-xs));
+}
+
+.code-block-wrapper:not(.code-block-wrapper--numbered) .code-language-tag {
+  position: relative;
+  top: 0;
+  z-index: 1;
+  order: -1; /* after the pre in the HTML */
+  align-self: flex-start;
+  margin-bottom: -2px;
 }
 
 .code-language-tag--unrecognized {
@@ -76,13 +91,13 @@ pre code {
 
 .code-copy-btn {
   margin: var(--sp-xs) var(--sp-xs) 0 0;
-  padding: 2px var(--sp-xs);
+  padding: var(--sp-xxs) var(--sp-xs);
   font-family: var(--font-mono);
   font-size: var(--font-size-code-tag);
   color: var(--muted);
   background: var(--cbg);
   border: 1px solid var(--cbrd);
-  border-radius: 4px;
+  border-radius: var(--sp-xxs);
   box-shadow: 0 0 5px 5px var(--cbg); /* fades the code below */
   cursor: pointer;
   transition: color .15s, border-color .15s;
@@ -125,7 +140,7 @@ pre code {
   grid-area: tag;
   border: 2px solid var(--cbrd);
   border-bottom: none;
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--sp-xxs) var(--sp-xxs) 0 0;
   background: var(--code-gutter-bg);
 }
 
@@ -148,7 +163,7 @@ pre code {
 .code-block-wrapper--numbered pre {
   grid-area: code;
   border-left: none;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--sp-xs) var(--sp-xs) 0;
   font-size: var(--font-size-code);
   line-height: var(--code-line-height, 1.65);
 }
@@ -165,7 +180,7 @@ pre code {
   padding: var(--sp-s) var(--sp-s) var(--sp-s) var(--sp-xs);
   border: 2px solid var(--cbrd);
   border-top-color: transparent;
-  border-radius: 0 0 0 6px;
+  border-radius: 0 0 0 var(--sp-xs);
   background: var(--code-gutter-bg);
   font-family: var(--font-mono);
   font-size: var(--font-size-code);
@@ -178,7 +193,7 @@ pre code {
 
 .code-block-wrapper--no-tag .code-line-numbers {
   border-top-color: var(--cbrd);
-  border-radius: 6px 0 0 6px;
+  border-radius: var(--sp-xs) 0 0 var(--sp-xs);
 }
 
 /* {indent=4|tab}: line on the left edge of the first character of every indent level.

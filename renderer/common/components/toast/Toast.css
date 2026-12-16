@@ -6,7 +6,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--spacing-xs);
   z-index: 9999;
   pointer-events: none;
 }
@@ -14,9 +14,9 @@
 .toast {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 16px;
-  border-radius: 6px;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-m);
+  border-radius: var(--spacing-xs);
   font-size: var(--font-size-s);
   font-family: 'JetBrains Mono', monospace;
   background: var(--background-raised);

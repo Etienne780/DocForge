@@ -90,7 +90,7 @@
 .changelog-modal_list code {
   font-family: var(--font-family-mono);
   padding: 0 var(--spacing-xxs);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   background-color: var(--background-surface);
 }
 
@@ -184,7 +184,7 @@
   width: 100%;
   padding: var(--spacing-xxs) var(--spacing-xs);
   border: none;
-  border-radius: 5px;
+  border-radius: var(--spacing-xxs);
   background: none;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
@@ -211,7 +211,7 @@
   gap: 2px;
   width: 100%;
   text-align: left;
-  border-radius: 5px;
+  border-radius: var(--spacing-xxs);
   border: 1px solid transparent;
   background: var(--actions-background);
   cursor: pointer;
@@ -282,16 +282,16 @@
 
 .backup-manager-section-tabs {
   display: flex;
-  gap: 4px;
+  gap: var(--spacing-xxs);
   flex-wrap: wrap;
 }
 
 .backup-manager-section-tab {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--spacing-xs);
   padding: var(--spacing-xxs) var(--spacing-s);
-  border-radius: 5px;
+  border-radius: var(--spacing-xxs);
   border: 1px solid var(--border-color);
   background: none;
   cursor: pointer;
@@ -314,8 +314,8 @@
 
 .backup-manager-section-badge {
   font-size: var(--font-size-xs);
-  padding: 1px 6px;
-  border-radius: 20px;
+  padding: 1px var(--spacing-xs);
+  border-radius: var(--spacing-l);
   background: var(--background-raised);
   color: var(--text-muted);
   font-family: var(--font-family-mono);
@@ -353,7 +353,7 @@
 .backup-manager-row-right {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--spacing-xs);
 }
 
 .backup-manager-back-btn {
@@ -387,7 +387,7 @@
   justify-content: space-between;
   padding: var(--spacing-xxs) var(--spacing-s);
   padding-right: calc(var(--spacing-s) + var(--scrollbar-size));
-  margin-bottom: 4px;
+  margin-bottom: var(--spacing-xxs);
 }
 
 .backup-manager-row-left {
@@ -554,7 +554,7 @@
   align-items: center;
   gap: var(--spacing-xs);
   min-width: 0;
-  padding: 3px var(--spacing-xs);
+  padding: var(--spacing-xxs) var(--spacing-xs);
   border-radius: var(--spacing-xxs);
   cursor: pointer;
 }
@@ -789,7 +789,7 @@
   align-items: center;
   gap: var(--spacing-xs);
   min-width: 0;
-  padding: 3px var(--spacing-xs);
+  padding: var(--spacing-xxs) var(--spacing-xs);
   border-radius: var(--spacing-xxs);
   cursor: pointer;
 }
@@ -1116,7 +1116,7 @@
   width: 100%;
   padding: var(--spacing-xxs) var(--spacing-xs);
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--spacing-xxs);
   background: none;
   text-align: left;
   cursor: pointer;
@@ -1238,7 +1238,7 @@
 .asset-manager__badge {
   padding: var(--spacing-xxs) var(--spacing-s);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
+  border-radius: var(--spacing-xxs);
   color: var(--text-muted);
   font-family: var(--font-family-mono);
   text-transform: uppercase;

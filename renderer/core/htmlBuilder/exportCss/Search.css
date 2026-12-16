@@ -14,11 +14,11 @@
 .doc-search-input {
   background: var(--bg);
   border: 1px solid var(--brd);
-  border-radius: 4px;
+  border-radius: var(--sp-xxs);
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 12px;
-  padding: 5px 10px;
+  padding: var(--sp-xxs) var(--sp-s);
   width: 180px;
   max-width: 100%;
   min-width: 0;
@@ -38,7 +38,7 @@
 .doc-search-toggle {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-xxs);
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--muted);
@@ -56,7 +56,7 @@
   flex-shrink: 0;
   background: var(--bg);
   border: 1px solid var(--brd);
-  border-radius: 3px;
+  border-radius: var(--sp-xxs);
   cursor: pointer;
   margin: 0;
   position: relative;
@@ -87,10 +87,10 @@
 }
 
 .search-results-footer {
-  padding: 8px 12px;
+  padding: var(--sp-xs) var(--sp-s);
   border-top: 1px solid var(--brd);
   background: var(--bg2);
-  border-radius: 0 0 6px 6px;
+  border-radius: 0 0 var(--sp-xs) var(--sp-xs);
   flex-shrink: 0;
 }
 
@@ -104,7 +104,7 @@
   overflow-y: auto;
   background: var(--bg1);
   border: 1px solid var(--brd);
-  border-radius: 6px;
+  border-radius: var(--sp-xs);
   z-index: 200;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
 }
@@ -114,7 +114,7 @@
 }
 
 .search-result {
-  padding: 10px 14px;
+  padding: var(--sp-s) var(--sp-m);
   border-bottom: 1px solid var(--brd);
   cursor: pointer;
   transition: background .1s;
@@ -133,7 +133,7 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--text);
-  margin-bottom: 3px;
+  margin-bottom: var(--sp-xxs);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -143,7 +143,7 @@
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--accent);
-  margin-bottom: 3px;
+  margin-bottom: var(--sp-xxs);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -170,7 +170,7 @@
 }
 
 .search-no-results {
-  padding: 20px 16px;
+  padding: var(--sp-l) var(--sp-m);
   text-align: center;
   font-family: var(--font-mono);
   font-size: 12px;
