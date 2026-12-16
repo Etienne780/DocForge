@@ -25,7 +25,7 @@ import {
 } from '@core/htmlBuilder/HtmlBuilder.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
 import { buildEmbedCss } from '@core/markdownParser/MarkdownParser.js';
-import { findAssetLinks, getAssetBlob, getAssetPath } from '@data/AssetManager.js';
+import { findAssetLinks, findPlainAssetLinks, findAssetByName, getAssetBlob, getAssetPath } from '@data/AssetManager.js';
 import { getAssetCache } from '@data/AssetCache.js';
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -300,6 +300,25 @@ export function getExportLinkWarnings(units) {
   })));
 }
 
+/**
+ * Normal links to assets in a PDF: they can't be clicked, the file name is shown.
+ * @param {ExportUnit[]} units
+ * @returns {string[]} one message per entry and file
+ */
+function _getPdfAssetLinkWarnings(units) {
+  const warnings = new Map();
+  for (const unit of units) {
+    for (const node of _getUnitNodes(unit)) {
+      for (const name of findPlainAssetLinks(node.content)) {
+        const key = `${node.id}|${name.toLowerCase()}`;
+        if (!warnings.has(key) && findAssetByName(unit.project, name))
+          warnings.set(key, t('common.export.assetLinkInPdf', { file: name, entry: node.name }));
+      }
+    }
+  }
+  return [...warnings.values()];
+}
+
 function _getLinkWarnings(parts) {
   const warnings = new Map();
   for (const { nodes, project, isLost } of parts) {
@@ -323,12 +342,13 @@ function _getLinkWarnings(parts) {
  * @param {Object} project - prepared (prepareExportProject)
  * @param {{ tags?: string[]|null, scope?: ExportScope|null, units?: ExportUnit[]|null }} [options] - as for
  *   prepareExportProject; units: HTML, else the links of the project (JSON / folder, removeLinksLostByFilter)
+ * @param {boolean} [options.pdf] - with units: also the links to assets (not clickable in a PDF)
  * @returns {string[]}
  */
-export function getExportWarnings(sourceProject, project, { tags = null, scope = null, units = null } = {}) {
+export function getExportWarnings(sourceProject, project, { tags = null, scope = null, units = null, pdf = false } = {}) {
   const tagWarnings = tags === null ? [] : _getTagWarnings(applyExportScope(sourceProject, scope), project);
   if (units)
-    return [...tagWarnings, ...getExportLinkWarnings(units)];
+    return [...tagWarnings, ...getExportLinkWarnings(units), ...(pdf ? _getPdfAssetLinkWarnings(units) : [])];
 
   const lost = new Set(getLinksLostByFilter(project, sourceProject));
   const nodes = (project.tabs ?? []).flatMap(tab => _flatten(tab.nodes));
@@ -497,6 +517,11 @@ export async function exportProjectAsPDF(project, fileName = null, { singlePage 
   if (web) {
     return _runJob(begin, async job => {
       await preloadExportAssets(units[0].project, { signal: job.signal });
+      // images from the cache, links to assets name the file (as in the desktop PDF)
+      const cache = getAssetCache(units[0].project);
+      units[0].project.exportAssets ??= {
+        getUrl: id => cache.getUrl(id), load: id => cache.load(id), isMissing: id => cache.isMissing(id), getLink: () => null,
+      };
       const result = await buildPrintDocument(units[0].project, theme, {
         ...print, singlePage: units[0].singlePage, signal: job.signal, onProgress: job.report,
       });

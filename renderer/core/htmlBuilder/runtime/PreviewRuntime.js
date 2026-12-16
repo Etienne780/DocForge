@@ -99,6 +99,14 @@ document.addEventListener('click', e => {
     return;
   }
 
+  // [text](assets/name): the editor opens the asset
+  var assetLink = e.target.closest('a[data-asset-link]');
+  if (assetLink) {
+    e.preventDefault();
+    window.parent.postMessage({ source: SOURCE, type: 'asset:link', assetId: assetLink.getAttribute('data-asset-link') }, '*');
+    return;
+  }
+
   var ref = e.target.closest('.doc-ref[data-ref-node]');
   if (!ref)
     return;

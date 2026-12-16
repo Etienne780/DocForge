@@ -2445,6 +2445,11 @@ priority `needed`. The runtimes (`SharedRuntime.js`: `initAssetLoading()`, `requ
 on load, export document on every page shown) send `{ source: 'doc-assets', type: 'assets:pending', ids }` to the app;
 `answerAssetRequest(event, project)` (`@data/AssetCache.js`, used by `DocEditorArea` and `ThemeDocPreview`) answers
 each id with `{ type: 'asset', assetId, url | null }` once loaded (sets `src`, or `.embed--missing`), only for the open project.
+Markdown links to assets (`[text](assets/name)`, `resolveAssetLink()` in `Embeds.js`, used by `parseLinks`): export
+the file (`getLink()`: data URL download / relative path), PDF the text + `(file name)` (`.doc-ref-file`; the export
+dialog warns per entry: `getExportWarnings(..., { pdf: true })`, `findPlainAssetLinks()`), missing `.doc-ref--broken`; in the app
+`a.doc-asset-link[data-asset-link]` posts `{ source: 'doc-preview', type: 'asset:link', assetId }`, `DocEditorArea`
+opens a text file in `AssetTextModal`, others in the asset manager.
 Text excerpts of assets (`.embed--text[data-asset-id]`, class `embed--openable`, `data-lang`) post
 `{ source: 'doc-preview', type: 'asset:open', assetId, lang }` on click (not on the copy button);
 `DocEditorArea` opens the whole file (`helpers/AssetTextModal.js`: `openAssetTextModal({ project, assetId, lang, theme })`,
@@ -2603,10 +2608,11 @@ getExportLinkWarnings(units)                        // -> string[]: links whose 
 await loadExportAssets(project, { signal })         // -> Map<id, { asset, blob }> of the assets the entries link to (missing left out)
 await createExportAssets(loaded, mode, path, { links })  // -> resolver for `project.exportAssets` (AssetCache API + getLink(id)):
                                                     // 'data' data URLs (one HTML file, PDF), 'files' `assets/<name>` relative to
-                                                    // path (ZIP, the bytes go to assets/); links: cards / text excerpts link
+                                                    // path (ZIP, the bytes go to assets/); links: cards / text excerpts / [text](assets/..) link
                                                     // to the file (data: download), not in PDF
 await preloadExportAssets(project, { signal })      // used assets into the open project's cache (preview, browser print)
-getExportWarnings(source, prepared, { tags, scope, units })  // -> string[]: tag issues (only with tags) + lost links
+getExportWarnings(source, prepared, { tags, scope, units, pdf })  // -> string[]: tag issues (only with tags) + lost links
+                                                    // (pdf: + links to assets, not clickable)
                                                     // (units: HTML, else the prepared project's links)
 await buildExportUnitHtml(unit, theme, { signal })  // -> { html, msg } standalone (CSS + script inlined)
 prepareExportProject(project, { tags, scope })      // filterProjectByTags, then applyExportScope -> copy to export

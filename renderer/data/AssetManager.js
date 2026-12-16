@@ -187,6 +187,21 @@ export function findAssetLinks(content) {
   return [...names];
 }
 
+// [text](assets/name) without the `!` of an embed
+const _PLAIN_ASSET_LINK = new RegExp(String.raw`(?<![!\\])\[(?:\\.|[^\]\n\\])*\]\(\s*` + _LINK_TARGET, 'g');
+
+/**
+ * Names of the assets a Markdown text links to with a normal link (no embeds, no reference definitions).
+ * @param {string} content
+ * @returns {string[]}
+ */
+export function findPlainAssetLinks(content) {
+  const names = new Set();
+  for (const match of (content ?? '').matchAll(_PLAIN_ASSET_LINK))
+    names.add(match[2] ?? decodeAssetName(match[3]));
+  return [...names];
+}
+
 /**
  * Changes the asset links of a Markdown text (e.g. an asset got another name).
  * @param {string} content

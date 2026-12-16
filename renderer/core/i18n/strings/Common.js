@@ -447,6 +447,12 @@ export default {
       de: 'ZIP mit {count} Dateien exportiert.'
     },
 
+    assetLinkInPdf: {
+      vars: ['file', 'entry'],
+      en: 'Link to the file \'{file}\' in \'{entry}\' can\'t be clicked in the PDF, the file name is shown instead.',
+      de: 'Link auf die Datei \'{file}\' in \'{entry}\' ist im PDF nicht klickbar, stattdessen wird der Dateiname angezeigt.'
+    },
+
     linkNotExported: {
       vars: ['link', 'entry'],
       en: 'Link \'{link}\' in \'{entry}\' points to an entry or a part of it that isn\'t exported, it becomes plain text.',

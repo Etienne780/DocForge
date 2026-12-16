@@ -319,8 +319,11 @@ export function renderEmbedCard(env, { missing = false } = {}) {
  */
 function _assetLink(target, ctx) {
   const link = target.kind === 'asset' && target.asset ? ctx?.assets?.getLink?.(target.asset.id) : null;
-  if (!link)
-    return null;
+  return link ? buildAssetLinkAttrs(link) : null;
+}
+
+/** Attributes of an `<a>` to an exported asset file (`assets.getLink()` result). */
+export function buildAssetLinkAttrs(link) {
   return link.download
     ? `href="${escapeHTML(link.href)}" download="${escapeHTML(link.download)}"`
     : `href="${escapeHTML(link.href)}" target="_blank" rel="noopener"`;

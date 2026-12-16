@@ -14,8 +14,8 @@ import { addModalEnterAction } from '@common/BaseModals.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { resolveEmbedTarget } from '@core/markdownParser/MarkdownParser.js';
 import { answerAssetRequest } from '@data/AssetCache.js';
-import { importAssetFiles, getPastedFileName } from '@data/AssetImport.js';
-import { buildAssetEmbed } from '@data/AssetManager.js';
+import { importAssetFiles, getPastedFileName, detectAssetPreviewType } from '@data/AssetImport.js';
+import { buildAssetEmbed, findAsset } from '@data/AssetManager.js';
 import { setAssetFileHandler } from '@core/FileImportManager.js';
 import { openAssetTextModal } from './helpers/AssetTextModal.js';
 import { debounce, setIframeContent, getProjectTabSize, escapeHTML } from '@common/Common.js'
@@ -254,6 +254,20 @@ export default class DocEditorArea extends Component {
       this._openNode(e.data.nodeId, e.data.anchor);
     else if (e.data?.source === 'doc-preview' && e.data.type === 'asset:open')
       openAssetTextModal({ project: this._activeProject, assetId: e.data.assetId, lang: e.data.lang, theme: getCurrentTheme(this._activeProject) });
+    else if (e.data?.source === 'doc-preview' && e.data.type === 'asset:link')
+      this._openAssetLink(e.data.assetId);
+  }
+
+  /** [text](assets/name) clicked in the preview: a text file in the text window, others in the asset manager. */
+  _openAssetLink(assetId) {
+    const project = this._activeProject;
+    const asset = findAsset(project, assetId);
+    if (!asset)
+      return;
+    if ((asset.previewType ?? detectAssetPreviewType(project, asset)) === 'text')
+      openAssetTextModal({ project, assetId, lang: asset.meta?.lang ?? null, theme: getCurrentTheme(project) });
+    else
+      eventBus.emit('show:modal:assetManager', { assetId });
   }
 
   /** Selects an entry in any tab and scrolls the preview to an anchor element id. */

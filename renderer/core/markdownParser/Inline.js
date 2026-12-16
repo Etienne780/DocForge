@@ -7,6 +7,7 @@ import {
   getLinkAnchorElementId,
   findNodeInProject,
 } from '@data/LinkManager.js';
+import { resolveAssetLink } from './Embeds.js';
 
 // ─── Inline formatting & links ────────────────────────────────────────────────
 
@@ -55,12 +56,22 @@ export function parseCheckMarks(ctx) {
  * @returns {ParseContext}
  */
 export function parseLinks(ctx) {
-  ctx.html = ctx.html.replace(
-    /\[([^\]]+)\]\(([^)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener">$1</a>'
-  );
+  ctx.html = ctx.html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (match, text, href) => {
+    // links to project assets (href is HTML-escaped here)
+    const asset = resolveAssetLink(_unescapeHTML(href.trim()), ctx);
+    if (asset?.fileNote)
+      return `${text} <span class="doc-ref-file">(${escapeHTML(asset.fileNote)})</span>`;
+    if (asset?.broken)
+      return `<span class="doc-ref doc-ref--broken" title="${escapeHTML(asset.broken)}">${text}</span>`;
+    if (asset)
+      return `<a class="doc-asset-link" ${asset.attrs}>${text}</a>`;
+    return `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+  });
   return ctx;
 }
+
+const _HTML_ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+const _unescapeHTML = text => text.replace(/&(?:amp|lt|gt|quot|#39);/g, entity => _HTML_ENTITIES[entity]);
 
 /**
  * Parses link anchors: {#name} -> empty span with a unique id.

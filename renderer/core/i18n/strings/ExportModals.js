@@ -381,6 +381,12 @@ export default {
       de: 'Warnungen'
     },
 
+    warningCount: {
+      vars: ['count'],
+      en: 'Warnings: {count}',
+      de: 'Warnungen: {count}'
+    },
+
     nothing: {
       en: 'Nothing to export with these settings.',
       de: 'Mit diesen Einstellungen gibt es nichts zu exportieren.'

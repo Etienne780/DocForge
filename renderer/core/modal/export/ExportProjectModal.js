@@ -12,7 +12,7 @@ import { escapeHTML, setIframeContent } from '@common/Common.js';
 import { PdfPreview } from '@common/PdfPreview.js';
 import { addCheckboxEventListener, createLoadingOverlay, createLoadingStatus, setCheckBox } from '@common/UIUtils.js';
 import { askChoice } from '@common/BaseModals.js';
-import { getSaveDiskIcon, getPlusIcon, getFileTextIcon } from '@ui/Icon.js';
+import { getSaveDiskIcon, getPlusIcon, getFileTextIcon, getWarningIcon } from '@ui/Icon.js';
 import {
   getExportProfiles, findExportProfile, addExportProfile, updateExportProfile, removeExportProfile,
   normalizeExportProfile, resolveExportProfileScope, resolveExportProfileTheme, normalizeExportOptions,
@@ -191,6 +191,7 @@ class ExportProjectDialog {
             <p class="export-modal_message hidden" data-role="message"></p>
           </div>
         </div>`,
+      footerHTML: `<button type="button" class="export-modal_warning-badge hidden" data-role="warning-badge"></button>`,
       primaryLabel: t('exportModals.export'),
       wide: 'xxl',
       onPrimary: () => this._export(),
@@ -211,6 +212,9 @@ class ExportProjectDialog {
     this._message = q('message');
     this._warnings = q('warnings');
     this._warningList = q('warning-list');
+    // always visible in the footer: scrolls to the list at the end of the settings
+    this._warningBadge = q('warning-badge');
+    this._warningBadge.addEventListener('click', () => this._warnings.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
     this._exportButton = this.overlay.querySelector('[data-modal-primary]');
     this._profileSaveButton = q('profile-save');
     this._profileChanged = q('profile-changed');
@@ -853,6 +857,7 @@ class ExportProjectDialog {
       tags: this._tagSelection.getValue(),
       scope: this._getScope(),
       units: this._units,
+      pdf: this._format === FORMAT.PDF,
     }));
     const singlePage = unit.singlePage;
     // target of a clicked link to another file
@@ -1006,6 +1011,8 @@ class ExportProjectDialog {
 
   _renderWarnings(warnings) {
     this._warnings.classList.toggle('hidden', !warnings.length);
+    this._warningBadge.classList.toggle('hidden', !warnings.length);
+    this._warningBadge.innerHTML = `${getWarningIcon()}<span>${escapeHTML(t('exportModals.project.warningCount', { count: warnings.length }))}</span>`;
     this._warningList.innerHTML = warnings.map(warning => `<li>${escapeHTML(warning)}</li>`).join('');
   }
 

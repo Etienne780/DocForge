@@ -10,7 +10,7 @@
 // Per-embed values (sizes, clip) are generated CSS rules (no inline styles, CSP):
 // registerEmbedRule() gives a class `emb-<hash>`, buildEmbedCss(html) the rules a document uses.
 
-import { hashString } from '@common/Common.js';
+import { hashString, escapeHTML } from '@common/Common.js';
 import { session } from '@core/SessionState.js';
 import { PROJECT_ASSETS_DIR } from '@core/AppMeta.js';
 import { getMimeTypeByFileName } from '@core/MimeTypes.js';
@@ -18,7 +18,7 @@ import { findAssetByName, decodeAssetName } from '@data/AssetManager.js';
 import { getAssetCache } from '@data/AssetCache.js';
 import { parsePropertyBlock } from './Properties.js';
 import { unescapeText } from './Escapes.js';
-import { resolveEmbedType, renderEmbedCard, getEmbedTextLanguage } from './EmbedTypes.js';
+import { resolveEmbedType, renderEmbedCard, getEmbedTextLanguage, buildAssetLinkAttrs } from './EmbedTypes.js';
 
 // {props}? ![alt](<target> "title"?)
 const EMBED_REGEX = /(\{[^{}\n]*\})?!\[([^\]\n]*)\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+"([^"\n]*)")?\s*\)/g;
@@ -69,6 +69,28 @@ function _defaultAssets(project) {
     return project.exportAssets;
   const open = session.get('openProject');
   return project && open && (project === open || (project.session && project.session === open.session)) ? getAssetCache(open) : null;
+}
+
+/**
+ * A Markdown link to an asset (`[text](assets/name)`), null for other targets.
+ * Export: attributes to the file, PDF: the file name (fileNote); in the app `data-asset-link`
+ * (the editor opens the asset); a missing asset: broken.
+ * @param {string} href - as written, `<...>` allowed
+ * @param {Object} ctx - parse context
+ * @returns {{ attrs?: string, fileNote?: string, broken?: string }|null}
+ */
+export function resolveAssetLink(href, ctx) {
+  const target = resolveEmbedTarget(href, ctx.project);
+  if (target.kind !== 'asset')
+    return null;
+  const assets = ctx.assets ?? _defaultAssets(ctx.project);
+  if (!target.asset || (assets?.getLink && assets.isMissing(target.asset.id)))
+    return { broken: 'Asset not found' };
+  if (assets?.getLink) {
+    const link = assets.getLink(target.asset.id);
+    return link ? { attrs: buildAssetLinkAttrs(link) } : { fileNote: target.asset.name };
+  }
+  return { attrs: `href="#" data-asset-link="${escapeHTML(target.asset.id)}" title="${escapeHTML(target.asset.name)}"` };
 }
 
 /**

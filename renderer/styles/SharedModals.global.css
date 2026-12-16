@@ -674,6 +674,30 @@
   text-align: center;
 }
 
+/* footer: number of warnings, a click scrolls to the list */
+.export-modal_warning-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  margin-right: auto;
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border: 1px solid var(--text-warning);
+  border-radius: var(--input-radius);
+  background: none;
+  color: var(--text-warning);
+  font-size: var(--font-size-s);
+  cursor: pointer;
+}
+
+.export-modal_warning-badge:hover {
+  background: var(--background-raised);
+}
+
+.export-modal_warning-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
 .export-modal_warning-list {
   margin: 0;
   padding-left: var(--spacing-m);
