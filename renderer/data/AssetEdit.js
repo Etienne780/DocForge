@@ -10,9 +10,7 @@ import {
   markAssetsUnsaved, markAssetsRemoved,
 } from '@data/AssetManager.js';
 import { hashBlob, readImageSize, detectAssetPreviewType } from '@data/AssetImport.js';
-
-// characters that no file system allows in a name
-const INVALID_NAME_REGEX = /[\\/:*?"<>|\x00-\x1f]/;
+import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 
 /**
  * @typedef {Object} AssetUsage
@@ -40,19 +38,19 @@ export function getAssetUsages(project) {
 }
 
 /**
- * Why a name can't be used for an asset, null if it can.
+ * Why a name can't be used for an asset (validateName, type ASSET), null if it can.
  * @param {Object} project
  * @param {string} assetId - the asset that gets the name
  * @param {string} name
- * @returns {'empty'|'invalid'|'taken'|null}
+ * @returns {{ code: string, message: string }|null}
  */
 export function checkAssetName(project, assetId, name) {
-  if (!name.trim())
-    return 'empty';
-  if (INVALID_NAME_REGEX.test(name) || name !== name.trim() || /\.$/.test(name) || name === '.' || name === '..')
-    return 'invalid';
-  const other = findAssetByName(project, name);
-  return other && other.id !== assetId ? 'taken' : null;
+  return validateName(VALIDATION_TYPE.ASSET, name, {
+    isTaken: value => {
+      const other = findAssetByName(project, value);
+      return !!other && other.id !== assetId;
+    },
+  });
 }
 
 /**

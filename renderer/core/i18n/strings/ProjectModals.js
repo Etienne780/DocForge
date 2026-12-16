@@ -284,21 +284,6 @@ export default {
       de: 'Die Links in allen Einträgen werden mit geändert.'
     },
 
-    name_empty: {
-      en: 'Enter a name.',
-      de: 'Gib einen Namen ein.'
-    },
-
-    name_invalid: {
-      en: 'The name contains characters a file name can\'t have (\\ / : * ? " < > |) or ends with a dot or space.',
-      de: 'Der Name enthält Zeichen, die ein Dateiname nicht haben darf (\\ / : * ? " < > |), oder endet mit einem Punkt oder Leerzeichen.'
-    },
-
-    name_taken: {
-      en: 'Another file already has this name.',
-      de: 'Eine andere Datei hat diesen Namen schon.'
-    },
-
     shownAs: {
       en: 'Shown as',
       de: 'Anzeigen als'

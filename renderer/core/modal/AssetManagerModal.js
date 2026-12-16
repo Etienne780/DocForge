@@ -157,7 +157,7 @@ export function buildAssetManagerModal() {
       const name = nameInput.value;
       const problem = name === asset.name ? null : checkAssetName(project, asset.id, name);
       renameButton.disabled = name === asset.name || !!problem;
-      note.textContent = problem ? t(`projectModals.assets.name_${problem}`) : t('projectModals.assets.renameHint');
+      note.textContent = problem ? problem.message : t('projectModals.assets.renameHint');
       note.classList.toggle('asset-manager__error', !!problem);
     };
     const rename = async () => {

@@ -767,7 +767,7 @@ unsaved first, so a save after undo writes them again (folder files are read by 
 
 ```js
 getAssetUsages(project)                       // Map<lower case name, [{ nodeId, name, tabName }]>
-checkAssetName(project, assetId, name)        // 'empty' | 'invalid' (file system) | 'taken' | null
+checkAssetName(project, assetId, name)        // validateName(ASSET) -> null | { code, message }
 await renameAsset(project, assetId, name)     // + links in every entry ('tabs:nodes', else 'assets')
 await replaceAssetFile(project, assetId, { name, blob })  // 'replaced' | 'same' | null; new id, same name and type
 await deleteAssets(project, assetIds)         // links stay (card "not found")
