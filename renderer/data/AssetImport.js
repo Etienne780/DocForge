@@ -8,7 +8,7 @@
 
 import { eventBus } from '@core/EventBus.js';
 import { t, hasString, getUiLanguage } from '@core/i18n/I18n.js';
-import { getMimeTypeByFileName } from '@core/MimeTypes.js';
+import { getMimeTypeByFileName, getExtensionByMimeType } from '@core/MimeTypes.js';
 import { resolveEmbedType } from '@core/markdownParser/MarkdownParser.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
 import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js';
@@ -231,7 +231,7 @@ function _askImportOptions(items) {
 export function getPastedFileName(file) {
   if (file.name && !/^image\.[a-z0-9]+$/i.test(file.name))
     return file.name;
-  const ext = file.name?.split('.').pop() || file.type.split('/')[1] || 'png';
+  const ext = file.name?.match(/\.([a-z0-9]+)$/i)?.[1] || getExtensionByMimeType(file.type) || 'png';
   const pad = n => String(n).padStart(2, '0');
   const d = new Date();
   return `pasted-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;

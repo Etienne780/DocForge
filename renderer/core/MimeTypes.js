@@ -93,3 +93,17 @@ export function getMimeTypeByFileName(fileName) {
   const extension = index === -1 ? '' : fileName.slice(index + 1).toLowerCase();
   return MIME_TYPE_BY_EXTENSION[extension] ?? '';
 }
+
+/**
+ * @param {string} mime
+ * @returns {string} file extension (without dot) of the type, e.g. 'svg' for image/svg+xml; '' if unknown
+ */
+export function getExtensionByMimeType(mime) {
+  const type = (mime ?? '').toLowerCase().split(';')[0].trim();
+  const known = Object.keys(MIME_TYPE_BY_EXTENSION).find(extension => MIME_TYPE_BY_EXTENSION[extension] === type);
+  if (known)
+    return known;
+  // image/x-foo, image/foo+xml -> foo
+  const subtype = type.split('/')[1]?.replace(/^x-/, '').split('+')[0] ?? '';
+  return /^[a-z0-9]+$/.test(subtype) ? subtype : '';
+}
