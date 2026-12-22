@@ -224,7 +224,7 @@ export default class DocEditorArea extends Component {
       const assets = result?.insert ? result.assets : null;
       if (!assets?.length || session.get('activeNodeId') !== nodeId || input.disabled)
         return;
-      const text = assets.map(asset => buildAssetEmbed(asset)).join('\n');
+      const text = _onOwnLines(input, assets.map(asset => buildAssetEmbed(asset)).join('\n'));
       input.focus({ preventScroll: true });
       if (!document.execCommand('insertText', false, text)) {
         input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
@@ -1009,6 +1009,19 @@ export default class DocEditorArea extends Component {
       </div>
     </div>`;
   }
+}
+
+/**
+ * Puts text inserted at the selection on lines of its own: a line break before / after it
+ * when other text is on the same line (not only spaces).
+ * @param {HTMLTextAreaElement} input
+ * @param {string} text
+ * @returns {string}
+ */
+function _onOwnLines(input, text) {
+  const lineBefore = input.value.slice(0, input.selectionStart).split('\n').pop();
+  const lineAfter = input.value.slice(input.selectionEnd).split('\n')[0];
+  return `${lineBefore.trim() ? '\n' : ''}${text}${lineAfter.trim() ? '\n' : ''}`;
 }
 
 /**
