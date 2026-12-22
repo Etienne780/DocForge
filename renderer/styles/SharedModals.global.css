@@ -167,6 +167,7 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .backup-manager-slot-list {
@@ -176,29 +177,50 @@
   flex: 1;
 }
 
-.backup-manager-project-btn {
+/* name | delete (on hover) | chevron; a click anywhere but the delete toggles the project */
+.backup-manager-project-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: var(--spacing-xs);
-  width: 100%;
-  padding: var(--spacing-xxs) var(--spacing-xs);
-  border: none;
+  gap: var(--spacing-xxs);
+  padding-right: var(--spacing-xs);
   border-radius: var(--spacing-xxs);
-  background: none;
   color: var(--text-muted);
   font-size: var(--font-size-xs);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.backup-manager-project-row:hover {
+  background: var(--background-raised);
+}
+
+.backup-manager-project-row:hover,
+.backup-manager-project-row--expanded {
+  color: var(--text-primary);
+}
+
+.backup-manager-project-btn {
+  flex: 1;
+  min-width: 0;
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.backup-manager-project-btn:hover,
-.backup-manager-project-btn--expanded {
-  color: var(--text-primary);
+.backup-manager-project-actions {
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
 }
 
-.backup-manager-project-btn:hover {
-  background: var(--background-raised);
+.backup-manager-project-row:hover .backup-manager-project-actions {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .backup-manager-slot-btn {

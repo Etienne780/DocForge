@@ -1,5 +1,6 @@
 import { PROJECT_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
+import { state } from '@core/State.js';
 import { storageManager } from '@core/storage/StorageManager.js';
 import { STORAGE_CLASS } from '@core/storage/StorageAdapter.js';
 import { isDevelopment } from '@core/Platform.js';
@@ -16,6 +17,8 @@ export const BACKUP_VERSION = 2;
 const _INTERVAL_SEC = 60 * 5;
 const _MAX_SLOTS_PER_PROJECT = 10;
 const _SECONDS_TO_MILLISECONDS = 1000;
+const _PRUNE_AFTER_DAYS = 30; // backups of projects no longer in the recents
+const _DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 const _INDEX_KEY = 'backups:index';
 const _LEGACY_KEY = 'backup'; // version 1: every backup of every project in one slot
 // backup files hold whole projects (web: IndexedDB)
@@ -149,6 +152,7 @@ class BackupManager {
 
     await this._loadIndex();
     await this._migrateLegacyBackup();
+    await this._pruneOrphans();
 
     this._timer = setInterval(() => this.backupOpenProject(), intervalSec * _SECONDS_TO_MILLISECONDS);
 
@@ -210,20 +214,35 @@ class BackupManager {
       return false;
 
     file.slots = slots;
-    if (slots.length > 0) {
-      await this._pruneAssets(fileId, file);
-      const ok = await storageManager.saveOnce(this._fileKey(fileId), file, _FILE_OPTIONS);
-      eventBus.emit('backupManager:change');
-      return ok;
-    }
+    if (slots.length === 0)
+      return this.removeProject(fileId);
 
-    this._index.projects = this._index.projects.filter(e => e.fileId !== fileId);
-    this._files.delete(fileId);
-    await storageManager.clearOnce(this._fileKey(fileId), _FILE_OPTIONS);
-    await storageManager.deleteBlobs(this._assetPrefix(fileId));
+    await this._pruneAssets(fileId, file);
+    const ok = await storageManager.saveOnce(this._fileKey(fileId), file, _FILE_OPTIONS);
+    eventBus.emit('backupManager:change');
+    return ok;
+  }
+
+  /**
+   * Removes all backups of a project and its index entry.
+   * @param {string} fileId
+   * @returns {Promise<boolean>}
+   */
+  async removeProject(fileId) {
+    await this._removeFile(fileId);
     const ok = await this._saveIndex();
     eventBus.emit('backupManager:change');
     return ok;
+  }
+
+  /**
+   * Removes all backups of a project or recents entry (matched by getBackupProjectKey()).
+   * @param {Object} project
+   * @returns {Promise<boolean>} true if there were none or they were removed
+   */
+  async removeBackupsOf(project) {
+    const entry = this._findEntry(getBackupProjectKey(project));
+    return entry ? this.removeProject(entry.fileId) : true;
   }
 
   /**
@@ -290,6 +309,31 @@ class BackupManager {
     for (const id of file.assetIds.filter(id => !used.has(id)))
       await storageManager.deleteBlob(`${prefix}:${id}`);
     file.assetIds = file.assetIds.filter(id => used.has(id));
+  }
+
+  /** Deletes the file and its asset bytes; the index is saved by the caller. */
+  async _removeFile(fileId) {
+    this._index.projects = this._index.projects.filter(e => e.fileId !== fileId);
+    this._files.delete(fileId);
+    await storageManager.clearOnce(this._fileKey(fileId), _FILE_OPTIONS);
+    await storageManager.deleteBlobs(this._assetPrefix(fileId));
+  }
+
+  /**
+   * Removes the backups of projects that are no longer in the recents (e.g. their file is gone)
+   * once their newest backup is older than _PRUNE_AFTER_DAYS.
+   */
+  async _pruneOrphans() {
+    const recents = state.get('recentProjects');
+    const kept = new Set((Array.isArray(recents) ? recents : []).map(getBackupProjectKey));
+    const cutoff = new Date(Date.now() - _PRUNE_AFTER_DAYS * _DAY_MILLISECONDS).toISOString();
+    const old = this._index.projects.filter(e => !kept.has(e.projectKey) && e.lastBackupAt < cutoff);
+    if (!old.length)
+      return;
+
+    for (const entry of old)
+      await this._removeFile(entry.fileId);
+    await this._saveIndex();
   }
 
   _findEntry(projectKey) {

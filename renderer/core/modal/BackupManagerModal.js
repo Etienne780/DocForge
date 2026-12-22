@@ -383,11 +383,16 @@ export function buildBackupManagerModal() {
       `).join('');
 
       return `
-        <button class="backup-manager-project-btn${isExpanded ? ' backup-manager-project-btn--expanded' : ''}"
-                data-project-file="${entry.fileId}" title="${escapeHTML(entry.sourcePath ?? entry.projectName)}">
-          <span>${isOpenProjectFile(entry.fileId) ? tx('open', { name: entry.projectName }) : escapeHTML(entry.projectName)}</span>
+        <div class="backup-manager-project-row${isExpanded ? ' backup-manager-project-row--expanded' : ''}"
+             data-project-file="${entry.fileId}" title="${escapeHTML(entry.sourcePath ?? entry.projectName)}">
+          <button class="backup-manager-project-btn">
+            ${isOpenProjectFile(entry.fileId) ? tx('open', { name: entry.projectName }) : escapeHTML(entry.projectName)}
+          </button>
+          <div class="backup-manager-project-actions">
+            <button class="button__actions-button--danger" data-remove-project="${entry.fileId}" title="${tx('deleteAllBackups')}">✕</button>
+          </div>
           <span class="text-muted">${isExpanded ? '▾' : '▸'}</span>
-        </button>
+        </div>
         ${slotsHTML}
       `;
     }).join('');
@@ -415,12 +420,35 @@ export function buildBackupManagerModal() {
           if (slotId)
             handleDeleteSlot(fileId, slotId);
         };
-        openModal(deleteBackupModal);
+        openDeleteModal(t('backup.deleteMessage'));
+      });
+    });
+
+    list.querySelectorAll('[data-remove-project]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const fileId = btn.dataset.removeProject;
+        const name = projects.find(entry => entry.fileId === fileId)?.projectName ?? '';
+
+        _backupDeleteCallback = () => handleDeleteProject(fileId);
+        openDeleteModal(t('backup.deleteAllMessage', { name }));
       });
     });
   }
 
   // ─── Delete ─────────────────────────────────────────────────────────────────
+
+  function openDeleteModal(message) {
+    deleteBackupModal.querySelector('.modal__confirm-message').textContent = message;
+    openModal(deleteBackupModal);
+  }
+
+  async function handleDeleteProject(fileId) {
+    const ok = await backupManager.removeProject(fileId);
+    eventBus.emit('toast:show', ok
+      ? { message: t('backup.deletedAll'), type: 'success' }
+      : { message: t('backup.deleteFailed'), type: 'error' });
+  }
 
   async function handleDeleteSlot(fileId, slotId) {
     const removed = await backupManager.removeSlot(fileId, slotId);

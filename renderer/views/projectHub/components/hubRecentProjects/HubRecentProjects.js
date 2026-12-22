@@ -25,6 +25,7 @@ import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { renameRecentProject } from '@common/ProjectPersistence.js';
 import { createActionMenu, setCheckBox, isCheckedBoxActive } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
+import { backupManager } from '@core/BackupManager.js';
 import { t } from '@core/i18n/I18n.js';
 
 export default class HubRecentProjects extends Component {
@@ -159,6 +160,7 @@ export default class HubRecentProjects extends Component {
         }
       }
       removeRecentProject(projectId);
+      await backupManager.removeBackupsOf(entry);
     };
     openModal(this._deleteProjectModal);
   }

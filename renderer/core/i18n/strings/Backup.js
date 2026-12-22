@@ -71,6 +71,17 @@ export default {
     de: 'Sicherung löschen'
   },
 
+  deleteAllBackups: {
+    en: 'Delete all backups of this project',
+    de: 'Alle Sicherungen dieses Projekts löschen'
+  },
+
+  deleteAllMessage: {
+    vars: ['name'],
+    en: 'Are you sure you want to delete all backups of "{name}"?',
+    de: 'Möchtest du wirklich alle Sicherungen von „{name}“ löschen?'
+  },
+
   open: {
     vars: ['name'],
     en: '{name} (open)',
@@ -85,6 +96,11 @@ export default {
   deleted: {
     en: 'Backup deleted',
     de: 'Sicherung gelöscht'
+  },
+
+  deletedAll: {
+    en: 'Backups deleted',
+    de: 'Sicherungen gelöscht'
   },
 
   restoreTitle: {
