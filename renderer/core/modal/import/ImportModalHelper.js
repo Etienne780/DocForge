@@ -1,3 +1,4 @@
+import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
 import { SYNTAX_DEFINITION_SCHEMA_VERSION, LANGUAGE_STYLE_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { unwrapEntity, isEnvelope, findNewerEnvelope, NewerFileVersionError } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
@@ -14,6 +15,157 @@ const tx = (key, vars) => escapeHTML(t(`importModals.${key}`, vars));
 // Same section layout as ImportProjectModal: "select" -> "preview".
 
 export const cancelImportSelector = '[data-action-cancel-import]';
+
+/**
+ * Import modal for one entity file (doc theme, language, style): "select" (pick a file) -> "preview"
+ * (name, own rows, path, target project) -> import. Opened by `show:modal:<event>`
+ * with `{ projectId?, data?, filePath?, ... }`; with data the file pick is skipped.
+ * Callbacks get the modal and its `state` ({ pending, filePath, projectId } + own fields, also `modal._importState`).
+ *
+ * @param {Object} config
+ * @param {string} config.modalId
+ * @param {string} config.event - e.g. 'importDocTheme'
+ * @param {'theme'|'language'|'style'} config.entity - key in importModals.entities / entitiesTitle
+ * @param {string} config.extension - e.g. FILE_EXTENSION_DOCTHEME
+ * @param {string} config.title
+ * @param {string} config.fromLabel - label of the select section
+ * @param {Array<{ label: string, attr: string }>} [config.rows] - rows after the name, value element `[data-<attr>]`
+ * @param {string} [config.afterProjectHTML] - rows after the project row
+ * @param {string} [config.footnoteHTML] - below the table
+ * @param {(obj: Object) => any} config.parse - the pending import of a parsed file, null if invalid
+ * @param {(pending: any) => string} config.getName
+ * @param {(modal: HTMLElement, state: Object) => void} [config.renderPreview] - fill the own rows
+ * @param {(modal: HTMLElement, state: Object) => Promise<{ name: string, project: Object }|null>} config.importInto -
+ *   adds it to the target project; throws on failure, null: nothing done (it showed its own message)
+ * @param {(modal: HTMLElement, state: Object, payload: Object) => void} [config.onOpen] - before a payload file is shown
+ * @param {(modal: HTMLElement, state: Object) => void} [config.onPreview] - after the preview is shown
+ * @param {(modal: HTMLElement, state: Object) => void} [config.onReset] - back to "select"
+ * @returns {HTMLElement}
+ */
+export function buildImportEntityModal(config) {
+  const {
+    modalId, event, entity, extension, title, fromLabel, rows = [], afterProjectHTML = '', footnoteHTML = '',
+    parse, getName, renderPreview, importInto, onOpen, onPreview, onReset,
+  } = config;
+  const entityLabel = () => t(`importModals.entities.${entity}`);
+  const rowHTML = (label, attr) => `
+          <div class="row">
+            <span class="text-muted">${escapeHTML(label)}</span>
+            <span class="form-tag form--accent" data-${attr}>-</span>
+          </div>`;
+
+  const state = { pending: null, filePath: null, projectId: null };
+
+  const modal = buildStandardModal(modalId, {
+    title,
+    bodyHTML: `
+      ${buildImportSelectSectionHTML(fromLabel)}
+
+      <div class="form-group project-import hidden" data-section="preview">
+        <div class="form-tabel">
+          ${rowHTML(t('importModals.name'), 'import-name')}
+          ${rows.map(row => rowHTML(row.label, row.attr)).join('')}
+
+          <div class="row">
+            <span class="text-muted">${tx('path')}</span>
+            <span class="form-tag form--accent" data-import-source-path>-</span>
+            <span class="text-muted" data-import-no-source-path>${tx('noPath')}</span>
+          </div>
+
+          ${buildImportProjectRowHTML()}
+          ${afterProjectHTML}
+        </div>
+        ${footnoteHTML}
+      </div>`,
+    footerHTML: `
+      <button class="button button--secondary hidden" data-action-cancel-import>${tx('back')}</button>`,
+    primaryLabel: t('importModals.import'),
+    wide: 'm',
+    onPrimary: async () => {
+      if (state.pending)
+        await runImport();
+    },
+  });
+
+  modal._importState = state; // for listeners the caller adds
+
+  const reset = () => {
+    state.pending = null;
+    state.filePath = null;
+    onReset?.(modal, state);
+    showImportSection(modal, 'select');
+  };
+
+  const showPreview = (obj, filePath) => {
+    const pending = parse(obj);
+    if (!pending) {
+      eventBus.emit('toast:show', { message: t('importModals.invalidFile', { entity: entityLabel() }), type: 'error' });
+      return;
+    }
+    if (!renderImportProjectSelect(modal, state.projectId)) {
+      eventBus.emit('toast:show', { message: t('importModals.noProjectAvailable', { entity: entityLabel() }), type: 'error' });
+      return;
+    }
+
+    state.pending = pending;
+    state.filePath = filePath;
+    modal.querySelector('[data-import-name]').textContent = getName(pending);
+    renderPreview?.(modal, state);
+    setImportSourcePath(modal, filePath);
+    showImportSection(modal, 'preview');
+    onPreview?.(modal, state);
+  };
+
+  const runImport = async () => {
+    try {
+      const result = await importInto(modal, state);
+      if (!result)
+        return;
+      eventBus.emit('toast:show', {
+        message: t('importModals.importedInto', { entity: t(`importModals.entitiesTitle.${entity}`), name: result.name, project: result.project.name }),
+        type: 'success',
+      });
+      reset();
+      closeModal(modal);
+    } catch (error) {
+      eventBus.emit('toast:show', { message: t('importModals.failed', { entity: entityLabel(), error: error.message ?? error }), type: 'error' });
+    }
+  };
+
+  modal.querySelector('[data-action-import-file]')?.addEventListener('click', async () => {
+    const result = await pickImportEntityFile(extension, entityLabel());
+    if (result)
+      showPreview(result.obj, result.filePath);
+  });
+  modal.querySelector(cancelImportSelector)?.addEventListener('click', reset);
+
+  eventBus.on(`show:modal:${event}`, (payload = {}) => {
+    reset();
+    state.projectId = payload.projectId ?? null;
+    onOpen?.(modal, state, payload);
+
+    if (payload.data) {
+      const obj = parseImportData(payload.data, entityLabel());
+      if (!obj)
+        return;
+      showPreview(obj, payload.filePath ?? null);
+    }
+
+    openModal(modal);
+  });
+
+  return modal;
+}
+
+/**
+ * Throws the "not saved" error if a commitTargetProject() failed.
+ * @param {boolean} ok
+ * @param {Object} project
+ */
+export function assertImportSaved(ok, project) {
+  if (!ok)
+    throw new Error(t('importModals.projectNotSaved', { name: project.name }));
+}
 
 /**
  * @param {string} label - e.g. t('importModals.themeModal.from')

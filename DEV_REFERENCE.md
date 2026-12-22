@@ -364,7 +364,9 @@ rebuild removes them first. A builder must therefore register its events with `e
 The theme/language/style import modals let the user pick the target project (open project + recents,
 see `ProjectPersistence.js`). `projectId`/`langId` only preselect. Passing `data` (file content as string
 or parsed object) skips the file picker and goes straight to the preview, e.g. for files opened via the OS.
-Shared parts live in `core/modal/import/ImportModalHelper.js`. The export modals use `zIndex: 1002` so
+All three are built by `buildImportEntityModal(config)` in `core/modal/import/ImportModalHelper.js` (select ->
+preview -> import, toasts, show event); a modal only gives its rows, `parse`, `getName`, `renderPreview` and
+`importInto(modal, state)` (returns `{ name, project }`, throws on failure, `assertImportSaved()`). The export modals use `zIndex: 1002` so
 they open above the appearance manager modals.
 
 The style import lists the language included in the file, all built-in languages and the target

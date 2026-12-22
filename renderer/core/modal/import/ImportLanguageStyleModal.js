@@ -1,4 +1,3 @@
-import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
 import { FILE_EXTENSION_LANGUAGE_STYLE, LANGUAGE_STYLE_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { unwrapEntity } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
@@ -10,164 +9,73 @@ import {
 } from '@data/SyntaxDefinitionManager.js';
 import { migrateLanguageStyle } from '@migration/LanguageStyleMigration.js';
 import { escapeHTML } from '@common/Common.js';
+import { loadTargetProject, commitTargetProject } from '@common/ProjectPersistence.js';
+import { buildImportEntityModal, assertImportSaved, getSelectedImportProjectId } from './ImportModalHelper.js';
 import { t } from '@core/i18n/I18n.js';
 const tx = (key, vars) => escapeHTML(t(`importModals.${key}`, vars));
-const ENTITY = () => t('importModals.entities.style');
-import { loadTargetProject, commitTargetProject } from '@common/ProjectPersistence.js';
-import {
-  cancelImportSelector,
-  buildImportSelectSectionHTML,
-  buildImportProjectRowHTML,
-  pickImportEntityFile,
-  parseImportData,
-  renderImportProjectSelect,
-  getSelectedImportProjectId,
-  setImportSourcePath,
-  showImportSection,
-} from './ImportModalHelper.js';
-
-// ─── IDs ──────────────────────────────────────────────────────────
-const modalId = 'application-import_language_style-modal';
 
 // select value of the language that is included in the imported file
 const FILE_LANGUAGE_VALUE = '__file__';
 
+/**
+ * Language style import (.dflangstyle): the style is added to a language of the target project
+ * (or a built-in one, or the language included in the file); the select shows how well it matches.
+ * Own state: langId (preselected), project (loaded target), langOptions [{ value, lang, label, match }], loadCounter.
+ */
 export function buildImportLanguageStyleModal() {
-
-  // ─── Build Modal ──────────────────────────────────────────────────
-  const importModal = buildStandardModal(modalId, {
+  const modal = buildImportEntityModal({
+    modalId: 'application-import_language_style-modal',
+    event: 'importLanguageStyle',
+    entity: 'style',
+    extension: FILE_EXTENSION_LANGUAGE_STYLE,
     title: t('importModals.styleModal.title'),
-    bodyHTML: `
-      ${buildImportSelectSectionHTML(t('importModals.styleModal.from'))}
-
-      <div class="form-group project-import hidden" data-section="preview">
-        <div class="form-tabel">
-
-          <div class="row">
-            <span class="text-muted">${tx('name')}</span>
-            <span class="form-tag form--accent" data-import-name>-</span>
-          </div>
-
-          <div class="row">
-            <span class="text-muted">${tx('styleModal.exportedFor')}</span>
-            <span class="form-tag form--accent" data-import-source-lang>-</span>
-          </div>
-
-          <div class="row">
-            <span class="text-muted">${tx('path')}</span>
-            <span class="form-tag form--accent" data-import-source-path>-</span>
-            <span class="text-muted" data-import-no-source-path>${tx('noPath')}</span>
-          </div>
-
-          ${buildImportProjectRowHTML()}
-
+    fromLabel: t('importModals.styleModal.from'),
+    rows: [{ label: t('importModals.styleModal.exportedFor'), attr: 'import-source-lang' }],
+    afterProjectHTML: `
           <div class="row">
             <span class="text-muted">${tx('styleModal.language')}</span>
             <select data-import-target-lang></select>
-          </div>
+          </div>`,
+    footnoteHTML: '<span class="body-label text-warning hidden" data-import-lang-warning></span>',
 
-        </div>
-        <span class="body-label text-warning hidden" data-import-lang-warning></span>
-      </div>`,
-    footerHTML: `
-      <button class="button button--secondary hidden" data-action-cancel-import>${tx('back')}</button>`,
-    primaryLabel: t('importModals.import'),
-    wide: 'm',
-
-    onPrimary: async () => {
-      if (!importModal._state.pendingPackage || !importModal._state.project)
-        return;
-
-      await _handleImport(importModal);
-    }
+    // { style, refs, language }
+    parse: obj => {
+      const pkg = unwrapEntity(obj, migrateLanguageStyle, LANGUAGE_STYLE_SCHEMA_VERSION);
+      return pkg?.style ? pkg : null;
+    },
+    getName: pkg => pkg.style.name ?? t('importModals.styleModal.untitled'),
+    renderPreview: (modal, { pending }) => {
+      const langName = pending.language?.name ?? pending.refs.langName ?? t('importModals.styleModal.unknownLanguage');
+      modal.querySelector('[data-import-source-lang]').textContent =
+        t(pending.language ? 'importModals.styleModal.langIncluded' : 'importModals.styleModal.langBuiltIn', { name: langName });
+    },
+    importInto: _importStyle,
+    onOpen: (modal, state, payload) => {
+      state.langId = payload.langId ?? null;
+    },
+    onPreview: (modal, state) => _loadProject(modal, state),
+    onReset: (modal, state) => {
+      state.project = null;
+      state.langOptions = [];
+      state.loadCounter = (state.loadCounter ?? 0) + 1;
+    },
   });
 
-  // ─── State ──────────────────────────────────────────────────────
-  importModal._state = {
-    pendingPackage: null, // { style, refs, language }
-    selectedPath: null,
-    projectId: null,
-    langId: null,         // preselected language
-    project: null,        // loaded target project
-    langOptions: [],      // [{ value, lang, match }]
-    loadCounter: 0,
-  };
-
-  importModal.querySelector('[data-action-import-file]')?.addEventListener('click', async () => {
-    const result = await pickImportEntityFile(FILE_EXTENSION_LANGUAGE_STYLE, ENTITY());
-    if (result)
-      _showPreview(importModal, result.obj, result.filePath);
-  });
-
-  importModal.querySelector(cancelImportSelector)?.addEventListener('click', () => _resetToSelectSection(importModal));
-
-  importModal.querySelector('[data-import-target-project]')?.addEventListener('change', () => _loadProject(importModal));
-  importModal.querySelector('[data-import-target-lang]')?.addEventListener('change', () => _updateLangWarning(importModal));
-
-  // ─── Event: show:modal:importLanguageStyle ─────────────────────
-  // payload: { projectId?, langId?, data?, filePath? } - with data the file pick is skipped
-  eventBus.on('show:modal:importLanguageStyle', (payload = {}) => {
-    _resetToSelectSection(importModal);
-    importModal._state.projectId = payload.projectId ?? null;
-    importModal._state.langId = payload.langId ?? null;
-
-    if (payload.data) {
-      const obj = parseImportData(payload.data, ENTITY());
-      if (!obj)
-        return;
-      _showPreview(importModal, obj, payload.filePath ?? null);
-    }
-
-    openModal(importModal);
-  });
-
-  return importModal;
+  const state = () => modal._importState;
+  modal.querySelector('[data-import-target-project]')?.addEventListener('change', () => _loadProject(modal, state()));
+  modal.querySelector('[data-import-target-lang]')?.addEventListener('change', () => _updateLangWarning(modal, state()));
+  return modal;
 }
 
-// ─── Helper Functions ─────────────────────────────────────────────
-
-function _showPreview(modal, obj, filePath) {
-  const pkg = unwrapEntity(obj, migrateLanguageStyle, LANGUAGE_STYLE_SCHEMA_VERSION);
-  if (!pkg?.style) {
-    eventBus.emit('toast:show', { message: t('importModals.invalidFile', { entity: ENTITY() }), type: 'error' });
-    return;
-  }
-
-  if (!renderImportProjectSelect(modal, modal._state.projectId)) {
-    eventBus.emit('toast:show', { message: t('importModals.noProjectAvailable', { entity: ENTITY() }), type: 'error' });
-    return;
-  }
-
-  modal._state.pendingPackage = pkg;
-  modal._state.selectedPath = filePath;
-
-  const nameEl = modal.querySelector('[data-import-name]');
-  if (nameEl)
-    nameEl.textContent = pkg.style.name ?? t('importModals.styleModal.untitled');
-
-  const sourceLangEl = modal.querySelector('[data-import-source-lang]');
-  if (sourceLangEl) {
-    const langName = pkg.language?.name ?? pkg.refs.langName ?? t('importModals.styleModal.unknownLanguage');
-    sourceLangEl.textContent = t(pkg.language ? 'importModals.styleModal.langIncluded' : 'importModals.styleModal.langBuiltIn', { name: langName });
-  }
-
-  setImportSourcePath(modal, filePath);
-  showImportSection(modal, 'preview');
-  _loadProject(modal);
-}
-
-/**
- * Loads the selected target project and re-renders the language select.
- * @param {HTMLElement} modal
- */
-async function _loadProject(modal) {
-  const loadId = ++modal._state.loadCounter;
+/** Loads the selected target project and renders the language select again. */
+async function _loadProject(modal, state) {
+  const loadId = ++state.loadCounter;
   const primaryBtn = modal.querySelector('[data-modal-primary]');
   if (primaryBtn)
     primaryBtn.disabled = true;
 
-  modal._state.project = null;
-  _renderLangSelect(modal, []);
+  state.project = null;
+  _renderLangSelect(modal, state, []);
 
   let project = null;
   try {
@@ -177,11 +85,11 @@ async function _loadProject(modal) {
   }
 
   // a newer project selection was made in the meantime
-  if (loadId !== modal._state.loadCounter)
+  if (loadId !== state.loadCounter)
     return;
 
-  modal._state.project = project;
-  _renderLangSelect(modal, project ? _buildLangOptions(modal._state.pendingPackage, project) : []);
+  state.project = project;
+  _renderLangSelect(modal, state, project ? _buildLangOptions(state.pending, project) : []);
 
   if (primaryBtn)
     primaryBtn.disabled = !project;
@@ -209,8 +117,8 @@ function _buildLangOptions(pkg, project) {
   return options;
 }
 
-function _renderLangSelect(modal, options) {
-  modal._state.langOptions = options;
+function _renderLangSelect(modal, state, options) {
+  state.langOptions = options;
   const select = modal.querySelector('[data-import-target-lang]');
   if (!select)
     return;
@@ -221,17 +129,17 @@ function _renderLangSelect(modal, options) {
     return `<option value="${escapeHTML(o.value)}">${escapeHTML(o.label + warn)}</option>`;
   }).join('');
 
-  const preselected = _findPreselectedOption(modal, options);
+  const preselected = _findPreselectedOption(state, options);
   if (preselected)
     select.value = preselected.value;
 
-  _updateLangWarning(modal);
+  _updateLangWarning(modal, state);
 }
 
-function _findPreselectedOption(modal, options) {
-  const { style, refs } = modal._state.pendingPackage ?? {};
+function _findPreselectedOption(state, options) {
+  const { style, refs } = state.pending ?? {};
 
-  return options.find(o => o.value === modal._state.langId)
+  return options.find(o => o.value === state.langId)
     ?? options.find(o => o.value === FILE_LANGUAGE_VALUE)
     ?? options.find(o => o.lang.id === style?.langId)
     ?? options.find(o => refs?.langName != null && o.lang.name === refs.langName)
@@ -239,17 +147,17 @@ function _findPreselectedOption(modal, options) {
     ?? options[0];
 }
 
-function _getSelectedLangOption(modal) {
+function _getSelectedLangOption(modal, state) {
   const value = modal.querySelector('[data-import-target-lang]')?.value;
-  return modal._state.langOptions.find(o => o.value === value) ?? null;
+  return state.langOptions.find(o => o.value === value) ?? null;
 }
 
-function _updateLangWarning(modal) {
+function _updateLangWarning(modal, state) {
   const warningEl = modal.querySelector('[data-import-lang-warning]');
   if (!warningEl)
     return;
 
-  const option = _getSelectedLangOption(modal);
+  const option = _getSelectedLangOption(modal, state);
   const missing = option?.match.missing ?? 0;
 
   warningEl.classList.toggle('hidden', missing === 0);
@@ -258,15 +166,17 @@ function _updateLangWarning(modal) {
     : '';
 }
 
-async function _handleImport(modal) {
-  const project = modal._state.project;
-  const option = _getSelectedLangOption(modal);
+async function _importStyle(modal, state) {
+  const project = state.project;
+  if (!project)
+    return null;
+  const option = _getSelectedLangOption(modal, state);
   if (!option) {
     eventBus.emit('toast:show', { message: t('importModals.styleModal.noLanguage'), type: 'error' });
-    return;
+    return null;
   }
 
-  const { style: pendingStyle, refs } = modal._state.pendingPackage;
+  const { style: pendingStyle, refs } = state.pending;
 
   let lang = null;
   if (option.value === FILE_LANGUAGE_VALUE) {
@@ -282,32 +192,14 @@ async function _handleImport(modal) {
   const { style } = matchHighlightStyleToLang(pendingStyle, lang ?? option.lang, refs);
   style.id = generateHighlightStyleId();
 
-  try {
-    const ok = await commitTargetProject(project, p => {
-      if (lang) {
-        p.languages ??= [];
-        p.languages.push(lang);
-      }
-      p.languagesStyles ??= [];
-      p.languagesStyles.push(style);
-    }, lang ? 'languages' : 'languagesStyles');
+  assertImportSaved(await commitTargetProject(project, p => {
+    if (lang) {
+      p.languages ??= [];
+      p.languages.push(lang);
+    }
+    p.languagesStyles ??= [];
+    p.languagesStyles.push(style);
+  }, lang ? 'languages' : 'languagesStyles'), project);
 
-    if (!ok)
-      throw new Error(t('importModals.projectNotSaved', { name: project.name }));
-
-    eventBus.emit('toast:show', { message: t('importModals.importedInto', { entity: t('importModals.entitiesTitle.style'), name: style.name, project: project.name }), type: 'success' });
-    _resetToSelectSection(modal);
-    closeModal(modal);
-  } catch (error) {
-    eventBus.emit('toast:show', { message: t('importModals.failed', { entity: ENTITY(), error: error.message ?? error }), type: 'error' });
-  }
-}
-
-function _resetToSelectSection(modal) {
-  modal._state.pendingPackage = null;
-  modal._state.selectedPath = null;
-  modal._state.project = null;
-  modal._state.langOptions = [];
-  modal._state.loadCounter++;
-  showImportSection(modal, 'select');
+  return { name: style.name, project };
 }
