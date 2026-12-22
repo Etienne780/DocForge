@@ -8,6 +8,7 @@ import { inputManager } from '@core/InputManager.js';
 import { ResizeController } from '@core/ResizeController.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { escapeHTML, debounce } from '@common/Common.js'
+import { startInlineRename } from '@common/InlineRename.js';
 import { getCreateNodeIcon, getExpandAllIcon, getCollapseAllIcon } from '@ui/Icon.js';
 import { openMenu, toggleMenu } from '@common/MenuManager.js';
 import {
@@ -197,7 +198,7 @@ export default class DocSidebarLeft extends Component {
     );
 
     treeContainer.addEventListener('click', event => {
-      if (event.detail >= 2 || event.target.closest('.project-manager-tree-node__rename'))
+      if (event.detail >= 2 || event.target.closest('.inline-rename'))
         return;
 
       const target = event.target.closest('[data-action]');
@@ -248,7 +249,7 @@ export default class DocSidebarLeft extends Component {
     treeContainer.addEventListener('dblclick', event => {
       handleSelectNode.cancel();
       // double click in the rename input selects a word, no toggle
-      if (event.target.closest('.project-manager-tree-node__rename'))
+      if (event.target.closest('.inline-rename'))
         return;
       // Do not toggle when double-clicking an action button that is not select.
       const actionTarget = event.target.closest('[data-action]');
@@ -398,7 +399,7 @@ export default class DocSidebarLeft extends Component {
   // ─── Tree ─────────────────────────────────────────────────────────────────
 
   _refreshTree() {
-    // the inline rename input would be lost: _finishRenameNode refreshes
+    // the inline rename input would be lost: its end refreshes
     if (this._renaming)
       return;
 
@@ -980,8 +981,7 @@ export default class DocSidebarLeft extends Component {
    * @param {string} nodeId
    */
   _startRenameNode(nodeId) {
-    if (this._renaming)
-      this._finishRenameNode(false);
+    this._renaming?.finish(false);
 
     const node = findNode(nodeId);
     if (!node) {
@@ -1003,61 +1003,28 @@ export default class DocSidebarLeft extends Component {
     if (!label)
       return;
 
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'project-manager-tree-node__rename';
-    input.value = node.name;
-    input.spellcheck = false;
-    input.autocomplete = 'off';
-    input.setAttribute('aria-label', t('sidebar.renameEntry'));
-
-    row.classList.add('is-renaming');
-    row.draggable = false;
-    label.replaceWith(input);
-    this._renaming = { nodeId, oldName: node.name, input };
-
-    input.addEventListener('input', () => input.classList.toggle('is-invalid', !input.value.trim()));
-    input.addEventListener('keydown', event => {
-      event.stopPropagation(); // not the editor shortcuts
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        this._finishRenameNode(true);
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        this._finishRenameNode(false);
-      }
+    this._renaming = startInlineRename(label, {
+      row,
+      value: node.name,
+      ariaLabel: t('sidebar.renameEntry'),
+      onSave: name => this._renameNode(nodeId, name),
+      onEnd: () => {
+        this._renaming = null;
+        this._refreshTree(); // the row with its name (and anything held back meanwhile)
+      },
     });
-    // clicking somewhere else saves
-    input.addEventListener('blur', () => this._finishRenameNode(true));
-
-    input.focus();
-    input.select();
   }
 
-  /** @param {boolean} save - false (Escape) keeps the old name; an empty name keeps it too */
-  _finishRenameNode(save) {
-    const renaming = this._renaming;
-    if (!renaming)
-      return;
-    this._renaming = null; // before the change, so its refresh is not held back
+  _renameNode(nodeId, name) {
+    notifyOpenProjectChange((project) => {
+      const tab = getActiveTab();
+      if (!tab)
+        return;
 
-    const { nodeId, oldName, input } = renaming;
-    const name = input.value.trim();
-
-    if (save && name && name !== oldName) {
-      notifyOpenProjectChange((project) => {
-        const tab = getActiveTab();
-        if (!tab)
-          return;
-
-        const ok = renameNodeById(nodeId, tab.nodes, project, tab.folderName ?? tab.name, name);
-        if (!ok)
-          eventBus.emit('toast:show', { message: t('sidebar.renameEntryFailed'), type: 'error' });
-      }, 'tabs:nodes:name');
-    }
-
-    // the row with its name instead of the input (and anything held back meanwhile)
-    this._refreshTree();
+      const ok = renameNodeById(nodeId, tab.nodes, project, tab.folderName ?? tab.name, name);
+      if (!ok)
+        eventBus.emit('toast:show', { message: t('sidebar.renameEntryFailed'), type: 'error' });
+    }, 'tabs:nodes:name');
   }
 
   /** Ids of the parents of `nodeId` (outermost first), null if it is not in `nodes`. */

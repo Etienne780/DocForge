@@ -15,9 +15,10 @@ import { eventBus } from '@core/EventBus.js';
  *   its message is the input's tooltip and the toast. Default: not empty, the old name stays silently
  * @param {(name: string) => void} options.onSave - only with a valid, changed name
  * @param {(saved: boolean) => void} [options.onEnd] - after saving / canceling (e.g. render again)
+ * @param {() => void} [options.refocus] - after onEnd when ended with Enter / Escape (not blur), e.g. focus the list
  * @returns {{ finish: (save: boolean) => void }}
  */
-export function startInlineRename(nameEl, { row = nameEl.parentElement, value, ariaLabel = '', validate = name => (name ? null : { message: '' }), onSave, onEnd }) {
+export function startInlineRename(nameEl, { row = nameEl.parentElement, value, ariaLabel = '', validate = name => (name ? null : { message: '' }), onSave, onEnd, refocus }) {
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'inline-rename';
@@ -42,7 +43,7 @@ export function startInlineRename(nameEl, { row = nameEl.parentElement, value, a
   row.addEventListener('contextmenu', blockMenu, true);
 
   let done = false;
-  const finish = save => {
+  const finish = (save, byKey = false) => {
     if (done)
       return;
     done = true;
@@ -66,6 +67,8 @@ export function startInlineRename(nameEl, { row = nameEl.parentElement, value, a
     if (saved)
       onSave?.(name);
     onEnd?.(saved);
+    if (byKey)
+      refocus?.();
   };
 
   input.addEventListener('input', () => {
@@ -77,10 +80,10 @@ export function startInlineRename(nameEl, { row = nameEl.parentElement, value, a
     event.stopPropagation(); // not the shortcuts / list keys
     if (event.key === 'Enter') {
       event.preventDefault();
-      finish(true);
+      finish(true, true);
     } else if (event.key === 'Escape') {
       event.preventDefault();
-      finish(false);
+      finish(false, true);
     }
   });
   for (const type of ['click', 'dblclick', 'mousedown'])

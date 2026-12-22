@@ -1,8 +1,8 @@
-import { state } from '@core/State.js';
 import { session } from '@core/SessionState.js';
 import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js';
 import { DragDropHelper } from '@common/DragDropHelper.js';
 import { escapeHTML } from '@common/Common.js'
+import { startInlineRename } from '@common/InlineRename.js';
 import { t } from '@core/i18n/I18n.js';
 
 export class TabManager {
@@ -25,7 +25,7 @@ export class TabManager {
   // ─── Public ───────────────────────────────────────────────────────────────
 
   render() {
-    // the inline rename input would be lost: _finishRename renders
+    // the inline rename input would be lost: its end renders
     if (this._renaming)
       return;
 
@@ -92,8 +92,7 @@ export class TabManager {
    * @param {string} tabId
    */
   startRename(tabId) {
-    if (this._renaming)
-      this._finishRename(false);
+    this._renaming?.finish(false);
 
     if (session.get('activeTabId') !== tabId) {
       session.set('activeTabId', tabId);
@@ -106,55 +105,17 @@ export class TabManager {
     if (!nameEl)
       return;
 
-    const oldName = nameEl.textContent;
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'project-manager-tab-element__rename';
-    input.value = oldName;
-    input.spellcheck = false;
-    input.autocomplete = 'off';
-    input.setAttribute('aria-label', t('sidebar.renameTab'));
-
-    row.classList.add('is-renaming');
-    row.draggable = false;
-    nameEl.replaceWith(input);
-    this._renaming = { tabId, oldName, input };
-
-    input.addEventListener('input', () => input.classList.toggle('is-invalid', !input.value.trim()));
-    input.addEventListener('click', event => event.stopPropagation()); // no tab select
-    input.addEventListener('keydown', event => {
-      event.stopPropagation(); // not the tab manager keys (arrows, Delete, Enter)
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        this._finishRename(true, true);
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        this._finishRename(false, true);
-      }
+    this._renaming = startInlineRename(nameEl, {
+      row,
+      value: nameEl.textContent,
+      ariaLabel: t('sidebar.renameTab'),
+      onSave: name => this._onRenameTab?.(tabId, name),
+      onEnd: () => {
+        this._renaming = null;
+        this.render();
+      },
+      refocus: () => this._container.focus({ preventScroll: true }), // the list keys work again
     });
-    input.addEventListener('blur', () => this._finishRename(true, false));
-
-    input.focus();
-    input.select();
-  }
-
-  /**
-   * @param {boolean} save - false (Escape) keeps the old name; an empty name keeps it too
-   * @param {boolean} refocus - the list gets the focus back (its keys work again)
-   */
-  _finishRename(save, refocus) {
-    const renaming = this._renaming;
-    if (!renaming)
-      return;
-    this._renaming = null;
-
-    const name = renaming.input.value.trim();
-    if (save && name && name !== renaming.oldName)
-      this._onRenameTab?.(renaming.tabId, name);
-
-    this.render();
-    if (refocus)
-      this._container.focus({ preventScroll: true });
   }
 
   destroy() {

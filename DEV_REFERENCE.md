@@ -1450,13 +1450,14 @@ Used in: link modal (target), "Move to tab" and the create entry dialog (`NodeSe
 
 ### InlineRename (`@common/InlineRename.js`)
 
-Renaming happens in place, not in a dialog. `startInlineRename(nameEl, { row, value, ariaLabel, validate, onSave, onEnd })`
+Renaming happens in place, not in a dialog. `startInlineRename(nameEl, { row, value, ariaLabel, validate, onSave, onEnd, refocus })`
 replaces `nameEl` with an `.inline-rename` input: Enter / blur saves (`onSave(name)` only for a valid, changed name;
 `validate(name)` -> `validateName()` result, default not empty),
-Escape cancels, `onEnd(saved)` after both. Meanwhile `row` has `.is-renaming` (hides `.action-menu`), is not draggable
+Escape cancels, `onEnd(saved)` after both, then `refocus()` if it ended by Enter / Escape (e.g. focus the list again). Meanwhile `row` has `.is-renaming` (hides `.action-menu`), is not draggable
 and opens no context menu; keys and clicks in the input don't reach the row or the shortcuts. Returns `{ finish(save) }`.
-Callers skip their re-render while a rename runs and render in `onEnd`. Used by the hub (recent projects, templates);
-the doc sidebar tree, the tab manager and the language editor tree have their own versions of the same behavior.
+Callers skip their re-render while a rename runs and render in `onEnd`. Used for every inline rename (hub, doc sidebar
+tree, tab manager, language editor tree, tags, item menus, style list); a place only adds size/font rules for
+`.inline-rename` inside its row.
 
 ### SearchSelect (`@common/SearchSelect.js`)
 

@@ -283,28 +283,14 @@
   color: var(--accent-color);
 }
 
-/* inline rename (F2): the name becomes an input, the actions are hidden */
-.lang-tree__rename {
-  flex: 1;
-  min-width: 0;
+/* inline rename (F2, base: .inline-rename): the name becomes an input, the actions are hidden */
+.lang-tree__row .inline-rename {
   height: 22px;
-  padding: 0 var(--spacing-xxs);
-  font: inherit;
-  color: var(--text-primary);
-  background: var(--input-bg);
-  border: 1px solid var(--input-border-focus);
-  border-radius: var(--input-radius);
-  outline: none;
-  box-shadow: 0 0 0 2px var(--input-focus-ring);
 }
 
-.lang-tree__row--rule .lang-tree__rename {
+.lang-tree__row--rule .inline-rename {
   font-family: var(--font-family-mono);
   font-size: var(--font-size-s);
-}
-
-.lang-tree__rename.is-invalid {
-  border-color: var(--background-danger);
 }
 
 .lang-tree__row.is-renaming .lang-tree__actions,

@@ -30,6 +30,7 @@ import { buildSyntaxClip, readSyntaxClip } from '@data/ClipboardData.js';
 import { askChoice } from '@common/BaseModals.js';
 import { DragDropHelper } from '@common/DragDropHelper.js';
 import { escapeHTML } from '@common/Common.js';
+import { startInlineRename } from '@common/InlineRename.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import {
   getExpandAllIcon,
@@ -174,7 +175,7 @@ export default class LangSidebarLeft extends Component {
     if (!lang || !tree)
       return;
 
-    // the inline rename input would be lost: _finishRename renders
+    // the inline rename input would be lost: its end renders
     if (this._renaming)
       return;
 
@@ -344,7 +345,7 @@ export default class LangSidebarLeft extends Component {
     }
 
     const row = event.target.closest('.lang-tree__row');
-    if (!row || event.target.closest('.lang-tree__rename'))
+    if (!row || event.target.closest('.inline-rename'))
       return;
     const { stateId, ruleId } = row.dataset;
 
@@ -445,8 +446,7 @@ export default class LangSidebarLeft extends Component {
    * @param {string|null} [ruleId]
    */
   _startRename(stateId, ruleId = null) {
-    if (this._renaming)
-      this._finishRename(false);
+    this._renaming?.finish(false);
 
     this._select(stateId, ruleId);
     const lang = this._lang();
@@ -463,75 +463,21 @@ export default class LangSidebarLeft extends Component {
     if (!nameEl)
       return;
 
-    const oldName = rule ? rule.name : state.name;
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'lang-tree__rename';
-    input.value = oldName;
-    input.spellcheck = false;
-    input.autocomplete = 'off';
-    input.setAttribute('aria-label', t(rule ? 'languageEditor.props.ruleName' : 'languageEditor.props.stateName'));
-
-    row.classList.add('is-renaming');
-    row.draggable = false;
-    nameEl.replaceWith(input);
-    this._renaming = { stateId, ruleId, oldName, input };
-
     const isFree = name => rule ? isSyntaxRuleNameFree(state, name, rule.id) : isSyntaxStateNameFree(lang, name, state.id);
-    input.addEventListener('input', () => {
-      const name = input.value.trim();
-      const error = name === oldName ? null : validateName(VALIDATION_TYPE.SYNTAX_NAME, name, { isTaken: n => !isFree(n) });
-      input.classList.toggle('is-invalid', !!error);
-      input.title = error?.message ?? '';
+    this._renaming = startInlineRename(nameEl, {
+      row,
+      value: rule ? rule.name : state.name,
+      ariaLabel: t(rule ? 'languageEditor.props.ruleName' : 'languageEditor.props.stateName'),
+      validate: name => validateName(VALIDATION_TYPE.SYNTAX_NAME, name, { isTaken: n => !isFree(n) }),
+      onSave: name => rule
+        ? updateSyntaxStateRule(getOpenProject(), lang.id, stateId, ruleId, { name })
+        : updateSyntaxState(getOpenProject(), lang.id, stateId, { name }),
+      onEnd: () => {
+        this._renaming = null;
+        this._render(); // the row with its name (and anything held back meanwhile)
+      },
+      refocus: () => this.element('tree')?.querySelector('.lang-tree__row.is-selected')?.focus(),
     });
-    input.addEventListener('keydown', event => {
-      event.stopPropagation(); // not the tree keys (arrows, Delete, F2)
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        this._finishRename(true, true);
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        this._finishRename(false, true);
-      }
-    });
-    // clicking somewhere else saves, the focus stays where the click went
-    input.addEventListener('blur', () => this._finishRename(true, false));
-
-    input.focus();
-    input.select();
-  }
-
-  /**
-   * @param {boolean} save - false (Escape) keeps the old name
-   * @param {boolean} refocus - focus the row again (Enter / Escape, not on blur)
-   */
-  _finishRename(save, refocus = false) {
-    const renaming = this._renaming;
-    if (!renaming)
-      return;
-    this._renaming = null; // before the change, so its render is not held back
-
-    const { stateId, ruleId, oldName, input } = renaming;
-    const name = input.value.trim();
-    const lang = this._lang();
-    const state = findSyntaxState(lang, stateId);
-
-    if (save && name !== oldName && state) {
-      const error = validateName(VALIDATION_TYPE.SYNTAX_NAME, name, {
-        isTaken: n => !(ruleId ? isSyntaxRuleNameFree(state, n, ruleId) : isSyntaxStateNameFree(lang, n, stateId)),
-      });
-      if (error)
-        eventBus.emit('toast:show', { message: error.message, type: 'error' });
-      else if (ruleId)
-        updateSyntaxStateRule(getOpenProject(), lang.id, stateId, ruleId, { name });
-      else
-        updateSyntaxState(getOpenProject(), lang.id, stateId, { name });
-    }
-
-    // the row with its name instead of the input (and anything held back meanwhile)
-    this._render();
-    if (refocus)
-      this.element('tree')?.querySelector('.lang-tree__row.is-selected')?.focus();
   }
 
   // ─── Menus ────────────────────────────────────────────────────────────────
