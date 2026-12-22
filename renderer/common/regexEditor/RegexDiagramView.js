@@ -1,3 +1,5 @@
+import { clamp } from '@common/Common.js';
+
 /**
  * RegexDiagramView - pan and zoom for the diagram of the regex editor.
  *
@@ -110,7 +112,7 @@ export class RegexDiagramView {
     const box = element.getBBox();
     if (!vw || !vh || !box.width || !box.height)
       return;
-    this._scale = _clamp(Math.min(vw * FOCUS_FILL / box.width, vh * FOCUS_FILL / box.height), MIN_SCALE, FOCUS_MAX_SCALE);
+    this._scale = clamp(Math.min(vw * FOCUS_FILL / box.width, vh * FOCUS_FILL / box.height), MIN_SCALE, FOCUS_MAX_SCALE);
     this._x = vw / 2 - (box.x + box.width / 2) * this._scale;
     this._y = vh / 2 - (box.y + box.height / 2) * this._scale;
     this._userMoved = true;
@@ -158,8 +160,8 @@ export class RegexDiagramView {
     const { clientWidth: vw, clientHeight: vh } = this._container;
     const w = this._width * this._scale;
     const h = this._height * this._scale;
-    this._x = _clamp(this._x, vw / 2 - w, vw / 2);
-    this._y = _clamp(this._y, vh / 2 - h, vh / 2);
+    this._x = clamp(this._x, vw / 2 - w, vw / 2);
+    this._y = clamp(this._y, vh / 2 - h, vh / 2);
     this._content.style.transform = `translate(${this._x}px, ${this._y}px) scale(${this._scale})`;
   }
 
@@ -181,7 +183,7 @@ export class RegexDiagramView {
   _zoomAt(px, py, scale) {
     if (!this._content)
       return;
-    scale = _clamp(scale, MIN_SCALE, MAX_SCALE);
+    scale = clamp(scale, MIN_SCALE, MAX_SCALE);
     this._x = px - (px - this._x) * (scale / this._scale);
     this._y = py - (py - this._y) * (scale / this._scale);
     this._scale = scale;
@@ -227,6 +229,3 @@ export class RegexDiagramView {
   }
 }
 
-function _clamp(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}

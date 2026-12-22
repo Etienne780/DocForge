@@ -1,5 +1,5 @@
 import { Component } from '@core/Component.js';
-import { getPathForFile } from '@core/Platform.js';
+import { getPathForFile } from '@core/PlatformFiles.js';
 import { importFiles } from '@core/FileImportManager.js';
 import { getFileDropIcon } from '@ui/Icon.js';
 

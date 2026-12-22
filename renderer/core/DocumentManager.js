@@ -15,7 +15,8 @@ import {
   findNewerEnvelope,
   NewerFileVersionError,
 } from '@core/Envelope.js';
-import { isPlatformWeb, watcherAPI } from '@core/Platform.js';
+import { isPlatformWeb } from '@core/Platform.js';
+import { watcherAPI } from '@core/PlatformFiles.js';
 import { ElectronDocumentIOAdapter } from '@core/documentIO/ElectronDocumentIOAdapter.js';
 import { WebDocumentIOAdapter } from '@core/documentIO/WebDocumentIOAdapter.js';
 import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId } from '@data/ProjectManager.js';

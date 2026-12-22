@@ -7,9 +7,11 @@ import {
   RECENT_PROJECT_SOURCE_TYPE_FILE,
 } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
-import { isPlatformWeb, getPendingFiles, readTextFile, readBinaryFile } from '@core/Platform.js';
+import { isPlatformWeb } from '@core/Platform.js';
+import { getPendingFiles, readTextFile, readBinaryFile } from '@core/PlatformFiles.js';
 import { onModalClose } from '@core/ModalBuilder.js';
 import { getMimeTypeByFileName } from '@core/MimeTypes.js';
+import { getFileExtension } from '@core/Path.js';
 import { closeProject, getOpenProject } from '@data/ProjectManager.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
 import { t } from '@core/i18n/I18n.js';
@@ -221,7 +223,8 @@ function _waitForOpenModal() {
   });
 }
 
+/** '.dfproj' etc., the keys of _handlers */
 function _getExtension(fileName) {
-  const index = fileName.lastIndexOf('.');
-  return index !== -1 ? fileName.substring(index).toLowerCase() : '';
+  const extension = getFileExtension(fileName);
+  return extension ? `.${extension}` : '';
 }

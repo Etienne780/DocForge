@@ -1,4 +1,4 @@
-import { generateId } from '@common/Common.js';
+import { generateId, clamp } from '@common/Common.js';
 import { notifyProjectChange } from '@data/ProjectManager.js';
 import { getDocThemes, getPresetDocThemes } from '@data/DocThemeManager.js';
 
@@ -90,7 +90,7 @@ export function normalizeExportOptions(raw) {
   const flag = (key, fallback) => (typeof options[key] === 'boolean' ? options[key] : fallback);
   const margin = key => {
     const value = Number(options.margins?.[key]);
-    return Number.isFinite(value) ? Math.min(Math.max(Math.round(value), 0), MAX_MARGIN) : PDF_MARGIN_PRESETS.normal[key];
+    return Number.isFinite(value) ? clamp(Math.round(value), 0, MAX_MARGIN) : PDF_MARGIN_PRESETS.normal[key];
   };
   return {
     includeIndex: flag('includeIndex', false),

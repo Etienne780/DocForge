@@ -40,19 +40,13 @@ export function combinePath(path1, path2) {
 }
 
 /**
- * Returns the file extension of a path.
- *
- * @param {string} path - File path.
- * @returns {string} File extension without the dot.
+ * @param {string} name - file name, path or URL path
+ * @returns {string} extension in lower case without the dot, '' if none (also for `.gitignore`)
  */
-export function getExtension(path) {
-  const segment = getLastSegment(path);
-  const index = segment.lastIndexOf('.');
-
-  if (index <= 0)
-    return '';
-
-  return segment.substring(index + 1);
+export function getFileExtension(name) {
+  const base = String(name ?? '').split(/[\\/]/).pop();
+  const index = base.lastIndexOf('.');
+  return index > 0 ? base.slice(index + 1).toLowerCase() : '';
 }
 
 /**

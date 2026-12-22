@@ -1,5 +1,5 @@
 import { StorageAdapter } from '../StorageAdapter';
-import { getUserDataPath } from '@core/Platform.js';
+import { getUserDataPath } from '@core/PlatformFiles.js';
 
 export class ElectronAdapter extends StorageAdapter {
 

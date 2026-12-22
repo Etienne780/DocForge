@@ -4,7 +4,7 @@ import { session } from '@core/SessionState.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { viewManager } from '@core/ViewManager.js';
 import { isPlatformWeb } from '@core/Platform.js';
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, clamp } from '@common/Common.js';
 import { openHotkeysModal } from '@common/HotkeysModal.js';
 import { exportSettings, importSettings, exportShortcuts, importShortcuts } from '@common/SettingsTransferModal.js';
 import { getFlashMixColor } from '@common/ColorFlash.js';
@@ -117,7 +117,7 @@ function _setRangeFill(slider) {
   const min = Number(slider.min) || 0;
   const max = Number(slider.max) || 100;
   const percent = max > min ? ((Number(slider.value) - min) / (max - min)) * 100 : 0;
-  slider.style.setProperty('--range-fill', `${Math.min(Math.max(percent, 0), 100)}%`);
+  slider.style.setProperty('--range-fill', `${clamp(percent, 0, 100)}%`);
 }
 
 export class PreferencesView extends BaseView {
@@ -475,7 +475,7 @@ export class PreferencesView extends BaseView {
         const value = Number(raw);
         if (!Number.isFinite(value))
           return this._syncSetting(setting.key);
-        save(Math.min(Math.max(value, range.min ?? value), range.max ?? value));
+        save(clamp(value, range.min ?? value, range.max ?? value));
         this._syncSetting(setting.key);
       };
       control.addEventListener('change', () => commit(control.value));

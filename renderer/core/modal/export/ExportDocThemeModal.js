@@ -2,7 +2,7 @@ import { buildDoneModal, openModal, closeModal } from '@core/ModalBuilder.js';
 import { FILE_EXTENSION_DOCTHEME, THEME_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { wrapEntity } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
-import { exportWithSaveDialog } from '@core/Platform.js';
+import { exportWithSaveDialog } from '@core/PlatformFiles.js';
 import { findDocTheme } from '@data/DocThemeManager.js';
 import { normalizeFileName, escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';

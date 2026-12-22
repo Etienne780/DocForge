@@ -1,6 +1,7 @@
 import { eventBus } from '@core/EventBus.js';
 import { strings } from './strings/index.js';
 import { UI_LANGUAGE_IDS, FALLBACK_UI_LANGUAGE, UI_LANGUAGE_AUTO } from './Languages.js';
+import { escapeHTML } from '@common/StringUtils.js';
 
 /**
  * Texts of the app UI.
@@ -185,17 +186,7 @@ export function t(key, vars = {}) {
  * @returns {string}
  */
 export function translateTemplate(html) {
-  return String(html).replace(/\{\{t:([^}]+)\}\}/g, (_, key) => _escapeHTML(t(key.trim())));
-}
-
-/** Same as escapeHTML() of @common/Common.js (not imported, see the imports above). */
-function _escapeHTML(text) {
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return String(html).replace(/\{\{t:([^}]+)\}\}/g, (_, key) => escapeHTML(t(key.trim())));
 }
 
 function _getPluralRules(language) {

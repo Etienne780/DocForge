@@ -1,4 +1,4 @@
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, clamp } from '@common/Common.js';
 import { collectProjectEntries } from '@common/EntryPicker.js';
 import { parseLineQuery } from '@common/GoToLine.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
@@ -286,7 +286,7 @@ export class QuickOpen {
       return [];
     }
 
-    const line = Math.min(Math.max(parsed.line, 1), info.lineCount);
+    const line = clamp(parsed.line, 1, info.lineCount);
     const column = parsed.column ? Math.max(parsed.column, 1) : null;
     target.preview(line, column ?? 1);
     this._linePreview = target;
@@ -483,7 +483,7 @@ export class QuickOpen {
 
     const width = Math.min(Math.max(hasAnchor ? anchor.width : 0, MIN_WIDTH), viewportWidth - 2 * margin);
     const center = hasAnchor ? anchor.left + anchor.width / 2 : viewportWidth / 2;
-    const left = Math.max(margin, Math.min(center - width / 2, viewportWidth - width - margin));
+    const left = clamp(center - width / 2, margin, viewportWidth - width - margin);
     const top = hasAnchor
       ? Math.max(0, anchor.top - parseFloat(style.paddingTop) - parseFloat(style.borderTopWidth))
       : Math.min(viewportHeight * 0.12, 120);

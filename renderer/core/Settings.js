@@ -1,7 +1,7 @@
 import { SETTINGS_SCHEMA_VERSION, SHORTCUTS_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
-import { DEFAULT_TAB_SIZE, TAB_SIZE_RANGE } from '@common/Common.js';
+import { DEFAULT_TAB_SIZE, TAB_SIZE_RANGE, clamp } from '@common/Common.js';
 import { UI_LANGUAGE_IDS, UI_LANGUAGE_AUTO } from '@core/i18n/Languages.js';
 import { migrateSettings, migrateShortcuts } from '@migration/SettingsMigration.js';
 
@@ -71,7 +71,7 @@ const _copy = value => value !== null && typeof value === 'object' ? structuredC
 
 function _clamp(key, value) {
   const range = NUMBER_RANGES[key];
-  return range ? Math.min(Math.max(value, range.min), range.max) : value;
+  return range ? clamp(value, range.min, range.max) : value;
 }
 
 /**

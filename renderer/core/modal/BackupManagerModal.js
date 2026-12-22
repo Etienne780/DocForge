@@ -1,6 +1,7 @@
 import { buildDoneModal, openModal, closeModal } from '@core/ModalBuilder.js';
 import { eventBus } from '@core/EventBus.js';
-import { isPlatformWeb, pathExists } from '@core/Platform.js';
+import { isPlatformWeb } from '@core/Platform.js';
+import { pathExists } from '@core/PlatformFiles.js';
 import { combinePath } from '@core/Path.js';
 import { RECENT_PROJECT_SOURCE_TYPE_FOLDER } from '@core/AppMeta.js';
 import {

@@ -2,7 +2,7 @@ import { PROJECT_SCHEMA_VERSION, SYNTAX_DEFINITION_SCHEMA_VERSION, THEME_SCHEMA_
 import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
 import { shiftMarkdownHeadings } from '@core/htmlBuilder/DocumentLayout.js';
 import { t } from '@core/i18n/I18n.js';
-import { normalizeLineEndings } from '@common/Common.js';
+import { normalizeLineEndings, toHexColor } from '@common/Common.js';
 import { parseColor } from '@common/ColorPicker.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { migrateSyntaxDefinition } from '@migration/SyntaxDefinitionMigration.js';
@@ -168,7 +168,7 @@ export function themeValueFromText(key, text) {
   switch (schema.type) {
     case 'color': {
       const color = parseColor(value);
-      return color ? _toHex(color) : null;
+      return color ? toHexColor(color.r, color.g, color.b, color.a) : null;
     }
     case 'number': {
       const number = Number(value);
@@ -183,7 +183,3 @@ export function themeValueFromText(key, text) {
   }
 }
 
-function _toHex({ r, g, b, a }) {
-  const byte = n => Math.round(n).toString(16).padStart(2, '0');
-  return `#${byte(r)}${byte(g)}${byte(b)}${a < 1 ? byte(a * 255) : ''}`;
-}

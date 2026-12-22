@@ -1,4 +1,4 @@
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, clamp } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import { ResizeController } from '@core/ResizeController.js';
 import {
@@ -161,7 +161,7 @@ export class LangDebugger {
   }
 
   _goTo(pos) {
-    const clamped = Math.max(0, Math.min(this._nav.length - 1, pos));
+    const clamped = clamp(pos, 0, this._nav.length - 1);
     if (clamped === this._navPos || !this._nav.length)
       return;
     this._navPos = clamped;

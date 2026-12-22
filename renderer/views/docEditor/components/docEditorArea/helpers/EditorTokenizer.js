@@ -1,4 +1,5 @@
 import { t } from '@core/i18n/I18n.js';
+import { escapeHTML } from '@common/StringUtils.js';
 import { parseTagExpression, normalizeTagName } from '@core/tags/TagExpression.js';
 import { parsePropertyBlock } from '@core/markdownParser/MarkdownParser.js';
 /**
@@ -179,7 +180,7 @@ function _line(line, ctx) {
     // like the parser: a blank line ends an unclosed block
     if (BLANK_REGEX.test(line)) {
       state.props = false;
-      return _escape(line);
+      return escapeHTML(line);
     }
     return _properties(line);
   }
@@ -191,11 +192,11 @@ function _block(line, ctx) {
   const fence = line.match(FENCE_REGEX);
   if (fence) {
     const [, indent, ticks, lang = '', after] = fence;
-    const head = _escape(indent) + _span('markup', ticks) + _span('code-block', lang);
+    const head = escapeHTML(indent) + _span('markup', ticks) + _span('code-block', lang);
     const close = _findFence(after, ticks);
     if (close < 0) {
       ctx.state.fence = ticks;
-      const openHead = ctx.unclosed ? _escape(indent) + _missingEnd(ticks, ticks) + _span('code-block', lang) : head;
+      const openHead = ctx.unclosed ? escapeHTML(indent) + _missingEnd(ticks, ticks) + _span('code-block', lang) : head;
       return openHead + _span('code-block', after);
     }
     return head
@@ -207,7 +208,7 @@ function _block(line, ctx) {
   const propertyLine = line.match(PROPERTY_LINE_REGEX);
   if (propertyLine && !propertyLine[2].startsWith('#')) {
     const [, indent, content, trail] = propertyLine;
-    return _escape(indent) + _span('markup', '{') + _properties(content) + _span('markup', '}') + _escape(trail);
+    return escapeHTML(indent) + _span('markup', '{') + _properties(content) + _span('markup', '}') + escapeHTML(trail);
   }
 
   if (PROPERTY_OPEN_REGEX.test(line)) {
@@ -240,8 +241,8 @@ function _block(line, ctx) {
     // check mark `[ ]` / `[x]` directly after the marker
     const check = list[3].match(CHECK_MARK_REGEX);
     if (check)
-      return _escape(list[1]) + _span('list', list[2]) + ' ' + _span('list', check[1]) + _inline(list[3].slice(check[0].length), ctx);
-    return _escape(list[1]) + _span('list', list[2]) + _inline(list[3], ctx);
+      return escapeHTML(list[1]) + _span('list', list[2]) + ' ' + _span('list', check[1]) + _inline(list[3].slice(check[0].length), ctx);
+    return escapeHTML(list[1]) + _span('list', list[2]) + _inline(list[3], ctx);
   }
 
   ctx.table = TABLE_REGEX.test(line);
@@ -259,7 +260,7 @@ function _inline(text, ctx) {
   let match;
 
   while ((match = regex.exec(text))) {
-    html += _escape(text.slice(last, match.index));
+    html += escapeHTML(text.slice(last, match.index));
     const groups = match.groups;
     last = match.index + match[0].length;
 
@@ -311,7 +312,7 @@ function _inline(text, ctx) {
     }
   }
 
-  return html + _escape(text.slice(last));
+  return html + escapeHTML(text.slice(last));
 }
 
 /** `{props}![alt](target "title")`; an invalid `{...}` stays text (like the parser). */
@@ -320,7 +321,7 @@ function _embed(groups, ctx) {
   const inner = props?.slice(1, -1);
   let html = '';
   if (props)
-    html += parsePropertyBlock(inner) ? _span('markup', '{') + _properties(inner) + _span('markup', '}') : _escape(props);
+    html += parsePropertyBlock(inner) ? _span('markup', '{') + _properties(inner) + _span('markup', '}') : escapeHTML(props);
 
   const target = groups.embedTarget;
   const error = ctx.getEmbedError(target);
@@ -340,13 +341,13 @@ function _properties(text) {
 
   for (const match of text.matchAll(PROPERTY_TOKEN_REGEX)) {
     const [, name, equals, value] = match;
-    html += _escape(text.slice(last, match.index)) + _span('property', name);
+    html += escapeHTML(text.slice(last, match.index)) + _span('property', name);
     if (equals)
       html += _span('markup', equals) + _span('property-value', value);
     last = match.index + match[0].length;
   }
 
-  return html + _escape(text.slice(last));
+  return html + escapeHTML(text.slice(last));
 }
 
 /** `<!-- tag: EXPR -->` / `<!-- /tag -->`, null for other comments. */
@@ -379,7 +380,7 @@ function _tagExpression(text, ctx) {
   let html = '';
   let last = 0;
   for (const match of text.matchAll(TAG_EXPRESSION_TOKEN_REGEX)) {
-    html += _escape(text.slice(last, match.index));
+    html += escapeHTML(text.slice(last, match.index));
     last = match.index + match[0].length;
 
     const [token, name] = match;
@@ -393,10 +394,10 @@ function _tagExpression(text, ctx) {
       html += _errorSpan(name, t('tags.unknownTag', { name }));
       continue;
     }
-    const tooltip = info.description ? ` data-tooltip="${_escape(info.description).replace(/"/g, '&quot;')}"` : '';
-    html += `<span class="ehl-tag-name" data-tag="${normalizeTagName(name)}"${tooltip}>${_escape(name)}</span>`;
+    const tooltip = info.description ? ` data-tooltip="${escapeHTML(info.description)}"` : '';
+    html += `<span class="ehl-tag-name" data-tag="${normalizeTagName(name)}"${tooltip}>${escapeHTML(name)}</span>`;
   }
-  return html + _escape(text.slice(last));
+  return html + escapeHTML(text.slice(last));
 }
 
 function _wrap(className, marker, inner, ctx) {
@@ -410,7 +411,7 @@ function _findFence(text, ticks) {
 }
 
 function _span(token, text) {
-  return text ? `<span class="ehl-${token}">${_escape(text)}</span>` : '';
+  return text ? `<span class="ehl-${token}">${escapeHTML(text)}</span>` : '';
 }
 
 /** Opening marker of a block without an end, with its tooltip. */
@@ -420,10 +421,5 @@ function _missingEnd(text, end) {
 
 /** Text marked like a broken link, with a tooltip (EditorHighlighter shows data-tooltip). */
 function _errorSpan(text, message) {
-  const tooltip = _escape(message).replace(/"/g, '&quot;');
-  return `<span class="ehl-ref-broken" data-tooltip="${tooltip}">${_escape(text)}</span>`;
-}
-
-function _escape(text) {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return `<span class="ehl-ref-broken" data-tooltip="${escapeHTML(message)}">${escapeHTML(text)}</span>`;
 }

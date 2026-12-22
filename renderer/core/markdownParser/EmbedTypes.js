@@ -1,7 +1,7 @@
 // Preview types of embeds (`![alt](target)`): a type per kind of target, the
 // default card for everything else. New types: registerEmbedType().
 
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, clamp } from '@common/Common.js';
 import { IMAGE_MIME_TYPES, TEXT_MIME_TYPES } from '@core/MimeTypes.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
 import { renderCodeExcerpt } from './CodeBlocks.js';
@@ -121,8 +121,8 @@ export function parseEmbedClip(text, size) {
   if ([x, y, w, h].some(v => v === null) || w <= 0 || h <= 0)
     return null;
 
-  const cx = Math.min(Math.max(x, 0), 1);
-  const cy = Math.min(Math.max(y, 0), 1);
+  const cx = clamp(x, 0, 1);
+  const cy = clamp(y, 0, 1);
   return { x: cx, y: cy, w: Math.min(w, 1 - cx) || w, h: Math.min(h, 1 - cy) || h };
 }
 
@@ -266,7 +266,7 @@ async function renderText(env) {
   if (!loaded)
     return null;
 
-  const count = Math.min(Math.max(parseInt(props.lines, 10) || EMBED_TEXT_DEFAULT_LINES, 1), MAX_EMBED_TEXT_LINES);
+  const count = clamp(parseInt(props.lines, 10) || EMBED_TEXT_DEFAULT_LINES, 1, MAX_EMBED_TEXT_LINES);
   const lines = (await _readText(loaded.blob)).replace(/\r\n?/g, '\n').split('\n');
   if (lines.length > 1 && lines[lines.length - 1] === '')
     lines.pop();

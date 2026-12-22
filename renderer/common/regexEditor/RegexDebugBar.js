@@ -1,5 +1,5 @@
 import { t } from '@core/i18n/I18n.js';
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, clamp } from '@common/Common.js';
 import { getSkipBackIcon, getChevronLeftIcon, getChevronRightIcon, getSkipForwardIcon, getStopIcon } from '@ui/Icon.js';
 import { MAX_STEPS } from './RegexEngine.js';
 
@@ -137,7 +137,7 @@ export class RegexDebugBar {
     const count = this._steps().length;
     if (!count)
       return;
-    this._index = Math.max(0, Math.min(count - 1, index));
+    this._index = clamp(index, 0, count - 1);
     this._active = true;
     this._render();
     this._onChange();

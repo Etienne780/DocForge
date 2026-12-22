@@ -1,6 +1,6 @@
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
-import { generateId } from '@common/Common.js';
+import { generateId, clamp } from '@common/Common.js';
 import { notifyOpenProjectChange, createProjectSession } from '@data/ProjectManager.js';
 import { t } from '@core/i18n/I18n.js';
 import { TOKEN_TYPE_NAME_REGEX } from '@common/Validations.js';
@@ -1136,7 +1136,7 @@ export function moveSyntaxStateRule(project, defId, fromStateId, ruleId, toState
     return false;
 
   const targetLength = toState.rules.length - (fromStateId === toStateId ? 1 : 0);
-  const index = Math.max(0, Math.min(toIndex, targetLength));
+  const index = clamp(toIndex, 0, targetLength);
   if (fromStateId === toStateId && index === fromIndex)
     return false;
 
@@ -1167,7 +1167,7 @@ export function moveSyntaxState(project, defId, stateId, toIndex) {
   if (fromIndex === -1)
     return false;
 
-  const index = Math.max(0, Math.min(toIndex, def.states.length - 1));
+  const index = clamp(toIndex, 0, def.states.length - 1);
   if (index === fromIndex)
     return false;
 

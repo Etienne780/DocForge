@@ -1,6 +1,6 @@
 import { buildDoneModal, openModal, closeModal, onModalClose, isModalOpen } from '@core/ModalBuilder.js';
 import { eventBus } from '@core/EventBus.js';
-import { pickImportFile } from '@core/Platform.js';
+import { pickImportFile } from '@core/PlatformFiles.js';
 import { getEmbedTypeIds } from '@core/markdownParser/MarkdownParser.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { getPresetLanguages } from '@data/SyntaxDefinitionManager.js';

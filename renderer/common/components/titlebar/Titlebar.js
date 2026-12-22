@@ -1,12 +1,6 @@
 import { initWindowControls } from '@ui/WindowControls.js';
-import { 
-  isPlatformMatch, 
-  isPlatformWeb, 
-  isPlatformMacOS, 
-  isDevelopment, 
-  openFolder, 
-  getUserDataPath 
-} from '@core/Platform.js';
+import { isPlatformMatch, isPlatformWeb, isPlatformMacOS, isDevelopment } from '@core/Platform.js';
+import { openFolder, getUserDataPath } from '@core/PlatformFiles.js';
 import { Component } from '@core/Component.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';

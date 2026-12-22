@@ -1,4 +1,5 @@
-import { pickSaveTarget, isPlatformWeb } from '@core/Platform.js';
+import { isPlatformWeb } from '@core/Platform.js';
+import { pickSaveTarget } from '@core/PlatformFiles.js';
 import { zipSync, strToU8 } from 'fflate';
 import { exportProjectAsFolder as writeProjectFolder, uniqueSlug, buildProjectFile } from '@core/DocumentManager.js';
 import { cleanExportProject, wrapStoredProject } from '@data/ProjectManager.js';

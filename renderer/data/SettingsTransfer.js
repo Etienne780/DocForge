@@ -1,7 +1,7 @@
 import { APP_VERSION, FILE_EXTENSION_SETTINGS, FILE_EXTENSION_SHORTCUTS } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { assertFileNotNewer, NewerFileVersionError } from '@core/Envelope.js';
-import { exportWithSaveDialog, pickImportFile } from '@core/Platform.js';
+import { exportWithSaveDialog, pickImportFile } from '@core/PlatformFiles.js';
 import { settings, readSettingsData, readShortcutsData, wrapShortcuts } from '@core/Settings.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { getAppTheme } from '@data/AppThemeManager.js';

@@ -1,5 +1,7 @@
 // MIME types used by the app and supported for project assets.
 
+import { getFileExtension } from '@core/Path.js';
+
 export const MIME_TYPE = Object.freeze({
   // files the app writes / reads
   json:       'application/json',
@@ -89,9 +91,7 @@ const MIME_TYPE_BY_EXTENSION = Object.freeze({
  * @returns {string} the MIME type of its extension, '' if unknown
  */
 export function getMimeTypeByFileName(fileName) {
-  const index = (fileName ?? '').lastIndexOf('.');
-  const extension = index === -1 ? '' : fileName.slice(index + 1).toLowerCase();
-  return MIME_TYPE_BY_EXTENSION[extension] ?? '';
+  return MIME_TYPE_BY_EXTENSION[getFileExtension(fileName)] ?? '';
 }
 
 /**

@@ -932,12 +932,22 @@ There are two implementations: `ElectronDocumentIOAdapter` and `WebDocumentIOAda
 
 ### Platform
 
-**Import:** `import { ... } from '@core/Platform.js'`
+Import direction: `Platform.js` (no imports) <- `Path.js` <- `MimeTypes.js` / `PlatformFiles.js`. Keep `Platform.js`
+free of imports, so every module can use it without cycles.
+
+**`@core/Platform.js`**: detection, window and app
 
 ```js
 getPlatform()          // 'win' | 'linux' | 'macOS' | 'web'
-isPlatformWeb() / isDevelopment()
-onAppClose(cb) / confirmAppSaveComplete()
+isPlatformWeb() / isPlatformMacOS() / isPlatformMatch(spec) / isDevelopment()
+onAppClose(cb) / confirmAppSaveComplete() / cancelAppClose()
+zoomWindow(step) / toggleDeveloperTools()
+warnNotSupportedInWeb(funcName)   // console note of desktop-only calls
+```
+
+**`@core/PlatformFiles.js`**: files and dialogs
+
+```js
 watcherAPI.watchProject(project) / unwatchProject(id) / ignoreNextChange(project)
 watcherAPI.ignorePathTree(project) / releasePathTree(project) / isPathIgnored(project)
 watcherAPI.isWatching(id) / onFileChanged(cb) / onError(cb)   // no-ops on web
@@ -1269,6 +1279,12 @@ changed: {
 Never write a MIME type as a string: `MIME_TYPE.json`, `MIME_TYPE.css`, `MIME_TYPE.png`, ... (app files, images,
 text / code, `docforge` = own clipboard format). `IMAGE_MIME_TYPES` / `TEXT_MIME_TYPES` list the asset types with
 an image / text preview; code files without a registered MIME type are detected by extension.
+`getFileExtension(name)` (`@core/Path.js`; lower case, no dot, '' for none / `.gitignore`; names, paths, URL paths)
+is the one extension helper, `getMimeTypeByFileName(name)` / `getExtensionByMimeType(mime)` map between both.
+
+Small helpers in `@common/Common.js`: `clamp(value, min, max)` (min wins if min > max),
+`toHexColor(r, g, b, a?)` ('#rrggbb', alpha only below 1). `escapeHTML` / `escapeRegex` live in the
+dependency-free `@common/StringUtils.js` (re-exported by Common.js; import from there in I18n, workers).
 
 ### Other singletons
 
@@ -3124,7 +3140,7 @@ send(channel, data) / receive(channel, cb)
 
 ### `window.watcherAPI` (preload, chokidar in `main/fs/ProjectWatcherManager.js`)
 
-Use it through the `watcherAPI` wrapper in `@core/Platform.js`, which becomes a no-op on web.
+Use it through the `watcherAPI` wrapper in `@core/PlatformFiles.js`, which becomes a no-op on web.
 
 ```js
 watchProject(projectId, path) / unwatchProject(projectId) / isWatching(projectId)

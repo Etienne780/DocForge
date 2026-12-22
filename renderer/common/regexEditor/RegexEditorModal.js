@@ -1,7 +1,7 @@
 import { buildStandardModal, openModal, closeModal, onModalClose } from '@core/ModalBuilder.js';
 import { t } from '@core/i18n/I18n.js';
 import { eventBus } from '@core/EventBus.js';
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, clamp } from '@common/Common.js';
 import { check, getCaptureGroupNames } from './RegexSupportCheck.js';
 import { splitLines } from './RegexMatcher.js';
 import { renderRegexDiagram } from './RegexDiagram.js';
@@ -354,7 +354,7 @@ class RegexEditorModal {
     const lines = splitLines(this._currentText());
     const match = this._result.matches[this._selected];
     const start = match ? { line: match.line, col: match.start } : this._caretStart;
-    const lineIndex = Math.max(0, Math.min(start.line, lines.length - 1));
+    const lineIndex = clamp(start.line, 0, lines.length - 1);
     const line = lines[lineIndex] ?? '';
     const col = Math.min(start.col, line.length);
 

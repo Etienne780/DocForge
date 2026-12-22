@@ -1,3 +1,5 @@
+import { clamp } from '@common/Common.js';
+
 // fallback if the panel has no --dropdown-viewport-margin (main.global.css)
 const DEFAULT_VIEWPORT_MARGIN = 12;
 const SUBMENU_OPEN_DELAY = 300;
@@ -289,10 +291,7 @@ function _place(panel, rect, { side, align }) {
     top = height <= spaceBelow || spaceBelow >= spaceAbove ? rect.bottom : rect.top - height;
   }
 
-  panel.style.left = `${_clamp(left, margin, viewportWidth - width - margin)}px`;
-  panel.style.top = `${_clamp(top, margin, viewportHeight - height - margin)}px`;
+  panel.style.left = `${clamp(left, margin, viewportWidth - width - margin)}px`;
+  panel.style.top = `${clamp(top, margin, viewportHeight - height - margin)}px`;
 }
 
-function _clamp(value, min, max) {
-  return Math.max(min, Math.min(value, max));
-}

@@ -2,7 +2,7 @@ import { buildDoneModal, openModal, closeModal } from '@core/ModalBuilder.js';
 import { FILE_EXTENSION_SYNTAXDEFINITION, SYNTAX_DEFINITION_SCHEMA_VERSION, LANGUAGE_STYLE_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { wrapEntity } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
-import { exportWithSaveDialog } from '@core/Platform.js';
+import { exportWithSaveDialog } from '@core/PlatformFiles.js';
 import {
   findSyntaxDefinition,
   getHighlightStylesForLang,

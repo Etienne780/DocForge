@@ -193,7 +193,7 @@ export function normalizeTabSize(value) {
   const size = Math.round(Number(value));
   if (!Number.isFinite(size))
     return DEFAULT_TAB_SIZE;
-  return Math.min(Math.max(size, TAB_SIZE_RANGE.min), TAB_SIZE_RANGE.max);
+  return clamp(size, TAB_SIZE_RANGE.min, TAB_SIZE_RANGE.max);
 }
 
 /**
@@ -258,6 +258,21 @@ export function sortBy(list, {
   });
 }
 
+/** value within min..max (min wins if min > max) */
+export function clamp(value, min, max) {
+  return Math.max(min, Math.min(value, max));
+}
+
+/**
+ * @param {number} r - 0..255, also g, b (rounded, clamped)
+ * @param {number} [a] - 0..1, only added below 1
+ * @returns {string} '#rrggbb' or '#rrggbbaa'
+ */
+export function toHexColor(r, g, b, a = 1) {
+  const byte = n => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, '0');
+  return `#${byte(r)}${byte(g)}${byte(b)}${a < 1 ? byte(a * 255) : ''}`;
+}
+
 // Darkens a hex color by a given factor (0–1)
 export function darkenColor(hex, factor = 0.1) {
   // Remove '#' if present
@@ -273,13 +288,7 @@ export function darkenColor(hex, factor = 0.1) {
   g = Math.max(0, Math.floor(g * (1 - factor)));
   b = Math.max(0, Math.floor(b * (1 - factor)));
 
-  // Convert back to hex
-  return (
-    '#' +
-    r.toString(16).padStart(2, '0') +
-    g.toString(16).padStart(2, '0') +
-    b.toString(16).padStart(2, '0')
-  );
+  return toHexColor(r, g, b);
 }
 
 export function capitalizeFirstLetter(str) {

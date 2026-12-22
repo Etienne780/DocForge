@@ -6,7 +6,7 @@ import {
 } from '@core/AppMeta.js';
 import { wrapEntity } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
-import { exportWithSaveDialog } from '@core/Platform.js';
+import { exportWithSaveDialog } from '@core/PlatformFiles.js';
 import { findHighlightStyle, findSyntaxDefinition, buildHighlightStyleRefs } from '@data/SyntaxDefinitionManager.js';
 import { normalizeFileName, escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';

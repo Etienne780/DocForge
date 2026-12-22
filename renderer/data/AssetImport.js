@@ -9,6 +9,7 @@
 import { eventBus } from '@core/EventBus.js';
 import { t, hasString, getUiLanguage } from '@core/i18n/I18n.js';
 import { getMimeTypeByFileName, getExtensionByMimeType } from '@core/MimeTypes.js';
+import { getFileExtension } from '@core/Path.js';
 import { resolveEmbedType } from '@core/markdownParser/MarkdownParser.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
 import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js';
@@ -99,11 +100,9 @@ export async function readImageSize(blob) {
   }
 }
 
-const _ext = name => (name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
-
 /** Preview type the embed of an asset gets without `as=` and without asset.previewType. */
 export function detectAssetPreviewType(project, { name, mime }) {
-  const target = { kind: 'asset', href: `assets/${name}`, name, ext: _ext(name), mime, asset: { name, mime, previewType: null, meta: {} } };
+  const target = { kind: 'asset', href: `assets/${name}`, name, ext: getFileExtension(name), mime, asset: { name, mime, previewType: null, meta: {} } };
   return resolveEmbedType(target, {}, { project }).id;
 }
 
@@ -115,7 +114,7 @@ export function getEmbedTypeLabel(id) {
 
 /** Syntax definition name of a text file from its extension, null if none fits. */
 export function detectAssetLanguage(project, name) {
-  const ext = _ext(name);
+  const ext = getFileExtension(name);
   return ext ? findSyntaxDefinitionByName(ext, project?.languages)?.name ?? null : null;
 }
 
@@ -231,7 +230,7 @@ function _askImportOptions(items) {
 export function getPastedFileName(file) {
   if (file.name && !/^image\.[a-z0-9]+$/i.test(file.name))
     return file.name;
-  const ext = file.name?.match(/\.([a-z0-9]+)$/i)?.[1] || getExtensionByMimeType(file.type) || 'png';
+  const ext = getFileExtension(file.name) || getExtensionByMimeType(file.type) || 'png';
   const pad = n => String(n).padStart(2, '0');
   const d = new Date();
   return `pasted-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`;

@@ -4,7 +4,7 @@ import { eventBus } from '@core/EventBus.js';
 import { generateSyntaxDefinitionId, generateHighlightStyleId, matchHighlightStyleToLang } from '@data/SyntaxDefinitionManager.js';
 import { migrateSyntaxDefinition } from '@migration/SyntaxDefinitionMigration.js';
 import { migrateLanguageStyle } from '@migration/LanguageStyleMigration.js';
-import { pickImportFile } from '@core/Platform.js';
+import { pickImportFile } from '@core/PlatformFiles.js';
 import { escapeHTML } from '@common/Common.js';
 import { getImportTargetProjects } from '@common/ProjectPersistence.js';
 import { t } from '@core/i18n/I18n.js';

@@ -1,4 +1,4 @@
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, clamp } from '@common/Common.js';
 import { parseEmbedClip } from '@core/markdownParser/MarkdownParser.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -161,8 +161,8 @@ export class ClipEditor {
   _point(e) {
     const box = this._img.getBoundingClientRect();
     return {
-      x: _clamp((e.clientX - box.left) / box.width, 0, 1),
-      y: _clamp((e.clientY - box.top) / box.height, 0, 1),
+      x: clamp((e.clientX - box.left) / box.width, 0, 1),
+      y: clamp((e.clientY - box.top) / box.height, 0, 1),
     };
   }
 
@@ -197,8 +197,8 @@ export class ClipEditor {
       const { start } = drag;
       this._clip = {
         ...start,
-        x: _clamp(start.x + p.x - drag.origin.x, 0, 1 - start.w),
-        y: _clamp(start.y + p.y - drag.origin.y, 0, 1 - start.h),
+        x: clamp(start.x + p.x - drag.origin.x, 0, 1 - start.w),
+        y: clamp(start.y + p.y - drag.origin.y, 0, 1 - start.h),
       };
     } else {
       const { start, handle } = drag;
@@ -231,5 +231,4 @@ export class ClipEditor {
   }
 }
 
-const _clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 const _round1 = value => Math.round(value * 10) / 10;

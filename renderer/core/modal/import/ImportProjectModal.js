@@ -6,7 +6,8 @@ import {
 } from '@core/AppMeta.js';
 import { unwrapEntity, findNewerEnvelope, NewerFileVersionError } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
-import { pickImportFile, pickImportFolder, isPlatformWeb } from '@core/Platform.js';
+import { isPlatformWeb } from '@core/Platform.js';
+import { pickImportFile, pickImportFolder } from '@core/PlatformFiles.js';
 import { readFolderProjectData, readProjectFile, attachProjectFileAssets } from '@core/DocumentManager.js';
 import { addAssetSource, markAssetsUnsaved } from '@data/AssetManager.js';
 import { openRecentProject } from '@data/ProjectManager.js';

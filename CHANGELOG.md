@@ -125,6 +125,7 @@
 - Export with assets: `project.exportAssets` (`createExportAssets()`, data URLs or `assets/` in the ZIP), embed CSS inlined
 - Editor: embed highlighting (`getEmbedError` of `EditorHighlighter`), completions for asset targets and embed properties
 - Name validation: `validateName()` / `VALIDATION_TYPE` / `VALIDATION_CODE` in `Validations.js` (rules per type, message per error code), used by every name field; `bindNameValidation()` in `BaseModals.js`; name regexes of tags, link slugs and token types moved there; removed `isNameValid()`, `getValidation()`, `getValidationError()`, `isValidTokenTypeName()`
+- File dialogs and desktop file access moved from `Platform.js` (now without imports) to `PlatformFiles.js`; shared helpers `getFileExtension()` (`Path.js`), `clamp()`, `toHexColor()` (`Common.js`) replace local copies
 - The web version can now store much larger projects, templates and backups, it is no longer limited by the small browser storage
 
 ## Version 2.5.0 — 2026-11-28

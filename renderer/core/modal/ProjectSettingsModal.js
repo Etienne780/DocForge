@@ -1,7 +1,8 @@
 import { buildStandardModal, openModal, closeModal, onModalClose } from '@core/ModalBuilder.js';
 import { eventBus } from '@core/EventBus.js';
 import { FORMAT_GUIDE_FILE } from '@core/AppMeta.js';
-import { exportWithSaveDialog, isPlatformWeb } from '@core/Platform.js';
+import { isPlatformWeb } from '@core/Platform.js';
+import { exportWithSaveDialog } from '@core/PlatformFiles.js';
 import { createFormatGuideSettings, setFormatGuideSettings, setProjectTabSize, setProjectTags } from '@data/ProjectManager.js';
 import { ProjectSettingsTags } from './ProjectSettingsTags.js';
 import { getProjectTabSize, normalizeTabSize, TAB_SIZE_RANGE } from '@common/Common.js';
