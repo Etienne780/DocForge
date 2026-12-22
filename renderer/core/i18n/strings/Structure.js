@@ -43,8 +43,13 @@ export default {
     },
 
     embed: {
-      en: 'Embed',
-      de: 'Embed'
+      en: 'Edit embed',
+      de: 'Embed bearbeiten'
+    },
+
+    link: {
+      en: 'Edit link',
+      de: 'Link bearbeiten'
     },
   },
 

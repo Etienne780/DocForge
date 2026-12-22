@@ -58,7 +58,7 @@ export function openStructureEditModal({ type, properties, lang = '', title = ''
   const form = forms[type];
 
   const modal = buildStandardModal(overlayId, {
-    title: t(`structure.titles.${type}`),
+    title: t(`structure.titles.${type === 'embed' && !embed.preview ? 'link' : type}`),
     bodyHTML: `<div class="structure-edit">${form.html()}</div>`,
     primaryLabel: t('structure.apply'),
     wide: type === 'table' ? 'l' : type === 'embed' ? 'm' : 's',

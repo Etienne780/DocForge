@@ -222,9 +222,16 @@
   background: var(--actions-background-hovered);
 }
 
-.backup-manager-slot-btn--active {
-  background: var(--accent-subtle);
-  border-color: var(--border-color);
+/* like the active node in the editor sidebar; actions fade into the same color */
+.backup-manager-slot-btn--active,
+.backup-manager-slot-btn--active:hover {
+  --actions-background: var(--accent-bg);
+  --actions-background-hovered: var(--accent-bg);
+  background: var(--accent-bg);
+}
+
+.backup-manager-slot-btn--active .backup-manager-slot-btn__label {
+  color: var(--accent-color);
 }
 
 .backup-manager-slot_container {
@@ -306,8 +313,9 @@
   color: var(--text-primary);
 }
 
-.backup-manager-section-tab--active {
-  background: var(--accent-subtle);
+.backup-manager-section-tab--active,
+.backup-manager-section-tab--active:hover {
+  background: var(--accent-bg);
   border-color: var(--accent-color);
   color: var(--accent-color);
 }
