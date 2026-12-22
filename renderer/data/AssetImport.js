@@ -2,7 +2,8 @@
 // (importAssetFiles) or taken along with copied entries (clipboard).
 //
 // Same bytes (hash) as an asset of the project: that asset is used, nothing is added.
-// A new asset gets its original file name (`logo (2).png` if taken), the detected
+// A new asset gets its original file name (`logo (2).png` if taken, characters a file name
+// can't have on every system as `_`), the detected
 // preview type and the meta of that type (image: { width, height }, text: { lang }).
 
 import { eventBus } from '@core/EventBus.js';
@@ -11,6 +12,7 @@ import { getMimeTypeByFileName } from '@core/MimeTypes.js';
 import { resolveEmbedType } from '@core/markdownParser/MarkdownParser.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
 import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js';
+import { toFileNameSafe } from '@common/Validations.js';
 import {
   createAsset, findAsset, findAssetByName, findAssetLinks, getAssetBlob, setAssetBlob, rewriteAssetLinks,
 } from '@data/AssetManager.js';
@@ -151,7 +153,7 @@ export async function prepareAssetImport(project, files) {
       continue;
     }
 
-    const unique = getUniqueAssetName(project, name, taken);
+    const unique = getUniqueAssetName(project, toFileNameSafe(name), taken);
     taken.add(unique.toLowerCase());
     const detectedType = detectAssetPreviewType(project, { name: unique, mime });
     const item = { name: unique, blob, mime, hash, existing: null, detectedType, previewType: detectedType, lang: detectAssetLanguage(project, unique), large: blob.size >= LARGE_ASSET_SIZE };

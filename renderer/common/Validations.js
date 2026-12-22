@@ -81,6 +81,17 @@ export function isFileNameSafe(name) {
 }
 
 /**
+ * The name with every character a file name can't have replaced by `_`, without spaces / dots at the end.
+ * @param {string} name
+ * @param {string} [fallback] - if nothing is left
+ * @returns {string} passes isFileNameSafe()
+ */
+export function toFileNameSafe(name, fallback = 'file') {
+  const safe = String(name ?? '').replace(new RegExp(FILE_NAME_INVALID_REGEX.source, 'g'), '_').trim().replace(/[. ]+$/, '');
+  return safe || fallback;
+}
+
+/**
  * Checks a name against the rules of its type.
  * @param {string} type - VALIDATION_TYPE
  * @param {string} name - as entered (not trimmed here)

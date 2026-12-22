@@ -3322,6 +3322,7 @@ validateName(VALIDATION_TYPE.ASSET, name, { isTaken: n => ... })  // -> null | {
                                         // isTaken may return the other item's name: {other} in the message
 getValidationMessage(type, code, { value, other })   // message of a code, e.g. a hint before anything is entered
 isFileNameSafe(name)                    // no \ / : * ? " < > |, no control chars, no trailing dot / space, not . / ..
+toFileNameSafe(name, fallback = 'file') // those characters as _, trimmed, no trailing dots (imported asset names)
 TAG_NAME_REGEX / LINK_SLUG_REGEX / TOKEN_TYPE_NAME_REGEX   // used by TagExpression, LinkManager, SyntaxDefinitionManager
 ```
 
