@@ -132,13 +132,13 @@
   color: var(--text-muted);
 }
 
-/* language / style cards: the "⋯" sits right of the name */
+/* the "⋯" sits right of the name */
 .theme-cards_footer-row > .theme-cards_footer-actions {
   flex-shrink: 0;
   margin-left: auto;
 }
 
-/* language / style cards: meta text + all tags, wrapping */
+/* meta text (or "use theme") + all tags, wrapping */
 .theme-cards_tags {
   display: flex;
   flex-wrap: wrap;

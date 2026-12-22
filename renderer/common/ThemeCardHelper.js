@@ -51,7 +51,7 @@ export function buildDocThemeCardBody(docTheme) {
  
 /**
  * Card footer
- * Accent dot + name + mapping count.
+ * Accent dot + name + "⋯", then "use theme" / "active" + built-in tag (like the language / style cards).
  * Accent color written to data-accent, applied via applyThemeCardColors().
  * The "⋯" menu is appended to .theme-cards_footer-actions by the caller.
  */
@@ -68,10 +68,11 @@ export function buildDocThemeCardFooter(docTheme, { isActive = false } = {}) {
       <div class="theme-cards_footer-row">
         <span class="theme-cards_accent-dot" data-accent="${accent}"></span>
         <span class="theme-cards_name">${escapeHTML(docTheme.name)}</span>
-        ${builtIn}
+        <div class="theme-cards_footer-actions"></div>
       </div>
-      <div class="theme-cards_footer-actions">
+      <div class="theme-cards_tags">
         ${activateBtn}
+        ${builtIn}
       </div>
     </div>
   `;
