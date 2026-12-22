@@ -118,6 +118,8 @@
 }
 
 .theme-cards_name {
+  min-width: 0;
+  overflow: hidden;
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
@@ -128,6 +130,21 @@
 .theme-cards_meta {
   font-size: 10px;
   color: var(--text-muted);
+}
+
+/* language / style cards: the "⋯" sits right of the name */
+.theme-cards_footer-row > .theme-cards_footer-actions {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* language / style cards: meta text + all tags, wrapping */
+.theme-cards_tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xxs) var(--spacing-xs);
+  overflow: hidden;
 }
 
 .theme-cards_code {

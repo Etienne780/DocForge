@@ -132,7 +132,7 @@ export async function buildLanguageCardBody(project, lang, styleId = undefined) 
 
 /**
  * Card footer
- * Accent dot + name + rule count.
+ * Name + "⋯", then rule count + tags (built-in, overrides built-in).
  * The "⋯" menu is appended to .theme-cards_footer-actions by the caller.
  */
 export function buildLanguageCardFooter(lang, searchQuery) {
@@ -153,18 +153,19 @@ export function buildLanguageCardFooter(lang, searchQuery) {
     <div class="theme-cards_footer-inner">
       <div class="theme-cards_footer-row">
         <span class="theme-cards_name">${escapeHTML(lang.name)}</span>
+        <div class="theme-cards_footer-actions"></div>
+      </div>
+      <div class="theme-cards_tags">
+        <span class="theme-cards_meta">${escapeHTML(ruleLabel)}</span>
         ${builtIn}
         ${overlapTag}
-      </div>
-      <div class="theme-cards_footer-actions">
-        <span class="theme-cards_meta">${escapeHTML(ruleLabel)}</span>
       </div>
     </div>
   `;
 }
 
 /**
- * Footer of a language style card: name, built-in tag, language.
+ * Footer of a language style card: name + "⋯", then language + built-in tag.
  * The "⋯" menu is appended to .theme-cards_footer-actions by the caller.
  */
 export function buildLanguageStyleCardFooter(style, builtIn, langName) {
@@ -173,10 +174,11 @@ export function buildLanguageStyleCardFooter(style, builtIn, langName) {
     <div class="theme-cards_footer-inner">
       <div class="theme-cards_footer-row">
         <span class="theme-cards_name">${escapeHTML(style.name)}</span>
-        ${builtInTag}
+        <div class="theme-cards_footer-actions"></div>
       </div>
-      <div class="theme-cards_footer-actions">
+      <div class="theme-cards_tags">
         <span class="theme-cards_meta">${escapeHTML(langName)}</span>
+        ${builtInTag}
       </div>
     </div>
   `;
