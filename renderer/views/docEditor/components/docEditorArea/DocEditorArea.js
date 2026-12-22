@@ -222,8 +222,13 @@ export default class DocEditorArea extends Component {
 
     importAssetFiles(files).then(result => {
       const assets = result?.insert ? result.assets : null;
-      if (!assets?.length || session.get('activeNodeId') !== nodeId || input.disabled)
+      if (!assets?.length)
         return;
+      // another entry opened meanwhile (dialog): added, but nowhere to insert
+      if (session.get('activeNodeId') !== nodeId || input.disabled) {
+        eventBus.emit('toast:show', { message: t('editor.assets.notInserted', { count: assets.length }), type: 'info' });
+        return;
+      }
       const text = _onOwnLines(input, assets.map(asset => buildAssetEmbed(asset)).join('\n'));
       input.focus({ preventScroll: true });
       if (!document.execCommand('insertText', false, text)) {

@@ -181,6 +181,12 @@ export default {
   },
 
   assets: {
+    notInserted: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: 'The file was added to the project, but not inserted because another entry is open now', other: '{count} files were added to the project, but not inserted because another entry is open now' },
+      de: { one: 'Die Datei wurde zum Projekt hinzugefügt, aber nicht eingefügt, weil jetzt ein anderer Eintrag offen ist', other: '{count} Dateien wurden zum Projekt hinzugefügt, aber nicht eingefügt, weil jetzt ein anderer Eintrag offen ist' }
+    },
     importFailed: {
       en: 'Failed to add the files',
       de: 'Die Dateien konnten nicht hinzugefügt werden'
