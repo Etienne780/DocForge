@@ -427,7 +427,7 @@ export default class DocEditorArea extends Component {
     // pasted files (e.g. screenshots) become assets
     editorInput.addEventListener('paste', e => {
       const files = [...(e.clipboardData?.files ?? [])];
-      if (!files.length)
+      if (!files.length || _isTextWithPicture(e.clipboardData))
         return;
       e.preventDefault();
       this._addAssetFiles(files.map(file => ({ name: getPastedFileName(file), blob: file })));
@@ -1009,4 +1009,16 @@ export default class DocEditorArea extends Component {
       </div>
     </div>`;
   }
+}
+
+/**
+ * Word / Excel copy a picture of the selection along with its text: the text is meant.
+ * A copied image (browser) has no text in its HTML, a copied file (Explorer / Finder) no HTML.
+ * @param {DataTransfer} data
+ */
+function _isTextWithPicture(data) {
+  const html = data.getData('text/html');
+  if (!html || !data.getData('text/plain').trim())
+    return false;
+  return !!new DOMParser().parseFromString(html, 'text/html').body.textContent.trim();
 }
