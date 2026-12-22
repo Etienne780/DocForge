@@ -287,6 +287,10 @@
   height: 100%;
 }
 
+.theme-cards_header div button {
+  margin: unset;
+}
+
 .theme-cards_header .theme-cards_count {
   display: flex;
   justify-content: center;

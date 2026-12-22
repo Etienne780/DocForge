@@ -49,6 +49,7 @@
   flex-direction: column;
   width: 100%;
   padding: var(--spacing-s) calc(var(--spacing-s) - var(--scrollbar-size)) 0px var(--spacing-m);
+  min-width: 0;
 }
 
 .appearance-manager_content {
