@@ -3180,6 +3180,9 @@ deselectAllTabs({ element, isParent, condition }) / selectTab({ element, tabActi
 addCheckboxEventListener / removeCheckboxEventListener / isCheckedBoxActive / toggleCheckBox / setCheckBox / setCheckboxDisabled
 addTabIndenting(input) / addLineBreakIndenting(input)
 bindNoWhitespaceInput(input)   // space key types nothing, pasted whitespace becomes '-' (language names / aliases)
+// field without save button: blur / Enter saves, Escape restores; while typing .is-invalid + tooltip (or onCheck),
+// leaving with an invalid value: toast + saved value back. Name fields of the language / style editor, asset manager
+bindCommitInput(input, { getValue, validate?, onCommit, onCheck?, trim? = true }) // -> { check(), reset() }
 ```
 
 `@common/Common.js`: `setHTML(element, html)` sanitizes and drops `<iframe>`s: create iframes with

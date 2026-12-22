@@ -1,5 +1,6 @@
 import { escapeHTML, setHTML, DEFAULT_TAB_SIZE } from './Common.js';
 import { toggleMenu } from './MenuManager.js';
+import { eventBus } from '@core/EventBus.js';
 import { t } from '@core/i18n/I18n.js';
 
 // ─── Input/TextArea ──────────────────────────────────────────────────────────────
@@ -214,6 +215,71 @@ export function bindNoWhitespaceInput(input) {
     input.value = input.value.replace(/\s/g, '-');
     input.setSelectionRange(start, end);
   });
+}
+
+/**
+ * A field without a save button: leaving it (blur, Enter) saves, Escape restores the saved value and leaves it.
+ * While typing an invalid value gets `.is-invalid` and its message as tooltip (or via onCheck);
+ * leaving with an invalid value shows the message as toast and restores the saved value.
+ * @param {HTMLInputElement} input
+ * @param {Object} options
+ * @param {() => string} options.getValue - the saved value
+ * @param {(value: string) => ({ message: string }|null)} [options.validate] - only called for a changed value
+ * @param {(value: string) => any} options.onCommit - a valid, changed value; may be async (no commit meanwhile)
+ * @param {(error: { message: string }|null) => void} [options.onCheck] - after every check, replaces the tooltip
+ * @param {boolean} [options.trim=true] - values are trimmed before compare, validate and commit
+ * @returns {{ check: () => ({ message: string }|null), reset: () => void }} reset: the saved value, no error
+ */
+export function bindCommitInput(input, { getValue, validate = () => null, onCommit, onCheck = null, trim = true }) {
+  const read = () => (trim ? input.value.trim() : input.value);
+  const check = () => {
+    const value = read();
+    const error = value === (getValue() ?? '') ? null : validate(value);
+    input.classList.toggle('is-invalid', !!error);
+    if (onCheck)
+      onCheck(error);
+    else
+      input.title = error?.message ?? '';
+    return error;
+  };
+  const reset = () => {
+    input.value = getValue() ?? '';
+    check();
+  };
+
+  let busy = false;
+  const commit = async () => {
+    const value = read();
+    if (busy || value === (getValue() ?? ''))
+      return;
+    const error = check();
+    if (error) {
+      eventBus.emit('toast:show', { message: error.message, type: 'error' });
+      reset();
+      return;
+    }
+    busy = true;
+    try {
+      await onCommit(value);
+    } finally {
+      busy = false;
+    }
+  };
+
+  input.addEventListener('input', check);
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      input.blur();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation(); // e.g. a modal stays open
+      reset();
+      input.blur();
+    }
+  });
+  return { check, reset };
 }
 
 // ─── Checkbox ──────────────────────────────────────────────────────────────

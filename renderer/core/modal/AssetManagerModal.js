@@ -9,6 +9,7 @@ import { getAssetCache } from '@data/AssetCache.js';
 import { detectAssetPreviewType, getEmbedTypeLabel, updateAssetPreview, formatAssetSize } from '@data/AssetImport.js';
 import { getAssetUsages, checkAssetName, renameAsset, replaceAssetFile, deleteAssets } from '@data/AssetEdit.js';
 import { askChoice } from '@common/BaseModals.js';
+import { bindCommitInput } from '@common/UIUtils.js';
 import { escapeHTML, setIframeContent } from '@common/Common.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getCurrentTheme } from '@data/DocThemeManager.js';
@@ -149,44 +150,16 @@ export function buildAssetManagerModal() {
   const _bindDetail = (project, asset) => {
     const nameInput = detail.querySelector('[data-asset-name]');
     const note = detail.querySelector('[data-asset-name-note]');
-    let renaming = false;
-    const check = () => {
-      const name = nameInput.value;
-      const problem = name === asset.name ? null : checkAssetName(project, asset.id, name);
-      nameInput.classList.toggle('is-invalid', !!problem);
-      note.textContent = problem ? problem.message : t('projectModals.assets.renameHint');
-      note.classList.toggle('asset-manager__error', !!problem);
-      return problem;
-    };
-    const reset = () => {
-      nameInput.value = asset.name;
-      check();
-    };
-    // leaving the field saves; an unusable name falls back to the old one
-    const commit = async () => {
-      if (renaming || nameInput.value === asset.name)
-        return;
-      if (check()) {
-        reset();
-        return;
-      }
-      renaming = true;
-      await renameAsset(project, asset.id, nameInput.value);
-      renaming = false;
-    };
-    nameInput.addEventListener('input', check);
-    nameInput.addEventListener('blur', commit);
-    nameInput.addEventListener('keydown', event => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        nameInput.blur();
-      } else if (event.key === 'Escape') {
-        // Escape: undo the field and leave it, the modal stays open
-        event.preventDefault();
-        event.stopPropagation();
-        reset();
-        nameInput.blur();
-      }
+    // leaving the field saves; an unusable name falls back to the old one, Escape keeps the modal open
+    bindCommitInput(nameInput, {
+      getValue: () => asset.name,
+      validate: name => checkAssetName(project, asset.id, name),
+      onCommit: name => renameAsset(project, asset.id, name),
+      onCheck: problem => {
+        note.textContent = problem ? problem.message : t('projectModals.assets.renameHint');
+        note.classList.toggle('asset-manager__error', !!problem);
+      },
+      trim: false,
     });
 
     const typeSelect = detail.querySelector('[data-asset-type]');

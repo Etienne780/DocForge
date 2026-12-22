@@ -7,6 +7,7 @@ import { renameHighlightStyle, duplicateHighlightStyle } from '@data/SyntaxDefin
 import { SearchSelect } from '@common/SearchSelect.js';
 import { escapeHTML } from '@common/Common.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
+import { bindCommitInput } from '@common/UIUtils.js';
 import { bindColorSwatch, setSwatchColor, closeColorPicker } from '@common/ColorPicker.js';
 import { getPaletteIcon, getXIcon, getCopyIcon } from '@ui/Icon.js';
 import {
@@ -59,11 +60,8 @@ export default class LangStyleHeader extends Component {
     if (!style)
       return;
 
-    const input = this.element('name-input');
-    if (document.activeElement !== input) {
-      input.value = style.name;
-      input.classList.remove('is-invalid');
-    }
+    if (document.activeElement !== this.element('name-input'))
+      this._nameField?.reset();
 
     const lang = getStyleLanguage(style);
     this.element('language').textContent = lang?.name ?? t('languageStyleEditor.header.unknownLanguage');
@@ -75,35 +73,13 @@ export default class LangStyleHeader extends Component {
   _initName() {
     const input = this.element('name-input');
     input.readOnly = this._readOnly;
-
-    input.addEventListener('input', () => {
-      const error = validateName(VALIDATION_TYPE.LANGUAGE_STYLE, input.value.trim());
-      input.classList.toggle('is-invalid', !!error);
-      input.title = error?.message ?? '';
-    });
-    input.addEventListener('keydown', event => {
-      if (event.key === 'Enter')
-        input.blur();
-      if (event.key === 'Escape') {
-        input.value = getEditedStyle(this._styleId)?.name ?? '';
-        input.blur();
-      }
-    });
-    input.addEventListener('change', () => {
-      const style = getEditedStyle(this._styleId);
-      const name = input.value.trim();
-      if (!style || this._readOnly)
-        return;
-      const error = name === style.name ? null : validateName(VALIDATION_TYPE.LANGUAGE_STYLE, name);
-      if (error) {
-        eventBus.emit('toast:show', { message: error.message, type: 'error' });
-        input.value = style.name;
-        input.classList.remove('is-invalid');
-        input.title = '';
-        return;
-      }
-      if (name !== style.name)
-        renameHighlightStyle(getOpenProject(), this._styleId, name);
+    this._nameField = bindCommitInput(input, {
+      getValue: () => getEditedStyle(this._styleId)?.name ?? '',
+      validate: name => validateName(VALIDATION_TYPE.LANGUAGE_STYLE, name),
+      onCommit: name => {
+        if (!this._readOnly)
+          renameHighlightStyle(getOpenProject(), this._styleId, name);
+      },
     });
   }
 

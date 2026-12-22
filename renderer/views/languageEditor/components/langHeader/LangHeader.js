@@ -13,7 +13,7 @@ import { SearchSelect } from '@common/SearchSelect.js';
 import { escapeHTML } from '@common/Common.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { bindNameValidation } from '@common/BaseModals.js';
-import { setCheckBox, isCheckedBoxActive, bindNoWhitespaceInput } from '@common/UIUtils.js';
+import { setCheckBox, isCheckedBoxActive, bindNoWhitespaceInput, bindCommitInput } from '@common/UIUtils.js';
 import { getCodeIcon, getSettingsIcon, getExternalLinkIcon } from '@ui/Icon.js';
 import {
   LANG_EDITOR_EVENTS,
@@ -65,11 +65,8 @@ export default class LangHeader extends Component {
     if (!lang)
       return;
 
-    const input = this.element('name-input');
-    if (document.activeElement !== input) {
-      input.value = lang.name;
-      input.classList.remove('is-invalid');
-    }
+    if (document.activeElement !== this.element('name-input'))
+      this._nameField?.reset();
 
     this._styleSelect.setValue(getPreviewStyleId(getOpenProject(), lang));
     this._styleSelect.refresh();
@@ -81,34 +78,10 @@ export default class LangHeader extends Component {
   _initName() {
     const input = this.element('name-input');
     bindNoWhitespaceInput(input);
-    input.addEventListener('input', () => {
-      const error = validateName(VALIDATION_TYPE.LANGUAGE, input.value.trim());
-      input.classList.toggle('is-invalid', !!error);
-      input.title = error?.message ?? '';
-    });
-    input.addEventListener('keydown', event => {
-      if (event.key === 'Enter')
-        input.blur();
-      if (event.key === 'Escape') {
-        input.value = this._lang()?.name ?? '';
-        input.blur();
-      }
-    });
-    input.addEventListener('change', () => {
-      const lang = this._lang();
-      const name = input.value.trim();
-      if (!lang)
-        return;
-      const error = name === lang.name ? null : validateName(VALIDATION_TYPE.LANGUAGE, name);
-      if (error) {
-        eventBus.emit('toast:show', { message: error.message, type: 'error' });
-        input.value = lang.name;
-        input.classList.remove('is-invalid');
-        input.title = '';
-        return;
-      }
-      if (name !== lang.name)
-        updateSyntaxDefinition(getOpenProject(), lang.id, { name });
+    this._nameField = bindCommitInput(input, {
+      getValue: () => this._lang()?.name ?? '',
+      validate: name => validateName(VALIDATION_TYPE.LANGUAGE, name),
+      onCommit: name => updateSyntaxDefinition(getOpenProject(), this._langId, { name }),
     });
   }
 
