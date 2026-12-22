@@ -366,7 +366,11 @@ see `ProjectPersistence.js`). `projectId`/`langId` only preselect. Passing `data
 or parsed object) skips the file picker and goes straight to the preview, e.g. for files opened via the OS.
 All three are built by `buildImportEntityModal(config)` in `core/modal/import/ImportModalHelper.js` (select ->
 preview -> import, toasts, show event); a modal only gives its rows, `parse`, `getName`, `renderPreview` and
-`importInto(modal, state)` (returns `{ name, project }`, throws on failure, `assertImportSaved()`). The export modals use `zIndex: 1002` so
+`importInto(modal, state)` (returns `{ name, project }`, throws on failure, `assertImportSaved()`).
+The theme/language/style export modals are built by `buildExportEntityModal(config)` in
+`core/modal/export/ExportModalHelper.js` (file name + extension, show event, save dialog, toasts from
+`exportModals.<entity>.*`; an empty name keeps the modal open); a modal gives `find`, `onOpen` and `buildFile`.
+`buildExportCheckRowsHTML()` / `getCheckedExportItems()` for the checkbox lists. The export modals use `zIndex: 1002` so
 they open above the appearance manager modals.
 
 The style import lists the language included in the file, all built-in languages and the target
