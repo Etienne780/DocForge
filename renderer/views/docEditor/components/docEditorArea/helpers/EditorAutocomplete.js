@@ -1,9 +1,7 @@
 import { getCompletions } from './EditorCompletions.js';
 import { eventBus } from '@core/EventBus.js';
 import { isAnyModalOpen } from '@core/ModalBuilder.js';
-
-const VIEWPORT_MARGIN = 4;
-const CARET_GAP = 2;
+import { SuggestPanel } from '@common/SuggestPanel.js';
 
 /**
  * EditorAutocomplete - suggestion list at the cursor of the doc editor.
@@ -28,31 +26,21 @@ export class EditorAutocomplete {
     this._getNodeId = getNodeId;
 
     this._result = null;
-    this._activeIndex = 0;
     this._suppressNextInput = false;
-
-    // popover in the top layer, so the list is not clipped by the editor
-    this._panel = document.createElement('div');
-    this._panel.className = 'popup-panel editor-suggest';
-    this._panel.setAttribute('popover', 'manual');
-    this._panel.setAttribute('role', 'listbox');
-    document.body.append(this._panel);
-
-    // keep the focus in the textarea while clicking an item
-    this._panel.addEventListener('mousedown', event => event.preventDefault());
-    this._panel.addEventListener('click', event => {
-      const item = event.target.closest('[data-index]');
-      if (item)
-        this._accept(Number(item.dataset.index));
-    });
+    this._panel = new SuggestPanel({ onAccept: index => this._accept(index) });
 
     this._onInput = () => this._handleInput();
     // capture: runs before the Tab / Enter handlers of the textarea (addTabIndenting, addLineBreakIndenting)
     this._onKeyDown = event => this._handleKeyDown(event);
     this._onClose = () => this.close();
     this._onScroll = () => {
-      if (this._result)
-        this._place();
+      if (!this._result)
+        return;
+      const anchor = this._caretRect();
+      if (anchor)
+        this._panel.place(anchor);
+      else
+        this.close();
     };
 
     textarea.addEventListener('input', this._onInput);
@@ -107,22 +95,25 @@ export class EditorAutocomplete {
       return;
     }
 
+    // the caret must be visible in the editor
+    const anchor = this._caretRect();
+    if (!anchor) {
+      this.close();
+      return;
+    }
+
     this._result = { ...result, start: lineStart + result.from, end: position };
-    this._activeIndex = 0;
     // a list that opened by itself without typed text (e.g. after '{') or with snippets of normal
     // characters (e.g. '<') must not take Enter
     this._passEnter = !manual && (result.query.length === 0 || Boolean(result.passEnter));
-    this._render();
-    if (!this._panel.matches(':popover-open'))
-      this._panel.showPopover();
-    this._place();
+    this._panel.show(result.items, anchor);
   }
 
   close() {
     if (!this._result)
       return;
     this._result = null;
-    this._panel.hidePopover();
+    this._panel.hide();
   }
 
   destroy() {
@@ -133,7 +124,7 @@ export class EditorAutocomplete {
     this._textarea.removeEventListener('scroll', this._onScroll);
     window.removeEventListener('resize', this._onClose);
     eventBus.off('modal:open', this._onClose);
-    this._panel.remove();
+    this._panel.destroy();
   }
 
   // ─── Private ───────────────────────────────────────────────────────────────
@@ -159,13 +150,10 @@ export class EditorAutocomplete {
 
     switch (event.key) {
       case 'ArrowDown':
-      case 'ArrowUp': {
-        const count = this._result.items.length;
-        const step = event.key === 'ArrowDown' ? 1 : -1;
-        this._setActive((this._activeIndex + step + count) % count);
+      case 'ArrowUp':
+        this._panel.move(event.key === 'ArrowDown' ? 1 : -1);
         this._passEnter = false;
         break;
-      }
       case 'Enter':
       case 'Tab':
         if (event.shiftKey || event.ctrlKey || event.altKey)
@@ -173,7 +161,7 @@ export class EditorAutocomplete {
         // nothing typed and nothing chosen: Enter stays a line break (Tab still accepts)
         if (event.key === 'Enter' && this._passEnter)
           return this.close();
-        this._accept(this._activeIndex);
+        this._accept(this._panel.activeIndex);
         break;
       case 'Escape':
         this.close();
@@ -243,63 +231,10 @@ export class EditorAutocomplete {
     return Boolean(this._highlighter.getLineStartState(lineCount).fence);
   }
 
-  _render() {
-    const fragment = document.createDocumentFragment();
-
-    this._result.items.forEach((item, index) => {
-      const element = document.createElement('div');
-      element.className = 'popup-row editor-suggest__item';
-      element.setAttribute('role', 'option');
-      element.dataset.index = index;
-
-      const label = document.createElement('span');
-      label.className = 'popup-row__name editor-suggest__label';
-      label.textContent = item.label;
-      element.append(label);
-
-      if (item.detail) {
-        const detail = document.createElement('span');
-        detail.className = 'popup-row__hint';
-        detail.textContent = item.detail;
-        element.append(detail);
-      }
-
-      fragment.append(element);
-    });
-
-    this._panel.replaceChildren(fragment);
-    this._setActive(0);
-  }
-
-  _setActive(index) {
-    this._activeIndex = index;
-    Array.from(this._panel.children).forEach((element, i) => {
-      element.classList.toggle('popup-row--highlighted', i === index);
-    });
-    this._panel.children[index]?.scrollIntoView({ block: 'nearest' });
-  }
-
-  /** Below the cursor, above it if there is more room there. */
-  _place() {
+  /** @returns {DOMRect|null} the caret rect, null if it is scrolled out of the editor */
+  _caretRect() {
     const caret = this._highlighter.getCaretRect(this._textarea.selectionStart);
     const area = this._textarea.getBoundingClientRect();
-    if (!caret || caret.bottom < area.top || caret.top > area.bottom) {
-      this.close();
-      return;
-    }
-
-    const viewportWidth = document.documentElement.clientWidth;
-    const viewportHeight = document.documentElement.clientHeight;
-    const { width, height } = this._panel.getBoundingClientRect();
-
-    const spaceBelow = viewportHeight - VIEWPORT_MARGIN - caret.bottom - CARET_GAP;
-    const spaceAbove = caret.top - VIEWPORT_MARGIN - CARET_GAP;
-    const top = height <= spaceBelow || spaceBelow >= spaceAbove
-      ? caret.bottom + CARET_GAP
-      : caret.top - height - CARET_GAP;
-
-    const left = Math.max(VIEWPORT_MARGIN, Math.min(caret.left, viewportWidth - width - VIEWPORT_MARGIN));
-    this._panel.style.left = `${left}px`;
-    this._panel.style.top = `${Math.max(VIEWPORT_MARGIN, top)}px`;
+    return !caret || caret.bottom < area.top || caret.top > area.bottom ? null : caret;
   }
 }

@@ -2,10 +2,9 @@ import { eventBus } from '@core/EventBus.js';
 import { t } from '@core/i18n/I18n.js';
 import { parseTagExpression, TAG_NAME_AT_END_REGEX } from '@core/tags/TagExpression.js';
 import { getProjectTags, findProjectTagByName, collectUsedTagNames } from '@data/TagManager.js';
+import { SuggestPanel } from '@common/SuggestPanel.js';
 
 const MAX_ITEMS = 50;
-const GAP = 2;
-const VIEWPORT_MARGIN = 4;
 
 /** Tag names to suggest: the project's tag list, else the names used in the project. */
 export function getTagCompletionItems(project) {
@@ -35,8 +34,8 @@ export function checkTagExpression(text, project) {
 }
 
 /**
- * Tag name suggestions for a text input with a tag expression, list like the editor's
- * (`.editor-suggest`). Arrows select, Enter / Tab insert, Escape closes the list only.
+ * Tag name suggestions for a text input with a tag expression (SuggestPanel, like the editor's list).
+ * Arrows select, Enter / Tab insert, Escape closes the list only.
  */
 export class TagExpressionInput {
   /**
@@ -47,21 +46,7 @@ export class TagExpressionInput {
     this._input = input;
     this._getProject = getProject;
     this._result = null;
-    this._active = 0;
-
-    // popover in the top layer: above the modal, not clipped
-    this._panel = document.createElement('div');
-    this._panel.className = 'popup-panel editor-suggest';
-    this._panel.setAttribute('popover', 'manual');
-    this._panel.setAttribute('role', 'listbox');
-    document.body.append(this._panel);
-
-    this._panel.addEventListener('mousedown', event => event.preventDefault()); // keep the focus
-    this._panel.addEventListener('click', event => {
-      const item = event.target.closest('[data-index]');
-      if (item)
-        this._accept(Number(item.dataset.index));
-    });
+    this._panel = new SuggestPanel({ onAccept: index => this._accept(index) });
 
     this._onInput = () => this.open();
     this._onKeyDown = event => this._handleKeyDown(event);
@@ -104,17 +89,14 @@ export class TagExpressionInput {
     }
 
     this._result = { items, start: position - query.length, end: position };
-    this._render();
-    if (!this._panel.matches(':popover-open'))
-      this._panel.showPopover();
-    this._place();
+    this._panel.show(items, input.getBoundingClientRect());
   }
 
   close() {
     if (!this._result)
       return;
     this._result = null;
-    this._panel.hidePopover();
+    this._panel.hide();
   }
 
   destroy() {
@@ -123,7 +105,7 @@ export class TagExpressionInput {
     this._input.removeEventListener('blur', this._onClose);
     window.removeEventListener('resize', this._onClose);
     eventBus.off('modal:open', this._onClose);
-    this._panel.remove();
+    this._panel.destroy();
   }
 
   _handleKeyDown(event) {
@@ -137,14 +119,12 @@ export class TagExpressionInput {
 
     switch (event.key) {
       case 'ArrowDown':
-      case 'ArrowUp': {
-        const count = this._result.items.length;
-        this._setActive((this._active + (event.key === 'ArrowDown' ? 1 : -1) + count) % count);
+      case 'ArrowUp':
+        this._panel.move(event.key === 'ArrowDown' ? 1 : -1);
         break;
-      }
       case 'Enter':
       case 'Tab':
-        this._accept(this._active);
+        this._accept(this._panel.activeIndex);
         break;
       case 'Escape':
         this.close();
@@ -168,50 +148,5 @@ export class TagExpressionInput {
     this._input.setRangeText(item.insert, start, end, 'end');
     this._input.dispatchEvent(new Event('input', { bubbles: true }));
     this.close(); // the input event reopened it
-  }
-
-  _render() {
-    this._panel.replaceChildren(...this._result.items.map((item, index) => {
-      const element = document.createElement('div');
-      element.className = 'popup-row editor-suggest__item';
-      element.setAttribute('role', 'option');
-      element.dataset.index = index;
-
-      const label = document.createElement('span');
-      label.className = 'popup-row__name editor-suggest__label';
-      label.textContent = item.label;
-      element.append(label);
-
-      if (item.detail) {
-        const detail = document.createElement('span');
-        detail.className = 'popup-row__hint';
-        detail.textContent = item.detail;
-        element.append(detail);
-      }
-      return element;
-    }));
-    this._setActive(0);
-  }
-
-  _setActive(index) {
-    this._active = index;
-    [...this._panel.children].forEach((element, i) => element.classList.toggle('popup-row--highlighted', i === index));
-    this._panel.children[index]?.scrollIntoView({ block: 'nearest' });
-  }
-
-  /** Below the input, above it if there is more room there. */
-  _place() {
-    const rect = this._input.getBoundingClientRect();
-    const { width, height } = this._panel.getBoundingClientRect();
-    const viewportWidth = document.documentElement.clientWidth;
-    const viewportHeight = document.documentElement.clientHeight;
-
-    const spaceBelow = viewportHeight - VIEWPORT_MARGIN - rect.bottom - GAP;
-    const spaceAbove = rect.top - VIEWPORT_MARGIN - GAP;
-    const top = height <= spaceBelow || spaceBelow >= spaceAbove ? rect.bottom + GAP : rect.top - height - GAP;
-    const left = Math.max(VIEWPORT_MARGIN, Math.min(rect.left, viewportWidth - VIEWPORT_MARGIN - width));
-
-    this._panel.style.top = `${Math.max(VIEWPORT_MARGIN, top)}px`;
-    this._panel.style.left = `${left}px`;
   }
 }

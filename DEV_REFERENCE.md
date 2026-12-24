@@ -614,7 +614,11 @@ new TagSelection(container, { getProject, everythingHint, selectedHint, onChange
                                   // getValue() / setValue(tags|null) (sorted names, null = everything), destroy()
 
 // @common/TagExpressionInput.js
-new TagExpressionInput(input, { getProject })  // tag name suggestions for a text input (.editor-suggest list); destroy()
+new TagExpressionInput(input, { getProject })  // tag name suggestions for a text input (SuggestPanel); destroy()
+// @common/SuggestPanel.js - the suggestion list of both (popover .popup-panel.editor-suggest with .popup-rows);
+// clicks keep the focus, keys stay with the caller
+const panel = new SuggestPanel({ onAccept: index => … })
+panel.show(items /* { label, detail? } */, anchorRect) / place(anchorRect) / move(±1) / activeIndex / hide() / destroy()
 getTagCompletionItems(project)    // tag list, else used names (also the editor's suggestions)
 checkTagExpression(text, project) // -> { error: string|null, unknown: string[] } - empty is valid; unknown only with a tag list
 ```
@@ -2273,7 +2277,7 @@ highlighter.getLineBox(lineIndex) -> { top, height }   // in the textarea's clie
 
 ### Suggestions
 
-`helpers/EditorAutocomplete.js`: list at the cursor (popover `.popup-panel.editor-suggest` with `.popup-row`s, positioned with
+`helpers/EditorAutocomplete.js`: list at the cursor (`SuggestPanel`, positioned at
 `highlighter.getCaretRect()`). Opens on `input` when the context has suggestions and the query is long enough,
 or with `Ctrl+Space`. Arrow keys select, `Enter` / `Tab` insert, `Escape`, arrow left/right, a click into the
 textarea or blur close it. A list that opened by itself with an empty query (`minQuery` 0, e.g. after `{`) lets
