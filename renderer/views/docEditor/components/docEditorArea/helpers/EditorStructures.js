@@ -350,6 +350,24 @@ function _structureAt(lines, lineIndex, inFence, knownProps) {
   return structure;
 }
 
+/**
+ * Property block above an embed alone on its line (the block applies to it).
+ * @param {{ start: number, end: number, preview: boolean }} embed - of findEmbedsInLine(lines[lineIndex])
+ * @returns {{ start: number, end: number }|null}
+ */
+export function findEmbedPropertyBlock(lines, lineIndex, embed, getLineState) {
+  const line = lines[lineIndex];
+  if (!embed.preview || !BLANK_REGEX.test(line.slice(0, embed.start)) || !BLANK_REGEX.test(line.slice(embed.end)))
+    return null;
+  return _propertyBlockAbove(lines, lineIndex, i => Boolean(getLineState(i)?.fence));
+}
+
+/** Line below the property block at the cursor, null if the cursor is in none. */
+export function findLineBelowPropertyBlock(lines, lineIndex, getLineState) {
+  const block = _propertyBlockAt(lines, lineIndex, i => i < lines.length && Boolean(getLineState(i)?.fence));
+  return block && block.end + 1 < lines.length ? block.end + 1 : null;
+}
+
 /** Property block that ends directly above `lineIndex`. */
 function _propertyBlockAbove(lines, lineIndex, inFence) {
   const above = lineIndex - 1;

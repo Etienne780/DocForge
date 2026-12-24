@@ -5,7 +5,7 @@ import { getTagCompletionItems } from '@common/TagExpressionInput.js';
 import { TAG_NAME_AT_END_REGEX } from '@core/tags/TagExpression.js';
 import {
   TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, TOC_STYLES, LIST_BULLETS,
-  getEmbedTypeIds, getEmbedTypeProps, resolveEmbedTarget, resolveEmbedType,
+  getEmbedTypeIds, getEmbedTypeProps, resolveEmbedTarget, resolveEmbedType, findEmbedsInLine,
 } from '@core/markdownParser/MarkdownParser.js';
 import { getAssetPath } from '@data/AssetManager.js';
 import { getEmbedTypeLabel, detectAssetPreviewType } from '@data/AssetImport.js';
@@ -259,23 +259,31 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
     return _result(column, inlineLang[1], 0, _languageItems(project));
 
   // property blocks
-  if (lineState.props)
-    return _propertyCompletion(column, before, _elementBelowBlock(lines, lineIndex));
+  if (lineState.props) {
+    const below = _lineBelowBlock(lines, lineIndex);
+    const embed = below === null ? null : _embedAlone(lines[below]);
+    return embed
+      ? _embedPropertyCompletion(column, before, embed, '', project)
+      : _propertyCompletion(column, before, below === null ? null : _elementType(lines[below]));
+  }
 
   // '{' at the start of a line: properties of the element directly below; right after '{' also '#'
   // for an anchor {#name} (the only item when no element is below)
   const single = before.match(/^[ \t]*\{([^{}]*)$/);
   if (single && !single[1].startsWith('#')) {
     const element = _elementType(lines[lineIndex + 1]);
+    const embed = _embedAlone(lines[lineIndex + 1]);
     // closes the block: {#|} with the cursor before the '}'
     const anchorItem = single[1] === ''
       ? { label: '#', detail: t('editorTools.completions.snippets.anchor'), insert: after.startsWith('}') ? '#' : '#}', select: [1, 1], reopen: true }
       : null;
 
-    if (!element)
+    if (!element && !embed)
       return anchorItem ? _result(column, '', 0, [anchorItem]) : null;
 
-    const result = _propertyCompletion(column, single[1], element);
+    const result = embed
+      ? _embedPropertyCompletion(column, single[1], embed, '', project)
+      : _propertyCompletion(column, single[1], element);
     if (result && anchorItem)
       result.items.push(anchorItem);
     return result;
@@ -379,15 +387,24 @@ function _propertyDefinitions(element, targetType) {
   return [...TABLE_PROPERTIES.table, ...CODE_PROPERTIES];
 }
 
-/** Element below a multi-line property block that contains `lineIndex`. */
-function _elementBelowBlock(lines, lineIndex) {
+/** Index of the line below a multi-line property block that contains `lineIndex`, null if unclosed. */
+function _lineBelowBlock(lines, lineIndex) {
   for (let i = lineIndex; i < lines.length; i++) {
     if (PROPERTY_CLOSE_REGEX.test(lines[i]))
-      return _elementType(lines[i + 1]);
+      return i + 1;
     if (i > lineIndex && BLANK_REGEX.test(lines[i]))
       return null;
   }
   return null;
+}
+
+/** Target of the embed when it is alone on the line (a property block above applies to it), else null. */
+function _embedAlone(line) {
+  const embeds = findEmbedsInLine(line ?? '', { links: true });
+  if (embeds.length !== 1 || !embeds[0].preview)
+    return null;
+  const [embed] = embeds;
+  return BLANK_REGEX.test(line.slice(0, embed.start)) && BLANK_REGEX.test(line.slice(embed.end)) ? embed.target : null;
 }
 
 /** @returns {'table'|'code'|'tree'|'toc'|'list'|'section'|null} */

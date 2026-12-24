@@ -17,8 +17,9 @@ import { getMimeTypeByFileName } from '@core/MimeTypes.js';
 import { getFileExtension } from '@core/Path.js';
 import { findAssetByName, decodeAssetName } from '@data/AssetManager.js';
 import { getAssetCache } from '@data/AssetCache.js';
-import { parsePropertyBlock } from './Properties.js';
+import { parsePropertyBlock, findPropertyBlockAbove } from './Properties.js';
 import { unescapeText } from './Escapes.js';
+import { isBlankLine } from './ParserUtils.js';
 import { resolveEmbedType, renderEmbedCard, getEmbedTextLanguage, buildAssetLinkAttrs } from './EmbedTypes.js';
 
 // {props}? ![alt](<target> "title"?)
@@ -33,6 +34,8 @@ const INLINE_CODE_PLACEHOLDER_REGEX = /\x00INLINECODE(\d+)\x00/g;
 /** A line of only embeds, split out of its paragraph (parseParagraphs). */
 export const EMBED_LINE_REGEX_SOURCE = '^(?:[ \\t]*\\x00EMBED\\d+\\x00)+[ \\t]*$';
 const EMBED_ONLY_SEGMENT_REGEX = /^(?:\s*\x00EMBED\d+\x00)+\s*$/;
+// placeholder line of a property block (extractPropertyBlocks) directly above
+const PROPERTIES_ABOVE_REGEX = /(?:^|\n)\x03P(\d+)\x03\n[ \t]*$/;
 
 /**
  * The target of an embed.
@@ -97,8 +100,27 @@ export function resolveAssetLink(href, ctx) {
 }
 
 /**
+ * Properties of a property block directly above an embed that is alone on its line.
+ * @param {string} text
+ * @param {number} start - index of the embed (its `{props}` included)
+ * @param {number} end - index after it
+ * @param {function(string): (Object|null)} getAbove - properties from the text before the line
+ * @returns {Object<string, string|true>}
+ */
+function _propsAboveEmbedLine(text, start, end, getAbove) {
+  const lineEnd = text.indexOf('\n', end);
+  if (!isBlankLine(text.slice(end, lineEnd === -1 ? text.length : lineEnd)))
+    return {};
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+  if (!isBlankLine(text.slice(lineStart, start)))
+    return {};
+  return getAbove(lineStart)?.props ?? {};
+}
+
+/**
  * Replaces embeds by placeholders (ctx.embeds[i]). A {...} in front that isn't
- * valid property syntax stays text.
+ * valid property syntax stays text. An embed alone on its line also takes a property
+ * block above it (the {...} in front wins).
  * @param {import('./MarkdownParser.js').ParseContext} ctx
  * @returns {import('./MarkdownParser.js').ParseContext}
  */
@@ -108,10 +130,16 @@ export function extractEmbeds(ctx) {
 
   const plain = text => unescapeText((text ?? '').replace(INLINE_CODE_PLACEHOLDER_REGEX, (_, i) => ctx.inlineCodes[i]?.code ?? ''));
 
-  ctx.html = ctx.html.replace(EMBED_REGEX, (match, propsText, alt, target, title) => {
+  const blockAbove = lineStart => {
+    const placeholder = ctx.html.slice(0, lineStart).match(PROPERTIES_ABOVE_REGEX);
+    return placeholder ? ctx.properties[placeholder[1]] : null;
+  };
+
+  ctx.html = ctx.html.replace(EMBED_REGEX, (match, propsText, alt, target, title, offset) => {
     const properties = propsText ? parsePropertyBlock(propsText.slice(1, -1)) : null;
+    const above = _propsAboveEmbedLine(ctx.html, offset + (propsText && !properties ? propsText.length : 0), offset + match.length, blockAbove);
     const props = {};
-    for (const [name, value] of Object.entries(properties?.props ?? {}))
+    for (const [name, value] of Object.entries({ ...above, ...properties?.props }))
       props[name] = typeof value === 'string' ? plain(value) : value;
 
     const i = ctx.embeds.length;
@@ -306,8 +334,15 @@ export function findEmbedLanguages(content, project) {
     return [];
   const ctx = { project };
   const names = new Set();
-  for (const [, propsText, , target] of content.matchAll(EMBED_REGEX)) {
-    const props = (propsText ? parsePropertyBlock(propsText.slice(1, -1)) : null)?.props ?? {};
+  const blockAbove = lineStart => {
+    const lines = content.slice(0, lineStart).split('\n');
+    return findPropertyBlockAbove(lines, lines.length - 1);
+  };
+  for (const match of content.matchAll(EMBED_REGEX)) {
+    const [text, propsText, , target] = match;
+    const inline = (propsText ? parsePropertyBlock(propsText.slice(1, -1)) : null)?.props;
+    const start = match.index + (propsText && !inline ? propsText.length : 0);
+    const props = { ..._propsAboveEmbedLine(content, start, match.index + text.length, blockAbove), ...inline };
     const resolved = resolveEmbedTarget(target, project);
     if (resolved.kind === 'other' || resolveEmbedType(resolved, props, ctx).id !== 'text')
       continue;

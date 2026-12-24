@@ -4,6 +4,8 @@ import { getEditIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 import {
   findStructureAt,
+  findEmbedPropertyBlock,
+  findLineBelowPropertyBlock,
   readStructureProperties,
   formatStructureProperties,
   buildStructureHead,
@@ -17,7 +19,8 @@ import { findEmbedsInLine } from '@core/markdownParser/MarkdownParser.js';
  * EditorStructureEdit - edit button at the left edge of the doc editor.
  *
  * While the cursor is in a table or code block (or the property block above it), or in an embed
- * (`{props}![alt](target)`, inline: it wins over the block around it), a button sits next to its first line. It (or the Edit:structure shortcut -> open()) opens the modal (properties,
+ * (`{props}![alt](target)`, inline: it wins over the block around it; alone on its line also with the
+ * property block above it), a button sits next to its first line. It (or the Edit:structure shortcut -> open()) opens the modal (properties,
  * for tables also a grid of the content); the result replaces the property block and the opening
  * fence (or the whole table) in one undo step.
  */
@@ -126,10 +129,30 @@ export class EditorStructureEdit {
       const embeds = findEmbedsInLine(lines[lineIndex], { links: true });
       const index = embeds.findIndex(e => column >= e.start && column <= e.end);
       if (index >= 0)
-        return { type: 'embed', firstLine: lineIndex, line: lineIndex, embed: embeds[index], index };
+        return this._embedStructure(lines, lineIndex, embeds, index);
+    }
+
+    // in a property block above an embed alone on its line
+    const below = findLineBelowPropertyBlock(lines, lineIndex, getLineState);
+    if (below !== null && !getLineState(below)?.fence && !getLineState(below)?.comment) {
+      const embeds = findEmbedsInLine(lines[below], { links: true });
+      const structure = embeds.length === 1 ? this._embedStructure(lines, below, embeds, 0) : null;
+      if (structure?.block)
+        return structure;
     }
 
     return findStructureAt(lines, lineIndex, getLineState);
+  }
+
+  /**
+   * Embed structure; block: the property block above when the embed is alone on its line, its
+   * props are merged under the ones in front (like the parser).
+   */
+  _embedStructure(lines, line, embeds, index) {
+    const embed = embeds[index];
+    const block = findEmbedPropertyBlock(lines, line, embed, i => this._highlighter.getLineStartState(i));
+    const props = block ? { ...readStructureProperties(lines, { props: block }).props, ...embed.props } : embed.props;
+    return { type: 'embed', firstLine: block?.start ?? line, line, embed: { ...embed, props }, index, block };
   }
 
   _place() {
@@ -191,23 +214,35 @@ export class EditorStructureEdit {
     }
   }
 
-  /** Replaces the embed in its line (one undo step). */
-  _applyEmbed(structure, lines, { text }) {
+  /**
+   * Replaces the embed in its line (one undo step). With a property block above, the properties go
+   * into that block (removed when none are left) and the embed line keeps none in front.
+   */
+  _applyEmbed(structure, lines, { text, props, bare }) {
     const textarea = this._textarea;
     const current = textarea.value.split('\n');
-    let embed = structure.embed;
+    let { embed, block } = structure;
     // changed meanwhile (e.g. an asset renamed in the asset manager): the embed is found again by its index
     if (textarea.value !== lines.join('\n')) {
       const before = findEmbedsInLine(lines[structure.line], { links: true });
       const after = current.length === lines.length ? findEmbedsInLine(current[structure.line], { links: true }) : [];
-      embed = after.length === before.length ? after[structure.index] : null;
-      if (!embed)
+      const found = after.length === before.length && after[structure.index]
+        ? this._embedStructure(current, structure.line, after, structure.index)
+        : null;
+      if (!found || Boolean(found.block) !== Boolean(block))
         return eventBus.emit('toast:show', { message: t('editorTools.entryChanged'), type: 'warning' });
+      ({ embed, block } = found);
     }
 
     const lineStart = current.slice(0, structure.line).reduce((sum, line) => sum + line.length + 1, 0);
-    const start = lineStart + embed.start;
+    let start = lineStart + embed.start;
     const end = lineStart + embed.end;
+    if (block) {
+      const indent = current[structure.line].match(/^[ \t]*/)[0];
+      const propertiesText = formatStructureProperties({ props: props ?? {}, targets: [] }, indent);
+      start = current.slice(0, block.start).reduce((sum, line) => sum + line.length + 1, 0);
+      text = [propertiesText, `${indent}${bare ?? text}`].filter(Boolean).join('\n');
+    }
     if (textarea.value.slice(start, end) === text)
       return;
 

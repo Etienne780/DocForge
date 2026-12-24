@@ -33,7 +33,7 @@ const LENGTH_REGEX = /^\d+(?:\.\d+)?(?:px|%)?$/;
  * @param {string[]} options.languages - suggestions for `lang`
  * @param {string} options.overlayId
  * @returns {{ html: () => string, bind: (modal: HTMLElement) => void, read: (modal: HTMLElement) => Object|null }}
- *   read: { text }
+ *   read: { text, props?, bare? } (props / bare: the properties and the embed without them, not for a link)
  */
 export function createEmbedForm({ embed, project, languages, overlayId }) {
   const state = {
@@ -326,10 +326,11 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
       delete props[name];
 
     const title = embed.title ? ` "${embed.title}"` : '';
-    const list = formatPropertyList(_orderProps(props));
-    const text = `${list ? `{${list}}` : ''}![${alt}](${target}${title})`;
+    const ordered = _orderProps(props);
+    const list = formatPropertyList(ordered);
+    const bare = `![${alt}](${target}${title})`;
 
-    return { text };
+    return { text: `${list ? `{${list}}` : ''}${bare}`, props: ordered, bare };
   };
 
   return { html, bind, read };

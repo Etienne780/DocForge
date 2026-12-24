@@ -2265,6 +2265,8 @@ findStructureAt(lines, lineIndex, getLineState) -> { type: 'table' | 'code' | 't
 readStructureProperties(lines, structure) -> { props, targets: [{ type, index: '0,2-4', props }] }
 formatStructureProperties(properties, indent?) -> string   // '' without properties, one line up to 80 chars
 formatPropertyList(props) -> string                         // 'a=1 b="x y" flag' (no braces), used for embed props
+findEmbedPropertyBlock(lines, lineIndex, embed, getLineState) -> { start, end } | null   // block above an embed alone on its line
+findLineBelowPropertyBlock(lines, lineIndex, getLineState) -> number | null              // line below the block at the cursor
 buildStructureHead(structure, lines, propertiesText, lang?) -> string   // new text for firstLine..elementStart
 parseMarkdownTable(tableLines) -> { header, aligns, rows }   // split like the parser ([[a|b]], inline code), '\|' -> '|'
 formatMarkdownTable(table, indent?) -> string                // aligned columns, '|' in cells escaped as '\|'
@@ -2314,7 +2316,7 @@ inline code or after a backslash. `EditorAutocomplete` takes `getNodeId` for the
 | `![alt](`, `[text](assets/` (also `<assets/`) | assets of the project (type as detail), written as `assets/<name>` URL-encoded (in `<...>` as is), adds `)` / `>)` if missing | right away (links: only after `assets/`) |
 | `{...}` directly in front of `![` | properties of the embed's preview type (resolved like the builder, an `as=` in the block counts; `EMBED_PROPERTIES`), values of `align`, `float`, `display`, `as`, `fit`, `lang` (languages); without `}` (only right before `![`) flags and values add it | like property blocks |
 | `{lang=` | languages (inline code) | `=` |
-| `{ ... }` on its own line(s) | properties of the element below (table / code block / ` ```tree ` / `[toc]` / unindented `-` `*` list; table + code if unknown inside a multi-line block). On the `{` line: right after `{` also `#` (anchor: writes `{#}` with the cursor before `}` and reopens the `{#` list) as the last item, and only `#` if no element is directly below; `col` / `row` / `cell` targets, values of `hover`, `striped`, `align`, `label`, `style`, ... | right away at a fresh position (after `{`, `;`, a `col 1:` target, an empty line of a multi-line block), else 1 character; values right after `=` |
+| `{ ... }` on its own line(s) | properties of the element below (table / code block / ` ```tree ` / `[toc]` / unindented `-` `*` list / an embed alone on its line (its type's properties like `{...}![`); table + code if unknown inside a multi-line block). On the `{` line: right after `{` also `#` (anchor: writes `{#}` with the cursor before `}` and reopens the `{#` list) as the last item, and only `#` if no element is directly below; `col` / `row` / `cell` targets, values of `hover`, `striped`, `align`, `label`, `style`, ... | right away at a fresh position (after `{`, `;`, a `col 1:` target, an empty line of a multi-line block), else 1 character; values right after `=` |
 
 The property definitions are in `EditorCompletions.js` (`TABLE_PROPERTIES`, `CODE_PROPERTIES`, `TOC_PROPERTIES`, `TREE_PROPERTIES`, `LIST_PROPERTIES`), keep them in sync
 with `MarkdownParser.js` and the format guide (`FormatGuideBuilder.js`).
@@ -2448,7 +2450,9 @@ isn't valid property syntax stays text. `_getLanguageTagsByText()` in `htmlBuild
 languages for the language CSS.
 
 Embeds: `{props}![alt](target "title")` (props directly in front like inline code; an invalid `{...}` stays
-text). `embeds` runs after `extract-inline-code` (code stays code) and puts `\x00EMBED<i>\x00`
+text). An embed alone on its line also takes a property block above it (`findPropertyBlockAbove()` in
+`Properties.js`, also in `findEmbedLanguages`), merged with the props in front (those win); the structure edit
+modal shows both merged and then writes all of them into the block above (removed when empty), the embed keeps none in front. `embeds` runs after `extract-inline-code` (code stays code) and puts `\x00EMBED<i>\x00`
 (`ctx.embeds[i]`: `{ props, alt, title, target }`); escapes and inline code in alt / props are plain text.
 Target (`resolveEmbedTarget()`): `assets/<name>` (`<...>` with spaces or URL-encoded) -> `kind: 'asset'`
 (`asset` null if not in the project), `http(s)://` -> `'url'`, else `'other'`. `parseParagraphs` puts a line of

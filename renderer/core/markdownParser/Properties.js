@@ -132,6 +132,23 @@ export function matchPropertyBlock(lines, start) {
   return null;
 }
 
+/**
+ * The property block that ends directly above lines[index].
+ * @param {string[]} lines
+ * @param {number} index
+ * @returns {BlockProperties|null}
+ */
+export function findPropertyBlockAbove(lines, index) {
+  for (let start = index - 1; start >= 0; start--) {
+    if (start < index - 1 && isBlankLine(lines[start]))
+      return null;
+    const block = /^[ \t]*\{/.test(lines[start]) ? matchPropertyBlock(lines, start) : null;
+    if (block)
+      return block.end === index - 1 ? block.properties : null;
+  }
+  return null;
+}
+
 /** A property block is attached when the next line holds the element. */
 const isAttachedPropertyBlock = (lines, block) =>
   block.end + 1 < lines.length && !isBlankLine(lines[block.end + 1]);
