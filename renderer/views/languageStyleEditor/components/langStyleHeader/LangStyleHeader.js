@@ -3,13 +3,14 @@ import { eventBus } from '@core/EventBus.js';
 import { t } from '@core/i18n/I18n.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { getDocThemes, getPresetDocThemes } from '@data/DocThemeManager.js';
-import { renameHighlightStyle, duplicateHighlightStyle } from '@data/SyntaxDefinitionManager.js';
+import { renameHighlightStyle } from '@data/SyntaxDefinitionManager.js';
 import { SearchSelect } from '@common/SearchSelect.js';
 import { escapeHTML } from '@common/Common.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { bindCommitInput } from '@common/UIUtils.js';
 import { bindColorSwatch, setSwatchColor, closeColorPicker } from '@common/ColorPicker.js';
 import { getPaletteIcon, getXIcon, getCopyIcon } from '@ui/Icon.js';
+import { copyStyleForEditing } from '@views/languageEditor/components/helpers/LangEditorHelper.js';
 import {
   LANG_STYLE_EDITOR_EVENTS,
   getEditedStyle,
@@ -88,10 +89,7 @@ export default class LangStyleHeader extends Component {
   /** A project copy of the built-in style opens in the editor. */
   _editCopy() {
     const project = getOpenProject();
-    const source = getEditedStyle(this._styleId);
-    if (!source)
-      return;
-    const copy = duplicateHighlightStyle(project, source.id, t('languageEditor.colors.copyName', { name: source.name }));
+    const copy = copyStyleForEditing(project, this._styleId);
     if (copy)
       eventBus.emit('navigate:languageStyleEditor', { project, styleId: copy.id, langId: copy.langId });
   }

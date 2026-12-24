@@ -5,17 +5,14 @@ import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js'
 import { t } from '@core/i18n/I18n.js';
 import { escapeHTML } from '@common/Common.js';
 import { askChoice } from '@common/BaseModals.js';
-import { createLoadingStatus } from '@common/UIUtils.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import {
-  findHighlightStyle,
   getPreviewExample,
   addSyntaxExample,
   updateSyntaxExample,
   updateSyntaxExampleCode,
   removeSyntaxExample,
   setSyntaxPreviewExample,
-  duplicateHighlightStyle,
 } from '@data/SyntaxDefinitionManager.js';
 import { getWordWrapIcon, getWhitespaceIcon, getPaletteIcon, getEditIcon, getBugIcon } from '@ui/Icon.js';
 import {
@@ -28,8 +25,10 @@ import {
   createPreviewStyle,
   getShownExampleId,
   setShownExampleId,
+  copyStyleForEditing,
 } from '../helpers/LangEditorHelper.js';
 import { PreviewCodeView } from './helpers/PreviewCodeView.js';
+import { normalizeExampleText, bindTabInsert, tooltipRow, HighlightQueue } from './helpers/PreviewShared.js';
 import { ExampleMenu } from './helpers/ExampleMenu.js';
 import { ColorsDrawer } from './helpers/ColorsDrawer.js';
 import { SymbolsPanel } from './helpers/SymbolsPanel.js';
@@ -37,12 +36,6 @@ import { LangDebugger } from './helpers/LangDebugger.js';
 import { EditorTextHistory } from '@views/docEditor/components/docEditorArea/helpers/EditorTextHistory.js';
 
 const tx = (key, vars) => escapeHTML(t(`languageEditor.preview.${key}`, vars));
-
-/** Example code as the textarea has it (\r\n becomes \n there). */
-const normalize = text => (text ?? '').replace(/\r\n?/g, '\n');
-
-// the hint only shows for runs that take longer (most take a few ms: no flicker while typing)
-const STATUS_DELAY_MS = 200;
 
 /**
  * LangPreviewArea - center of the language editor: the example code with live highlighting
@@ -56,16 +49,16 @@ export default class LangPreviewArea extends Component {
     this._langId = this.props.langId;
     this._exampleId = null;
     this._stats = null;
-    this._running = false;
-    this._pending = false;
     this._destroyed = false;
     this._tab = 'preview';
     this._mode = 'live';
     this._selectedRuleId = this.props.getSelection?.()?.ruleId ?? null;
 
-    // small hint bottom right while the old highlighting stays (like the theme editor)
-    this._status = createLoadingStatus(this.query('.lang-preview__body'), { label: t('languageEditor.preview.updating') });
-    this._statusTimer = null;
+    this._highlights = new HighlightQueue({
+      statusHost: this.query('.lang-preview__body'),
+      label: t('languageEditor.preview.updating'),
+      run: () => this._highlight(),
+    });
 
     const input = this.element('input');
     this._codeView = new PreviewCodeView({
@@ -160,8 +153,7 @@ export default class LangPreviewArea extends Component {
 
   onDestroy() {
     this._destroyed = true;
-    clearTimeout(this._statusTimer);
-    this._status?.destroy();
+    this._highlights?.destroy();
     if (this._mode === 'debug')
       eventBus.emit(LANG_EDITOR_EVENTS.debug, { active: false, ruleId: null });
     this._debugger?.destroy();
@@ -230,15 +222,8 @@ export default class LangPreviewArea extends Component {
       this._storeText();
       this._requestHighlight();
     });
-
     // Ctrl+S is the normal project save (the example is part of the language)
-    input.addEventListener('keydown', event => {
-      // Tab inserts a tab (Shift+Tab leaves the input); execCommand keeps the native undo
-      if (event.key === 'Tab' && !event.shiftKey && !event.ctrlKey && !event.altKey) {
-        event.preventDefault();
-        document.execCommand('insertText', false, '\t');
-      }
-    });
+    bindTabInsert(input);
   }
 
   _showTab(tab) {
@@ -316,7 +301,7 @@ export default class LangPreviewArea extends Component {
   }
 
   _savedText() {
-    return normalize(this._currentExample()?.code);
+    return normalizeExampleText(this._currentExample()?.code);
   }
 
   /** Key of the text history: per language + example. */
@@ -446,25 +431,17 @@ export default class LangPreviewArea extends Component {
 
   // ─── Highlighting ─────────────────────────────────────────────────────────
 
-  /** One run at a time; changes meanwhile start one more run after it (the latest text). */
   _requestHighlight() {
-    if (this._running) {
-      this._pending = true;
-      return;
-    }
-    this._highlight();
+    this._highlights.request();
   }
 
+  /** One run (HighlightQueue). */
   async _highlight() {
     const project = getOpenProject();
     const lang = this._lang();
     if (!project || !lang || this._destroyed)
       return;
 
-    this._running = true;
-    this._pending = false;
-    // runs one after another (pending) keep one timer
-    this._statusTimer ??= setTimeout(() => this._status.show(), STATUS_DELAY_MS);
     const text = this.element('input').value;
     // the debug data is only built while the debugger is on
     const debug = this._mode === 'debug';
@@ -480,9 +457,9 @@ export default class LangPreviewArea extends Component {
       });
       // the mode changed meanwhile: one more run in the other mode
       if (debug !== (this._mode === 'debug'))
-        this._pending = true;
+        this._highlights.markPending();
       // a newer text or language is on its way: show that one
-      if (!this._destroyed && !this._pending) {
+      if (!this._highlights.isPending()) {
         this._codeView.render(result.html, text);
         this._setStats(result.stats);
         if (debug)
@@ -493,15 +470,6 @@ export default class LangPreviewArea extends Component {
       if (debug && !this._destroyed) {
         eventBus.emit('toast:show', { message: t('languageEditor.debug.failed'), type: 'error' });
         this._debugger.setRun(null, text);
-      }
-    } finally {
-      this._running = false;
-      if (this._pending && !this._destroyed) {
-        this._highlight();
-      } else {
-        clearTimeout(this._statusTimer);
-        this._statusTimer = null;
-        this._status.hide();
       }
     }
   }
@@ -539,11 +507,7 @@ export default class LangPreviewArea extends Component {
     const rule = owner?.rules.find(r => r.id === ruleId) ?? null;
     const states = (stack ?? '').split('>').filter(Boolean).map(id => getStateName(lang, id)).join(' › ');
 
-    const row = (label, value) => `
-      <div class="lang-preview-tooltip__row">
-        <span class="lang-preview-tooltip__key">${tx(label)}</span>
-        <span class="lang-preview-tooltip__value">${value}</span>
-      </div>`;
+    const row = (label, value) => tooltipRow(tx(label), value);
 
     return row('tipType', escapeHTML(type ?? ''))
       + row('tipRule', rule ? escapeHTML(rule.name) : tx('tipNoRule'))
@@ -562,10 +526,7 @@ export default class LangPreviewArea extends Component {
   /** Built-in preview style: a project copy becomes the preview style. */
   _copyStyle() {
     const project = getOpenProject();
-    const source = findHighlightStyle(project, this._styleId());
-    if (!source)
-      return;
-    const copy = duplicateHighlightStyle(project, source.id, t('languageEditor.colors.copyName', { name: source.name }));
+    const copy = copyStyleForEditing(project, this._styleId());
     if (!copy)
       return;
     setPreviewStyleId(project, this._langId, copy.id);

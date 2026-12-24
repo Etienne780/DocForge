@@ -11,6 +11,7 @@ import {
   getHighlightStylesForLang,
   getCustomTokenTypes,
   addHighlightStyle,
+  duplicateHighlightStyle,
   getFreeSyntaxName,
 } from '@data/SyntaxDefinitionManager.js';
 import { eventBus } from '@core/EventBus.js';
@@ -138,6 +139,15 @@ export function createPreviewStyle(project, lang, name = null) {
   setPreviewStyleId(project, lang.id, style.id);
   eventBus.emit(LANG_EDITOR_EVENTS.previewStyle, { styleId: style.id });
   return style;
+}
+
+/**
+ * Project copy of a style to edit it ("Edit a copy" of a built-in style).
+ * @returns {Object|null} the copy
+ */
+export function copyStyleForEditing(project, styleId) {
+  const source = findHighlightStyle(project, styleId);
+  return source ? duplicateHighlightStyle(project, source.id, t('languageEditor.colors.copyName', { name: source.name })) : null;
 }
 
 /** Value of the "+ New style" option of the style select. */
