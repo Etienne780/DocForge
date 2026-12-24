@@ -53,7 +53,7 @@
 - The new assets window (Edit menu) lists the images and other files of a project, shows where they are used and lets you rename, replace or delete them
 - Folder projects can set up Git LFS for their images, videos and other large files with one click in the project settings
 - The backup manager can now delete all backups of a project at once
-- Diagrams drawn from plain text in code blocks: `diagram:memory` shows memory and file layouts as a bar of colored sections with offsets and a legend; the colors come from the doc theme
+- Diagrams drawn from plain text in code blocks: `diagram:memory` shows memory and file layouts as a bar of colored sections with offsets and a legend, `diagram:sequence` shows calls between participants over time with notes and frames for loops and alternatives; the colors come from the doc theme
 
 ### Changes
 - The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed

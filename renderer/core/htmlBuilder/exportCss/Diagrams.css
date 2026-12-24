@@ -78,12 +78,101 @@
 .dg-c8 { --dg-c: var(--dg-c8); }
 
 /* hover: the other groups fade (SharedRuntime initDiagramHover) */
-.diagram__svg [data-dg-key] {
+.diagram__svg [data-dg-key],
+.diagram__svg [data-dg-of] {
   transition: opacity 0.15s;
 }
 
-.diagram__svg.dg-hl [data-dg-key]:not(.is-hl) {
+.diagram__svg.dg-hl [data-dg-key]:not(.is-hl),
+.diagram__svg.dg-hl [data-dg-of]:not(.is-hl) {
   opacity: 0.3;
+}
+
+/* -- sequence -- */
+.dg-seq-participant rect {
+  fill: var(--dg-box);
+  stroke: var(--dg-box-brd);
+  stroke-width: 1px;
+}
+
+.dg-seq-participant text,
+.dg-seq-msg-text {
+  text-anchor: middle;
+}
+
+.diagram__svg .dg-seq-msg-text--self {
+  text-anchor: start;
+}
+
+.dg-seq-lifeline {
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+  stroke-dasharray: 5 4;
+  opacity: 0.6;
+}
+
+.dg-seq-line,
+.dg-seq-head-open {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1.5px;
+}
+
+.dg-seq-msg--dashed .dg-seq-line {
+  stroke-dasharray: 6 4;
+}
+
+.dg-seq-head {
+  fill: var(--dg-line);
+}
+
+/* invisible wide line over a message, easier to hover */
+.dg-seq-hit {
+  stroke: transparent;
+  stroke-width: 10px;
+  fill: none;
+  pointer-events: stroke;
+}
+
+.dg-seq-msg:hover .dg-seq-line,
+.dg-seq-msg:hover .dg-seq-head-open {
+  stroke: var(--dg-text);
+}
+
+.dg-seq-msg:hover .dg-seq-head {
+  fill: var(--dg-text);
+}
+
+.dg-seq-note rect {
+  fill: var(--dg-note, color-mix(in srgb, var(--accent) 14%, var(--dg-bg, var(--bg))));
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+  stroke-width: 1px;
+}
+
+.dg-seq-frame {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+}
+
+.dg-seq-tab {
+  fill: var(--dg-box);
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+}
+
+.diagram__svg .dg-seq-block-type {
+  font-weight: 600;
+}
+
+.diagram__svg .dg-seq-block-text {
+  fill: var(--dg-line);
+}
+
+.dg-seq-else {
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+  stroke-dasharray: 5 4;
 }
 
 /* -- memory -- */

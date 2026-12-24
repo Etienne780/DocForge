@@ -195,8 +195,9 @@ function initTableColumnHover() {
 }
 
 /**
- * Diagrams: hovering an element with data-dg-key (a group, its legend item) marks every
- * element with the same key (.is-hl), the rest of the diagram fades (.dg-hl on the svg).
+ * Diagrams: hovering an element with data-dg-key (a group, a participant, a message) marks
+ * every element with the same key, the elements that belong to it (data-dg-of lists the key)
+ * and the ones it belongs to (keys in its data-dg-of) with .is-hl; the rest fades (.dg-hl on the svg).
  */
 function initDiagramHover() {
   var hovered = null;
@@ -216,8 +217,11 @@ function initDiagramHover() {
     clear();
     if (!el)
       return;
-    var items = Array.prototype.slice.call(svg.querySelectorAll('[data-dg-key]')).filter(function (item) {
-      return item.getAttribute('data-dg-key') === key;
+    var owners = (el.getAttribute('data-dg-of') || '').split(' ').filter(Boolean);
+    var items = Array.prototype.slice.call(svg.querySelectorAll('[data-dg-key], [data-dg-of]')).filter(function (item) {
+      var itemKey = item.getAttribute('data-dg-key');
+      var itemOf = (item.getAttribute('data-dg-of') || '').split(' ');
+      return itemKey === key || itemOf.indexOf(key) !== -1 || (itemKey && owners.indexOf(itemKey) !== -1);
     });
     items.forEach(function (item) { item.classList.add('is-hl'); });
     svg.classList.add('dg-hl');

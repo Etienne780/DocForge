@@ -2555,8 +2555,9 @@ a canvas, estimated without one); `errors` = `{ line (1-based in the block, 0 = 
 `svg: null` shows the text as `pre.diagram__fallback`. Common properties `DIAGRAM_COMMON_PROPERTIES`,
 `getDiagramProperties(typeId)` for the completion. Cached in `codeBlockCache` (type, width, font, preview, props, text).
 No `style` attributes: colors via classes in `exportCss/Diagrams.css` (`.dg-c1`…`.dg-c8` set `--dg-c` from the
-palette). Elements with `data-dg-key` are one group: `initDiagramHover()` (SharedRuntime, preview + export) marks all
-with the same key (`.is-hl`) and fades the rest (`.dg-hl` on the svg). Native tooltips: `<title>` in the elements.
+palette). Hover: `initDiagramHover()` (SharedRuntime, preview + export) marks, for the hovered `data-dg-key`, every
+element with the same key, the elements whose `data-dg-of` lists it and the elements whose key is in the hovered
+`data-dg-of` (`.is-hl`), the rest fades (`.dg-hl` on the svg). Native tooltips: `<title>` in the elements.
 The export search doesn't mark hits inside an svg.
 
 `diagram:memory` (`MemoryDiagram.js`, `parseMemory(code)` -> `{ sections, groups, errors }`): one section per line
@@ -2567,6 +2568,15 @@ section goes above the bar (`.dg-mem-callout` + `.dg-mem-leader`, lanes from `pl
 line doesn't run through a lower label). Groups without `color=` get the palette colors not given with `color=`
 (`assignColors()`). Offsets
 `g.dg-mem-offsets` (overlapping labels left out, the row end always shown), legend `g.dg-legend` (`legend=off`).
+
+`diagram:sequence` (`SequenceDiagram.js`, `parseSequence(code)` -> `{ participants, events, blocks, errors }`):
+`participant`, messages `a (->|-->|->>|-->>|->x|-->x) b: text`, `note left of|right of|over a[, b]: text`,
+frames `loop|alt|opt text` / `else text` (only in `alt`) / `end` (unclosed ones end after the last line, with an error).
+`layoutColumns()`: boxes side by side, then the needs of message texts / notes / calls to itself push the columns
+apart (short spans first). Then one vertical pass sets the y of every event. Frames cover the lifelines of what is
+inside (+ padding per nested frame). Arrow heads are paths (no markers). Keys: participant box + lifeline `p<i>`,
+message `m<i>` with `data-dg-of="p<from> p<to>"`, notes `data-dg-of` of their participants; `.dg-seq-hit` is an
+invisible wide line for hovering a message.
 
 Sections (`::: Title` ... `:::`): collapsible area around any other elements. `extractSections` (after `tocs`, before
 `escape-html`) replaces a line `::: Title` by `\x06S<i>\x06Title` (`ctx.sections[i] = { open }`, `open` from the property

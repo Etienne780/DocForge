@@ -38,6 +38,38 @@ export default {
       de: 'Der Abschnitt beginnt innerhalb des vorherigen.'
     },
 
+    seqEmpty: {
+      en: 'No participants yet. One call per line, e.g. client -> server: GET /items',
+      de: 'Noch keine Teilnehmer. Ein Aufruf pro Zeile, z. B. client -> server: GET /items'
+    },
+
+    seqLine: {
+      en: 'Not readable. Expected: a -> b: text, participant, note, loop / alt / opt, else or end',
+      de: 'Nicht lesbar. Erwartet: a -> b: Text, participant, note, loop / alt / opt, else oder end'
+    },
+
+    seqParticipant: {
+      vars: ['name'],
+      en: 'The participant {name} is declared twice.',
+      de: 'Der Teilnehmer {name} ist doppelt angegeben.'
+    },
+
+    seqElse: {
+      en: 'else only works inside alt.',
+      de: 'else geht nur innerhalb von alt.'
+    },
+
+    seqEnd: {
+      en: 'end without an open loop, alt or opt.',
+      de: 'end ohne offenes loop, alt oder opt.'
+    },
+
+    seqUnclosed: {
+      vars: ['type'],
+      en: '{type} has no end, it ends after the last line.',
+      de: '{type} hat kein end, es endet nach der letzten Zeile.'
+    },
+
     memoryColor: {
       vars: ['max'],
       en: 'color= must be a palette color from 1 to {max}.',

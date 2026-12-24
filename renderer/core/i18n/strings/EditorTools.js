@@ -310,6 +310,11 @@ export default {
         en: 'Memory layout: bar of sections with offsets',
         de: 'Speicheraufteilung: Balken aus Abschnitten mit Offsets'
       },
+
+      sequence: {
+        en: 'Calls between participants over time',
+        de: 'Aufrufe zwischen Teilnehmern im Zeitverlauf'
+      },
     },
 
     // { ... } above a ```diagram:<type> block
@@ -358,6 +363,21 @@ export default {
       wrap: {
         en: 'New row every N units, e.g. 32',
         de: 'Neue Zeile alle N Einheiten, z. B. 32'
+      },
+
+      numbered: {
+        en: 'Numbers the calls',
+        de: 'Nummeriert die Aufrufe'
+      },
+
+      mirror: {
+        en: 'Participants also below',
+        de: 'Teilnehmer auch unten'
+      },
+
+      spacing: {
+        en: 'Space between the lines in px',
+        de: 'Abstand zwischen den Zeilen in px'
       },
     },
 

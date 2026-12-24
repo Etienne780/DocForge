@@ -319,6 +319,30 @@ group header color=2 Header data
 - \`group <name> [color=1-8] [text]\`: text of the group in the legend and its palette color.
 - Space between sections is shown as free. Sections must not overlap. \`#\` starts a comment line.
 
+\`diagram:sequence\`: calls between participants over time, one statement per line:
+
+\`\`\`\`md
+\`\`\`diagram:sequence
+participant client Client
+participant api "API Server"
+client -> api: GET /items
+alt found
+  api --> client: 200 OK
+else missing
+  api --> client: 404
+end
+client ->> api: event
+api -> api: refresh cache
+note over api: kept 5 min
+\`\`\`
+\`\`\`\`
+
+- \`participant <id> [name]\`: a participant and its shown name. Participants that are only used get created in the order they appear.
+- \`a -> b: text\` call, \`a --> b\` reply (dashed), \`a ->> b\` async (open arrow), \`a ->x b\` lost; \`-->>\` / \`-->x\` dashed. \`a -> a\` calls itself.
+- \`note left of a: text\`, \`note right of a: …\`, \`note over a: …\`, \`note over a, b: …\`.
+- \`loop text\`, \`alt text\` (with \`else text\` parts), \`opt text\` … \`end\`: a frame around the lines between, can be nested.
+- \`\\n\` in a text breaks the line. Ids are letters, digits, \`_\` and \`.\`. \`#\` starts a comment line.
+
 Embed properties (\`{...}\` directly in front of \`![\`):
 
 - \`width\` / \`height\`: px or %, e.g. \`width=300\`, \`width=50%\`.
@@ -438,6 +462,14 @@ Diagram properties (every type):
 | \`scale=size\\|equal\` | Width of a section by its length (default) or all the same width. |
 | \`legend=off\` | No legend. |
 | \`wrap=32\` | Starts a new row every N units (e.g. 32 bit per row of a header). |
+
+\`diagram:sequence\` properties:
+
+| Property | Effect |
+|---|---|
+| \`numbered\` | Numbers the calls. |
+| \`mirror\` | Shows the participants also below. |
+| \`spacing=16\` | Space between the lines in px. |
 
 Section properties:
 
