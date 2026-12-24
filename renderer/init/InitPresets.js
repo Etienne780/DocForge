@@ -2,10 +2,20 @@ import { DOC_THEME_PRESETS, DOC_THEME_PRESET_LANG_STYLES } from '@core/presets/D
 import { LANGUAGE_PRESETS } from '@core/presets/LanguagePresets/LanguagePresets';
 import { session } from '@core/SessionState.js';
 import { isDevelopment } from '@core/Platform.js';
+import { PROJECT_PRESETS } from '@core/presets/ProjectPresets.js';
 
-export function registerPresets() {
+export async function registerPresets() {
   registerLanguagePresets();
   registerDocThemesPresets();
+  await registerDevProjectPresets();
+}
+
+/** Dev only: import.meta.env.DEV is false in the release build, so the dev presets are not bundled. */
+async function registerDevProjectPresets() {
+  if (!import.meta.env.DEV)
+    return;
+  const { DEV_PROJECT_PRESETS } = await import('@core/presets/DevProjectPresets.js');
+  PROJECT_PRESETS.push(...DEV_PROJECT_PRESETS);
 }
 
 export function registerDocThemesPresets() {

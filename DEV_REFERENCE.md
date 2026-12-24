@@ -425,8 +425,11 @@ getAllProjectPresets()
 // -> [...built-in (builtIn: true), ...state.projectPresets (builtIn: false)]
 //    each: { id, name, description, builtIn, factory: () => Project }
 //    user presets: factory() unwraps preset.project (project envelope) with migrateProject
-//    built-ins with devOnly: true (PROJECT_PRESETS) are only listed when isDevelopment(),
-//    e.g. 'dev-test' (core/presets/DevTestProjectPreset.js): a project that uses every feature
+//    built-ins: PROJECT_PRESETS (core/presets/ProjectPresets.js): 'blank', 'example' (createExampleProject)
+//    dev presets (core/presets/DevProjectPresets.js) are added by registerPresets() only in dev
+//    (dynamic import behind import.meta.env.DEV, so not in the release build):
+//    'dev-test' (DevTestProjectPreset.js): uses every feature, incl. error cases
+//    'stress-test' (StressTestProjectPreset.js): seeded, generated, sizes as STRESS_* constants
 await createProjectPreset(project, { name, description? })  // saves a copy (wrapStoredProject(cleanExportProject)) as user template,
                                                        // asset bytes as blobs getPresetAssetPrefix(id); factory() reads them from there
 renameProjectPreset(id, name) / removeProjectPreset(id)  // remove also deletes the asset blobs
@@ -2050,7 +2053,7 @@ outside `A-Za-z0-9_-` become `_`, duplicates get `_2`, `_3`, …). All reference
 transitions, `innerStateId`, `includeStateId`, preset styles) are rewritten too. Renaming a state or
 rule in a preset changes its id, which breaks user styles that reference it.
 
-`registerPresets()` registers the languages before the doc themes, because built-in themes get their
+`registerPresets()` (async, awaited by `bootstrap()`) registers the languages before the doc themes, because built-in themes get their
 `settings.langStyleIds` from `DOC_THEME_PRESET_LANG_STYLES` (`core/presets/DocThemePresets.js`):
 theme id -> list of preferred style names, each language uses the first one it has (e.g. light themes
 use `Light+`). Languages without a match fall back to their first style.

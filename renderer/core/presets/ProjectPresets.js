@@ -1,5 +1,9 @@
 import { createProject, createTab, createNode } from '@data/ProjectManager.js';
-import { createDevTestProject } from '@core/presets/DevTestProjectPreset.js';
+import { NODE_TYPE } from '@data/NodeTypes.js';
+import { generateLinkId } from '@data/LinkManager.js';
+import { createTag } from '@data/TagManager.js';
+import { createAsset, setAssetBlob } from '@data/AssetManager.js';
+import { createExportProfile } from '@data/ExportProfileManager.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -11,391 +15,415 @@ const _preset = preset => Object.defineProperties(preset, {
   description: { get: () => t(`hub.presets.${preset.id}.description`), enumerable: true },
 });
 
+/** Built-in presets. In dev the dev presets are added at start (InitPresets). */
 export const PROJECT_PRESETS = [
   _preset({
     id: 'blank',
     factory: () => createProject(t('hub.presets.blank.projectName')),
   }),
   _preset({
-    id: 'css-reference',
-    factory: createDefaultProject,
-  }),
-  _preset({
-    id: 'dev-test',
-    devOnly: true,
-    factory: createDevTestProject,
+    id: 'example',
+    factory: createExampleProject,
   }),
 ];
 
 /**
- * Creates the default example project demonstrating the documentation
- * structure with real-world Markdown usage across multiple nodes.
+ * Example project: the documentation of a small weather station. Shows the features of
+ * DocForge in real use (diagrams, sections, trees, embeds, tags, links, node types, export profiles).
  * @returns {Object}
  */
-export function createDefaultProject() {
-  const project = createProject('CSS Reference');
+export function createExampleProject() {
+  const project = createProject('Weather Station Docs');
   project.session.builtIn = true;
 
-  // ── Root node: style attribute ──────────────────────────────────────────
-  const styleNode = createNode('style', `# style
+  _addAsset(project, 'logo.svg', EXAMPLE_LOGO_SVG, { width: 160, height: 160 });
+  _addAsset(project, 'station.svg', EXAMPLE_STATION_SVG, { width: 240, height: 320 });
+  _addAsset(project, 'config.json', EXAMPLE_CONFIG_JSON);
+  _addAsset(project, 'station-1.4.bin', _exampleFirmware());
 
-The \`style\` attribute applies inline CSS directly to an HTML element, bypassing the cascade.
+  project.settings.tags = [
+    createTag('intern', { color: '#d65a6a', description: 'Only for the team, not in the public docs' }),
+    createTag('beta', { color: '#c9a73e', description: 'Features of the beta firmware' }),
+  ];
 
-## Syntax
+  // ── Tab 1: Guide ─────────────────────────────────────────────────────────
+  const guideTab = project.tabs[0];
+  guideTab.name = 'Guide';
 
-\`\`\`html
-<element style="property: value; property: value;">
-\`\`\`
+  const welcome = createNode('Welcome', `# Weather Station
 
-## When to use inline styles
+{width=120 align=center}![Weather Station logo](assets/logo.svg)
 
-Use sparingly — inline styles carry the highest specificity and are hard to override:
+The **Skylark** station measures temperature, humidity and pressure and sends them to a gateway every minute.
+This project is an example: open any entry in the editor to see how it is written.
 
-- Dynamic values set via JavaScript
-- One-off overrides with no reusable intent
-- Email HTML (where external sheets are stripped)
+{style=card depth=2}
+[toc]
 
-> **Tip:** Prefer a CSS class for anything you might reuse more than once.
+## What you get
 
-## Specificity order
+{bullet=arrow,dash}
+- Measurements every 60 seconds
+  - Temperature, humidity, pressure
+  - Battery level
+- Up to 7 days of data in the station[^buffer]
+- Live values in the cloud dashboard
 
-| Source            | Specificity |
-|-------------------|-------------|
-| Inline \`style\`   | Highest     |
-| \`<style>\` block  | Medium      |
-| External sheet    | Lower       |
-| Browser default   | Lowest      |
+Look for the {height=18}![logo](assets/logo.svg) logo on the gateway box.
+
+## Before you start
+
+- [x] A gateway with network access
+- [x] Two AA batteries
+- [ ] An account for the cloud dashboard
+
+Start with [[quick-start]], then look at the [[config-options]].
+
+<!-- tag: intern -->
+> **Team note:** the dashboard account is created by support, see [[internal-notes]].
+<!-- /tag -->
+
+[^buffer]: The ring buffer holds 10 080 measurements, older ones are overwritten.
 `);
 
-  // ── Child: all attributes overview ─────────────────────────────────────
-  const allAttributesNode = createNode('all attributes', `# all attributes
+  const gettingStarted = createNode('Getting Started', `# Getting Started
 
-A quick reference of commonly used CSS properties available via the \`style\` attribute.
+Three steps: install the gateway, pair the station, check the first values.
 
-## Layout
+[toc]
+`, [
+    createNode('Installation', `# Installation
 
-| Property    | Type              | Description                        |
-|-------------|-------------------|------------------------------------|
-| \`display\`   | keyword           | Block, inline, flex, grid, …       |
-| \`position\`  | keyword           | static, relative, absolute, fixed  |
-| \`width\`     | \`<length>\` / %   | Element width                      |
-| \`height\`    | \`<length>\` / %   | Element height                     |
-| \`margin\`    | \`<length>\`       | Outer spacing (shorthand)          |
-| \`padding\`   | \`<length>\`       | Inner spacing (shorthand)          |
+{float=right width=120 caption="Skylark station"}![Station drawing](assets/station.svg)
 
-## Typography
+Install the gateway software on a Linux machine (a Raspberry Pi is enough):
 
-| Property       | Type              | Description             |
-|----------------|-------------------|-------------------------|
-| \`color\`        | \`<color>\`        | Text color              |
-| \`font-size\`    | \`<length>\`       | Font size               |
-| \`font-weight\`  | keyword / number  | Boldness                |
-| \`line-height\`  | number / \`<length>\` | Line spacing         |
-| \`text-align\`   | keyword           | left, center, right     |
+{copy label="Terminal"}
+\`\`\`sh
+curl -fsSL https://example.com/install.sh | sh
+sudo systemctl enable --now skylark-gateway
+\`\`\`
 
-## Visual
+After the install the folder looks like this:
 
-| Property      | Type        | Description             |
-|---------------|-------------|-------------------------|
-| \`background\`  | \`<color>\`  | Background shorthand    |
-| \`border\`      | shorthand   | Width, style, color     |
-| \`opacity\`     | 0–1         | Transparency            |
-| \`box-shadow\`  | shorthand   | Drop shadow             |
+{collapsed=1}
+\`\`\`tree
+/opt/skylark/
+  gateway/              # the service
+    config.json         # see Configuration
+    + certs/
+      ca.pem
+      gateway.pem
+  firmware/
+    station-1.4.bin     # newest station firmware
+  logs/
+\`\`\`
+
+## Pairing
+
+Hold the button below the antenna for three seconds:
+
+{clip=30%,0,40%,45% width=90 caption="Antenna and status LED"}![Station top](assets/station.svg)
+
+{direction=right edges=curved caption="Pairing"}
+\`\`\`diagram:flow
+press (Hold button) -> blink [LED blinks] -> scan <Gateway found?>
+scan ==> pair [[Pairing]]: yes
+pair -> done (Ready)
+scan -- wait [Wait 30 s]: no
+wait -> scan
+\`\`\`
+
+::: The LED does not blink
+- Check the batteries.
+- Hold the button a bit longer (up to 5 seconds).
+:::
+
+::: The gateway finds no station
+Move the station closer to the gateway, the radio reaches about 100 m through one wall.
+:::
+`),
+    createNode('Configuration', `# Configuration
+
+The gateway reads \`/opt/skylark/gateway/config.json\` at start:
+
+{lines=8 lang=json caption="gateway/config.json"}![config.json](assets/config.json)
+
+## Options {#options}
+
+{hover=row; striped; col 0: width=160; col 2: align=center}
+| Option | Meaning | Default |
+|--------|---------|---------|
+| \`interval\` | Seconds between two uploads | 60 |
+| \`api.url\` | Address of the cloud API | – |
+| \`api.token\` | Token of your account | – |
+| \`buffer\` | Keep data when offline | true |
+
+An option is read with {lang=js}\`config.get('api.url')\` in plugins.
+
+## Changes in 1.4
+
+{numbers}
+\`\`\`diff:json
+ {
+-  "interval": 120,
++  "interval": 60,
+   "buffer": true
+ }
+\`\`\`
+`),
+  ]);
+
+  const howItWorks = createNode('How It Works', `# How It Works
+
+The station and the gateway work in two loops: measuring and uploading.
+`, [
+    createNode('Measuring', `# Measuring
+
+{caption="Measuring cycle"}
+\`\`\`diagram:flow
+wake (Wake up) -> read [Read sensors] -> check <Values valid?>
+check --> read: no, retry
+group Radio {
+  pack [[Build packet]] -> send [Send]
+}
+check -> pack: yes
+send -> store [(Ring buffer)]
+store -> sleep (Sleep 60 s)
+\`\`\`
+
+The station sleeps most of the time, so two batteries last about a year.
+`),
+    createNode('Uploading', `# Uploading
+
+{numbered caption="Upload of one measurement" source}
+\`\`\`diagram:sequence
+participant st Station
+participant gw Gateway
+participant api "Cloud API"
+st ->> gw: radio packet
+gw -> gw: check CRC
+alt CRC ok
+  gw -> api: POST /v1/readings
+  api --> gw: 201 Created
+else CRC wrong
+  gw ->x st: dropped
+end
+loop every 10 min
+  gw -> api: GET /v1/config
+  api --> gw: 200 config
+end
+note over gw, api: TLS 1.3
+\`\`\`
+`),
+  ], { type: NODE_TYPE.MERGED });
+
+  const internalNotes = createNode('Internal Notes', `# Internal Notes
+
+This entry has the condition \`intern\`: exports with the profile "Public website" leave it out.
+
+- Support creates dashboard accounts by hand.
+- Test stations use the ids 200 to 255.
+
+<!-- tag: beta -->
+The beta firmware sends a second packet with the wind speed.
+<!-- /tag -->
+`, [], { tagExpression: 'intern' });
+
+  // replaces the entry of the default tab
+  guideTab.nodes = [welcome, gettingStarted, howItWorks, internalNotes];
+
+  // ── Tab 2: Reference ─────────────────────────────────────────────────────
+  const referenceTab = createTab('Reference', project);
+
+  const packet = createNode('Radio Packet', `# Radio Packet
+
+Every measurement is one packet of 16 bytes, all numbers little endian.
+
+{unit=B caption="Radio packet"}
+\`\`\`diagram:memory
+0  +1 head  Sync (0xA5)
+   +1 head  Station id
+   +2 head  Sequence
+   +2 data  Temperature
+   +2 data  Humidity
+   +4 data  Pressure
+14 +2 check CRC-16
+group head color=1 Header
+group data color=3 Measurements
+group check color=4 Check
+\`\`\`
+
+Bytes 12 and 13 are free for later versions.
+
+## Status byte
+
+The station id byte holds the status in its upper bits:
+
+{unit=bit offsets=dec scale=equal}
+\`\`\`diagram:memory
+0 +4 id    Station id
+  +1 flag  Battery low
+  +1 flag  Sensor fault
+  +2 mode  Mode
+group id color=1 Id
+group flag color=4 Flags
+group mode color=5 Mode
+\`\`\`
+
+## In C
+
+{copy numbers indent=4}
+\`\`\`c
+typedef struct {
+    uint8_t  sync;
+    uint8_t  station;
+    uint16_t sequence;
+    int16_t  temperature;   /* 0.01 °C */
+    uint16_t humidity;      /* 0.01 % */
+    uint32_t pressure;      /* Pa */
+    uint8_t  reserved[2];
+    uint16_t crc;
+} packet_t;
+\`\`\`
 `);
 
-  // ── Child: color ────────────────────────────────────────────────────────
-  const colorNode = createNode('color', `# color
+  const api = createNode('Cloud API', `# Cloud API
 
-Sets the foreground (text) color of an element.
+All calls need the header \`Authorization: Bearer <token>\`.
 
-## Syntax
+{hover=row; col 0: width=80 align=center; col 1: width=200}
+| Method | Path | Result |
+|--------|------|--------|
+| GET | \`/v1/readings\` | Measurements of a time range |
+| POST | \`/v1/readings\` | Stores one measurement |
+| GET | \`/v1/config\` | Settings of the gateway |
 
-\`\`\`css
-color: <color>;
-\`\`\`
-
-## Value formats
-
-| Format    | Example                       |
-|-----------|-------------------------------|
-| Keyword   | \`color: red;\`                |
-| Hex       | \`color: #e63946;\`            |
-| RGB       | \`color: rgb(230, 57, 70);\`   |
-| RGBA      | \`color: rgba(230, 57, 70, .5);\` |
-| HSL       | \`color: hsl(355, 78%, 56%);\` |
-| OKLCH     | \`color: oklch(60% 0.2 15);\`  |
-
-## Inheritance
-
-\`color\` is **inherited** — child elements adopt the parent's color unless they override it.
-
-\`\`\`html
-<!-- All children inherit red unless overridden -->
-<div style="color: red;">
-  <p>This text is red.</p>
-  <span style="color: blue;">This is blue.</span>
-</div>
-\`\`\`
-
-## Accessibility
-
-Ensure sufficient contrast between foreground and background.
-WCAG AA requires a ratio of at least **4.5 : 1** for body text.
-`);
-
-  // ── Child: font-size ────────────────────────────────────────────────────
-  const fontSizeNode = createNode('font-size', `# font-size
-
-Controls the size of text within an element.
-
-## Syntax
-
-\`\`\`css
-font-size: <length> | <percentage> | keyword;
-\`\`\`
-
-## Absolute length units
-
-\`\`\`css
-font-size: 16px;   /* pixels — most common */
-font-size: 1.2pt;  /* points — print contexts */
-\`\`\`
-
-## Relative length units
-
-\`\`\`css
-font-size: 1rem;   /* relative to :root font size */
-font-size: 1.25em; /* relative to parent font size */
-font-size: 2vw;    /* 2% of viewport width */
-\`\`\`
-
-## Keyword values
-
-| Keyword      | Approximate size |
-|--------------|-----------------|
-| \`xx-small\`  | ~9px             |
-| \`x-small\`   | ~10px            |
-| \`small\`     | ~13px            |
-| \`medium\`    | ~16px (default)  |
-| \`large\`     | ~18px            |
-| \`x-large\`   | ~24px            |
-| \`xx-large\`  | ~32px            |
-
-> **Best practice:** Use \`rem\` for font sizes to respect user browser settings.
-`);
-
-  styleNode.children.push(allAttributesNode, colorNode, fontSizeNode);
-  project.tabs[0].nodes.push(styleNode);
-
-  // ── Root node: Markdown editor features demo ────────────────────────────
-  const editorFeaturesNode = createNode('Editor Features', `# Editor Features
-
-This node demonstrates every Markdown element supported by this editor.
-Use it as a reference when writing documentation.
-
----
-
-## Inline formatting
-
-**Bold** is written with \`**double asterisks**\`.
-*Italic* is written with \`*single asterisks*\`.
-***Bold and italic*** combines both: \`***triple asterisks***\`.
-~~Strikethrough~~ uses \`~~tildes~~\`.
-
-Inline \`code\` is wrapped in single backticks.
-
----
-
-## Headings
-
-\`\`\`
-# H1 — document title
-## H2 — major section
-### H3 — subsection
-#### H4 — detail level
-\`\`\`
-
----
-
-## Lists
-
-### Unordered
-
-- First item
-- Second item
-  - Nested item
-  - Another nested item
-- Third item
-
-### Ordered
-
-1. Install dependencies
-2. Configure environment
-3. Run the dev server
-   1. Check the console for errors
-   2. Open localhost:3000
-
----
-
-## Code blocks
-
-\`\`\`javascript
-// Arrow function with default parameter
-const greet = (name = 'World') => \`Hello, \${name}!\`;
-
-console.log(greet('User')); // -> Hello, User!
-\`\`\`
-
-\`\`\`css
-/* Custom property with fallback */
-.button {
-  color: var(--color-accent, #6c47ff);
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
+{label="Response" copy}
+\`\`\`json
+{
+  "station": 12,
+  "time": "2026-05-01T12:00:00Z",
+  "temperature": 21.4,
+  "humidity": 48.2
 }
 \`\`\`
 
-\`\`\`html
-<button class="button" type="button">
-  Click me
-</button>
-\`\`\`
-
----
-
-## Blockquote
-
-> This is a blockquote. It can span multiple sentences.
-> Use it for tips, warnings, or notable quotes.
-
----
-
-## Table
-
-| Feature                  | Supported | Planned | Notes                    |
-|--------------------------|-----------|---------|--------------------------|
-| Bold / Italic            | ✓         |         | Standard Markdown        |
-| Tables                   | ✓         |         | GFM-style                |
-| Code blocks              | ✓         |         |                          |
-| Code Syntax Highlighting | —         | yes     |                          |
-| Images                   | —         | yes     | Not supported inline     |
-| Diagrams                 | —         | yes     |                          |
-
----
-
-## Link
-
-[Visit MDN Web Docs](https://developer.mozilla.org)
-
----
-
-## Horizontal rule
-
-Produced with \`---\` on its own line (shown above and below this section).
-
----
-
-*End of Editor Features demo.*
+<!-- tag: beta -->
+::: Beta: wind speed
+\`GET /v1/readings?fields=wind\` also returns the wind speed in m/s.
+:::
+<!-- /tag -->
 `);
 
-  project.tabs[0].nodes.push(editorFeaturesNode);
+  const errors = createNode('Error Codes', `# Error Codes
 
-  // ── Second tab: Selectors reference ────────────────────────────────────
-  const selectorsTab = createTab('Selectors', project);
+The LED of the station blinks the code.
 
-  const basicSelectorsNode = createNode('Basic Selectors', `# Basic Selectors
-
-CSS selectors target which HTML elements a rule applies to.
-
-## Element selector
-
-Matches every element of that tag name.
-
-\`\`\`css
-p { color: #333; }
-\`\`\`
-
-## Class selector
-
-Matches any element with the given class. Prefixed with \`.\`.
-
-\`\`\`css
-.card { border-radius: 8px; }
-\`\`\`
-
-## ID selector
-
-Matches a single element by its unique ID. Prefixed with \`#\`.
-
-\`\`\`css
-#header { position: sticky; top: 0; }
-\`\`\`
-
-## Universal selector
-
-Matches every element. Use carefully — it has performance implications.
-
-\`\`\`css
-* { box-sizing: border-box; }
-\`\`\`
-
-## Specificity comparison
-
-| Selector type | Specificity value |
-|---------------|-------------------|
-| ID            | 1-0-0             |
-| Class         | 0-1-0             |
-| Element       | 0-0-1             |
-| Universal     | 0-0-0             |
+{hover=row,col; striped; row 3: hl; col 0: width=80 align=center}
+| Code | Meaning | What to do |
+|------|---------|------------|
+| 1 | No gateway | Check that the gateway runs |
+| 2 | Weak signal | Move the station closer |
+| 3 | Sensor fault | Contact support |
+| 4 | Battery low | Change the batteries |
 `);
 
-  const combinatorsNode = createNode('Combinators', `# Combinators
+  const appendix = createNode('Appendix', '', [
+    createNode('Glossary', `# Glossary
 
-Combinators define the relationship between selectors.
+## CRC {#crc}
 
-## Descendant (\` \`)
+Check sum at the end of a [[radio-packet]]. A packet with a wrong CRC is dropped.
 
-Matches elements nested anywhere inside the parent.
+## Gateway {#gateway}
 
-\`\`\`css
-/* Any <a> inside .nav, regardless of nesting depth */
-.nav a { color: white; }
-\`\`\`
+The machine that receives the packets and sends them to the cloud.
 
-## Child (\`>\`)
+## RSSI {#rssi}
 
-Matches only **direct** children.
+Signal strength in dBm. Above -90 dBm the connection is stable.
+`),
+    createNode('Firmware', `# Firmware
 
-\`\`\`css
-ul > li { list-style: none; }
-\`\`\`
+The newest firmware for the station: [station-1.4.bin](assets/station-1.4.bin)
 
-## Adjacent sibling (\`+\`)
+![Firmware 1.4](assets/station-1.4.bin)
 
-Matches the element immediately **after** the first.
+The gateway updates the stations by itself, see [[crc|why the packets are checked]].
+`),
+  ], { type: NODE_TYPE.FOLDER });
 
-\`\`\`css
-h2 + p { margin-top: 0; }
-\`\`\`
+  referenceTab.nodes.push(packet, api, errors, appendix);
 
-## General sibling (\`~\`)
+  project.links = [
+    _link('quick-start', 'Installation', gettingStarted.children[0].id),
+    _link('config-options', 'configuration options', gettingStarted.children[1].id, 'options'),
+    _link('internal-notes', 'Internal Notes', internalNotes.id),
+    _link('radio-packet', 'radio packet', packet.id),
+    _link('crc', 'CRC', appendix.children[0].id, 'crc'),
+  ];
 
-Matches **all** subsequent siblings.
-
-\`\`\`css
-h2 ~ p { color: #555; }
-\`\`\`
-
----
-
-> **Memory aid:** Think of \`>\` as "direct child", \`+\` as "next door", and \`~\` as "all neighbors after".
-`);
-
-  basicSelectorsNode.children.push(combinatorsNode);
-  selectorsTab.nodes.push(basicSelectorsNode);
+  project.exportProfiles = [
+    createExportProfile('Public website', { format: 'html', tags: [] }),
+    createExportProfile('Team handbook (PDF)', { format: 'pdf', tags: ['beta', 'intern'], options: { header: true } }),
+  ];
 
   return project;
 }
+
+function _link(slug, name, nodeId, anchor = null) {
+  return { id: generateLinkId(), slug, name, target: { nodeId, anchor }, refs: [] };
+}
+
+/** Adds a generated file (bytes in memory, written on the first save). */
+function _addAsset(project, name, data, meta = {}) {
+  const asset = createAsset({ name, meta });
+  const blob = new Blob([data], { type: asset.mime });
+  asset.size = blob.size;
+  project.assets.push(asset);
+  setAssetBlob(project, asset.id, blob);
+  return asset;
+}
+
+function _exampleFirmware() {
+  const bytes = new Uint8Array(4096);
+  for (let i = 0; i < bytes.length; i++)
+    bytes[i] = (i * 31 + 7) & 0xff;
+  return bytes;
+}
+
+const EXAMPLE_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <circle cx="80" cy="80" r="76" fill="#1d2a3a"/>
+  <circle cx="62" cy="62" r="24" fill="#f2c14e"/>
+  <path d="M44 112a22 22 0 0 1 8-42 30 30 0 0 1 56 4 20 20 0 0 1 8 38z" fill="#e8eef5"/>
+  <path d="M58 124l-6 12M80 124l-6 12M102 124l-6 12" stroke="#78a8ff" stroke-width="6" stroke-linecap="round"/>
+</svg>
+`;
+
+const EXAMPLE_STATION_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="320" viewBox="0 0 240 320">
+  <rect width="240" height="320" rx="16" fill="#eef2f6"/>
+  <rect x="112" y="120" width="16" height="180" fill="#8a96a3"/>
+  <rect x="60" y="40" width="120" height="96" rx="12" fill="#ffffff" stroke="#3a4a5c" stroke-width="4"/>
+  <path d="M72 64h96M72 84h96M72 104h96" stroke="#3a4a5c" stroke-width="4"/>
+  <circle cx="168" cy="48" r="6" fill="#57b26b"/>
+  <path d="M120 40V12" stroke="#3a4a5c" stroke-width="4"/>
+  <circle cx="120" cy="10" r="6" fill="#d65a6a"/>
+  <rect x="80" y="296" width="80" height="12" rx="4" fill="#3a4a5c"/>
+</svg>
+`;
+
+const EXAMPLE_CONFIG_JSON = `{
+  "interval": 60,
+  "buffer": true,
+  "api": {
+    "url": "https://api.example.com",
+    "token": "<your token>"
+  },
+  "stations": [12, 13, 14],
+  "log": { "level": "info", "file": "/opt/skylark/logs/gateway.log" }
+}
+`;
 
 /**
  * Creates a dedicated showcase project that renders every visual aspect
@@ -469,7 +497,7 @@ Regular body text follows the blockquote, showing the vertical spacing (\`theme.
 | \`blockquoteMargin\`      | Outer vertical spacing               |
 `);
 
-  typographyTab.nodes.push(headingsNode, bodyTextNode, blockquoteNode);
+  typographyTab.nodes = [headingsNode, bodyTextNode, blockquoteNode];
 
   // ── Tab 2: Code ─────────────────────────────────────────────────────────
   const codeTab = createTab('Code Blocks', project);
@@ -540,7 +568,43 @@ echo "Build complete"
 | \`syntaxPunctuation\`    | Color for brackets and braces         |
 `);
 
-  codeTab.nodes.push(codeBlockNode);
+  const codeExtrasNode = createNode('Diff, Guides & Labels', `# Diff, Guides & Labels
+
+## Diff — code-diff-add, code-diff-removed
+
+{numbers}
+\`\`\`diff:js
+ function total(items) {
+-  return items.reduce((a, b) => a + b);
++  return items.reduce((sum, item) => sum + item.price, 0);
+ }
+\`\`\`
+
+## Indent guides — code-indent-guide
+
+{indent=2 copy}
+\`\`\`json
+{
+  "server": {
+    "port": 8080,
+    "routes": {
+      "/": "index.html"
+    }
+  }
+}
+\`\`\`
+
+## Language tag — code-tag-text
+
+{label="Terminal"}
+\`\`\`sh
+npm run build
+\`\`\`
+
+Inline code with a language: {lang=js}\`const answer = 42;\`
+`);
+
+  codeTab.nodes.push(codeBlockNode, codeExtrasNode);
 
   // ── Tab 3: Lists & Tables ───────────────────────────────────────────────
   const listsTab = createTab('Lists & Tables', project);
@@ -563,6 +627,26 @@ echo "Build complete"
    1. Sub-step A
    2. Sub-step B
 3. Third step
+
+## Check marks — checkbox
+
+- [x] Done
+- [ ] Open
+1. [x] Also in ordered lists
+
+## Bullet styles — bullet
+
+{bullet=square,dash,arrow}
+- Square
+  - Dash
+    - Arrow
+
+## Footnotes — footnote
+
+A sentence with a footnote[^1] and a second one[^2].
+
+[^1]: The reference and the list below use the footnote color.
+[^2]: The text also shows on hover.
 
 ---
 
@@ -598,6 +682,16 @@ Body rows alternate with \`theme.tableRowBackground\` and \`theme.tableRowAltBac
 | Apple        | Banana       | Cherry        |
 | Dog          | Elephant     | Fox           |
 | 1            | 2            | 3             |
+
+## Highlights — table-highlight, table-hover, table-stripe
+
+{hover=row,col; striped; row 2: hl; col 3: hl}
+| Region  | Q1  | Q2  | Q3  | Q4  |
+|---------|----:|----:|----:|----:|
+| North   | 120 | 135 | 150 | 160 |
+| South   | 98  | 110 | 125 | 140 |
+| East    | 143 | 150 | 149 | 170 |
+| West    | 87  | 95  | 101 | 120 |
 
 ## Wide table (tests horizontal overflow / scroll)
 
@@ -730,7 +824,153 @@ Hidden until the title is clicked.
 :::
 `);
 
-  layoutTab.nodes.push(dividerNode, linksNode, sectionsNode);
+  const treeNode = createNode('Trees', `# Trees
+
+{collapsible}
+\`\`\`tree
+src/                # sources
+  core/
+    Parser.js
+    Builder.js
+  + assets/
+    logo.svg
+  ! config/
+    app.json
+README.md
+\`\`\`
+`);
+
+  const tocNode = createNode('Table of Contents', `# Table of Contents
+
+The styles of \`[toc]\` use toc-background and toc-text of the export page as well as the accent.
+
+{style=card depth=2}
+[toc]
+
+## Card style
+
+{style=tree numbered}
+[toc]
+
+## Tree style
+
+{style=outline}
+[toc]
+
+## Outline style
+
+{style=leader title="Leader style"}
+[toc]
+
+## Leader style
+`);
+
+  const embedNode = createNode('Embeds', `# Embeds
+
+{width=120 align=center caption="Image with caption"}![Sample image](assets/sample.svg)
+
+{float=right width=80}![Floating image](assets/sample.svg)
+A floating image lets the text flow around it. Lorem ipsum dolor sit amet, consectetur adipiscing elit,
+sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Inline: {height=16}![icon](assets/sample.svg) in a line.
+
+{lines=4 lang=json caption="Text excerpt"}![sample.json](assets/sample.json)
+
+![Card for other files](assets/sample.bin)
+`);
+
+  layoutTab.nodes.push(dividerNode, linksNode, sectionsNode, treeNode, tocNode, embedNode);
+
+  _addAsset(project, 'sample.svg', EXAMPLE_LOGO_SVG, { width: 160, height: 160 });
+  _addAsset(project, 'sample.json', EXAMPLE_CONFIG_JSON);
+  _addAsset(project, 'sample.bin', _exampleFirmware());
+
+  // ── Tab 5: Diagrams ─────────────────────────────────────────────────────
+  const diagramTab = createTab('Diagrams', project);
+
+  const memoryNode = createNode('Memory', `# Memory Diagram
+
+Lines, boxes and text use diagram-line, diagram-box, diagram-box-border and diagram-text.
+The groups use the palette diagram-color-1 to diagram-color-8.
+
+{unit=B}
+\`\`\`diagram:memory
+0 +4 c1 Color 1
+  +4 c2 Color 2
+  +4 c3 Color 3
+  +4 c4 Color 4
+  +4 c5 Color 5
+  +4 c6 Color 6
+  +4 c7 Color 7
+  +4 c8 Color 8
+  +4 -  No group
+40 +4 -  After free space
+group c1 color=1 diagram-color-1
+group c2 color=2 diagram-color-2
+group c3 color=3 diagram-color-3
+group c4 color=4 diagram-color-4
+group c5 color=5 diagram-color-5
+group c6 color=6 diagram-color-6
+group c7 color=7 diagram-color-7
+group c8 color=8 diagram-color-8
+\`\`\`
+`);
+
+  const sequenceNode = createNode('Sequence', `# Sequence Diagram
+
+Notes use diagram-note, the frames diagram-box-border.
+
+{numbered mirror caption="Caption below the diagram"}
+\`\`\`diagram:sequence
+participant user User
+participant app App
+participant db Database
+user -> app: open page
+alt cached
+  app --> user: cached page
+else not cached
+  app ->> db: query
+  db --> app: rows
+  app --> user: page
+end
+note over app, db: diagram-note
+\`\`\`
+`);
+
+  const flowNode = createNode('Flow', `# Flow Diagram
+
+Every group frame takes the next palette color.
+
+{direction=right}
+\`\`\`diagram:flow
+group One {
+  a (Rounded)
+}
+group Two {
+  b [Box]
+}
+group Three {
+  c <Decision>
+}
+group Four {
+  d [[Subprocess]]
+}
+group Five {
+  e [(Database)]
+}
+group Six {
+  f [Box]
+}
+group Seven {
+  g [Box]
+}
+group Eight {
+  h [Box]
+}
+a -> b ==> c --> d -- e <-> f -> g -> h
+\`\`\`
+`);
+
+  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode);
 
   return project;
 }

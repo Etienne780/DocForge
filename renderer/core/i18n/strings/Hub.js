@@ -187,29 +187,16 @@ export default {
       },
     },
 
-    'css-reference': {
+    example: {
 
       name: {
-        en: 'CSS Reference',
-        de: 'CSS-Referenz'
+        en: 'Example Project',
+        de: 'Beispielprojekt'
       },
 
       description: {
-        en: 'Example project with Markdown structure',
-        de: 'Beispielprojekt mit Markdown-Struktur'
-      },
-    },
-
-    'dev-test': {
-
-      name: {
-        en: 'DocForge Test Project',
-        de: 'DocForge-Testprojekt'
-      },
-
-      description: {
-        en: 'Dev only: uses every feature of DocForge',
-        de: 'Nur für Entwickler: nutzt jede Funktion von DocForge'
+        en: 'Documentation of a weather station that shows what DocForge can do',
+        de: 'Doku einer Wetterstation, die zeigt, was DocForge kann'
       },
     },
   },

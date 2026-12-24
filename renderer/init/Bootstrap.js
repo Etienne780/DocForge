@@ -78,7 +78,7 @@ export async function bootstrap() {
   registerGlobalEvents();
   registerKeyboardShortcuts();
   initCommands();
-  registerPresets();
+  await registerPresets();
   
   initSharedModals();
   initTutorials();

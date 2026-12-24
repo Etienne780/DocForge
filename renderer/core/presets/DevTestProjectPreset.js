@@ -9,6 +9,11 @@
 //  - Code blocks: languages, diff, diff:lang, unknown tags, nested fences,
 //    code properties (copy, numbers, label, indent), inline highlighted code
 //  - Sections (::: Title ... :::): collapsed / open, nested, unclosed, stray close
+//  - Lists (bullets, check marks, auto numbers), footnotes, trees, toc styles
+//  - Diagrams (memory, sequence, flow) with every property and error cases
+//  - Assets + embeds (image, text, card, clip, fit, float, inline, missing, remote)
+//  - Tags: project list, regions (nested, inline, invalid), node conditions
+//  - Export profiles (every format, scope and split)
 //  - Node types: page, folder, merged (embed + separate), deep nesting
 //  - Reference links + anchors, incl. broken / unknown / missing anchors
 //  - Several tabs: an empty tab, names that need a filesystem-safe slug
@@ -20,6 +25,9 @@ import { NODE_TYPE, NODE_MERGE_MODE } from '@data/NodeTypes.js';
 import { generateLinkId } from '@data/LinkManager.js';
 import { createDocTheme, modifyThemeValue } from '@data/DocThemeManager.js';
 import { findSyntaxDefinitionByAlias, getHighlightStylesForLang } from '@data/SyntaxDefinitionManager.js';
+import { createTag } from '@data/TagManager.js';
+import { createAsset, setAssetBlob } from '@data/AssetManager.js';
+import { createExportProfile } from '@data/ExportProfileManager.js';
 
 export function createDevTestProject() {
   const project = createProject('DocForge Test Project');
@@ -35,12 +43,18 @@ export function createDevTestProject() {
   const { nodes: linkNodes, targets } = _createLinkNodes();
   linksTab.nodes = linkNodes;
 
+  const featuresTab = createTab('Features', project);
+  featuresTab.nodes = _createFeatureNodes();
+
   createTab('Empty Tab', project);
 
   const specialTab = createTab('Special / Chars: *?"<>|', project);
   specialTab.nodes = _createSpecialNameNodes();
 
   project.links = _createLinks(project, targets);
+  project.settings.tags = _createTags();
+  _createAssets(project);
+  project.exportProfiles = _createExportProfiles(project);
 
   const themes = _createThemes();
   project.themes = themes;
@@ -422,6 +436,407 @@ Last text.
 `);
 
   return [text, lists, tables, code, sections];
+}
+
+// ─── Features (lists, trees, toc, diagrams, embeds, tags) ───────────────────
+
+function _createFeatureNodes() {
+  const lists = createNode('Lists & Checks', `# Lists & Checks
+
+{bullet=dash}
+- Dash
+  - Dash on every level
+
+{bullet=disc,circle,square,dash,arrow,none}
+- disc
+  - circle
+    - square
+      - dash
+        - arrow
+          - none
+            - disc again
+
+{bullet=nope}
+- Invalid bullet value is ignored
+
+- [x] Checked
+- [ ] Unchecked
+  - [x] Nested checked
+1. [x] Ordered checked
+2. [ ] Ordered unchecked
+
+Inline a[x]b and a[ ]b, escaped \\[ ] stays text, [x](https://example.com) is a link.
+
+n. Auto number
+n. Next auto number
+7. Written number
+n. After written number
+
+Footnotes[^a] in order of use[^b], reused[^a], unknown[^missing].
+
+[^b]: Second footnote, defined first.
+[^a]: First footnote with **bold** and \`code\`.
+[^unused]: Never used, not listed.
+`);
+
+  const trees = createNode('Trees', `# Trees
+
+\`\`\`tree
+src/              # sources
+  core/
+    Parser.js     # comment
+  + assets/
+    logo.png
+README.md
+\`\`\`
+
+{collapsible}
+\`\`\`tree
++ collapsed/
+  a.txt
+- open/
+  b.txt
+! fixed/
+  c.txt
+\`\`\`
+
+{collapsed=1}
+\`\`\`tree
+level1/
+  level2/
+    level3/
+      file.txt
+\`\`\`
+
+From the tree command:
+
+\`\`\`tree
+.
+├── package.json
+├── src
+│   ├── index.js
+│   └── util
+│       └── math.js
+└── README.md
+\`\`\`
+
+Pipe prefixes and tabs (tab size 4):
+
+\`\`\`tree
+root/
+|-a.txt
+|-sub/
+|-|-b.txt
+	tabbed/
+		deep.txt
+\`\`\`
+
+Empty tree:
+
+\`\`\`tree
+\`\`\`
+`);
+
+  const toc = createNode('TOC Styles', `# TOC Styles
+
+[toc]
+
+## Default {#toc-default}
+
+{style=card depth=2 title="Card, depth 2"}
+[toc]
+
+### Card
+
+{style=tree numbered}
+[toc]
+
+### Tree numbered
+
+{style=outline depth=3}
+[toc]
+
+#### Outline
+
+{style=leader}
+[toc]
+
+## Leader
+
+{style=nope depth=99}
+[toc]
+
+## Invalid values are ignored
+`);
+
+  const diagrams = createNode('Diagrams', `# Diagrams
+
+## Memory
+
+{unit=B offsets=hex caption="Memory with caption" source}
+\`\`\`diagram:memory
+# comment line
+0x0000 +16  header  File header
+       +4   header  Version
+       +236 data    Payload
+0x0100 ..0x0104 check CRC32
+0b1_0000_0100 +0x10 -  Binary start, no group
+group header color=2 Header data
+group data Payload text
+\`\`\`
+
+{unit=bit wrap=32 offsets=dec legend=off}
+\`\`\`diagram:memory
++4  ver   Version
++4  ihl   IHL
++8  tos   TOS
++16 len   Total length
++16 id    Identification
++3  flags Flags
++13 frag  Fragment offset
+\`\`\`
+
+{scale=equal offsets=none width=300 align=right}
+\`\`\`diagram:memory
++1 a Small
++1000 b Large
+\`\`\`
+
+## Sequence
+
+{numbered mirror spacing=24}
+\`\`\`diagram:sequence
+participant a Alice
+participant b "Bob Builder"
+a -> b: call
+b --> a: reply
+a ->> b: async
+a ->x b: lost
+b -->> a: dashed async
+b -->x a: dashed lost
+a -> a: self\\nwith break
+note left of a: left
+note right of b: right
+note over a, b: over both
+loop retry
+  opt optional
+    alt ok
+      b --> a: fine
+    else fail
+      b --> a: error
+    end
+  end
+end
+c -> a: implicit participant
+\`\`\`
+
+## Flow
+
+{direction=right edges=straight spacing=48}
+\`\`\`diagram:flow
+start (Start) -> input [Read\\ninput] -> check <Valid?>
+check --> input: no
+check -.-> skip [Skip]
+group Backend {
+  save [[Save]] -> db [(Database)]
+  group Cache {
+    cache [Cache]
+  }
+  db ==> cache
+}
+check -> save: yes
+cache -> done (Done)
+a <-> b
+b -- c
+group Tools: a, b
+done -> done: retry
+\`\`\`
+
+{edges=curved}
+\`\`\`diagram:flow
+x -> y -> z -> x
+\`\`\`
+
+## Errors
+
+\`\`\`diagram:memory
+0 +8 a First
+4 +8 b Overlaps
+nonsense line
++x c Bad length
+group a color=9 Bad color
+\`\`\`
+
+\`\`\`diagram:sequence
+a -> b: ok
+alt never closed
+a ~> b: bad arrow
+end
+end
+\`\`\`
+
+\`\`\`diagram:flow
+a -> -> b
+group Open {
+a -> b
+\`\`\`
+
+Empty:
+
+\`\`\`diagram:memory
+\`\`\`
+
+Unknown type (normal code block):
+
+\`\`\`diagram:nope
+a -> b
+\`\`\`
+`);
+
+  const embeds = createNode('Embeds', `# Embeds
+
+{width=50% caption="Image, 50 %"}![Image](assets/test-image.svg)
+
+{width=200 height=100 fit=cover align=right}![Cover](assets/test-image.svg)
+
+{width=200 height=100 fit=contain align=center}![Contain](assets/test-image.svg)
+
+{clip=0,0,50%,50% width=120}![Clip](assets/test-image.svg)
+
+{float=left width=80}![Float left](assets/test-image.svg)
+Text flowing around a left float. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco.
+
+Inline {height=16}![icon](assets/test-image.svg) and {display=block width=40}![block](assets/test-image.svg) in a line.
+
+{lines=6 lang=json caption="Text excerpt"}![JSON](assets/test-data.json)
+
+{lines=2}![Code without lang](assets/test-code.cpp)
+
+{as=text}![Image as text](assets/test-image.svg)
+
+{as=card}![Image as card](assets/test-image.svg)
+
+![Binary card](assets/test-binary.bin)
+
+![Name with spaces](<assets/name with spaces.txt>)
+
+![Escaped spaces](assets/name%20with%20spaces.txt)
+
+[Link to a file](assets/test-binary.bin)
+
+![Missing asset](assets/does-not-exist.png)
+
+![Remote image](https://example.com/image.png)
+
+{width=nope clip=bad}![Invalid props](assets/test-image.svg)
+`);
+
+  const tags = createNode('Tag Regions', `# Tag Regions
+
+<!-- tag: intern -->
+Only intern.
+
+<!-- tag: beta -->
+Intern and beta (nested).
+<!-- /tag -->
+<!-- /tag -->
+
+Text with <!-- tag: beta && !intern -->an inline part<!-- /tag --> in a sentence.
+
+<!-- tag: (intern || beta) && !legacy -->
+::: Section inside a tag region
+Content.
+:::
+<!-- /tag -->
+
+<!-- tag: unknownTag -->
+Uses a tag that is not in the project list.
+<!-- /tag -->
+
+<!-- tag: intern && -->
+Invalid expression.
+<!-- /tag -->
+
+\`\`\`
+<!-- tag: intern --> inside code is text
+\`\`\`
+
+<!-- /tag -->
+Stray close above.
+
+<!-- tag: beta -->
+Unclosed region until the end of the entry.
+`);
+
+  const conditions = createNode('Node Conditions', `# Node Conditions
+
+Children have conditions on the entry.
+`, [
+    createNode('Intern Only', '# Intern Only\n\nCondition `intern`.\n', [
+      createNode('Inherits Intern', '# Inherits Intern\n\nNo own condition, inherits `intern`.\n'),
+      createNode('Does Not Inherit', '# Does Not Inherit\n\nCondition `beta`, inheritTags off.\n', [], { tagExpression: 'beta', inheritTags: false }),
+    ], { tagExpression: 'intern' }),
+    createNode('Beta Not Propagated', '# Beta Not Propagated\n\nCondition `beta`, propagateTags off.\n', [
+      createNode('Free Child', '# Free Child\n\nParent condition does not apply.\n'),
+    ], { tagExpression: 'beta', propagateTags: false }),
+    createNode('Complex Condition', '# Complex Condition\n\n`(intern || beta) && !legacy`.\n', [], { tagExpression: '(intern || beta) && !legacy' }),
+    createNode('Unknown Tag Condition', '# Unknown Tag Condition\n\nUses `ghost`, not in the project list.\n', [], { tagExpression: 'ghost' }),
+  ]);
+
+  return [lists, trees, toc, diagrams, embeds, tags, conditions];
+}
+
+function _createTags() {
+  return [
+    createTag('intern', { color: '#d65a6a', description: 'Internal docs' }),
+    createTag('beta', { color: '#c9a73e' }),
+    createTag('legacy', { description: 'No color' }),
+    createTag('unused', { color: '#4f8fd8', description: 'Not used anywhere' }),
+  ];
+}
+
+const DEV_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 200 120">
+  <rect width="200" height="120" fill="#4f8fd8"/>
+  <rect x="100" width="100" height="60" fill="#e0864a"/>
+  <rect y="60" width="100" height="60" fill="#57b26b"/>
+  <circle cx="100" cy="60" r="24" fill="#ffffff"/>
+</svg>
+`;
+
+function _createAssets(project) {
+  const add = (name, data, meta = {}) => {
+    const asset = createAsset({ name, meta });
+    const blob = new Blob([data], { type: asset.mime });
+    asset.size = blob.size;
+    project.assets.push(asset);
+    setAssetBlob(project, asset.id, blob);
+  };
+  const binary = new Uint8Array(1024).map((_, i) => (i * 13) & 0xff);
+
+  add('test-image.svg', DEV_IMAGE_SVG, { width: 200, height: 120 });
+  add('test-data.json', '{\n  "name": "test",\n  "values": [1, 2, 3],\n  "nested": { "ok": true },\n  "more": null,\n  "last": "line"\n}\n');
+  add('test-code.cpp', '#include <vector>\n\nint main() {\n  std::vector<int> v{1, 2, 3};\n  return 0;\n}\n');
+  add('test-binary.bin', binary);
+  add('name with spaces.txt', 'A file name with spaces.\nSecond line.\n');
+  add('unused-asset.txt', 'Not embedded anywhere.\n');
+}
+
+function _createExportProfiles(project) {
+  const tab = name => project.tabs.find(t => t.name === name);
+  const features = tab('Features');
+  return [
+    createExportProfile('HTML, everything', { format: 'html' }),
+    createExportProfile('HTML per tab, public', { format: 'html', split: 'perTab', tags: [], options: { includeIndex: true } }),
+    createExportProfile('PDF intern, landscape', {
+      format: 'pdf', tags: ['intern'],
+      options: { pageSize: 'A5', landscape: true, header: true, pageBreak: 'entry', refPages: true },
+    }),
+    createExportProfile('Features tab only', { format: 'html', scope: { mode: 'tab', tabId: features.id } }),
+    createExportProfile('One entry', { format: 'pdf', scope: { mode: 'entry', tabId: features.id, nodeId: features.nodes[3].id } }),
+    createExportProfile('Project copy without empty tab', { format: 'project', scope: { mode: 'project', excludedTabIds: [tab('Empty Tab').id] } }),
+    createExportProfile('Folder export', { format: 'folder', fileName: 'dev-test-folder' }),
+  ];
 }
 
 // ─── Structure (node types) ─────────────────────────────────────────────────

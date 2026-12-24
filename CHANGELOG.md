@@ -79,6 +79,7 @@
 - Removing a project from the recent projects now also deletes its backups, and backups of projects that are no longer in the recent projects are deleted after 30 days
 - Lists such as the doc editor sidebar and the tab manager now scroll on their own when you drag an entry to their top or bottom edge
 - `Escape` while dragging now cancels it and puts everything back, whether you move entries in a list, resize a panel, pick a color or move the image clip
+- The CSS Reference template in the project hub was replaced by an example project that shows what DocForge can do, with diagrams, embedded images, tags and more
 
 ### Fixes
 - Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview
@@ -134,6 +135,7 @@
 - Name validation: `validateName()` / `VALIDATION_TYPE` / `VALIDATION_CODE` in `Validations.js` (rules per type, message per error code), used by every name field; `bindNameValidation()` in `BaseModals.js`; name regexes of tags, link slugs and token types moved there; removed `isNameValid()`, `getValidation()`, `getValidationError()`, `isValidTokenTypeName()`
 - File dialogs and desktop file access moved from `Platform.js` (now without imports) to `PlatformFiles.js`; shared helpers `getFileExtension()` (`Path.js`), `clamp()`, `toHexColor()` (`Common.js`) replace local copies
 - The web version can now store much larger projects, templates and backups, it is no longer limited by the small browser storage
+- Dev presets (`DevProjectPresets.js`, new generated `StressTestProjectPreset.js`) are loaded with a dynamic import only in dev and are no longer in the release build; `registerPresets()` is async
 
 ## Version 2.5.0 — 2026-11-28
 
