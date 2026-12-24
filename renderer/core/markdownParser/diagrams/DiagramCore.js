@@ -52,6 +52,8 @@ const DEFAULT_DIAGRAM_WIDTH = 720;
 const MIN_DIAGRAM_WIDTH = 160;
 /** Diagram text relative to the body font size. */
 const DIAGRAM_FONT_SCALE = 0.85;
+// a wider diagram shrinks down to this part of its size, below it scrolls
+const DIAGRAM_MIN_SCALE = 0.75;
 
 /** @type {Map<string, DiagramType>} */
 const _types = new Map();
@@ -178,7 +180,7 @@ function _buildFigure(typeId, { svg, errors }, block, props, { fontFamily, fontS
     classes.push(`diagram--align-${props.align}`);
 
   const body = svg
-    ? svg.replace('<svg ', `<svg class="diagram__svg" font-family="${escapeHTML(fontFamily)}" font-size="${fontSize}" `)
+    ? _buildScroll(svg.replace('<svg ', `<svg class="diagram__svg" font-family="${escapeHTML(fontFamily)}" font-size="${fontSize}" `))
     : `<pre class="diagram__fallback"><code>${escapeHTML(block.code)}</code></pre>`;
   const caption = typeof props.caption === 'string' && props.caption
     ? `<figcaption class="diagram__caption">${escapeHTML(props.caption)}</figcaption>`
@@ -189,6 +191,16 @@ function _buildFigure(typeId, { svg, errors }, block, props, { fontFamily, fontS
   const errorList = preview && errors.length ? _buildErrorList(errors) : '';
 
   return `<figure class="${classes.join(' ')}">${body}${caption}${errorList}${source}</figure>`;
+}
+
+/**
+ * Scroll area around the svg. The hidden canvas (width from its attribute, no inline style) is the
+ * smallest width of the frame, so the svg shrinks down to DIAGRAM_MIN_SCALE and scrolls below it.
+ */
+function _buildScroll(svg) {
+  const width = Number(svg.match(/<svg[^>]* width="([\d.]+)"/)?.[1]);
+  const min = width > 0 ? `<canvas class="diagram__min" width="${Math.ceil(width * DIAGRAM_MIN_SCALE)}" height="1"></canvas>` : '';
+  return `<div class="diagram__scroll"><div class="diagram__frame">${min}${svg}</div></div>`;
 }
 
 function _buildErrorList(errors) {

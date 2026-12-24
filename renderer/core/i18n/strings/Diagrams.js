@@ -70,6 +70,39 @@ export default {
       de: '{type} hat kein end, es endet nach der letzten Zeile.'
     },
 
+    flowEmpty: {
+      en: 'No boxes yet. One arrow per line, e.g. start (Start) -> check <OK?>',
+      de: 'Noch keine Kästen. Ein Pfeil pro Zeile, z. B. start (Start) -> check <OK?>'
+    },
+
+    flowLine: {
+      en: 'Not readable. Expected: a -> b: text, id [text], group Name { or }',
+      de: 'Nicht lesbar. Erwartet: a -> b: Text, id [Text], group Name { oder }'
+    },
+
+    flowNodeTwice: {
+      vars: ['id'],
+      en: 'The box {id} already has a text and shape.',
+      de: 'Der Kasten {id} hat schon einen Text und eine Form.'
+    },
+
+    flowGroupEnd: {
+      en: '} without an open group.',
+      de: '} ohne offene Gruppe.'
+    },
+
+    flowGroupOpen: {
+      vars: ['name'],
+      en: 'The group {name} has no }, it ends after the last line.',
+      de: 'Die Gruppe {name} hat keine }, sie endet nach der letzten Zeile.'
+    },
+
+    flowNodeGroup: {
+      vars: ['id'],
+      en: '{id} is already in another group.',
+      de: '{id} ist schon in einer anderen Gruppe.'
+    },
+
     memoryColor: {
       vars: ['max'],
       en: 'color= must be a palette color from 1 to {max}.',

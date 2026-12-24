@@ -4,6 +4,22 @@
   margin: 0 0 var(--gap-p);
 }
 
+.diagram__scroll {
+  display: flex;
+  overflow-x: auto;
+}
+
+/* width: from the svg size down to the canvas width (DIAGRAM_MIN_SCALE), at most the space there is */
+.diagram__frame {
+  flex: 0 1 auto;
+}
+
+.diagram__min {
+  display: block;
+  visibility: hidden;
+  margin-bottom: -1px;
+}
+
 .diagram__svg {
   display: block;
   max-width: 100%;
@@ -13,11 +29,11 @@
   border-radius: var(--code-radius, 6px);
 }
 
-.diagram--align-center .diagram__svg {
+.diagram--align-center .diagram__frame {
   margin-inline: auto;
 }
 
-.diagram--align-right .diagram__svg {
+.diagram--align-right .diagram__frame {
   margin-left: auto;
 }
 
@@ -233,4 +249,75 @@
 
 .dg-legend-item {
   cursor: default;
+}
+
+/* -- flow -- */
+.dg-flow-node rect,
+.dg-flow-node path {
+  fill: var(--dg-box);
+  stroke: var(--dg-box-brd);
+  stroke-width: 1px;
+}
+
+.dg-flow-node path.dg-flow-detail {
+  fill: none;
+}
+
+.dg-flow-node:hover rect,
+.dg-flow-node:hover path {
+  stroke: var(--dg-text);
+}
+
+.dg-flow-node text,
+.dg-flow-label text {
+  text-anchor: middle;
+}
+
+.dg-flow-group rect {
+  fill: color-mix(in srgb, var(--dg-c) 8%, transparent);
+  stroke: var(--dg-c);
+  stroke-width: 1px;
+}
+
+.diagram__svg .dg-flow-group text {
+  fill: var(--dg-c);
+  font-weight: 600;
+}
+
+.dg-flow-line {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1.5px;
+}
+
+.dg-flow-edge--dashed .dg-flow-line {
+  stroke-dasharray: 6 4;
+}
+
+.dg-flow-edge--thick .dg-flow-line {
+  stroke-width: 3px;
+}
+
+.dg-flow-head {
+  fill: var(--dg-line);
+}
+
+/* invisible wide line over an edge, easier to hover */
+.dg-flow-hit {
+  stroke: transparent;
+  stroke-width: 10px;
+  fill: none;
+  pointer-events: stroke;
+}
+
+.dg-flow-edge:hover .dg-flow-line {
+  stroke: var(--dg-text);
+}
+
+.dg-flow-edge:hover .dg-flow-head {
+  fill: var(--dg-text);
+}
+
+.dg-flow-label rect {
+  fill: var(--dg-bg, var(--bg));
 }

@@ -343,6 +343,28 @@ note over api: kept 5 min
 - \`loop text\`, \`alt text\` (with \`else text\` parts), \`opt text\` … \`end\`: a frame around the lines between, can be nested.
 - \`\\n\` in a text breaks the line. Ids are letters, digits, \`_\` and \`.\`. \`#\` starts a comment line.
 
+\`diagram:flow\`: boxes and arrows, laid out automatically. One statement per line:
+
+\`\`\`\`md
+\`\`\`diagram:flow
+start (Start) -> input [Read input] -> check <Valid?>
+check --> input: no
+group Backend {
+  save [[Save]] -> db [(Database)]
+}
+check -> save: yes
+db -> done (Done)
+\`\`\`
+\`\`\`\`
+
+- A box: \`id [text]\`, \`id (text)\` rounded, \`<text>\` decision, \`[[text]]\` subprocess, \`[(text)]\` database.
+  Without a shape a box shows its id. The shape can be given where the box is first used, also inside an arrow line.
+- \`a -> b\` arrow, \`a --> b\` / \`a -.-> b\` dashed, \`a ==> b\` thick, \`a -- b\` line, \`a <-> b\` both ends.
+  Chains work: \`a -> b -> c\`. \`: text\` at the end labels the arrows of the line.
+- \`group Name {\` … \`}\`: a frame around the boxes first used inside, can be nested. \`group Name: a, b\` puts boxes into a frame.
+  A box belongs to the group it is first used in.
+- \`\\n\` in a text breaks the line. Ids are letters, digits, \`_\` and \`.\`. \`#\` starts a comment line.
+
 Embed properties (\`{...}\` directly in front of \`![\`):
 
 - \`width\` / \`height\`: px or %, e.g. \`width=300\`, \`width=50%\`.
@@ -470,6 +492,14 @@ Diagram properties (every type):
 | \`numbered\` | Numbers the calls. |
 | \`mirror\` | Shows the participants also below. |
 | \`spacing=16\` | Space between the lines in px. |
+
+\`diagram:flow\` properties:
+
+| Property | Effect |
+|---|---|
+| \`direction=down\\|right\` | Direction of the flow (default \`down\`). |
+| \`edges=ortho\\|curved\\|straight\` | Arrows with right angles (default), as curves or straight. |
+| \`spacing=32\` | Space between the boxes in px. |
 
 Section properties:
 

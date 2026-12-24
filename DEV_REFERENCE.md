@@ -2554,6 +2554,9 @@ a canvas, estimated without one); `errors` = `{ line (1-based in the block, 0 = 
 `ul.diagram__errors` (only with `ctx.lineAnchors`, i.e. the editor preview) and `details.diagram__source` (`source`);
 `svg: null` shows the text as `pre.diagram__fallback`. Common properties `DIAGRAM_COMMON_PROPERTIES`,
 `getDiagramProperties(typeId)` for the completion. Cached in `codeBlockCache` (type, width, font, preview, props, text).
+Size: the svg sits in `div.diagram__scroll > div.diagram__frame` (flex item) with a hidden `canvas.diagram__min` whose
+`width` attribute (svg width * `DIAGRAM_MIN_SCALE` 0.75) is the frame's min-content: the svg shrinks to that, below it
+scrolls (print hides the canvas, so it shrinks to the page).
 No `style` attributes: colors via classes in `exportCss/Diagrams.css` (`.dg-c1`…`.dg-c8` set `--dg-c` from the
 palette). Hover: `initDiagramHover()` (SharedRuntime, preview + export) marks, for the hovered `data-dg-key`, every
 element with the same key, the elements whose `data-dg-of` lists it and the elements whose key is in the hovered
@@ -2577,6 +2580,17 @@ apart (short spans first). Then one vertical pass sets the y of every event. Fra
 inside (+ padding per nested frame). Arrow heads are paths (no markers). Keys: participant box + lifeline `p<i>`,
 message `m<i>` with `data-dg-of="p<from> p<to>"`, notes `data-dg-of` of their participants; `.dg-seq-hit` is an
 invisible wide line for hovering a message.
+
+`diagram:flow` (`FlowDiagram.js`, `parseFlow(code)` -> `{ root, nodes, groups, edges, errors }`): nodes
+`id [text] | (text) | <text> | [[text]] | [(text)]`, edges `-> --> -.-> ==> -- <->` (chains, `: label` for all edges of
+the line), groups `group Name {` … `}` (nested) or `group Name: a, b`; a node belongs to the group it first appears in.
+Own layered layout, recursive per group (`layoutGroup()`, compound): the content of a group is one item in the level
+above, so no other node lands inside a group. Per level: cycles broken by DFS (back edges turned around), layers by
+longest path, dummy points for edges over several layers and from the group border to inner items (`borderEdges`),
+order by barycenter, position across = mean of a left and a right packing towards the neighbours. `placeGroup()` sets
+absolute boxes. Edges: ports spread over the side, path through the points (`edges=ortho|curved|straight`), arrow heads
+as paths, self loops on the right. Keys: node `n<i>` (`data-dg-of` its groups), edge `e<i>` (`data-dg-of="n<from> n<to>"`),
+group `g<i>` (`.dg-c<N>`), label `data-dg-of="e<i>"`; `.dg-flow-hit` invisible wide line.
 
 Sections (`::: Title` ... `:::`): collapsible area around any other elements. `extractSections` (after `tocs`, before
 `escape-html`) replaces a line `::: Title` by `\x06S<i>\x06Title` (`ctx.sections[i] = { open }`, `open` from the property

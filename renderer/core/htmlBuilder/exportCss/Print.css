@@ -70,6 +70,11 @@ html.print-doc body {
   display: none;
 }
 
+/* no scrolling on paper: the diagram shrinks to the page */
+.print-doc .diagram__min {
+  display: none;
+}
+
 /* long lines wrap instead of being cut at the page edge */
 .print-doc pre,
 .print-doc pre code {

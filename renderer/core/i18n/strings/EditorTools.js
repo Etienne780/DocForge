@@ -315,6 +315,11 @@ export default {
         en: 'Calls between participants over time',
         de: 'Aufrufe zwischen Teilnehmern im Zeitverlauf'
       },
+
+      flow: {
+        en: 'Boxes and arrows, laid out automatically',
+        de: 'Kästen und Pfeile, automatisch angeordnet'
+      },
     },
 
     // { ... } above a ```diagram:<type> block
@@ -376,8 +381,18 @@ export default {
       },
 
       spacing: {
-        en: 'Space between the lines in px',
-        de: 'Abstand zwischen den Zeilen in px'
+        en: 'Space between the lines or boxes in px',
+        de: 'Abstand zwischen den Zeilen oder Kästen in px'
+      },
+
+      direction: {
+        en: 'Direction of the flow',
+        de: 'Richtung des Ablaufs'
+      },
+
+      edges: {
+        en: 'Shape of the arrows: right angles, curves or straight',
+        de: 'Form der Pfeile: rechtwinklig, geschwungen oder gerade'
       },
     },
 
