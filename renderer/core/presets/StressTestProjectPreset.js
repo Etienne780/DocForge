@@ -52,11 +52,13 @@ export function createStressTestProject() {
     }
   }
 
+  // no folders: their content is not exported, every usage would be an export warning
+  const targets = all.filter(node => node.type !== NODE_TYPE.FOLDER);
   project.links = Array.from({ length: STRESS_LINK_COUNT }, (_, i) => ({
     id: generateLinkId(),
     slug: `link-${i + 1}`,
     name: _title(r),
-    target: { nodeId: r.pick(all).id, anchor: null },
+    target: { nodeId: r.pick(targets).id, anchor: null },
     refs: [],
   }));
 

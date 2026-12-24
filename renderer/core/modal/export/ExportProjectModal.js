@@ -238,6 +238,7 @@ class ExportProjectDialog {
     this._layoutCacheKey = null;
     // links to other files of the export switch the previewed file
     this._frame.addEventListener('load', () => {
+      this._frame.classList.remove('export-modal_frame--stale');
       this._frame.contentDocument?.addEventListener('click', event => this._onPreviewClick(event));
     });
     this._loading = createLoadingOverlay(preview, { label: t('exportModals.project.building') });
@@ -344,6 +345,9 @@ class ExportProjectDialog {
     // settings stay between openings, but not across projects
     if (project.id !== this._lastProjectId) {
       this._lastProjectId = project.id;
+      // the preview of the last project is hidden until the new one is loaded
+      this._frame.classList.add('export-modal_frame--stale');
+      this._pdfPreview.clear();
       this._resetSettings();
       setCheckBox(this._indexBox, this._includeIndex);
     }

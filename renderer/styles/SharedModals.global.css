@@ -663,6 +663,11 @@
   border-radius: var(--spacing-xxs);
 }
 
+/* still shows the preview of another project */
+.export-modal_frame--stale {
+  visibility: hidden;
+}
+
 .export-modal_pdf-preview {
   flex: 1;
   margin: var(--spacing-m);

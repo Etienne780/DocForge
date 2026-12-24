@@ -116,12 +116,12 @@ export function buildSidebar(tabs, project, theme, headerShow) {
   const sidebarVisConstrains = !sidebarHeader ? 'nav-visibility-constrains' : '';
 
   return `
-  <div class="nav${hiddenClass} nav-container">
+  <div class="nav${hiddenClass} nav-container ${widthClass}">
     <div class="sidebar-header ${sidebarVisConstrains}">
       <div class="nav-brand">${escapeHTML(project.name)}</div>
       <button class="nav-toggle-btn nav-close-btn" id="navCloseBtn" aria-label="Close sidebar">✕</button>
     </div>
-    <nav class="nav-width-general ${widthClass}" id="docSidebar">
+    <nav class="nav-width-general" id="docSidebar">
       ${sections}
     </nav>
   </div>`.trim();
