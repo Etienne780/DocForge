@@ -229,7 +229,11 @@ function renderImage(env) {
 
 /** Lines of the excerpt without `lines=`. */
 export const EMBED_TEXT_DEFAULT_LINES = 4;
+/** `lines=all`: the whole file (up to MAX_EMBED_TEXT_LINES). */
+export const EMBED_TEXT_ALL_LINES = 'all';
 const MAX_EMBED_TEXT_LINES = 500;
+// the dialog of a shortened excerpt holds the whole file up to this
+const MAX_EMBED_DIALOG_LINES = 5000;
 
 /** Syntax definition name of a text embed: `lang=`, the asset's meta.lang, else the extension. */
 export function getEmbedTextLanguage(target, props, ctx) {
@@ -266,22 +270,41 @@ async function renderText(env) {
   if (!loaded)
     return null;
 
-  const count = clamp(parseInt(props.lines, 10) || EMBED_TEXT_DEFAULT_LINES, 1, MAX_EMBED_TEXT_LINES);
   const lines = (await _readText(loaded.blob)).replace(/\r\n?/g, '\n').split('\n');
   if (lines.length > 1 && lines[lines.length - 1] === '')
     lines.pop();
+  const all = String(props.lines ?? '').trim().toLowerCase() === EMBED_TEXT_ALL_LINES;
+  const count = all
+    ? Math.min(lines.length, MAX_EMBED_TEXT_LINES)
+    : clamp(parseInt(props.lines, 10) || EMBED_TEXT_DEFAULT_LINES, 1, MAX_EMBED_TEXT_LINES);
   const rest = lines.length - count;
 
-  const code = await renderCodeExcerpt(lines.slice(0, count).join('\n'), getEmbedTextLanguage(target, props, ctx), target.name, ctx);
+  const lang = getEmbedTextLanguage(target, props, ctx);
+  const code = await renderCodeExcerpt(lines.slice(0, count).join('\n'), lang, target.name, ctx);
 
   const width = parseEmbedLength(props.width);
   const widthRule = width ? env.rule(`& { width: ${_cssLength(width)}; }`) : '';
   const link = _assetLink(target, ctx);
   const open = link ? `<a class="embed-text__open" ${link}>Open file</a>` : '';
-  const more = rest > 0 || open ? `<div class="embed-text__more">${rest > 0 ? `+${rest} lines` : ''}${open}</div>` : '';
-  const lang = getEmbedTextLanguage(target, props, ctx);
-  return `<div class="${env.classes(['embed--text', widthRule])}" data-asset-id="${escapeHTML(target.asset.id)}"`
-    + `${lang ? ` data-lang="${escapeHTML(lang)}"` : ''} title="${escapeHTML(target.name)}">${code}${more}</div>`;
+  const more = rest > 0 || open ? `<div class="embed-text__more">${rest > 0 ? `<span>+${rest} lines</span>` : ''}${open}</div>` : '';
+  const dialog = rest > 0 ? await _renderTextDialog(lines, lang, target.name, ctx) : '';
+  return `<div class="${env.classes(['embed--text', widthRule, dialog ? 'embed--openable' : ''])}" data-asset-id="${escapeHTML(target.asset.id)}"`
+    + `${lang ? ` data-lang="${escapeHTML(lang)}"` : ''} title="${escapeHTML(target.name)}">${code}${more}${dialog}</div>`;
+}
+
+/**
+ * The whole file of a shortened excerpt with line numbers in a <dialog>; a click on the excerpt
+ * opens it (SharedRuntime initEmbedTextDialogs), in the preview and in exports.
+ */
+async function _renderTextDialog(lines, lang, name, ctx) {
+  const shown = lines.slice(0, MAX_EMBED_DIALOG_LINES);
+  const cut = lines.length - shown.length;
+  const code = await renderCodeExcerpt(shown.join('\n'), lang, name, ctx, { numbers: true, copy: true });
+  return `<dialog class="embed-text__dialog" aria-label="${escapeHTML(name)}">`
+    + `<div class="embed-text__dialog-head"><span class="embed-text__dialog-title">${escapeHTML(name)}</span>`
+    + `<button type="button" class="embed-text__dialog-close" aria-label="Close">✕</button></div>`
+    + `<div class="embed-text__dialog-body">${code}${cut > 0 ? `<div class="embed-text__more">+${cut} lines not shown</div>` : ''}</div>`
+    + `</dialog>`;
 }
 
 // ─── Card (default) ──────────────────────────────────────────────────────────

@@ -154,6 +154,71 @@
   color: var(--muted);
 }
 
+/* whole file of a shortened excerpt, a click on the excerpt opens it (SharedRuntime) */
+.embed-text__dialog {
+  margin: auto; /* centered: the reset sets margin 0 */
+  width: min(1100px, 92vw);
+  max-height: 88vh;
+  padding: 0;
+  border: 1px solid var(--brd);
+  border-radius: var(--sp-xs);
+  background: var(--bg1);
+  color: var(--text);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  cursor: auto;
+}
+
+.embed-text__dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.embed-text__dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.embed-text__dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-s);
+  padding: var(--sp-xs) var(--sp-m);
+  border-bottom: 1px solid var(--brd);
+}
+
+.embed-text__dialog-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.embed-text__dialog-close {
+  padding: var(--sp-xxs) var(--sp-xs);
+  border: none;
+  border-radius: var(--sp-xxs);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.embed-text__dialog-close:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.embed-text__dialog-body {
+  overflow: auto;
+  padding: var(--sp-m);
+}
+
+.embed-text__dialog-body > .code-block-wrapper {
+  margin-top: 0;
+}
+
 /* export: link to the copied / embedded file */
 .embed-text__open {
   margin-left: auto;

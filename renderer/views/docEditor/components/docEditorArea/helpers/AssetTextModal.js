@@ -9,8 +9,9 @@ import { t } from '@core/i18n/I18n.js';
 let modalCounter = 0;
 
 /**
- * Shows the whole file of a text embed (a click on its excerpt in the preview),
+ * Shows a whole text file (a click on a [text](assets/name) link in the preview),
  * highlighted like a code block with line numbers, in a large modal.
+ * Text excerpts have their own dialog in the page (EmbedTypes renderText).
  * @param {object} options
  * @param {Object} options.project
  * @param {string} options.assetId

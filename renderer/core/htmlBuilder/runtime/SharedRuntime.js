@@ -83,7 +83,8 @@ function initStickyCodeCopy(scrollEl) {
   function updateCodeCopyButtons() {
     codeCopyPending = false;
     var stickTop = scrollEl.getBoundingClientRect().top;
-    var copies = scrollEl.querySelectorAll('.code-copy');
+    // not the ones in a closed text dialog
+    var copies = Array.prototype.filter.call(scrollEl.querySelectorAll('.code-copy'), function (copy) { return !copy.closest('dialog'); });
 
     // measure all buttons first, then write (see buildStickyTableHeadJs)
     var offsets = [];
@@ -109,6 +110,28 @@ function initStickyCodeCopy(scrollEl) {
     codeCopyPending = true;
     requestAnimationFrame(updateCodeCopyButtons);
   }, { passive: true });
+}
+
+/**
+ * Shortened text excerpts (embed--openable): a click opens the whole file in their <dialog>
+ * (EmbedTypes renderText). The close button and a click on the backdrop close it, Escape too.
+ */
+function initEmbedTextDialogs() {
+  document.addEventListener('click', function (e) {
+    var dialog = e.target.closest('dialog.embed-text__dialog');
+    if (dialog) {
+      // the dialog itself is only hit on its backdrop (no padding)
+      if (e.target === dialog || e.target.closest('.embed-text__dialog-close'))
+        dialog.close();
+      return;
+    }
+    var excerpt = e.target.closest('.embed--text.embed--openable');
+    if (!excerpt || e.target.closest('a, .code-copy'))
+      return;
+    var own = excerpt.querySelector(':scope > dialog.embed-text__dialog');
+    if (own && own.showModal && !own.open)
+      own.showModal();
+  });
 }
 
 /**

@@ -1,7 +1,7 @@
 import { escapeHTML } from '@common/Common.js';
 import {
   resolveEmbedTarget, resolveEmbedType, getEmbedType, getEmbedTypeIds, getEmbedTypeProps, getEmbedTextLanguage,
-  parseEmbedLength, EMBED_TEXT_DEFAULT_LINES,
+  parseEmbedLength, EMBED_TEXT_DEFAULT_LINES, EMBED_TEXT_ALL_LINES,
 } from '@core/markdownParser/MarkdownParser.js';
 import { closeModal } from '@core/ModalBuilder.js';
 import { eventBus } from '@core/EventBus.js';
@@ -166,9 +166,10 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
         <div class="structure-edit__row structure-edit__row--wrap">
           <label class="structure-edit__field">
             <span class="structure-edit__label">${tx('lines')}</span>
-            <input class="form-input structure-edit__number" data-embed-field="lines" inputmode="numeric"
+            <input class="form-input structure-edit__number" data-embed-field="lines" list="${id('lines')}"
               value="${escapeHTML(typeof state.props.lines === 'string' ? state.props.lines : '')}" placeholder="${EMBED_TEXT_DEFAULT_LINES}">
           </label>
+          <datalist id="${id('lines')}"><option value="${EMBED_TEXT_ALL_LINES}"></option></datalist>
           <label class="structure-edit__field">
             <span class="structure-edit__label">${tx('language')}</span>
             <input class="form-input" data-embed-field="lang" list="${id('languages')}" value="${escapeHTML(lang)}"
@@ -312,7 +313,7 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
         invalid(input);
     }
     const lines = field('lines');
-    if (lines && lines.value.trim() && !/^\d+$/.test(lines.value.trim()))
+    if (lines && lines.value.trim() && !/^\d+$/.test(lines.value.trim()) && lines.value.trim().toLowerCase() !== EMBED_TEXT_ALL_LINES)
       invalid(lines);
     if (!valid)
       return null;

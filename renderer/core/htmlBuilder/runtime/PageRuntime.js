@@ -32,4 +32,5 @@ initStickyCodeCopy(scrollEl);
 initTableColumnHover();
 initCodeCopy();
 initTocLinks();
+initEmbedTextDialogs();
 initKeyForward();

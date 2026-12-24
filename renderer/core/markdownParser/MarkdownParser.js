@@ -27,7 +27,7 @@ export { ESCAPE_REGEX } from './ParserUtils.js';
 export { buildEmbedCss, findEmbedLanguages, resolveEmbedTarget, findEmbedsInLine } from './Embeds.js';
 export {
   registerEmbedType, getEmbedType, getEmbedTypeIds, resolveEmbedType, getEmbedTypeProps,
-  EMBED_COMMON_PROPS, EMBED_TEXT_DEFAULT_LINES, getEmbedTextLanguage, parseEmbedLength, parseEmbedClip
+  EMBED_COMMON_PROPS, EMBED_TEXT_DEFAULT_LINES, EMBED_TEXT_ALL_LINES, getEmbedTextLanguage, parseEmbedLength, parseEmbedClip
 } from './EmbedTypes.js';
 
 /**

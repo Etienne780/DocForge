@@ -257,8 +257,6 @@ export default class DocEditorArea extends Component {
 
     if (e.data?.source === 'doc-preview' && e.data.type === 'ref')
       this._openNode(e.data.nodeId, e.data.anchor);
-    else if (e.data?.source === 'doc-preview' && e.data.type === 'asset:open')
-      openAssetTextModal({ project: this._activeProject, assetId: e.data.assetId, lang: e.data.lang, theme: getCurrentTheme(this._activeProject) });
     else if (e.data?.source === 'doc-preview' && e.data.type === 'asset:link')
       this._openAssetLink(e.data.assetId);
   }

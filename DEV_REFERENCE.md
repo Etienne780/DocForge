@@ -2465,7 +2465,7 @@ Preview types (`EmbedTypes.js`): `registerEmbedType({ id, props, matches(target,
 |---|---|---|
 | common | `width` / `height` (px or %), `align=left\|center\|right` (block), `float=left\|right`, `caption`, `display=block\|inline`, `as` | |
 | `image` (image MIME types, assets and `https:` URLs) | `fit=contain\|cover` (both sizes set), `clip=x,y,w,h` (px of the original or %) | `<img class="embed-img">`, with clip `.embed-clip` (aspect ratio of the clip, the image moved / scaled in it), with clip + both sizes `.embed-clip-frame` (container, the clip fit in with `cqw`/`cqh`); caption: `<figure class="embed-figure">` (`display: table`, in the text a `<span>`). `width`/`height` attributes from `asset.meta` (px clips need them). Not loaded yet: no `src`, `data-asset-id` + `data-asset-pending` + `.embed--loading` |
-| `text` (own assets: text MIME types, or an extension with a syntax definition) | `lines=N` (default `EMBED_TEXT_DEFAULT_LINES` = 4), `lang` | the first lines as code block (`renderCodeExcerpt()`, tag = file name) + `.embed-text__more`; language: `lang` -> `asset.meta.lang` -> extension (`getEmbedTextLanguage()`, also in `_getLanguageTagsByText()`). Only alone on a line with display block, else card. Waits for the bytes |
+| `text` (own assets: text MIME types, or an extension with a syntax definition) | `lines=N` (default `EMBED_TEXT_DEFAULT_LINES` = 4) or `lines=all` (`EMBED_TEXT_ALL_LINES`, max 500), `lang` | the first lines as code block (`renderCodeExcerpt()`, tag = file name) + `.embed-text__more` ("+N lines"); a shortened excerpt is `embed--openable` and holds the whole file (max 5000 lines, `numbers copy`) in a `<dialog class="embed-text__dialog">` that a click opens (`initEmbedTextDialogs()` in SharedRuntime: preview and exports); language: `lang` -> `asset.meta.lang` -> extension (`getEmbedTextLanguage()`, also in `_getLanguageTagsByText()`). Only alone on a line with display block, else card. Waits for the bytes |
 | `card` (default) | | `.embed--card`: extension badge, alt / name, domain or name; URLs as link; `.embed-card--missing` ("Asset not found") for missing assets / bytes and `other` targets |
 
 `ctx.assets` (option `assets`, `AssetCache` API: `getUrl`, `load`, `isMissing`): default the cache of the open project
@@ -2479,10 +2479,9 @@ the file (`getLink()`: data URL download / relative path), PDF the text + `(file
 dialog warns per entry: `getExportWarnings(..., { pdf: true })`, `findPlainAssetLinks()`), missing `.doc-ref--broken`; in the app
 `a.doc-asset-link[data-asset-link]` posts `{ source: 'doc-preview', type: 'asset:link', assetId }`, `DocEditorArea`
 opens a text file in `AssetTextModal`, others in the asset manager.
-Text excerpts of assets (`.embed--text[data-asset-id]`, class `embed--openable`, `data-lang`) post
-`{ source: 'doc-preview', type: 'asset:open', assetId, lang }` on click (not on the copy button);
-`DocEditorArea` opens the whole file (`helpers/AssetTextModal.js`: `openAssetTextModal({ project, assetId, lang, theme })`,
-a code block with `numbers copy label` rendered by `buildNodePreview()` in an iframe).
+`helpers/AssetTextModal.js` (`openAssetTextModal({ project, assetId, lang, theme })`): the whole file as a code block
+with `numbers copy label` (`buildNodePreview()` in an iframe), for `[text](assets/..)` links. Text excerpts open their own
+dialog in the page (see the `text` type).
 
 `findEmbedsInLine(line, { links })` (editor, raw line: `\]` in the alt, `\![` is no embed, inline code skipped) ->
 `[{ start, end, propsText, props, alt, target, title, preview }]`; an invalid `{...}` is not part of the range;

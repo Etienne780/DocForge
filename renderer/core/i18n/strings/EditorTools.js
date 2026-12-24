@@ -200,8 +200,8 @@ export default {
       },
 
       lines: {
-        en: 'Lines of the excerpt',
-        de: 'Zeilen des Auszugs'
+        en: 'Lines of the excerpt, all: the whole file',
+        de: 'Zeilen des Auszugs, all: die ganze Datei'
       },
 
       lang: {

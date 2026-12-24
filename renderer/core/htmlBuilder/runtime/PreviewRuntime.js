@@ -75,6 +75,7 @@ initStickyCodeCopy(scrollEl);
 initTableColumnHover();
 initCodeCopy();
 initTocLinks();
+initEmbedTextDialogs();
 initKeyForward();
 
 function scrollToAnchor(id) {
@@ -85,20 +86,8 @@ function scrollToAnchor(id) {
   }
 }
 
-// Reference links are handled by the editor (select the target entry),
-// a click on a text excerpt opens the whole file there
+// Reference links are handled by the editor (select the target entry)
 document.addEventListener('click', e => {
-  var excerpt = e.target.closest('.embed--text[data-asset-id]');
-  if (excerpt && !e.target.closest('.code-copy')) {
-    window.parent.postMessage({
-      source: SOURCE,
-      type: 'asset:open',
-      assetId: excerpt.getAttribute('data-asset-id'),
-      lang: excerpt.getAttribute('data-lang'),
-    }, '*');
-    return;
-  }
-
   // [text](assets/name): the editor opens the asset
   var assetLink = e.target.closest('a[data-asset-link]');
   if (assetLink) {
@@ -143,8 +132,4 @@ window.docPreview = {
 
 initAssetLoading();
 requestPendingAssets(document);
-// text excerpts open the whole file (click handler above)
-document.querySelectorAll('.embed--text[data-asset-id]').forEach(function (el) {
-  el.classList.add('embed--openable');
-});
 window.parent.postMessage({ source: SOURCE, type: 'ready' }, '*');

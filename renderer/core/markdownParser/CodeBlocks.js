@@ -131,10 +131,11 @@ async function renderFencedCodeBlock(block, ctx) {
  * @param {string|null} langName
  * @param {string|null} label - text of the tag, null: the language
  * @param {ParseContext} ctx
+ * @param {Object} [extraProps] - more block properties, e.g. { numbers: true, copy: true }
  * @returns {Promise<string>}
  */
-export async function renderCodeExcerpt(code, langName, label, ctx) {
-  const block = { langName, code, isDiff: false, properties: { props: label ? { label } : {}, targets: [] } };
+export async function renderCodeExcerpt(code, langName, label, ctx, extraProps = {}) {
+  const block = { langName, code, isDiff: false, properties: { props: { ...(label ? { label } : {}), ...extraProps }, targets: [] } };
   const { html, recognized } = await renderCodeBlockBody(block, ctx);
   return buildCodeBlockHTML(html, block, recognized, ctx.tabSize);
 }

@@ -487,8 +487,8 @@ export default {
     },
 
     textHint: {
-      en: 'A click on the excerpt in the preview shows the whole file.',
-      de: 'Ein Klick auf den Auszug in der Vorschau zeigt die ganze Datei.'
+      en: 'Lines "all" shows the whole file. A click on a shortened excerpt shows the whole file, also in HTML exports.',
+      de: 'Zeilen „all“ zeigt die ganze Datei. Ein Klick auf einen gekürzten Auszug zeigt die ganze Datei, auch im HTML-Export.'
     },
 
     unused: {

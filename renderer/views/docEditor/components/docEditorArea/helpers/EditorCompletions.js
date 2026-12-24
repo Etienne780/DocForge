@@ -115,7 +115,7 @@ const EMBED_PROPERTIES = {
   as:      { name: 'as',      get values() { return getEmbedTypeIds(); }, get detail() { return t('editorTools.completions.embed.as'); } },
   fit:     { name: 'fit',     values: ['contain', 'cover'], get detail() { return t('editorTools.completions.embed.fit'); } },
   clip:    { name: 'clip',    hasValue: true, get detail() { return t('editorTools.completions.embed.clip'); } },
-  lines:   { name: 'lines',   hasValue: true, get detail() { return t('editorTools.completions.embed.lines'); } },
+  lines:   { name: 'lines',   values: ['all'], get detail() { return t('editorTools.completions.embed.lines'); } },
   lang:    { name: 'lang',    hasValue: true, get detail() { return t('editorTools.completions.embed.lang'); } },
 };
 

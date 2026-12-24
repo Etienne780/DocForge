@@ -538,6 +538,7 @@ initStickyCodeCopy(dynamicContent);
 initTableColumnHover();
 initCodeCopy();
 initTocLinks();
+initEmbedTextDialogs();
 initKeyForward();
 
 function applyExternalScroll(scrollPosition) {
