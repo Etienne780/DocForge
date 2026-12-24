@@ -2,19 +2,12 @@ import { getThemeValue } from '@data/DocThemeManager.js';
 import { MAX_TABLE_LINE_WIDTH } from '@core/markdownParser/MarkdownParser.js';
 import { DEFAULT_TAB_SIZE, TAB_SIZE_RANGE, normalizeLineEndings } from '@common/Common.js';
 import { EXPORT_CSS } from './exportCss/ExportCss.js';
+import { FONT_STACKS, FONT_MONO_STACK } from './ThemeFonts.js';
 
 // line endings depend on the checkout (git autocrlf), the output must not
 const baseCss = normalizeLineEndings(EXPORT_CSS);
 
 // ─── Theme -> CSS ──────────────────────────────────────────────────────────────
-
-const FONT_STACKS = {
-  system: `-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`,
-  serif:  `Georgia, 'Times New Roman', serif`,
-  mono:   `ui-monospace, 'Cascadia Code', 'Fira Code', monospace`,
-};
-
-const FONT_MONO_STACK = `ui-monospace, 'Cascadia Code', 'Fira Code', monospace`;
 
 const THEME_COLOR_MAP = {
   'background':           '--bg',
