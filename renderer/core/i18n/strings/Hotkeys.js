@@ -481,6 +481,11 @@ export default {
       de: 'Baum einfügen'
     },
 
+    'Format:diagram': {
+      en: 'Insert diagram',
+      de: 'Diagramm einfügen'
+    },
+
     'Format:section': {
       en: 'Insert collapsible section',
       de: 'Einklappbaren Abschnitt einfügen'

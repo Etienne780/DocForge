@@ -67,6 +67,7 @@ export function parseMemory(code) {
     const groupLine = text.match(GROUP_REGEX);
     if (groupLine && groupLine[1] !== '-' && !SECTION_REGEX.test(text)) {
       const group = groupOf(groupLine[1]);
+      group.line ??= line;
       let rest = groupLine[2];
       const color = rest.match(COLOR_TOKEN_REGEX);
       if (color) {
@@ -97,7 +98,8 @@ export function parseMemory(code) {
       errors.push({ line, key: 'memoryOverlap' });
       return;
     }
-    sections.push({ start, end, group: groupOf(groupName), text: unquote(label ?? ''), line });
+    // raw: the numbers as written (diagram editor)
+    sections.push({ start, end, group: groupOf(groupName), text: unquote(label ?? ''), line, raw: { start: startText ?? null, length: lengthText ?? null } });
     position = end;
   });
 

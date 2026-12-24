@@ -378,6 +378,19 @@ export function getSectionIcon() {
 </svg>`;
 }
 
+/** diagram: two boxes and a decision, connected by lines */
+export function getDiagramIcon() {
+  return `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  <rect x="2.5" y="3" width="7" height="5" rx="1"/>
+  <rect x="14.5" y="16" width="7" height="5" rx="1"/>
+  <path d="M18 3.5l3.5 3-3.5 3-3.5-3z"/>
+  <path d="M9.5 5.5h5"/>
+  <path d="M6 8v10.5h8.5"/>
+  <path d="M18 9.5V16"/>
+</svg>`;
+}
+
 /** folder structure: root, trunk, two children */
 export function getTreeIcon() {
   return `

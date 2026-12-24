@@ -201,6 +201,7 @@ export function registerKeyboardShortcuts() {
     ['ctrl+shift+l', 'hr'],
     ['ctrl+shift+t', 'table'],
     ['ctrl+shift+g', 'tree'],
+    ['ctrl+shift+m', 'diagram'],
     ['ctrl+shift+d', 'section'],
     ['ctrl+alt+n', 'footnote'],
   ];

@@ -2261,6 +2261,16 @@ result removes the block. Unknown properties are kept.
   section around the cursor when no other structure is there (`_enclosingSectionStart()`, `elementEnd` = closing `:::`).
   Title (required, rewrites the opening line via `buildStructureHead(..., title)`) and `open`.
 - Tree block (code block with the language `tree`, type `'tree'`): `collapsible`, `collapsed` (all open = left out, `1`-`3`).
+- Diagram block (code block `diagram:<type>` of a registered type, type `'diagram'`): the diagram editor
+  `helpers/diagramEditor/` (`createDiagramForm({ typeId, code, props, project })`, `code` null = new diagram with a type
+  select; toolbar button / `Format:diagram` `Ctrl+Shift+M` -> `EditorStructureEdit.openNewDiagram()`, inserted at the
+  cursor). The entries of the type as lists (`DiagramList`: fields per row, moved by its grip via `DragDropHelper` (`getScrollTop`: auto scroll below the sticky preview), insert / remove, selects of other
+  entries by key, `valid()` marks fields), the type's properties (`DiagramForms.js` `propertyFields`) and a live preview
+  (`buildNodePreview` of the block in an iframe, a new frame replaces the old one once loaded). Applying writes the whole
+  block again (`_applyDiagram`: property block to the closing fence); the text comes from the type's editor model
+  (`registerDiagramEdit(id, { read, write, empty })` in `diagrams/<Type>Edit.js`; ids are references by key, so a rename
+  follows everywhere). Comment lines stay in front of the entry below them (`attachComments()`), lines that couldn't be
+  read are dropped (the dialog names them).
 - Bullet list (consecutive `-` / `*` lines, type `'list'`): bullet style for level 1-3, written as `bullet=a,b,c` up to the
   last chosen level (levels in between get the default, or level 1's style); nothing chosen = left out.
 - Code block: language (with suggestions), `copy`, `numbers`, language tag (language name / custom `label` / `label=none`), indent guides (off / `indent=N` / `indent=tab`).
@@ -2361,9 +2371,11 @@ tabManager.render() / tabManager.destroy()
 // @common/DragDropHelper.js
 const dnd = new DragDropHelper(containerEl, {
   itemSelector, handleSelector, idAttribute, placeHolderClass,
-  nestable = false, nestZoneRatio = 0.25, onReorder,
+  nestable = false, nestZoneRatio = 0.25, getDropPositions, getScrollTop, onReorder,
 });
 dnd.destroy()
+// while dragging, the nearest scrolling parent scrolls near its top / bottom edge (40px, dragover on the
+// document); getScrollTop() -> viewport y of a lower top edge (e.g. below a sticky element)
 ```
 
 ---

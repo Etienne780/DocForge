@@ -23,7 +23,7 @@ import { addTabIndenting, addLineBreakIndenting } from '@common/UIUtils.js';
 import {
   getWordWrapIcon, getInlineCodeIcon, getCodeBlockIcon, getUnorderedListIcon, getOrderedListIcon, getCheckMarkIcon,
   getBlockquoteIcon, getLinkIcon, getAnchorIcon, getHorizontalRuleIcon, getFootnoteIcon, getTableIcon, getTreeIcon,
-  getSectionIcon, getEyeIcon
+  getSectionIcon, getEyeIcon, getDiagramIcon
 } from '@ui/Icon.js';
 
 // SVG icons of the toolbar buttons (data-toolbar-action -> icon); the others show text (H1, B, I, ...)
@@ -40,6 +40,7 @@ const TOOLBAR_ICONS = {
   'table':          getTableIcon,
   'tree':           getTreeIcon,
   'section':        getSectionIcon,
+  'diagram':        getDiagramIcon,
   'footnote':       getFootnoteIcon,
 };
 import { applyEditorColors } from '@common/EditorColors.js';
@@ -904,6 +905,7 @@ export default class DocEditorArea extends Component {
       case 'table':          insertTable(input, onChange);                break;
       case 'tree':           insertTree(input, onChange);                 break;
       case 'section':        insertSection(input);                        break;
+      case 'diagram':        this._structureEdit.openNewDiagram();        break;
       case 'footnote':       insertFootnote(input, onChange);             break;
       case 'hr':             insertLinePrefix(input, '---\n', onChange);  break;
       case 'comment':        toggleComment(input, onChange);              break;

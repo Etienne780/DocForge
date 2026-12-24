@@ -1,12 +1,13 @@
 import { parsePropertyBlock } from '@core/markdownParser/MarkdownParser.js';
+import { getDiagramType, getDiagramTypeId } from '@core/markdownParser/diagrams/Diagrams.js';
 
 /**
- * EditorStructures - finds the editable structure at the cursor (table, code block, tree block,
+ * EditorStructures - finds the editable structure at the cursor (table, code block, tree block, diagram block,
  * [toc], bullet list or ::: section with the property block above it) and reads / writes its properties.
  * A section is found on its opening line, or around the cursor when no other structure is there.
  *
  * @typedef {Object} EditorStructure
- * @property {'table'|'code'|'tree'|'toc'|'list'|'section'} type
+ * @property {'table'|'code'|'tree'|'diagram'|'toc'|'list'|'section'} type
  * @property {number} elementStart - first line of the table / the opening fence / the `::: Title` line
  * @property {number} elementEnd   - last line of the table / the closing fence / the closing `:::`
  * @property {{ start: number, end: number }|null} props - lines of the property block above
@@ -311,7 +312,7 @@ function _structureAt(lines, lineIndex, inFence, knownProps) {
 
     const [, indent, ticks, lang = '', rest] = lines[start].match(FENCE_REGEX) ?? [];
     if (ticks) {
-      const type = lang.toLowerCase() === 'tree' ? 'tree' : 'code';
+      const type = lang.toLowerCase() === 'tree' ? 'tree' : getDiagramType(getDiagramTypeId(lang)) ? 'diagram' : 'code';
       structure = { type, elementStart: start, elementEnd: end, fence: { indent, ticks, lang, rest } };
     }
   } else if (TABLE_REGEX.test(lines[lineIndex])) {

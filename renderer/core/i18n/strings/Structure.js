@@ -51,6 +51,16 @@ export default {
       en: 'Edit link',
       de: 'Link bearbeiten'
     },
+
+    diagram: {
+      en: 'Edit diagram',
+      de: 'Diagramm bearbeiten'
+    },
+
+    diagramNew: {
+      en: 'New diagram',
+      de: 'Neues Diagramm'
+    },
   },
 
   title: {

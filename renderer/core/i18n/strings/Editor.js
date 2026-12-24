@@ -86,6 +86,11 @@ export default {
       de: 'Baum einfügen (Ordnerstruktur)'
     },
 
+    diagram: {
+      en: 'Insert diagram (boxes and arrows, sequence, memory layout)',
+      de: 'Diagramm einfügen (Kästen und Pfeile, Ablauf, Speicheraufteilung)'
+    },
+
     section: {
       en: 'Insert collapsible section (around the selected lines)',
       de: 'Einklappbaren Abschnitt einfügen (um die ausgewählten Zeilen)'

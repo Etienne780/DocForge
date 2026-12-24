@@ -4,6 +4,7 @@ import { isCheckedBoxActive, toggleCheckBox } from '@common/UIUtils.js';
 import { TABLE_ALIGNS, TOC_STYLES, LIST_BULLETS } from '@core/markdownParser/MarkdownParser.js';
 import { TableGridEditor } from './TableGridEditor.js';
 import { createEmbedForm } from './StructureEditEmbed.js';
+import { createDiagramForm } from './diagramEditor/StructureEditDiagram.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`structure.${key}`, vars));
@@ -31,18 +32,19 @@ let modalCounter = 0;
  * Properties the modal doesn't know are kept.
  *
  * @param {object} options
- * @param {'table'|'code'|'tree'|'toc'|'list'|'section'|'embed'} options.type
+ * @param {'table'|'code'|'tree'|'toc'|'list'|'section'|'embed'|'diagram'} options.type
  * @param {{ props: Object, targets: Array<{ type: string, index: string, props: Object }> }} options.properties
  * @param {string} [options.lang] - language of a code block
  * @param {string} [options.title] - title of a section
  * @param {string[]} [options.languages] - suggestions for the language field
  * @param {import('./EditorStructures.js').MarkdownTable} [options.table] - content of a table (edited in a grid)
  * @param {{ props: Object, alt: string, target: string, title: string }} [options.embed] - an embed as written (StructureEditEmbed.js)
- * @param {Object} [options.project] - embed: its project (assets)
+ * @param {Object} [options.project] - embed: its project (assets); diagram: theme of the preview
+ * @param {{ typeId: string, code: string|null }} [options.diagram] - a diagram block (code null: a new one), StructureEditDiagram.js
  * @param {(result: { properties: Object, lang: string|null, title?: string, table: Object|null }) => void} options.onApply
  *   - table is null if the grid wasn't changed; embed: { text }
  */
-export function openStructureEditModal({ type, properties, lang = '', title = '', languages = [], table = null, embed = null, project = null, onApply }) {
+export function openStructureEditModal({ type, properties, lang = '', title = '', languages = [], table = null, embed = null, project = null, diagram = null, onApply }) {
   const overlayId = `structure-edit-${++modalCounter}`;
   let grid = null;
 
@@ -54,20 +56,21 @@ export function openStructureEditModal({ type, properties, lang = '', title = ''
     list:    { html: () => _listHTML(properties, overlayId),                 read: _readList },
     section: { html: () => _sectionHTML(properties, title, overlayId),       read: _readSection },
     embed:   type === 'embed' ? createEmbedForm({ embed, project, languages, overlayId }) : null,
+    diagram: type === 'diagram' ? createDiagramForm({ ...diagram, props: properties.props, project }) : null,
   };
   const form = forms[type];
 
   const modal = buildStandardModal(overlayId, {
-    title: t(`structure.titles.${type === 'embed' && !embed.preview ? 'link' : type}`),
+    title: t(`structure.titles.${type === 'embed' && !embed.preview ? 'link' : type === 'diagram' && diagram.code === null ? 'diagramNew' : type}`),
     bodyHTML: `<div class="structure-edit">${form.html()}</div>`,
     primaryLabel: t('structure.apply'),
-    wide: type === 'table' ? 'l' : type === 'embed' ? 'm' : 's',
+    wide: type === 'table' || type === 'diagram' ? 'l' : type === 'embed' ? 'm' : 's',
     onPrimary: () => {
       const result = form.read(modal, properties);
       if (!result)
         return;
       closeModal(modal);
-      onApply(type === 'embed' ? result : { ...result, table: grid?.isChanged() ? grid.getTable() : null });
+      onApply(type === 'embed' || type === 'diagram' ? result : { ...result, table: grid?.isChanged() ? grid.getTable() : null });
     },
   });
 
@@ -94,7 +97,10 @@ export function openStructureEditModal({ type, properties, lang = '', title = ''
     _bindCode(modal);
   form.bind?.(modal);
 
-  onModalClose(modal, () => setTimeout(() => modal.remove(), 300));
+  onModalClose(modal, () => {
+    form.destroy?.();
+    setTimeout(() => modal.remove(), 300);
+  });
   openModal(modal);
 }
 

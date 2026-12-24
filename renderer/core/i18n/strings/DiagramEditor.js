@@ -1,0 +1,660 @@
+/**
+ * Texts of the diagram editor in the structure edit modal
+ * (views/docEditor/components/docEditorArea/helpers/diagramEditor).
+ * Format: see core/i18n/I18n.js
+ */
+export default {
+
+  type: {
+    en: 'Type',
+    de: 'Typ'
+  },
+
+  properties: {
+    en: 'Properties',
+    de: 'Eigenschaften'
+  },
+
+  default: {
+    en: 'Default',
+    de: 'Standard'
+  },
+
+  preview: {
+    en: 'Preview',
+    de: 'Vorschau'
+  },
+
+  id: {
+    en: 'Id',
+    de: 'Id'
+  },
+
+  text: {
+    en: 'Text',
+    de: 'Text'
+  },
+
+  dropped: {
+    vars: ['lines'],
+    en: 'Lines that could not be read ({lines}) are removed when applying.',
+    de: 'Zeilen, die nicht gelesen werden konnten ({lines}), fallen beim Übernehmen weg.'
+  },
+
+  types: {
+
+    memory: {
+      en: 'Memory layout',
+      de: 'Speicheraufteilung'
+    },
+
+    sequence: {
+      en: 'Sequence',
+      de: 'Sequenz'
+    },
+
+    flow: {
+      en: 'Flowchart',
+      de: 'Flussdiagramm'
+    },
+  },
+
+  list: {
+
+    drag: {
+      en: 'Drag to move',
+      de: 'Ziehen zum Verschieben'
+    },
+
+    insert: {
+      en: 'Insert below',
+      de: 'Darunter einfügen'
+    },
+
+    remove: {
+      en: 'Remove',
+      de: 'Entfernen'
+    },
+  },
+
+  props: {
+
+    caption: {
+      en: 'Caption',
+      de: 'Unterschrift'
+    },
+
+    width: {
+      en: 'Width (px)',
+      de: 'Breite (px)'
+    },
+
+    align: {
+      en: 'Position',
+      de: 'Position'
+    },
+
+    source: {
+      en: 'Also show the text',
+      de: 'Text zusätzlich zeigen'
+    },
+
+    unit: {
+      en: 'Unit',
+      de: 'Einheit'
+    },
+
+    offsets: {
+      en: 'Offsets',
+      de: 'Offsets'
+    },
+
+    scale: {
+      en: 'Width of the sections',
+      de: 'Breite der Abschnitte'
+    },
+
+    legend: {
+      en: 'Legend',
+      de: 'Legende'
+    },
+
+    wrap: {
+      en: 'New row every',
+      de: 'Neue Zeile alle'
+    },
+
+    numbered: {
+      en: 'Number the calls',
+      de: 'Aufrufe nummerieren'
+    },
+
+    mirror: {
+      en: 'Participants also below',
+      de: 'Teilnehmer auch unten'
+    },
+
+    spacing: {
+      en: 'Spacing (px)',
+      de: 'Abstand (px)'
+    },
+
+    direction: {
+      en: 'Direction',
+      de: 'Richtung'
+    },
+
+    edges: {
+      en: 'Arrows',
+      de: 'Pfeile'
+    },
+  },
+
+  values: {
+
+    align: {
+
+      left: {
+        en: 'Left',
+        de: 'Links'
+      },
+
+      center: {
+        en: 'Centered',
+        de: 'Mittig'
+      },
+
+      right: {
+        en: 'Right',
+        de: 'Rechts'
+      },
+    },
+
+    offsets: {
+
+      hex: {
+        en: 'Hexadecimal',
+        de: 'Hexadezimal'
+      },
+
+      dec: {
+        en: 'Decimal',
+        de: 'Dezimal'
+      },
+
+      none: {
+        en: 'None',
+        de: 'Keine'
+      },
+    },
+
+    scale: {
+
+      size: {
+        en: 'By length',
+        de: 'Nach Länge'
+      },
+
+      equal: {
+        en: 'All the same',
+        de: 'Alle gleich'
+      },
+    },
+
+    legend: {
+
+      on: {
+        en: 'Show',
+        de: 'Zeigen'
+      },
+
+      off: {
+        en: 'Hide',
+        de: 'Ausblenden'
+      },
+    },
+
+    direction: {
+
+      down: {
+        en: 'Downwards',
+        de: 'Nach unten'
+      },
+
+      right: {
+        en: 'To the right',
+        de: 'Nach rechts'
+      },
+    },
+
+    edges: {
+
+      ortho: {
+        en: 'Right angles',
+        de: 'Rechtwinklig'
+      },
+
+      curved: {
+        en: 'Curved',
+        de: 'Geschwungen'
+      },
+
+      straight: {
+        en: 'Straight',
+        de: 'Gerade'
+      },
+    },
+  },
+
+  memory: {
+
+    sections: {
+      en: 'Sections',
+      de: 'Abschnitte'
+    },
+
+    section: {
+      en: 'Section',
+      de: 'Abschnitt'
+    },
+
+    noSections: {
+      en: 'No sections yet.',
+      de: 'Noch keine Abschnitte.'
+    },
+
+    start: {
+      en: 'Start',
+      de: 'Start'
+    },
+
+    startAuto: {
+      en: 'After the previous',
+      de: 'Nach dem vorigen'
+    },
+
+    length: {
+      en: 'Length',
+      de: 'Länge'
+    },
+
+    group: {
+      en: 'Group',
+      de: 'Gruppe'
+    },
+
+    noGroup: {
+      en: 'No group',
+      de: 'Keine Gruppe'
+    },
+
+    text: {
+      en: 'Text',
+      de: 'Text'
+    },
+
+    groups: {
+      en: 'Groups',
+      de: 'Gruppen'
+    },
+
+    groupItem: {
+      en: 'Group',
+      de: 'Gruppe'
+    },
+
+    noGroups: {
+      en: 'No groups yet.',
+      de: 'Noch keine Gruppen.'
+    },
+
+    groupName: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    color: {
+      en: 'Color',
+      de: 'Farbe'
+    },
+
+    colorAuto: {
+      en: 'Automatic',
+      de: 'Automatisch'
+    },
+
+    colorN: {
+      vars: ['n'],
+      en: 'Color {n}',
+      de: 'Farbe {n}'
+    },
+
+    legendText: {
+      en: 'Text in the legend',
+      de: 'Text in der Legende'
+    },
+  },
+
+  sequence: {
+
+    participants: {
+      en: 'Participants',
+      de: 'Teilnehmer'
+    },
+
+    participantItem: {
+      en: 'Participant',
+      de: 'Teilnehmer'
+    },
+
+    noParticipants: {
+      en: 'No participants yet.',
+      de: 'Noch keine Teilnehmer.'
+    },
+
+    name: {
+      en: 'Shown name',
+      de: 'Angezeigter Name'
+    },
+
+    steps: {
+      en: 'Steps',
+      de: 'Schritte'
+    },
+
+    noSteps: {
+      en: 'No steps yet.',
+      de: 'Noch keine Schritte.'
+    },
+
+    from: {
+      en: 'From',
+      de: 'Von'
+    },
+
+    to: {
+      en: 'To',
+      de: 'An'
+    },
+
+    line: {
+      en: 'Line',
+      de: 'Linie'
+    },
+
+    head: {
+      en: 'Arrow head',
+      de: 'Pfeilspitze'
+    },
+
+    position: {
+      en: 'Position',
+      de: 'Position'
+    },
+
+    participant: {
+      en: 'Participant',
+      de: 'Teilnehmer'
+    },
+
+    toParticipant: {
+      en: 'Up to',
+      de: 'Bis'
+    },
+
+    frameType: {
+      en: 'Frame',
+      de: 'Rahmen'
+    },
+
+    kinds: {
+
+      message: {
+        en: 'Call',
+        de: 'Aufruf'
+      },
+
+      note: {
+        en: 'Note',
+        de: 'Notiz'
+      },
+
+      frame: {
+        en: 'Frame',
+        de: 'Rahmen'
+      },
+
+      else: {
+        en: 'Else',
+        de: 'Sonst'
+      },
+
+      end: {
+        en: 'End of frame',
+        de: 'Rahmenende'
+      },
+    },
+
+    lines: {
+
+      solid: {
+        en: 'Solid',
+        de: 'Durchgezogen'
+      },
+
+      dashed: {
+        en: 'Dashed (reply)',
+        de: 'Gestrichelt (Antwort)'
+      },
+    },
+
+    heads: {
+
+      filled: {
+        en: 'Filled',
+        de: 'Gefüllt'
+      },
+
+      open: {
+        en: 'Open (async)',
+        de: 'Offen (asynchron)'
+      },
+
+      cross: {
+        en: 'Cross (lost)',
+        de: 'Kreuz (verloren)'
+      },
+    },
+
+    positions: {
+
+      left: {
+        en: 'Left of',
+        de: 'Links von'
+      },
+
+      right: {
+        en: 'Right of',
+        de: 'Rechts von'
+      },
+
+      over: {
+        en: 'Over',
+        de: 'Über'
+      },
+    },
+
+    frames: {
+
+      loop: {
+        en: 'Loop',
+        de: 'Schleife'
+      },
+
+      alt: {
+        en: 'Alternative',
+        de: 'Alternative'
+      },
+
+      opt: {
+        en: 'Optional',
+        de: 'Optional'
+      },
+    },
+  },
+
+  flow: {
+
+    nodes: {
+      en: 'Boxes',
+      de: 'Kästen'
+    },
+
+    node: {
+      en: 'Box',
+      de: 'Kasten'
+    },
+
+    noNodes: {
+      en: 'No boxes yet.',
+      de: 'Noch keine Kästen.'
+    },
+
+    shape: {
+      en: 'Shape',
+      de: 'Form'
+    },
+
+    group: {
+      en: 'Group',
+      de: 'Gruppe'
+    },
+
+    noGroup: {
+      en: 'No group',
+      de: 'Keine Gruppe'
+    },
+
+    edges: {
+      en: 'Arrows',
+      de: 'Pfeile'
+    },
+
+    edge: {
+      en: 'Arrow',
+      de: 'Pfeil'
+    },
+
+    noEdges: {
+      en: 'No arrows yet.',
+      de: 'Noch keine Pfeile.'
+    },
+
+    from: {
+      en: 'From',
+      de: 'Von'
+    },
+
+    to: {
+      en: 'To',
+      de: 'Nach'
+    },
+
+    kind: {
+      en: 'Kind',
+      de: 'Art'
+    },
+
+    label: {
+      en: 'Label',
+      de: 'Beschriftung'
+    },
+
+    groups: {
+      en: 'Groups',
+      de: 'Gruppen'
+    },
+
+    groupItem: {
+      en: 'Group',
+      de: 'Gruppe'
+    },
+
+    noGroups: {
+      en: 'No groups yet.',
+      de: 'Noch keine Gruppen.'
+    },
+
+    groupNameLabel: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    groupName: {
+      vars: ['n'],
+      en: 'Group {n}',
+      de: 'Gruppe {n}'
+    },
+
+    parent: {
+      en: 'Inside of',
+      de: 'Innerhalb von'
+    },
+
+    shapes: {
+
+      box: {
+        en: 'Box',
+        de: 'Kasten'
+      },
+
+      round: {
+        en: 'Rounded',
+        de: 'Abgerundet'
+      },
+
+      diamond: {
+        en: 'Decision',
+        de: 'Entscheidung'
+      },
+
+      sub: {
+        en: 'Subprocess',
+        de: 'Unterprozess'
+      },
+
+      db: {
+        en: 'Database',
+        de: 'Datenbank'
+      },
+    },
+
+    kinds: {
+
+      arrow: {
+        en: 'Arrow',
+        de: 'Pfeil'
+      },
+
+      dashed: {
+        en: 'Dashed arrow',
+        de: 'Gestrichelter Pfeil'
+      },
+
+      thick: {
+        en: 'Thick arrow',
+        de: 'Dicker Pfeil'
+      },
+
+      line: {
+        en: 'Line',
+        de: 'Linie'
+      },
+
+      both: {
+        en: 'Both directions',
+        de: 'Beide Richtungen'
+      },
+    },
+  },
+};

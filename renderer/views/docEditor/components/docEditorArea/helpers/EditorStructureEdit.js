@@ -14,6 +14,7 @@ import {
 } from './EditorStructures.js';
 import { openStructureEditModal } from './StructureEditModal.js';
 import { findEmbedsInLine } from '@core/markdownParser/MarkdownParser.js';
+import { getDiagramTypeId, DIAGRAM_PREFIX } from '@core/markdownParser/diagrams/Diagrams.js';
 
 /**
  * EditorStructureEdit - edit button at the left edge of the doc editor.
@@ -68,7 +69,7 @@ export class EditorStructureEdit {
   update() {
     this._structure = this._textarea.disabled ? null : this._findAtCursor();
     this._button.classList.toggle('hidden', !this._structure);
-    this._button.classList.toggle('editor-structure-edit--code', this._structure?.type === 'code' || this._structure?.type === 'tree');
+    this._button.classList.toggle('editor-structure-edit--code', ['code', 'tree', 'diagram'].includes(this._structure?.type));
     this._place();
   }
 
@@ -92,6 +93,17 @@ export class EditorStructureEdit {
       return;
     }
 
+    if (structure.type === 'diagram') {
+      openStructureEditModal({
+        type: 'diagram',
+        properties: readStructureProperties(lines, structure),
+        diagram: { typeId: getDiagramTypeId(structure.fence.lang), code: this._fenceContent(structure, lines) },
+        project: this._getProject(),
+        onApply: result => this._applyDiagram(structure, lines, result),
+      });
+      return;
+    }
+
     openStructureEditModal({
       type: structure.type,
       properties: readStructureProperties(lines, structure),
@@ -102,6 +114,34 @@ export class EditorStructureEdit {
         ? parseMarkdownTable(lines.slice(structure.elementStart, structure.elementEnd + 1))
         : null,
       onApply: result => this._apply(structure, lines, result),
+    });
+  }
+
+  /** Opens the diagram editor for a new diagram; applying inserts it at the cursor (on its own lines). */
+  openNewDiagram() {
+    const textarea = this._textarea;
+    const position = textarea.selectionStart;
+    const value = textarea.value;
+    openStructureEditModal({
+      type: 'diagram',
+      properties: { props: {}, targets: [] },
+      diagram: { typeId: 'flow', code: null },
+      project: this._getProject(),
+      onApply: ({ typeId, code, props }) => {
+        if (textarea.value !== value)
+          return eventBus.emit('toast:show', { message: t('editorTools.entryChanged'), type: 'warning' });
+        const before = value.slice(0, position);
+        const lead = before === '' || before.endsWith('\n') ? '' : '\n';
+        const text = `${lead}${this._diagramText('', '```', typeId, code, props, '')}\n`;
+        textarea.focus({ preventScroll: true });
+        textarea.setSelectionRange(position, position);
+        if (!document.execCommand('insertText', false, text)) {
+          textarea.setRangeText(text, position, position, 'end');
+          textarea.dispatchEvent(new Event('input'));
+        }
+        this._closeAutocomplete();
+        this.update();
+      },
     });
   }
 
@@ -256,15 +296,60 @@ export class EditorStructureEdit {
     this.update();
   }
 
+  /** Lines between the fences of a code block (an unclosed one: up to its last line), without the block's indent. */
+  _fenceContent(structure, lines) {
+    const { elementStart, elementEnd, fence } = structure;
+    const last = this._isFenceClosed(structure, lines) ? elementEnd - 1 : elementEnd;
+    return lines.slice(elementStart + 1, last + 1)
+      .map(line => (line.startsWith(fence.indent) ? line.slice(fence.indent.length) : line))
+      .join('\n');
+  }
+
+  /** The code block ends with a closing fence. */
+  _isFenceClosed({ elementStart, elementEnd, fence }, lines) {
+    const closing = new RegExp(`^[ \\t]*\`{${fence.ticks.length},}[ \\t]*$`);
+    return elementEnd > elementStart && closing.test(lines[elementEnd]);
+  }
+
+  /** Property block, fences and text of a diagram block, every line with `indent`. */
+  _diagramText(indent, ticks, typeId, code, props, rest) {
+    const propertiesText = formatStructureProperties({ props, targets: [] }, indent);
+    const content = code ? code.split('\n').map(line => (line ? indent + line : line)) : [];
+    return [propertiesText, `${indent}${ticks}${DIAGRAM_PREFIX}${typeId}${rest}`, ...content, `${indent}${ticks}`]
+      .filter((line, i) => i > 0 || line).join('\n');
+  }
+
+  /** Writes the whole diagram block again (property block up to the closing fence), one undo step. */
+  _applyDiagram(structure, lines, { typeId, code, props }) {
+    const textarea = this._textarea;
+    if (textarea.value !== lines.join('\n'))
+      return eventBus.emit('toast:show', { message: t('editorTools.entryChanged'), type: 'warning' });
+
+    const { indent, ticks, rest } = structure.fence;
+    const text = this._diagramText(indent, ticks, typeId, code, props, rest);
+    const start = lines.slice(0, structure.firstLine).reduce((sum, line) => sum + line.length + 1, 0);
+    const end = lines.slice(0, structure.elementEnd + 1).reduce((sum, line) => sum + line.length + 1, 0) - 1;
+    if (textarea.value.slice(start, end) === text)
+      return;
+
+    textarea.focus({ preventScroll: true });
+    textarea.setSelectionRange(start, end);
+    if (!document.execCommand('insertText', false, text)) {
+      textarea.setRangeText(text, start, end, 'end');
+      textarea.dispatchEvent(new Event('input'));
+    }
+    textarea.setSelectionRange(start, start);
+    this._closeAutocomplete();
+    this.update();
+  }
+
   /**
    * @returns {boolean} the code block has at least one line between its fences
    * (an unclosed block: after its opening fence)
    */
   _hasFenceContent(structure, lines) {
-    const { elementStart, elementEnd, fence } = structure;
-    const closing = new RegExp(`^[ \\t]*\`{${fence.ticks.length},}[ \\t]*$`);
-    const closed = elementEnd > elementStart && closing.test(lines[elementEnd]);
-    return (closed ? elementEnd - 1 : elementEnd) > elementStart;
+    const { elementStart, elementEnd } = structure;
+    return (this._isFenceClosed(structure, lines) ? elementEnd - 1 : elementEnd) > elementStart;
   }
 
   _languageNames() {

@@ -232,6 +232,52 @@ export function fitText(text, maxWidth, measure, scale = 1) {
 }
 
 /** Text of a value in quotes ("…" / '…') without them. */
+// ─── Diagram editor ───────────────────────────────────────────────────────────
+
+const _edits = new Map();
+
+/**
+ * Model of a type for the diagram editor (structure edit modal): read(code) -> model, write(model) -> code.
+ * The model keeps the comments (attachComments) and has `errors` of the lines that couldn't be read.
+ * @param {string} id
+ * @param {{ read: (code: string) => Object, write: (model: Object) => string, empty: () => Object }} edit
+ */
+export function registerDiagramEdit(id, edit) {
+  _edits.set(id, edit);
+}
+
+export const getDiagramEdit = id => _edits.get(id) ?? null;
+
+/**
+ * Comment lines (`#`) of a diagram text, each attached to the next entry below it (`entry.comments`),
+ * so the diagram editor writes them back in front of it.
+ * @param {string} code
+ * @param {Array<Array<{ line: number, comments: string[] }>>} lists - on the same line the earlier list wins
+ * @returns {string[]} comments after the last entry
+ */
+export function attachComments(code, lists) {
+  const entries = lists
+    .flatMap((list, priority) => list.map(entry => ({ entry, priority })))
+    .filter(({ entry }) => Number.isFinite(entry.line))
+    .sort((a, b) => a.entry.line - b.entry.line || a.priority - b.priority);
+  const trailing = [];
+  code.split('\n').forEach((raw, i) => {
+    const text = raw.trim();
+    if (!text.startsWith('#'))
+      return;
+    const next = entries.find(({ entry }) => entry.line > i + 1);
+    (next ? next.entry.comments : trailing).push(text);
+  });
+  return trailing;
+}
+
+/** Text with line breaks -> one line with `\n` (diagram editor). */
+export const joinTextLines = text => String(text ?? '').split(/\r?\n/).map(line => line.trim()).join('\\n');
+
+let _editKey = 0;
+/** Unique key of an entry in a diagram editor model. */
+export const newEditKey = () => `k${++_editKey}`;
+
 export function unquote(text) {
   const match = String(text ?? '').trim().match(/^(["'])(.*)\1$/);
   return match ? match[2] : String(text ?? '').trim();

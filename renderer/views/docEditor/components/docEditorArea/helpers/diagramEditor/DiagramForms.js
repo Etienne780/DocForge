@@ -1,0 +1,363 @@
+import { escapeHTML } from '@common/Common.js';
+import { newEditKey } from '@core/markdownParser/diagrams/Diagrams.js';
+import { t } from '@core/i18n/I18n.js';
+import { DiagramList } from './DiagramList.js';
+
+// Lists of the diagram editor per type: createDiagramTypeForm(typeId, model, onChange)
+//   -> { element, validate(): HTMLElement|null, propertyFields }
+// propertyFields: the type's own properties in the properties part (StructureEditDiagram.js).
+
+const tx = key => t(`diagramEditor.${key}`);
+const ID_REGEX = /^[\w.]+$/;
+const NUMBER_REGEX = /^(?:0x[0-9a-f_]+|0b[01_]+|\d[\d_]*)$/i;
+const PALETTE_SIZE = 8;
+
+const options = (values, prefix) => values.map(value => ({ value, label: tx(`${prefix}.${value}`) }));
+const uniqueId = (items, base, key = 'id') => {
+  const taken = new Set(items.map(item => item[key]));
+  let n = 1;
+  while (taken.has(`${base}${n}`))
+    n++;
+  return `${base}${n}`;
+};
+/** valid: a unique id of letters, digits, `_` and `.` */
+const validId = items => (value, item) => ID_REGEX.test(value) && !items.some(other => other !== item && other.id === value);
+/** valid: the key of one of the items (a select of entries) */
+const validKey = items => value => items.some(item => item.key === value);
+
+/**
+ * @param {'memory'|'sequence'|'flow'} typeId
+ * @param {Object} model - from getDiagramEdit(typeId).read()
+ * @param {() => void} onChange
+ */
+export function createDiagramTypeForm(typeId, model, onChange) {
+  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm }[typeId](model, onChange);
+}
+
+/** Section title, list and add buttons. */
+function _part(title, list, buttons) {
+  const part = document.createElement('div');
+  part.className = 'dg-edit__part';
+  part.innerHTML = `<div class="structure-edit__section">${escapeHTML(title)}</div>`;
+  part.append(list.element);
+  const row = document.createElement('div');
+  row.className = 'dg-edit__add';
+  for (const { label, create } of buttons) {
+    const button = document.createElement('button');
+    button.className = 'button button--secondary';
+    button.textContent = `+ ${label}`;
+    button.addEventListener('click', () => list.add(create()));
+    row.append(button);
+  }
+  part.append(row);
+  return part;
+}
+
+/** The lists in one element; a change refreshes the selects of all lists (names of entries). */
+function _form(parts, lists, propertyFields) {
+  const element = document.createElement('div');
+  element.className = 'dg-edit__lists';
+  element.append(...parts);
+  return {
+    element,
+    refresh: () => lists.forEach(list => list.refreshOptions()),
+    validate: () => lists.map(list => list.validate()).find(Boolean) ?? null,
+    propertyFields,
+  };
+}
+
+function _changeHandler(lists, onChange) {
+  return () => {
+    lists.forEach(list => list.refreshOptions());
+    onChange();
+  };
+}
+
+// ─── Memory ──────────────────────────────────────────────────────────────────
+
+function _memoryForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const groupOptions = () => [
+    { value: '', label: tx('memory.noGroup') },
+    ...model.groups.map(group => ({ value: group.key, label: group.name || '…' })),
+  ];
+  const newSection = () => ({ key: newEditKey(), start: '', length: '4', group: '', text: '', comments: [] });
+  const newGroup = () => ({ key: newEditKey(), name: uniqueId(model.groups, 'group', 'name'), color: '', label: '', comments: [] });
+
+  const sections = new DiagramList({
+    items: model.sections,
+    empty: tx('memory.noSections'),
+    fields: () => [
+      { key: 'start', type: 'text', label: tx('memory.start'), placeholder: tx('memory.startAuto'), size: 'short', valid: value => !value.trim() || NUMBER_REGEX.test(value.trim()) },
+      { key: 'length', type: 'text', label: tx('memory.length'), size: 'short', valid: value => NUMBER_REGEX.test(value.trim()) && Number(value.replace(/_/g, '')) !== 0 },
+      { key: 'group', type: 'select', label: tx('memory.group'), options: groupOptions },
+      { key: 'text', type: 'text', label: tx('memory.text'), size: 'grow' },
+    ],
+    create: newSection,
+    onChange: changed,
+  });
+  const groups = new DiagramList({
+    items: model.groups,
+    empty: tx('memory.noGroups'),
+    fields: () => [
+      { key: 'name', type: 'text', label: tx('memory.groupName'), size: 'id', valid: (value, item) => /^[^\s-]\S*$/.test(value) && !model.groups.some(g => g !== item && g.name === value) },
+      { key: 'color', type: 'select', label: tx('memory.color'), options: () => [
+        { value: '', label: tx('memory.colorAuto') },
+        ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
+      ] },
+      { key: 'label', type: 'text', label: tx('memory.legendText'), size: 'grow' },
+    ],
+    create: newGroup,
+    onRemove: group => model.sections.forEach(section => { if (section.group === group.key) section.group = ''; }),
+    onChange: changed,
+  });
+  lists.push(sections, groups);
+
+  return _form([
+    _part(tx('memory.sections'), sections, [{ label: tx('memory.section'), create: newSection }]),
+    _part(tx('memory.groups'), groups, [{ label: tx('memory.groupItem'), create: newGroup }]),
+  ], lists, [
+    { name: 'unit', type: 'text', suggestions: ['B', 'bit', 'KB', 'MB', 'word'] },
+    { name: 'offsets', type: 'select', values: ['hex', 'dec', 'none'] },
+    { name: 'scale', type: 'select', values: ['size', 'equal'] },
+    { name: 'legend', type: 'select', values: ['on', 'off'] },
+    { name: 'wrap', type: 'text', suggestions: ['8', '16', '32', '64'], valid: value => /^\d+$/.test(value) },
+  ]);
+}
+
+// ─── Sequence ────────────────────────────────────────────────────────────────
+
+function _sequenceForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const people = () => model.participants.map(p => ({ value: p.key, label: p.name.trim() || p.id || '…' }));
+  const first = () => model.participants[0]?.key ?? '';
+  const second = () => model.participants[1]?.key ?? first();
+  const step = (kind, extra) => ({ key: newEditKey(), kind, comments: [], ...extra });
+  const newMessage = after => step('message', {
+    from: after?.kind === 'message' ? after.to : first(),
+    to: after?.kind === 'message' ? after.from : second(),
+    dashed: false, head: 'filled', text: '',
+  });
+  const newParticipant = () => ({ key: newEditKey(), id: uniqueId(model.participants, 'p'), name: '', comments: [] });
+
+  const participants = new DiagramList({
+    items: model.participants,
+    empty: tx('sequence.noParticipants'),
+    fields: () => [
+      { key: 'id', type: 'text', label: tx('id'), size: 'id', valid: validId(model.participants) },
+      { key: 'name', type: 'text', label: tx('sequence.name'), size: 'grow' },
+    ],
+    create: newParticipant,
+    // what uses the participant goes with it
+    onRemove: p => {
+      for (const s of [...model.steps]) {
+        if ((s.kind === 'message' && (s.from === p.key || s.to === p.key)) || (s.kind === 'note' && s.first === p.key))
+          model.steps.splice(model.steps.indexOf(s), 1);
+        else if (s.kind === 'note' && s.second === p.key)
+          s.second = '';
+      }
+      steps.render();
+    },
+    onChange: changed,
+  });
+
+  const depthOf = index => {
+    let depth = 0;
+    for (let i = 0; i <= index; i++) {
+      const kind = model.steps[i].kind;
+      if ((kind === 'end' || kind === 'else') && depth > 0)
+        depth--;
+      if (i < index && (kind === 'start' || kind === 'else'))
+        depth++;
+    }
+    return depth;
+  };
+  const textField = { key: 'text', type: 'area', label: tx('text'), size: 'grow' };
+  const steps = new DiagramList({
+    items: model.steps,
+    empty: tx('sequence.noSteps'),
+    rowLabel: s => tx(`sequence.kinds.${s.kind === 'start' ? 'frame' : s.kind}`),
+    depth: depthOf,
+    fields: s => {
+      if (s.kind === 'message')
+        return [
+          { key: 'from', type: 'select', label: tx('sequence.from'), options: people, valid: validKey(model.participants) },
+          { key: 'dashed', type: 'select', label: tx('sequence.line'), options: () => [
+            { value: 'false', label: tx('sequence.lines.solid') }, { value: 'true', label: tx('sequence.lines.dashed') },
+          ] },
+          { key: 'head', type: 'select', label: tx('sequence.head'), options: () => options(['filled', 'open', 'cross'], 'sequence.heads') },
+          { key: 'to', type: 'select', label: tx('sequence.to'), options: people, valid: validKey(model.participants) },
+          textField,
+        ];
+      if (s.kind === 'note')
+        return [
+          { key: 'position', type: 'select', label: tx('sequence.position'), options: () => options(['left', 'right', 'over'], 'sequence.positions'), rerender: true },
+          { key: 'first', type: 'select', label: tx('sequence.participant'), options: people, valid: validKey(model.participants) },
+          ...(s.position === 'over'
+            ? [{ key: 'second', type: 'select', label: tx('sequence.toParticipant'), options: () => [{ value: '', label: '—' }, ...people()] }]
+            : []),
+          textField,
+        ];
+      if (s.kind === 'start')
+        return [{ key: 'type', type: 'select', label: tx('sequence.frameType'), options: () => options(['loop', 'alt', 'opt'], 'sequence.frames') }, textField];
+      if (s.kind === 'else')
+        return [textField];
+      return [];
+    },
+    create: newMessage,
+    // a frame goes with its end (and the other way round), the steps in it stay
+    onRemove: s => {
+      if (s.kind !== 'start' && s.kind !== 'end')
+        return;
+      const index = model.steps.indexOf(s);
+      const forward = s.kind === 'start';
+      let level = 0;
+      for (let i = index + (forward ? 1 : -1); i >= 0 && i < model.steps.length; i += forward ? 1 : -1) {
+        const kind = model.steps[i].kind;
+        if (kind === (forward ? 'start' : 'end')) {
+          level++;
+        } else if (kind === (forward ? 'end' : 'start')) {
+          if (level-- === 0) {
+            const partner = model.steps[i];
+            // elses of the frame go too
+            const [from, to] = forward ? [index, i] : [i, index];
+            let inner = 0;
+            for (let j = to - 1; j > from; j--) {
+              const k = model.steps[j].kind;
+              if (k === 'end') inner++;
+              else if (k === 'start') inner--;
+              else if (k === 'else' && inner === 0) model.steps.splice(j, 1);
+            }
+            model.steps.splice(model.steps.indexOf(partner), 1);
+            return;
+          }
+        }
+      }
+    },
+    onChange: changed,
+  });
+  // the select gives 'true' / 'false'
+  const originalChange = steps.onChange;
+  steps.onChange = change => {
+    if (change.key === 'dashed')
+      change.item.dashed = change.item.dashed === true || change.item.dashed === 'true';
+    originalChange(change);
+  };
+  lists.push(participants, steps);
+
+  const frame = () => [step('start', { type: 'loop', text: '' }), step('end')];
+  return _form([
+    _part(tx('sequence.participants'), participants, [{ label: tx('sequence.participantItem'), create: newParticipant }]),
+    _part(tx('sequence.steps'), steps, [
+      { label: tx('sequence.kinds.message'), create: () => newMessage(model.steps.at(-1)) },
+      { label: tx('sequence.kinds.note'), create: () => step('note', { position: 'right', first: first(), second: '', text: '' }) },
+      { label: tx('sequence.kinds.frame'), create: frame },
+      { label: tx('sequence.kinds.else'), create: () => step('else', { text: '' }) },
+    ]),
+  ], lists, [
+    { name: 'numbered', type: 'check' },
+    { name: 'mirror', type: 'check' },
+    { name: 'spacing', type: 'text', suggestions: ['8', '12', '16', '24'], valid: value => /^\d+$/.test(value) },
+  ]);
+}
+
+// ─── Flow ────────────────────────────────────────────────────────────────────
+
+function _flowForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const nodeOptions = () => model.nodes.map(node => ({ value: node.key, label: node.text.trim().split('\n')[0] || node.id || '…' }));
+  const descendants = key => {
+    const found = new Set([key]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const group of model.groups) {
+        if (!found.has(group.key) && found.has(group.parent)) {
+          found.add(group.key);
+          grew = true;
+        }
+      }
+    }
+    return found;
+  };
+  const groupPath = group => {
+    const names = [];
+    for (let g = group, guard = 0; g && guard < 20; g = model.groups.find(o => o.key === g.parent), guard++)
+      names.unshift(g.name || '…');
+    return names.join(' › ');
+  };
+  const groupOptions = (exclude = null) => [
+    { value: '', label: tx('flow.noGroup') },
+    ...model.groups.filter(g => !exclude || !exclude.has(g.key)).map(g => ({ value: g.key, label: groupPath(g) })),
+  ];
+
+  const newNode = after => ({ key: newEditKey(), id: uniqueId(model.nodes, 'n'), shape: 'box', text: '', group: after?.group ?? '', comments: [] });
+  const newGroup = () => ({ key: newEditKey(), name: t('diagramEditor.flow.groupName', { n: model.groups.length + 1 }), parent: '', comments: [] });
+  const newEdge = after => ({
+    key: newEditKey(),
+    from: after?.to ?? model.nodes.at(-2)?.key ?? model.nodes[0]?.key ?? '',
+    to: model.nodes.at(-1)?.key ?? '',
+    kind: 'arrow', text: '', comments: [],
+  });
+
+  const nodes = new DiagramList({
+    items: model.nodes,
+    empty: tx('flow.noNodes'),
+    fields: () => [
+      { key: 'id', type: 'text', label: tx('id'), size: 'id', valid: validId(model.nodes) },
+      { key: 'shape', type: 'select', label: tx('flow.shape'), options: () => options(['box', 'round', 'diamond', 'sub', 'db'], 'flow.shapes') },
+      { key: 'text', type: 'area', label: tx('text'), size: 'grow' },
+      { key: 'group', type: 'select', label: tx('flow.group'), options: () => groupOptions() },
+    ],
+    create: newNode,
+    onRemove: node => {
+      for (const edge of [...model.edges]) {
+        if (edge.from === node.key || edge.to === node.key)
+          model.edges.splice(model.edges.indexOf(edge), 1);
+      }
+      edges.render();
+    },
+    onChange: changed,
+  });
+  const groups = new DiagramList({
+    items: model.groups,
+    empty: tx('flow.noGroups'),
+    fields: group => [
+      { key: 'name', type: 'text', label: tx('flow.groupNameLabel'), size: 'grow', valid: value => Boolean(value.trim()) && !/[{}]/.test(value) },
+      { key: 'parent', type: 'select', label: tx('flow.parent'), options: () => groupOptions(descendants(group.key)) },
+    ],
+    create: newGroup,
+    // its content moves to the group around it
+    onRemove: group => {
+      model.nodes.forEach(node => { if (node.group === group.key) node.group = group.parent; });
+      model.groups.forEach(other => { if (other.parent === group.key) other.parent = group.parent; });
+    },
+    onChange: changed,
+  });
+  const edges = new DiagramList({
+    items: model.edges,
+    empty: tx('flow.noEdges'),
+    fields: () => [
+      { key: 'from', type: 'select', label: tx('flow.from'), options: nodeOptions, valid: validKey(model.nodes) },
+      { key: 'kind', type: 'select', label: tx('flow.kind'), options: () => options(['arrow', 'dashed', 'thick', 'line', 'both'], 'flow.kinds') },
+      { key: 'to', type: 'select', label: tx('flow.to'), options: nodeOptions, valid: validKey(model.nodes) },
+      { key: 'text', type: 'area', label: tx('flow.label'), size: 'grow' },
+    ],
+    create: newEdge,
+    onChange: changed,
+  });
+  lists.push(nodes, groups, edges);
+
+  return _form([
+    _part(tx('flow.nodes'), nodes, [{ label: tx('flow.node'), create: () => newNode(null) }]),
+    _part(tx('flow.edges'), edges, [{ label: tx('flow.edge'), create: () => newEdge(null) }]),
+    _part(tx('flow.groups'), groups, [{ label: tx('flow.groupItem'), create: newGroup }]),
+  ], lists, [
+    { name: 'direction', type: 'select', values: ['down', 'right'] },
+    { name: 'edges', type: 'select', values: ['ortho', 'curved', 'straight'] },
+    { name: 'spacing', type: 'text', suggestions: ['16', '24', '32', '48'], valid: value => /^\d+$/.test(value) },
+  ]);
+}

@@ -111,7 +111,8 @@
   align-self: flex-start;
 }
 
-.structure-edit .form-input.structure-edit__invalid {
+.structure-edit .form-input.structure-edit__invalid,
+.structure-edit .structure-edit__select.structure-edit__invalid {
   border-color: var(--background-danger);
 }
 
@@ -415,4 +416,163 @@
   margin-top: var(--spacing-m);
   padding-top: var(--spacing-s);
   border-top: 1px solid var(--border-color);
+}
+
+/* ── Diagram editor (diagramEditor/) ─────────────────────── */
+
+.dg-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.dg-edit__warning {
+  color: var(--text-warning);
+}
+
+/* stays in view while the lists scroll; the height can be dragged */
+.dg-edit__preview {
+  position: sticky;
+  top: calc(-1 * var(--spacing-m));
+  z-index: 3;
+  display: grid;
+  flex-shrink: 0;
+  height: 260px;
+  min-height: 120px;
+  resize: vertical;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--spacing-xxs);
+  background: var(--background);
+}
+
+/* the new frame lies over the old one until it is loaded */
+.dg-edit__frame {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.dg-edit__frame--loading {
+  visibility: hidden;
+}
+
+.dg-edit__lists {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.dg-edit__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.dg-edit__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xxs);
+}
+
+.dg-edit__props {
+  align-items: flex-end;
+}
+
+.dg-edit__prop--grow {
+  flex: 1 1 200px;
+}
+
+.dg-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.dg-list__empty {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.dg-list__row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border: 1px solid var(--border-color);
+  border-radius: var(--spacing-xxs);
+}
+
+.dg-list__row--depth-1 { margin-left: var(--spacing-l); }
+.dg-list__row--depth-2 { margin-left: calc(2 * var(--spacing-l)); }
+.dg-list__row--depth-3 { margin-left: calc(3 * var(--spacing-l)); }
+.dg-list__row--depth-4 { margin-left: calc(4 * var(--spacing-l)); }
+.dg-list__row--depth-5 { margin-left: calc(5 * var(--spacing-l)); }
+.dg-list__row--depth-6 { margin-left: calc(6 * var(--spacing-l)); }
+
+.dg-list__label {
+  flex-shrink: 0;
+  min-width: 80px;
+  padding-top: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.dg-list__field.form-input {
+  padding: 2px var(--spacing-xxs);
+}
+
+.dg-list__field--id {
+  flex: 0 0 110px;
+  font-family: var(--font-family-mono);
+}
+
+.dg-list__field--short {
+  flex: 0 1 auto;
+  max-width: 160px;
+}
+
+input.dg-list__field--short {
+  flex: 0 0 90px;
+}
+
+.dg-list__field--grow {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* grows with its lines */
+.dg-list__area {
+  resize: none;
+  field-sizing: content;
+  min-height: 0;
+  line-height: 1.4;
+}
+
+.dg-list__buttons {
+  display: flex;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.dg-list__grip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 24px;
+  color: var(--text-muted);
+  cursor: grab;
+  opacity: 0.6;
+}
+
+.dg-list__grip svg {
+  width: 12px;
+  height: 12px;
+}
+
+.dg-list__row:hover .dg-list__grip {
+  opacity: 1;
 }
