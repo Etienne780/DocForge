@@ -169,6 +169,13 @@
   padding: 0 2px;
 }
 
+/* hit in the page after a result click (scrollToSearchHit), removed after 2 s */
+mark.search-hit {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  color: inherit;
+  border-radius: 2px;
+}
+
 .search-no-results {
   padding: var(--sp-l) var(--sp-m);
   text-align: center;
