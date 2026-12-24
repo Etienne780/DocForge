@@ -372,6 +372,11 @@ The theme/language/style export modals are built by `buildExportEntityModal(conf
 `exportModals.<entity>.*`; an empty name keeps the modal open); a modal gives `find`, `onOpen` and `buildFile`.
 `buildExportCheckRowsHTML()` / `getCheckedExportItems()` for the checkbox lists. The export modals use `zIndex: 1002` so
 they open above the appearance manager modals.
+The create / rename / delete modals of the three appearance card lists come from
+`buildAppearanceCardModals(component, config)` (`views/appearanceManager/components/helpers/AppearanceCardModals.js`):
+`config` gives `validationType`, `noWhitespace`, `find`, i18n `keys`, `create(name, modal)` (false keeps it open),
+`rename`, `remove`, optional `createExtraHTML` / `onCreateOpen`; returns `{ createModal, openCreate, openRename,
+openDelete, destroy }`. An unchanged rename writes nothing.
 
 The style import lists the language included in the file, all built-in languages and the target
 project's languages. Each option is checked with `matchHighlightStyleToLang()`; languages that don't

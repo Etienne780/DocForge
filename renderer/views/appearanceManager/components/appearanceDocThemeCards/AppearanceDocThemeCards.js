@@ -1,13 +1,11 @@
 import { Component } from "@core/Component.js";
-import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
-import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
+import { VALIDATION_TYPE } from '@common/Validations.js';
 import { setHTML } from '@common/Common.js'
-import { buildStandardModal, openModal, closeModal } from '@core/ModalBuilder.js';
-import { addModalEnterAction, buildRenameModal, buildConfirmationDeleteModal, bindNameValidation } from '@common/BaseModals.js';
+import { buildAppearanceCardModals } from '../helpers/AppearanceCardModals.js';
 import { createActionMenu } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
 import {
@@ -36,15 +34,11 @@ export default class AppearanceDocThemeCards extends Component {
 
   onLoad() {
     this._project = this.props.project;
-    this._renameThemeId = null;
-    this._deleteThemeId = null;
 
     const presets = getPresetDocThemes();
     this._presetIds = new Set(presets.map(p => p.id));
 
-    this._buildCreateDocThemeModal();
-    this._buildRenameModal();
-    this._buildDeleteModal();
+    this._buildModals();
     this._setupElementEvents();
 
     const refresh = () => {
@@ -59,18 +53,16 @@ export default class AppearanceDocThemeCards extends Component {
     this.subscribe('session:change:openProject:settings', () => refresh()); // active-theme changes
     this.subscribe('appearanceManager:create', ({ type }) => {
       if (type === 'theme')
-        this._openThemeCreationModal();
+        this._modals.openCreate();
     });
   }
 
   onDestroy() {
-    this._themeCreationModal?.remove();
-    this._renameModal?.remove();
-    this._deleteModal?.remove();
+    this._modals?.destroy();
   }
 
   _setupElementEvents() {
-    this.element('newTheme').addEventListener('click', () => this._openThemeCreationModal());
+    this.element('newTheme').addEventListener('click', () => this._modals.openCreate());
     this.element('importTheme').addEventListener('click', () => {
       eventBus.emit('show:modal:importDocTheme', { projectId: this._project?.id });
     });
@@ -100,12 +92,12 @@ export default class AppearanceDocThemeCards extends Component {
     ];
 
     if (!theme.builtIn)
-      items.push({ name: t('appearance.rename'), action: () => this._openRenameModal(theme.id) });
+      items.push({ name: t('appearance.rename'), action: () => this._modals.openRename(theme.id) });
 
     items.push({ name: t('appearance.duplicate'), action: () => dublicateDocThemeById(this._project, theme.id) });
 
     if (!theme.builtIn)
-      items.push({ name: t('appearance.delete'), danger: true, action: () => this._openDeleteModal(theme.id) });
+      items.push({ name: t('appearance.delete'), danger: true, action: () => this._modals.openDelete(theme.id) });
 
     return items;
   }
@@ -131,112 +123,29 @@ export default class AppearanceDocThemeCards extends Component {
     eventBus.emit('toast:show', { message: t('appearance.themes.activated'), type: 'success' });
   }
 
-  // ─── Creation modal ───────────────────────────────────────────────────────
+  // ─── Modals ───────────────────────────────────────────────────────────────
 
-  _buildCreateDocThemeModal() {
-    const themeInputId = this.elementId('theme-creation-input');
-    this._themeCreationModal = buildStandardModal(this.elementId('theme-creation-modal'), {
-      title: t('appearance.themes.createTitle'),
-      bodyHTML:
-      `<div class="form-group">
-        <label class="form-label" for="${themeInputId}">${escapeHTML(t('common.name'))}</label>
-        <input type="text" class="form-input" id="${themeInputId}" autocomplete="off" placeholder="${escapeHTML(t('appearance.themes.namePlaceholder'))}">
-        <span class="body-label text-error hidden" data-error-msg></span>
-      </div>`,
-      primaryLabel: t('common.create'),
-      secondaryLabel: t('common.cancel'),
-      onPrimary: () => {
-        const value = document.getElementById(themeInputId).value.trim();
-        if (this._checkCreationName())
-          return;
-
-        addDocTheme(this._project, createDocTheme(value));
-        closeModal(this._themeCreationModal);
-        this._renderDocThemeCards();
-
-        eventBus.emit('save:request');
-        eventBus.emit('toast:show', { message: t('appearance.themes.created', { name: value }), type: 'success' });
-      }
-    });
-
-    const input = this.globalElement('theme-creation-input', this._themeCreationModal);
-    this._checkCreationName = bindNameValidation(input, this.query('[data-error-msg]', this._themeCreationModal),
-      name => validateName(VALIDATION_TYPE.THEME, name));
-
-    addModalEnterAction(this._themeCreationModal, { targetId: themeInputId });
-  }
-
-  _openThemeCreationModal() {
-    const input = this.globalElement('theme-creation-input', this._themeCreationModal);
-    if (input) {
-      input.value = t('appearance.themes.newName');
-      input.focus();
-      input.select();
-    }
-    this._checkCreationName();
-    openModal(this._themeCreationModal);
-  }
-
-  // ─── Rename modal ─────────────────────────────────────────────────────────
-
-  _buildRenameModal() {
-    this._renameModal = buildRenameModal(this.elementId('rename-modal'), {
-      inputId: this.elementId('rename-input'),
-      title: t('appearance.themes.renameTitle'),
-      placeholder: t('appearance.themes.namePlaceholder'),
-      validate: name => validateName(VALIDATION_TYPE.THEME, name),
-      onPrimary: () => {
-        const value = this._renameModal.querySelector('[data-role="rename-input"]').value.trim();
-        if (validateName(VALIDATION_TYPE.THEME, value))
-          return;
-
-        closeModal(this._renameModal);
-        const ok = updateDocTheme(this._project, this._renameThemeId, { name: value });
-        eventBus.emit('toast:show', ok
-          ? { message: t('appearance.themes.renamed'), type: 'success' }
-          : { message: t('appearance.themes.renameFailed'), type: 'error' });
+  _buildModals() {
+    this._modals = buildAppearanceCardModals(this, {
+      validationType: VALIDATION_TYPE.THEME,
+      find: id => findDocTheme(id, this._project.themes),
+      keys: {
+        createTitle: 'appearance.themes.createTitle',
+        renameTitle: 'appearance.themes.renameTitle',
+        deleteTitle: 'appearance.themes.deleteTitle',
+        namePlaceholder: 'appearance.themes.namePlaceholder',
+        newName: 'appearance.themes.newName',
+        created: 'appearance.themes.created',
+        renamed: 'appearance.themes.renamed',
+        renameFailed: 'appearance.themes.renameFailed',
+        deleteMessage: 'appearance.themes.deleteMessage',
+        deleted: 'appearance.themes.deleted',
+        deleteFailed: 'appearance.themes.deleteFailed',
       },
+      create: name => addDocTheme(this._project, createDocTheme(name)),
+      rename: (id, name) => updateDocTheme(this._project, id, { name }),
+      remove: id => removeDocThemeById(this._project, id),
     });
-  }
-
-  _openRenameModal(id) {
-    const theme = findDocTheme(id, this._project.themes);
-    if (!theme)
-      return;
-
-    this._renameThemeId = id;
-    const input = this._renameModal.querySelector('[data-role="rename-input"]');
-    input.value = theme.name ?? '';
-    input.dispatchEvent(new Event('input'));
-    openModal(this._renameModal);
-    setTimeout(() => { input.focus(); input.select(); }, 80);
-  }
-
-  // ─── Delete modal ─────────────────────────────────────────────────────────
-
-  _buildDeleteModal() {
-    this._deleteModal = buildConfirmationDeleteModal(this.elementId('delete-modal'), {
-      title: t('appearance.themes.deleteTitle'),
-      onConfirm: () => {
-        closeModal(this._deleteModal);
-        const ok = removeDocThemeById(this._project, this._deleteThemeId);
-        eventBus.emit('toast:show', ok
-          ? { message: t('appearance.themes.deleted'), type: 'success' }
-          : { message: t('appearance.themes.deleteFailed'), type: 'error' });
-      },
-    });
-  }
-
-  _openDeleteModal(id) {
-    const theme = findDocTheme(id, this._project.themes);
-    if (!theme)
-      return;
-
-    this._deleteThemeId = id;
-    const messageEl = this._deleteModal.querySelector('.modal__confirm-message');
-    if (messageEl)
-      messageEl.textContent = t('appearance.themes.deleteMessage', { name: theme.name });
-    openModal(this._deleteModal);
   }
 
   // ─── Rendering ────────────────────────────────────────────────────────────
