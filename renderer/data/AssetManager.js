@@ -261,6 +261,22 @@ export function setAssetBlob(project, assetId, blob, { unsaved = true } = {}) {
 }
 
 /**
+ * Forgets the bytes of an asset in memory, e.g. its file changed outside the app: the next
+ * read takes them from the source again. Unsaved bytes stay (the app's version is newer).
+ * @param {Object} project
+ * @param {string} assetId
+ * @returns {boolean} false if the bytes are unsaved
+ */
+export function forgetAssetBlob(project, assetId) {
+  const session = _assetSession(project);
+  if (session.unsavedAssetIds.has(assetId))
+    return false;
+  session.assetData.delete(assetId);
+  session.assetCache?.invalidate(assetId);
+  return true;
+}
+
+/**
  * Marks assets as not at the project's own source yet, e.g. after the project
  * got a new source (save as, import, created from a template).
  * @param {Object} project

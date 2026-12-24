@@ -798,7 +798,14 @@ priority queue (`ASSET_PRIORITY`: `background` < `entry` < `needed`), at most 4 
 are not changed. `initAssetCache()` (bootstrap): the open project preloads all assets in the background,
 the assets linked by the open entry move up (`activeNodeId`); the cache is disposed (URLs revoked) when the
 open project is closed or replaced. Caches of other projects: `disposeAssetCache(project)`.
-`setAssetBlob()` invalidates the asset in the cache.
+`setAssetBlob()` invalidates the asset in the cache, `forgetAssetBlob()` drops saved bytes from memory and cache
+(the next read takes them from the source; false for unsaved bytes).
+
+**Asset info** (`@data/AssetEdit.js`): `initAssetInfoSync()` (bootstrap) builds size, MIME, hash and image size of each
+asset the open project loads (`asset:loaded`, `buildAssetInfoChanges()`), but only if the size differs, the hash or the image
+size is missing, or the file changed (`reloadAssetFile(project, name)`: forgets the bytes, loads them again, forced). The changes
+of several assets go into one `notifyOpenProjectChange(..., 'assets', { trackChange: false })` (no undo step, not unsaved; the
+next save writes them). Assets `_absorbNewDiskContent()` adds before a save load in the background, too.
 
 ```js
 const cache = getAssetCache(project);
@@ -3008,6 +3015,7 @@ name: display
 - A `.md` file that isn't referenced in the tab's tree is appended at the tab's root. Its ID comes from the frontmatter if present, and a new one is generated otherwise.
 - An unknown subfolder of `tabs/` becomes a new tab named after the folder.
 - Every `*.dftheme` / `*.dflang` file is loaded in full. The filename doesn't matter because the ID is stored inside the file.
+- An asset of the config whose file is missing in `assets/` is dropped; every other file there becomes a new asset (name only, MIME from the extension). Size, hash and image size follow when its bytes load (`initAssetInfoSync()`, see AssetCache).
 
 **Saving** (`saveDocument()`):
 1. `_absorbNewDiskContent()` re-reads the folder and pulls in tabs, nodes, themes and languages that were added on disk outside the app. It skips anything that has a pending delete or rename.
@@ -3018,6 +3026,11 @@ name: display
    The file watcher ignores this file.
 
 While saving, the project path is excluded from the file watcher (`watcherAPI.ignorePathTree` / `releasePathTree`).
+
+**File watcher:** besides `.md`, `.dfproj`, `.dftheme`, `.dflang` and the config files it reports every file directly in
+`assets/` (not `.*`, `Thumbs.db`, `desktop.ini`). `DocEditorView`: a changed asset file only loads again
+(`reloadAssetFile()`, no reload of the project); every other event, also a new or deleted asset file, reloads the project
+(asks first with unsaved changes).
 
 ---
 

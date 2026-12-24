@@ -1,14 +1,17 @@
-// Changes of existing assets (asset manager): usages, rename, replace the file, delete.
+// Changes of existing assets (asset manager): usages, rename, replace the file, delete;
+// info of files put into / changed in assets/ outside the app (syncAssetInfo).
 //
 // The bytes of a changed asset are kept in memory and marked unsaved first, so undo
 // works after a save too (folder: the file is read by name, web: by id).
 
+import { eventBus } from '@core/EventBus.js';
 import { getMimeTypeByFileName } from '@core/MimeTypes.js';
 import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js';
 import {
   createAsset, findAsset, findAssetByName, findAssetLinks, rewriteAssetLinks, getAssetBlob, setAssetBlob,
-  markAssetsUnsaved, markAssetsRemoved,
+  markAssetsUnsaved, markAssetsRemoved, forgetAssetBlob,
 } from '@data/AssetManager.js';
+import { getAssetCache, ASSET_PRIORITY } from '@data/AssetCache.js';
 import { hashBlob, readImageSize, detectAssetPreviewType } from '@data/AssetImport.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 
@@ -146,6 +149,115 @@ export async function deleteAssets(project, assetIds) {
   }, 'assets');
   markAssetsRemoved(project, assets.map(asset => asset.id));
   return true;
+}
+
+// ─── Files changed outside the app ───────────────────────────────────────────
+
+/** Assets whose file changed outside the app: their info is built again even with the same size. */
+const _changedFiles = new Set();
+
+/** Info changes waiting for one notify (many assets load one after another). */
+const _pendingInfo = { project: null, changes: new Map(), refresh: false, timer: null };
+const INFO_FLUSH_DELAY_MS = 100;
+
+/**
+ * Size, MIME type, hash and image size of an asset from its loaded bytes. Only built again
+ * if the size differs, something is missing or `force`.
+ * @param {Object} project
+ * @param {Object} asset
+ * @param {Blob} blob
+ * @param {{ force?: boolean }} [options]
+ * @returns {Promise<Object>} the changed fields, empty if none
+ */
+export async function buildAssetInfoChanges(project, asset, blob, { force = false } = {}) {
+  const mime = asset.mime || getMimeTypeByFileName(asset.name) || blob.type || '';
+  const type = asset.previewType ?? detectAssetPreviewType(project, { name: asset.name, mime });
+  const sizeChanged = force || blob.size !== asset.size;
+  const noImageSize = type === 'image' && !(asset.meta?.width > 0 && asset.meta?.height > 0);
+  const changes = {};
+  if (!sizeChanged && asset.hash && !noImageSize)
+    return changes;
+
+  if (mime && mime !== asset.mime)
+    changes.mime = mime;
+  if (blob.size !== asset.size)
+    changes.size = blob.size;
+  if (sizeChanged || !asset.hash) {
+    const hash = await hashBlob(blob);
+    if (hash !== asset.hash)
+      changes.hash = hash;
+  }
+  // the image size only changes with other bytes
+  if (type === 'image' && (noImageSize || changes.hash)) {
+    const size = await readImageSize(blob);
+    if (size && (size.width !== asset.meta?.width || size.height !== asset.meta?.height))
+      changes.meta = { ...asset.meta, ...size };
+  }
+  return changes;
+}
+
+/**
+ * The file of an asset changed outside the app: its bytes are read again and its info built
+ * again, the previews show the new file. Unsaved bytes of the asset stay.
+ * @param {Object} project - the open project
+ * @param {string} name - file name in assets/
+ * @returns {boolean} false if no asset has the file or its bytes are unsaved
+ */
+export function reloadAssetFile(project, name) {
+  const asset = findAssetByName(project, name);
+  if (!asset || !forgetAssetBlob(project, asset.id))
+    return false;
+  _changedFiles.add(asset.id);
+  getAssetCache(project).load(asset.id, ASSET_PRIORITY.entry);
+  return true;
+}
+
+/**
+ * Builds the info of every asset the open project loads (background preload) and of changed
+ * files. Applied without undo step and unsaved change. Call once at startup.
+ */
+export function initAssetInfoSync() {
+  eventBus.on('asset:loaded', async ({ project, assetId }) => {
+    const asset = project === getOpenProject() ? findAsset(project, assetId) : null;
+    const blob = asset ? project.session?.assetCache?.getBlob(assetId) : null;
+    if (!blob)
+      return;
+    const force = _changedFiles.delete(assetId);
+    try {
+      const changes = await buildAssetInfoChanges(project, asset, blob, { force });
+      if (Object.keys(changes).length || force)
+        _queueInfo(project, asset, changes, force);
+    } catch (error) {
+      console.error(`[AssetEdit] info of asset "${asset.name}" failed:`, error);
+    }
+  });
+}
+
+/** @param {boolean} refresh - the bytes changed: the previews need the new file even with the same info */
+function _queueInfo(project, asset, changes, refresh) {
+  if (_pendingInfo.project !== project) {
+    _pendingInfo.changes.clear();
+    _pendingInfo.refresh = false;
+  }
+  _pendingInfo.project = project;
+  _pendingInfo.changes.set(asset, { ..._pendingInfo.changes.get(asset), ...changes });
+  _pendingInfo.refresh ||= refresh;
+  _pendingInfo.timer ??= setTimeout(_flushInfo, INFO_FLUSH_DELAY_MS);
+}
+
+function _flushInfo() {
+  const { project, changes, refresh } = _pendingInfo;
+  _pendingInfo.timer = null;
+  _pendingInfo.project = null;
+  _pendingInfo.refresh = false;
+  const entries = [...changes].filter(([asset, fields]) => Object.keys(fields).length && findAsset(project, asset.id) === asset);
+  changes.clear();
+  if (project !== getOpenProject() || (!entries.length && !refresh))
+    return;
+  notifyOpenProjectChange(() => {
+    for (const [asset, fields] of entries)
+      Object.assign(asset, fields);
+  }, 'assets', { trackChange: false });
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

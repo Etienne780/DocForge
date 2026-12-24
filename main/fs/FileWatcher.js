@@ -16,11 +16,12 @@ class FileWatcher extends EventEmitter {
   constructor(watchPath, options = {}) {
     super();
 
-    const { extraIgnores, extensions, ...restOptions } = options;
+    const { extraIgnores, extensions, matchFile, ...restOptions } = options;
 
     this.watchPath = watchPath;
     this.watcher = null;
     this.extensions = extensions || null; // ['.md'] or null
+    this.matchFile = matchFile || null;    // (filePath) => boolean, files matched besides the extensions
 
     this.options = {
       ignoreInitial: true,
@@ -42,7 +43,8 @@ class FileWatcher extends EventEmitter {
   _matchesExtension(filePath) {
     if (!this.extensions)
       return true; // no filter set
-    return this.extensions.some(ext => filePath.toLowerCase().endsWith(ext.toLowerCase()));
+    return this.extensions.some(ext => filePath.toLowerCase().endsWith(ext.toLowerCase()))
+      || !!this.matchFile?.(filePath);
   }
 
   /**

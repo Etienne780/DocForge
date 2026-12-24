@@ -19,7 +19,7 @@ import { isPlatformWeb } from '@core/Platform.js';
 import { watcherAPI } from '@core/PlatformFiles.js';
 import { ElectronDocumentIOAdapter } from '@core/documentIO/ElectronDocumentIOAdapter.js';
 import { WebDocumentIOAdapter } from '@core/documentIO/WebDocumentIOAdapter.js';
-import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId } from '@data/ProjectManager.js';
+import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId, getOpenProject } from '@data/ProjectManager.js';
 import { stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
 import { stripDefaultNodeTagFields } from '@data/TagManager.js';
 import { buildFormatGuide, isFormatGuideEnabled } from '@common/FormatGuideBuilder.js';
@@ -38,6 +38,7 @@ import {
   setKnownAssetFiles,
   isKnownAssetFile,
 } from '@data/AssetManager.js';
+import { getAssetCache, ASSET_PRIORITY } from '@data/AssetCache.js';
 import { t } from '@core/i18n/I18n.js';
 
 // Handles opening/saving projects as a live file or folder on disk.
@@ -441,8 +442,13 @@ async function _absorbNewDiskContent(project) {
   // files put into assets/ outside the app (not the old file of an asset renamed / deleted here)
   project.assets = project.assets ?? [];
   for (const name of disk.__assetFiles ?? []) {
-    if (!findAssetByName(project, name) && !isKnownAssetFile(project, name))
-      project.assets.push(createAsset({ name }));
+    if (findAssetByName(project, name) || isKnownAssetFile(project, name))
+      continue;
+    const asset = createAsset({ name });
+    project.assets.push(asset);
+    // its size etc. come with its bytes (syncAssetInfo)
+    if (project === getOpenProject())
+      getAssetCache(project).load(asset.id, ASSET_PRIORITY.background);
   }
 
   return project;
@@ -711,11 +717,16 @@ function _reconcileFolderProject(parsed) {
     };
   });
 
-  // assets: the entries of the config, plus a new one for every other file in assets/
-  const assets = normalizeAssetList(parsed.project.assets);
-  for (const name of parsed.__assetFiles ?? []) {
-    if (!findAssetByName({ assets }, name))
-      assets.push(createAsset({ name }));
+  // assets: the entries of the config whose file is there, plus a new one for every other file in assets/
+  // (size, hash, image size: syncAssetInfo when the bytes load)
+  let assets = normalizeAssetList(parsed.project.assets);
+  if (Array.isArray(parsed.__assetFiles)) {
+    const files = new Set(parsed.__assetFiles.map(name => name.toLowerCase()));
+    assets = assets.filter(asset => files.has(asset.name.toLowerCase()));
+    for (const name of parsed.__assetFiles) {
+      if (!findAssetByName({ assets }, name))
+        assets.push(createAsset({ name }));
+    }
   }
 
   return {

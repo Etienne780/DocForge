@@ -1,4 +1,4 @@
-import { RECENT_PROJECT_SOURCE_TYPE_FILE } from '@core/AppMeta.js';
+import { RECENT_PROJECT_SOURCE_TYPE_FILE, PROJECT_ASSETS_DIR } from '@core/AppMeta.js';
 import { BaseView } from '@core/BaseView.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
@@ -8,6 +8,7 @@ import { watcherAPI } from '@core/PlatformFiles.js';
 import { getOpenProject, updateProjectLastOpenedAt, hasUnsavedChanges } from '@data/ProjectManager.js';
 import { revokeThemeCache, createTabId } from '@core/htmlBuilder/HtmlBuilder.js';
 import { rebuildLinkUsages } from '@data/LinkManager.js';
+import { reloadAssetFile } from '@data/AssetEdit.js';
 import { recordEntryVisit, navigateEntryHistory } from '@data/EntryHistory.js';
 import { backupManager, restoreBackupIntoOpenProject } from '@core/BackupManager.js';
 import { askChoice } from '@common/BaseModals.js';
@@ -96,6 +97,20 @@ export class DocEditorView extends BaseView {
     );
   }
 
+  /** @returns {string|null} file name if the path is a file directly in assets/ of the open folder project */
+  _assetFileName(filePath) {
+    const project = getOpenProject();
+    if (project?.sourceKind !== 'folder' || !project.sourcePath || !filePath)
+      return null;
+    const slashes = path => path.replace(/\\/g, '/').replace(/\/+$/, '');
+    const dir = `${slashes(project.sourcePath)}/${PROJECT_ASSETS_DIR}/`.toLowerCase();
+    const file = slashes(filePath);
+    if (!file.toLowerCase().startsWith(dir))
+      return null;
+    const name = file.slice(dir.length);
+    return name && !name.includes('/') ? name : null;
+  }
+
   _unwatchProject(project) {
     this._fileChangeUnsubscribe?.();
     this._watcherErrorUnsubscribe?.();
@@ -108,11 +123,18 @@ export class DocEditorView extends BaseView {
   }
 
   async _handleFileChanged(payload) {
-    const { projectId } = payload;
+    const { projectId, eventType, filePath } = payload;
 
     // Ignore events for a project other than the one this view is showing.
     if (!this._activeProject || projectId !== this._activeProject.id)
       return;
+
+    // a changed asset file only loads again (new / deleted ones reload the project)
+    const assetName = eventType === 'change' ? this._assetFileName(filePath) : null;
+    if (assetName) {
+      reloadAssetFile(getOpenProject(), assetName);
+      return;
+    }
 
     // a burst of file events only asks once, the reload reads the latest state anyway
     if (this._isAskingExternalChange)

@@ -2,6 +2,10 @@ import FileWatcher from './FileWatcher.js';
 import path from 'path';
 
 const FORMAT_GUIDE_FILE = 'docforge.README.md';
+// PROJECT_ASSETS_DIR in renderer/core/AppMeta.js
+const PROJECT_ASSETS_DIR = 'assets';
+// system files the app doesn't treat as assets (_isSystemFile in ElectronDocumentIOAdapter.js)
+const SYSTEM_FILE_REGEX = /^(\.|thumbs\.db$|desktop\.ini$)/i;
 
 class ProjectWatcherManager {
   constructor() {
@@ -27,8 +31,16 @@ class ProjectWatcherManager {
     if (this._watchers.has(projectId))
       return;
 
+    // every file directly in assets/ of a folder project
+    const assetsDir = path.resolve(projectPath, PROJECT_ASSETS_DIR).toLowerCase();
+    const isAssetFile = (filePath) => {
+      const resolved = path.resolve(filePath);
+      return path.dirname(resolved).toLowerCase() === assetsDir && !SYSTEM_FILE_REGEX.test(path.basename(resolved));
+    };
+
     const watcher = new FileWatcher(projectPath, {
-      extensions: ['.md', '.dfproj', '.dftheme', '.dflang', 'docforge.config.json', 'docforge.exports.json']
+      extensions: ['.md', '.dfproj', '.dftheme', '.dflang', 'docforge.config.json', 'docforge.exports.json'],
+      matchFile: isAssetFile,
     });
 
     const handleEvent = (eventType) => (filePath) => {
