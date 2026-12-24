@@ -26,6 +26,9 @@
  *   this at the data level (ids don't always map 1:1 to a single DOM
  *   subtree) — see DocSidebarLeft._isDescendant.
  *
+ * Escape (the browser ends the drag without a drop) or a drop outside the list cancels the move:
+ * nothing changes and the list scrolls back.
+ *
  * While dragging, the nearest scrollable parent scrolls when the pointer comes near its top / bottom edge
  * (getScrollTop: the top edge lies lower, e.g. below a sticky element over the list).
  *
@@ -47,6 +50,26 @@
  *     onReorder: (draggedId, targetId, position) => { ... },
  *   });
  */
+/**
+ * For drags with pointer events: while it runs, Escape cancels it. onEscape restores the state from before
+ * the drag and ends it; the key reaches no other listener (a modal or tutorial around stays open).
+ * @param {() => void} onEscape
+ * @returns {() => void} removes the listener: call it when the drag ends
+ */
+export function addDragEscape(onEscape) {
+  const onKey = event => {
+    if (event.key !== 'Escape')
+      return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    remove();
+    onEscape();
+  };
+  const remove = () => window.removeEventListener('keydown', onKey, true);
+  window.addEventListener('keydown', onKey, true);
+  return remove;
+}
+
 const AUTO_SCROLL_EDGE = 40; // px from the edge where scrolling starts
 const AUTO_SCROLL_STEP = 18; // px per dragover at the very edge
 
@@ -94,6 +117,16 @@ export class DragDropHelper {
     this._onDragLeave = this._handleDragLeave.bind(this);
     // on the document: the edge can lie outside the list
     this._onAutoScroll = this._handleAutoScroll.bind(this);
+    // only a drop on the list applies the move (not Escape, not outside)
+    this._dropped = false;
+    this._scrollStart = null;
+    this._onDrop = e => {
+      if (this._dragId === null)
+        return;
+      e.preventDefault();
+      this._dropped = true;
+    };
+    this._container.addEventListener('drop', this._onDrop);
 
     this._container.addEventListener('mousedown', this._onMouseDown);
     this._container.addEventListener('dragstart', this._onDragStart);
@@ -104,6 +137,7 @@ export class DragDropHelper {
   }
 
   destroy() {
+    this._container.removeEventListener('drop', this._onDrop);
     this._container.removeEventListener('mousedown', this._onMouseDown);
     this._container.removeEventListener('dragstart', this._onDragStart);
     this._container.removeEventListener('dragover',  this._onDragOver);
@@ -153,9 +187,12 @@ export class DragDropHelper {
     (this._container.parentElement ?? document.body).appendChild(this._dragClone);
     e.dataTransfer.setDragImage(this._dragClone, offset.x, offset.y);
 
+    this._dropped = false;
     this._scroller = this._findScroller();
-    if (this._scroller)
+    if (this._scroller) {
+      this._scrollStart = this._scroller.scrollTop;
       document.addEventListener('dragover', this._onAutoScroll);
+    }
 
     if (this._nestable)
       return; // nestable mode never moves DOM elements, see below
@@ -227,7 +264,9 @@ export class DragDropHelper {
     if (dragEl)
       dragEl.style.display = '';
 
-    if (dropIndex !== null && dropIndex !== this._startIndex)
+    if (!this._dropped)
+      this._restoreScroll();
+    else if (dropIndex !== null && dropIndex !== this._startIndex)
       this._onReorder?.(this._startIndex, dropIndex, this._dragId, this._targetId);
 
     this._reset();
@@ -295,7 +334,9 @@ export class DragDropHelper {
     const position = this._dropPosition;
     this._clearDropIndicator();
 
-    if (targetEl && position) {
+    if (!this._dropped)
+      this._restoreScroll();
+    else if (targetEl && position) {
       const targetId = targetEl.dataset[this._idAttr];
       this._onReorder?.(this._dragId, targetId, position);
     }
@@ -355,6 +396,12 @@ export class DragDropHelper {
   _stopAutoScroll() {
     document.removeEventListener('dragover', this._onAutoScroll);
     this._scroller = null;
+  }
+
+  /** A cancelled drag: back to the scroll position at its start. */
+  _restoreScroll() {
+    if (this._scroller && this._scrollStart !== null)
+      this._scroller.scrollTop = this._scrollStart;
   }
 
   _reset() {

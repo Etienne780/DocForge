@@ -1,4 +1,5 @@
 import { getActiveEnd } from '@common/GoToLine.js';
+import { addDragEscape } from '@common/DragDropHelper.js';
 
 /**
  * EditorLineNumbers - line numbers left of the doc editor input (like VS Code).
@@ -133,11 +134,22 @@ export class EditorLineNumbers {
 
   _setupSelection() {
     let anchor = null;
+    let stopEscape = null;
 
     this._element.addEventListener('pointerdown', event => {
       if (event.button !== 0 || this._textarea.disabled)
         return;
       event.preventDefault();
+      // Escape: the selection and scroll position from before
+      const { selectionStart, selectionEnd, selectionDirection, scrollTop } = this._textarea;
+      stopEscape?.();
+      stopEscape = addDragEscape(() => {
+        end();
+        if (this._element.hasPointerCapture(event.pointerId))
+          this._element.releasePointerCapture(event.pointerId);
+        this._textarea.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+        this._textarea.scrollTop = scrollTop;
+      });
       anchor = this._lineAtClientY(event.clientY);
       this._textarea.focus({ preventScroll: true });
       this._selectLines(anchor, anchor);
@@ -158,6 +170,8 @@ export class EditorLineNumbers {
 
     const end = () => {
       anchor = null;
+      stopEscape?.();
+      stopEscape = null;
     };
     this._element.addEventListener('pointerup', end);
     this._element.addEventListener('pointercancel', end);

@@ -1,4 +1,5 @@
 import { state } from '@core/State.js';
+import { addDragEscape } from '@common/DragDropHelper.js';
 
 /**
  * ResizeController
@@ -49,6 +50,7 @@ export class ResizeController {
     onResizeStart:   () => {},
     onResize:        () => {},
     onResizeEnd:     () => {},
+    onResizeCancel:  () => {},  // Escape while dragging: the size from before is back
   };
 
   constructor(container, flags = {}) {
@@ -401,6 +403,25 @@ export class ResizeController {
       this._dragOffset = e.clientY - containerRect.top;
     }
 
+    // Escape: everything as before the drag (size, who owns it, the saved state)
+    const prop = this._isVertical() ? 'height' : 'width';
+    const before = {
+      size: this._size, ratio: this._displayRatio, mode: this._sizeMode,
+      style: this._container.style[prop], saved: this._stateName ? state.get(this._stateName) : undefined,
+    };
+    this._stopEscape = addDragEscape(() => {
+      if (this._domHandle.hasPointerCapture(e.pointerId))
+        this._domHandle.releasePointerCapture(e.pointerId);
+      this._finishDrag();
+      this._size = before.size;
+      this._displayRatio = before.ratio;
+      this._sizeMode = before.mode;
+      this._container.style[prop] = before.style;
+      if (this._stateName && state.get(this._stateName) !== before.saved)
+        state.set(this._stateName, before.saved);
+      this._onResizeCancel?.();
+    });
+
     this._domHandle.setPointerCapture(e.pointerId);
     this._domHandle.classList.add('dragging');
     document.body.style.cursor = this._isVertical() ? 'ns-resize' : 'ew-resize';
@@ -439,7 +460,17 @@ export class ResizeController {
       return;
     }
 
+    this._finishDrag();
+    this._saveState(); // flush immediately rather than waiting on the debounce
+
+    this._onResizeEnd?.(e);
+  }
+
+  /** End of a drag (also a cancelled one): no more dragging state, no pending save. */
+  _finishDrag() {
     this._isDragging = false;
+    this._stopEscape?.();
+    this._stopEscape = null;
 
     this._domHandle.classList.remove('dragging');
     document.body.style.cursor = '';
@@ -449,9 +480,6 @@ export class ResizeController {
       clearTimeout(this._setSizeTimer);
       this._setSizeTimer = null;
     }
-    this._saveState(); // flush immediately rather than waiting on the debounce
-
-    this._onResizeEnd?.(e);
   }
 
   _windowResize() {

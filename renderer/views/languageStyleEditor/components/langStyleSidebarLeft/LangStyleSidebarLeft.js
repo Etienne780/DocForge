@@ -75,12 +75,17 @@ export default class LangStyleSidebarLeft extends Component {
 
     // the open advanced panel gets its height from a handle at its top edge
     const panel = this.element('advanced');
+    let wasSized = false;
     this._advancedResize = new ResizeController(panel, {
       minSize: 120,
       keepRatio: false,
       direction: 'top',
-      onResizeStart: () => panel.classList.add('is-sized'),
+      onResizeStart: () => {
+        wasSized = panel.classList.contains('is-sized');
+        panel.classList.add('is-sized');
+      },
       onResizeEnd: () => { this._memory.advancedHeight = this._advancedResize.getSize(); },
+      onResizeCancel: () => panel.classList.toggle('is-sized', wasSized),
     });
     // double click on the handle: back to the height of the content
     panel.addEventListener('dblclick', event => {

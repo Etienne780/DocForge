@@ -2375,7 +2375,12 @@ const dnd = new DragDropHelper(containerEl, {
 });
 dnd.destroy()
 // while dragging, the nearest scrolling parent scrolls near its top / bottom edge (40px, dragover on the
-// document); getScrollTop() -> viewport y of a lower top edge (e.g. below a sticky element)
+// document); getScrollTop() -> viewport y of a lower top edge (e.g. below a sticky element).
+// Only a drop on the list applies the move: Escape (the browser ends the drag) or a drop outside cancels it
+// and restores the scroll position.
+const stop = addDragEscape(onEscape)   // pointer drags: Escape (capture, stops other listeners) -> onEscape()
+                                       // restores the state from the drag start; call stop() when the drag ends
+// used by ResizeController (onResizeCancel), ColorPicker, ClipEditor, RegexDiagramView, EditorLineNumbers, tutorial bubble
 ```
 
 ---

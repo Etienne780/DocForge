@@ -5,6 +5,7 @@ import { viewManager } from '@core/ViewManager.js';
 import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import { getXIcon, getCheckMarkIcon } from '@ui/Icon.js';
+import { addDragEscape } from '@common/DragDropHelper.js';
 
 /**
  * Tutorials: step-by-step guides per section of the app (styles: styles/Tutorial.global.css).
@@ -290,7 +291,7 @@ function _ensureHost() {
   _setupDrag(_host.querySelector('.tutorial__bubble'));
 }
 
-/** The bubble can be dragged anywhere except on its buttons and fields. */
+/** The bubble can be dragged anywhere except on its buttons and fields; Escape puts it back. */
 function _setupDrag(bubble) {
   bubble.addEventListener('pointerdown', event => {
     if (event.button !== 0 || event.target.closest('button, a, input, select, textarea'))
@@ -301,6 +302,7 @@ function _setupDrag(bubble) {
     const offsetY = event.clientY - rect.top;
     bubble.setPointerCapture(event.pointerId);
     bubble.classList.add('is-dragging');
+    const before = _dragPos;
 
     const move = e => { _dragPos = { x: e.clientX - offsetX, y: e.clientY - offsetY }; };
     const end = () => {
@@ -308,7 +310,14 @@ function _setupDrag(bubble) {
       bubble.removeEventListener('pointermove', move);
       bubble.removeEventListener('pointerup', end);
       bubble.removeEventListener('pointercancel', end);
+      stopEscape();
     };
+    const stopEscape = addDragEscape(() => {
+      end();
+      if (bubble.hasPointerCapture(event.pointerId))
+        bubble.releasePointerCapture(event.pointerId);
+      _dragPos = before;
+    });
     bubble.addEventListener('pointermove', move);
     bubble.addEventListener('pointerup', end);
     bubble.addEventListener('pointercancel', end);

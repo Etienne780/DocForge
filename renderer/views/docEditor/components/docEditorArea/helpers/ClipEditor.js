@@ -1,6 +1,7 @@
 import { escapeHTML, clamp } from '@common/Common.js';
 import { parseEmbedClip } from '@core/markdownParser/MarkdownParser.js';
 import { t } from '@core/i18n/I18n.js';
+import { addDragEscape } from '@common/DragDropHelper.js';
 
 const tx = key => escapeHTML(t(`structure.embed.clip.${key}`));
 
@@ -180,6 +181,15 @@ export class ClipEditor {
       this._drag = { type: 'draw', origin: point, start };
     this._stage.setPointerCapture(e.pointerId);
     e.preventDefault();
+    // Escape: the clip from before the drag
+    this._drag.stopEscape = addDragEscape(() => {
+      const drag = this._drag;
+      this._drag = null;
+      if (this._stage.hasPointerCapture(e.pointerId))
+        this._stage.releasePointerCapture(e.pointerId);
+      this._clip = drag?.start ?? null;
+      this._render();
+    });
   }
 
   _onPointerMove(e) {
@@ -221,6 +231,7 @@ export class ClipEditor {
     if (!drag)
       return;
     this._drag = null;
+    drag.stopEscape?.();
     if (this._stage.hasPointerCapture(e.pointerId))
       this._stage.releasePointerCapture(e.pointerId);
     // a click without dragging keeps the clip

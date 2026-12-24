@@ -1,4 +1,5 @@
 import { clamp } from '@common/Common.js';
+import { addDragEscape } from '@common/DragDropHelper.js';
 
 /**
  * RegexDiagramView - pan and zoom for the diagram of the regex editor.
@@ -196,7 +197,16 @@ export class RegexDiagramView {
       return;
     // no text selection / native drag while moving
     event.preventDefault();
-    this._drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: this._x, y: this._y, moved: false };
+    this._drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: this._x, y: this._y, moved: false, userMoved: this._userMoved };
+    // Escape: back to the view from before the drag
+    this._drag.stopEscape = addDragEscape(() => {
+      const drag = this._drag;
+      this._pointerUp({ pointerId: drag.id });
+      this._x = drag.x;
+      this._y = drag.y;
+      this._userMoved = drag.userMoved;
+      this._apply();
+    });
   }
 
   _pointerMove(event) {
@@ -223,6 +233,7 @@ export class RegexDiagramView {
     if (!drag || drag.id !== event.pointerId)
       return;
     this._drag = null;
+    drag.stopEscape();
     this._container.classList.remove('is-dragging');
     if (this._container.hasPointerCapture(event.pointerId))
       this._container.releasePointerCapture(event.pointerId);

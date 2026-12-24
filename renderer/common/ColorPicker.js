@@ -2,6 +2,7 @@ import { settings } from '@core/Settings.js';
 import { getEyedropperIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 import { clamp, toHexColor } from '@common/Common.js';
+import { addDragEscape } from '@common/DragDropHelper.js';
 
 const VIEWPORT_MARGIN = 4;
 const ANCHOR_GAP = 4;
@@ -615,8 +616,12 @@ function _createSlider({ label = null, max = null, get, set, stops, checker = fa
   };
 }
 
-/** Calls onMove(x, y) with the pointer position (0-1) inside `element` while the pointer is pressed. */
+/**
+ * Calls onMove(x, y) with the pointer position (0-1) inside `element` while the pointer is pressed.
+ * Escape cancels the drag: back to the color from before it.
+ */
 function _addDrag(element, onMove) {
+  let stopEscape = null;
   const move = event => {
     const rect = element.getBoundingClientRect();
     onMove(
@@ -624,14 +629,26 @@ function _addDrag(element, onMove) {
       clamp((event.clientY - rect.top) / rect.height, 0, 1)
     );
   };
-  const end = () => element.removeEventListener('pointermove', move);
+  const end = () => {
+    element.removeEventListener('pointermove', move);
+    stopEscape?.();
+    stopEscape = null;
+  };
 
   element.addEventListener('pointerdown', event => {
     if (event.button !== 0)
       return;
     event.preventDefault();
+    const before = { hsv: { ...hsv }, hsl: { ...hsl }, alpha };
     element.setPointerCapture(event.pointerId);
     element.addEventListener('pointermove', move);
+    stopEscape = addDragEscape(() => {
+      end();
+      if (element.hasPointerCapture(event.pointerId))
+        element.releasePointerCapture(event.pointerId);
+      ({ hsv, hsl, alpha } = before);
+      _render();
+    });
     move(event);
   });
   element.addEventListener('pointerup', end);
