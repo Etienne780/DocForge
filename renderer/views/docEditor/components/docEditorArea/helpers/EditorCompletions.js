@@ -8,6 +8,7 @@ import {
   getEmbedTypeIds, getEmbedTypeProps, resolveEmbedTarget, resolveEmbedType, findEmbedsInLine,
 } from '@core/markdownParser/MarkdownParser.js';
 import { getAssetPath } from '@data/AssetManager.js';
+import { DIAGRAM_PREFIX, getDiagramTypes, getDiagramTypeId, getDiagramProperties } from '@core/markdownParser/diagrams/Diagrams.js';
 import { getEmbedTypeLabel, detectAssetPreviewType } from '@data/AssetImport.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -165,12 +166,14 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
   const fence = before.match(/^([ \t]*)(`{3,})((?:[\w#+.-]+:)?)([\w#+.-]*)$/);
   if (fence) {
     const [, indent, ticks, prefix, query] = fence;
-    const items = _languageItems(project);
+    const isDiagram = prefix.toLowerCase() === DIAGRAM_PREFIX;
+    const items = isDiagram ? _diagramTypeItems() : _languageItems(project);
     if (!prefix) {
       items.unshift(
         { label: 'diff', insert: 'diff', detail: t('editorTools.completions.fences.diff') },
         { label: 'diff:', insert: 'diff:', detail: t('editorTools.completions.fences.diffLang'), reopen: true },
         { label: 'tree', insert: 'tree', detail: t('editorTools.completions.fences.tree') },
+        { label: DIAGRAM_PREFIX, insert: DIAGRAM_PREFIX, detail: t('editorTools.completions.fences.diagram'), reopen: true },
       );
     }
     // a final choice can close the block (only with nothing behind the cursor)
@@ -180,7 +183,7 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
           item.fence = { indent, ticks };
       }
     }
-    // after 'diff:' the languages are suggested right away
+    // after 'diff:' / 'diagram:' the languages / types are suggested right away
     return _result(column, query, prefix ? 0 : 1, items);
   }
 
@@ -369,7 +372,26 @@ function _propertyCompletion(column, text, element, { definitions: own = null, c
   return _result(column, query, fresh ? 0 : 1, items);
 }
 
+/** Types after ```diagram: */
+function _diagramTypeItems() {
+  return getDiagramTypes().map(type => ({
+    label: type.id,
+    insert: type.id,
+    detail: t(`editorTools.completions.diagramTypes.${type.id}`),
+  }));
+}
+
+/** Properties of a ```diagram:<type> block (common ones + the type's). */
+function _diagramPropertyDefinitions(typeId) {
+  return getDiagramProperties(typeId).map(property => ({
+    ...property,
+    get detail() { return t(`editorTools.completions.diagram.${property.name}`); },
+  }));
+}
+
 function _propertyDefinitions(element, targetType) {
+  if (element?.startsWith(DIAGRAM_PREFIX))
+    return _diagramPropertyDefinitions(element.slice(DIAGRAM_PREFIX.length));
   if (targetType)
     return TABLE_PROPERTIES[targetType];
   if (element === 'table')
@@ -407,8 +429,11 @@ function _embedAlone(line) {
   return BLANK_REGEX.test(line.slice(0, embed.start)) && BLANK_REGEX.test(line.slice(embed.end)) ? embed.target : null;
 }
 
-/** @returns {'table'|'code'|'tree'|'toc'|'list'|'section'|null} */
+/** @returns {'table'|'code'|'tree'|'diagram:<type>'|'toc'|'list'|'section'|null} */
 function _elementType(line) {
+  const diagram = getDiagramTypeId((line ?? '').match(/^[ \t]*`{3,}([\w:-]+)[ \t]*$/)?.[1]);
+  if (diagram)
+    return `${DIAGRAM_PREFIX}${diagram}`;
   if (/^[ \t]*:::(?!:)[ \t]*\S/.test(line ?? ''))
     return 'section';
   if (/^[ \t]*\[toc\][ \t]*$/i.test(line ?? ''))

@@ -53,6 +53,7 @@
 - The new assets window (Edit menu) lists the images and other files of a project, shows where they are used and lets you rename, replace or delete them
 - Folder projects can set up Git LFS for their images, videos and other large files with one click in the project settings
 - The backup manager can now delete all backups of a project at once
+- Diagrams drawn from plain text in code blocks: `diagram:memory` shows memory and file layouts as a bar of colored sections with offsets and a legend; the colors come from the doc theme
 
 ### Changes
 - The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed
@@ -108,6 +109,7 @@
 - Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/` (`defineTutorial()`), state key `tutorialsSeen`, texts in the new i18n file `Tutorial.js`; `OverviewModal` and the state key `hasViewedOverview` removed
 - Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`, `rewriteTagMarkers()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`, `renameTagInProject()` / `removeTagFromProject()`), `setProjectTags()`, `@common/TagColors.js`, texts in the new i18n file `Tags.js`
 - New editor highlighting token `tag` (`--editor-color-tag`)
+- Diagrams: `core/markdownParser/diagrams/` (`registerDiagramType()`, `renderDiagramBlock()`), theme group `diagram`, `exportCss/Diagrams.css`, `initDiagramHover()`, texts in the new i18n file `Diagrams.js`; font stacks moved to `htmlBuilder/ThemeFonts.js`
 - Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()` / `getExportWarnings()` (`exportLinks` on the export copies), `collectTagIssues()`, `removeLinksLostByFilter()`, export profiles `@data/ExportProfileManager.js` (`project.exportProfiles`, `exportProfile` envelopes, `EXPORT_PROFILE_SCHEMA_VERSION` 1, folder projects: `docforge.exports.json`), `setModalCloseGuard()` / `setModalSaveHandler()` in `ModalBuilder.js`, `@common/ItemMenu.js` (examples, export profiles), new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed
 - i18n files in `core/i18n/strings/` start with a capital letter (`ExportModals.js`), the keys stay the same
 - Background exports: `@core/ExportProgress.js` (event `export:progress`), `pickSaveTarget()` in `Platform.js`, `begin` option of the `exportProjectAs*()` functions

@@ -61,8 +61,13 @@ html.print-doc body {
   break-after: avoid;
 }
 
-.print-doc img {
+.print-doc img,
+.print-doc .diagram__svg {
   break-inside: avoid;
+}
+
+.print-doc .diagram__source {
+  display: none;
 }
 
 /* long lines wrap instead of being cut at the page edge */

@@ -195,6 +195,41 @@ function initTableColumnHover() {
 }
 
 /**
+ * Diagrams: hovering an element with data-dg-key (a group, its legend item) marks every
+ * element with the same key (.is-hl), the rest of the diagram fades (.dg-hl on the svg).
+ */
+function initDiagramHover() {
+  var hovered = null;
+  function clear() {
+    if (!hovered)
+      return;
+    hovered.svg.classList.remove('dg-hl');
+    hovered.items.forEach(function (el) { el.classList.remove('is-hl'); });
+    hovered = null;
+  }
+  document.addEventListener('mouseover', function (e) {
+    var el = e.target.closest && e.target.closest('.diagram__svg [data-dg-key]');
+    var key = el && el.getAttribute('data-dg-key');
+    var svg = el && el.closest('.diagram__svg');
+    if (hovered && hovered.svg === svg && hovered.key === key)
+      return;
+    clear();
+    if (!el)
+      return;
+    var items = Array.prototype.slice.call(svg.querySelectorAll('[data-dg-key]')).filter(function (item) {
+      return item.getAttribute('data-dg-key') === key;
+    });
+    items.forEach(function (item) { item.classList.add('is-hl'); });
+    svg.classList.add('dg-hl');
+    hovered = { svg: svg, key: key, items: items };
+  });
+  document.addEventListener('mouseout', function (e) {
+    if (!e.relatedTarget)
+      clear();
+  });
+}
+
+/**
  * Keeps table headers visible while the content scrolls. Tables sit in a
  * horizontally scrolling wrapper, where position: sticky can't follow the
  * page scroll, so the thead is shifted down instead.

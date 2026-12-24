@@ -473,7 +473,8 @@ if (searchInput) {
 
 /**
  * Scrolls to the first occurrence of query in the open page and marks it briefly.
- * A merged child entry (anchor) is searched from its section on. Text in closed dialogs is skipped.
+ * A merged child entry (anchor) is searched from its section on. Text in closed dialogs and in
+ * diagrams (no <mark> inside an svg) is skipped.
  * @returns {boolean} false if the text is not found (e.g. only in the title)
  */
 function scrollToSearchHit(query, anchor) {
@@ -482,7 +483,7 @@ function scrollToSearchHit(query, anchor) {
     return false;
   var start = anchor ? document.getElementById(anchor) : null;
   var walker = document.createTreeWalker(dynamicContent, NodeFilter.SHOW_TEXT, {
-    acceptNode: node => node.parentElement && node.parentElement.closest('dialog, script, style')
+    acceptNode: node => node.parentElement && node.parentElement.closest('dialog, script, style, svg')
       ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
   var found = null;
@@ -591,6 +592,7 @@ dynamicContent.addEventListener('scroll', function () {
 initStickyTableHead(dynamicContent);
 initStickyCodeCopy(dynamicContent);
 initTableColumnHover();
+initDiagramHover();
 initCodeCopy();
 initTocLinks();
 initEmbedTextDialogs();

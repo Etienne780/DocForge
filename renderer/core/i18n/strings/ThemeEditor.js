@@ -298,6 +298,56 @@ export default {
       de: 'Einrückungslinien'
     },
 
+    diagrams: {
+      en: 'Diagrams',
+      de: 'Diagramme'
+    },
+
+    overrideLineColor: {
+      en: 'Override line color',
+      de: 'Eigene Linienfarbe'
+    },
+
+    lines: {
+      en: 'Lines',
+      de: 'Linien'
+    },
+
+    overrideBoxColor: {
+      en: 'Override box color',
+      de: 'Eigene Farbe für Kästen'
+    },
+
+    boxes: {
+      en: 'Boxes',
+      de: 'Kästen'
+    },
+
+    overrideBoxBorderColor: {
+      en: 'Override box border color',
+      de: 'Eigene Rahmenfarbe für Kästen'
+    },
+
+    boxBorder: {
+      en: 'Box border',
+      de: 'Rahmen der Kästen'
+    },
+
+    overrideNoteColor: {
+      en: 'Override note color',
+      de: 'Eigene Farbe für Notizen'
+    },
+
+    notes: {
+      en: 'Notes',
+      de: 'Notizen'
+    },
+
+    paletteColor: {
+      en: 'Group color',
+      de: 'Gruppenfarbe'
+    },
+
     borderRadius: {
       en: 'Border radius',
       de: 'Eckenradius'

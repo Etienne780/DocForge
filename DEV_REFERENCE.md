@@ -1789,6 +1789,7 @@ Entry types: `color`, `number` (`min`/`max`), `select` (`options`), `toggle`.
 | `list` | `checkbox` (`--checkbox`, inactive by default: falls back to `--accent`), `bullet` (`--bullet`, `li::marker` of both list types, inactive: falls back to `--text`) |
 | `footnote` | `footnote` (`--footnote`, reference numbers and list markers, inactive: falls back to `--link`) |
 | `section` | `section-background` (`--section-bg`, title bar, inactive: accent tint in the CSS), `section-title` (`--section-title`, inactive: `--heading-color`), `section-border` (`--section-brd`, inactive: `--brd`), `section-icon` (`--section-icon`, chevron, inactive: `--accent`); all inactive by default |
+| `diagram` | `diagram-text` (`--dg-text`, inactive: `--text`), `diagram-line` (`--dg-line`, inactive: `--text2`), `diagram-box` / `diagram-box-border` (`--dg-box` / `--dg-box-brd`, inactive: `--bg1` / `--brd`), `diagram-note` (`--dg-note`, inactive: accent tint in the CSS), `diagram-background` (`--dg-bg`, inactive: transparent); palette `diagram-color-1`…`8` (`--dg-c1`…`--dg-c8`, active) |
 | `header` / `sidebar` / `toc` | `<area>-background`, `<area>-text` (`--<area>-bg`, `--<area>-text`, inactive by default). Active: `buildAreaColorCSS()` overrides `--bg`, `--bg1`, `--bg2`, `--brd` / `--text`, `--text2`, `--muted`, `--heading-color` inside `.doc-header` / `.nav-container` / `.toc` (shades mixed from the area colors) |
 | `heading` | `heading` |
 | *spacing* | `gap-paragraph`, `gap-heading`, `code-block-gap`, `list-item-gap`, `table-cell-padding`, `blockquote-border-width`, `blockquote-radius`, `padding-content`, `scrollbar-size`, `code-radius` |
@@ -2388,6 +2389,7 @@ live next to it in `core/markdownParser/`, one module per element:
 |---|---|
 | `CodeBlocks.js` | highlighter hooks, code block cache, `extract-fenced-code`, `extract-inline-code`, restore + rendering |
 | `CodeDiff.js` / `CodeTree.js` / `CodeIndentGuides.js` | diff blocks, tree blocks, `indent` guides |
+| `diagrams/` | `diagram:<type>` blocks (`Diagrams.js`, `DiagramCore.js`, one file per type) |
 | `Properties.js` | property blocks and comments (`comments`, `properties`, `unused-properties`, `removeMarkdownMeta()`) |
 | `Escapes.js` | backslash escapes (`escapes`, `restore-escapes`) |
 | `Tables.js` / `Lists.js` / `Sections.js` / `Toc.js` / `Footnotes.js` | the transforms of that element |
@@ -2540,6 +2542,31 @@ Output: `.doc-tree` > nested `ul.doc-tree__list` > `li.doc-tree__item[--folder]`
 then every row gets a `.doc-tree__chevron` slot (`.doc-tree--collapsible`). Collapsible: `collapsible` or `collapsed`
 for all folders with children, `+` for one folder; `!` never. Closed at the start: `+`, or with `collapsed=N`
 (`collapsed` alone = 1) every folder at depth >= N - 1 unless it has `-`.
+
+Diagrams (`core/markdownParser/diagrams/`): a fenced block with the language `diagram:<type>` of a registered type
+(`isDiagramBlock()`, else a normal code block) is rendered by `renderDiagramBlock()` in `renderFencedCodeBlock()`.
+`Diagrams.js` imports the types (each calls `registerDiagramType({ id, properties, render })`) and re-exports
+`DiagramCore.js`. `render(code, props, env)` -> `{ svg, errors }`: `env` = `{ width, fontSize, measure(text, scale) }`
+(width: `width=` px or the theme `content-max-width`; font: body font of the theme at 0.85 of `font-size`, measured with
+a canvas, estimated without one); `errors` = `{ line (1-based in the block, 0 = whole block), key (i18n
+`diagrams.errors.<key>`), vars }`. Output: `<figure class="diagram diagram--<type> [diagram--align-*]">` with the svg
+(gets `class="diagram__svg"`, `font-family`, `font-size`), `figcaption.diagram__caption` (`caption`),
+`ul.diagram__errors` (only with `ctx.lineAnchors`, i.e. the editor preview) and `details.diagram__source` (`source`);
+`svg: null` shows the text as `pre.diagram__fallback`. Common properties `DIAGRAM_COMMON_PROPERTIES`,
+`getDiagramProperties(typeId)` for the completion. Cached in `codeBlockCache` (type, width, font, preview, props, text).
+No `style` attributes: colors via classes in `exportCss/Diagrams.css` (`.dg-c1`…`.dg-c8` set `--dg-c` from the
+palette). Elements with `data-dg-key` are one group: `initDiagramHover()` (SharedRuntime, preview + export) marks all
+with the same key (`.is-hl`) and fades the rest (`.dg-hl` on the svg). Native tooltips: `<title>` in the elements.
+The export search doesn't mark hits inside an svg.
+
+`diagram:memory` (`MemoryDiagram.js`, `parseMemory(code)` -> `{ sections, groups, errors }`): one section per line
+`[start] (+length | ..end) [group] [text]`, `group <name> [color=N] [text]`, `#` comment. Gaps between sections become
+`.dg-mem-gap`. Rows: one, or `wrap=N` units per row (`scale=equal`: one row, all items the same width). Section
+`g.dg-mem-section.dg-c<N>` (or `.dg-plain`) with rect, label + size (each only if it fits). A label too wide for its
+section goes above the bar (`.dg-mem-callout` + `.dg-mem-leader`, lanes from `placeCallouts()`: no overlap in a lane, a
+line doesn't run through a lower label). Groups without `color=` get the palette colors not given with `color=`
+(`assignColors()`). Offsets
+`g.dg-mem-offsets` (overlapping labels left out, the row end always shown), legend `g.dg-legend` (`legend=off`).
 
 Sections (`::: Title` ... `:::`): collapsible area around any other elements. `extractSections` (after `tocs`, before
 `escape-html`) replaces a line `::: Title` by `\x06S<i>\x06Title` (`ctx.sections[i] = { open }`, `open` from the property

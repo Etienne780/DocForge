@@ -39,6 +39,20 @@ const THEME_COLOR_MAP = {
   'section-title':        '--section-title',
   'section-border':       '--section-brd',
   'section-icon':         '--section-icon',
+  'diagram-text':         '--dg-text',
+  'diagram-line':         '--dg-line',
+  'diagram-box':          '--dg-box',
+  'diagram-box-border':   '--dg-box-brd',
+  'diagram-note':         '--dg-note',
+  'diagram-background':   '--dg-bg',
+  'diagram-color-1':      '--dg-c1',
+  'diagram-color-2':      '--dg-c2',
+  'diagram-color-3':      '--dg-c3',
+  'diagram-color-4':      '--dg-c4',
+  'diagram-color-5':      '--dg-c5',
+  'diagram-color-6':      '--dg-c6',
+  'diagram-color-7':      '--dg-c7',
+  'diagram-color-8':      '--dg-c8',
   // only set while active, used by buildAreaColorCSS()
   'header-background':    '--header-bg',
   'header-text':          '--header-text',
@@ -125,6 +139,11 @@ const FALLBACK_MAP = {
   '--section-title': '--heading-color',
   '--section-brd': '--brd',
   '--section-icon': '--accent',
+  '--dg-text': '--text',
+  '--dg-line': '--text2',
+  '--dg-box': '--bg1',
+  '--dg-box-brd': '--brd',
+  // --dg-note / --dg-bg have none: the CSS default is an accent tint / transparent
 };
 
 export function buildThemeCSS(theme) {

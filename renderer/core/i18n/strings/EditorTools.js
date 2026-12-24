@@ -296,6 +296,69 @@ export default {
         en: 'Folder structure',
         de: 'Ordnerstruktur'
       },
+
+      diagram: {
+        en: 'Diagram drawn from the text',
+        de: 'Diagramm, aus dem Text gezeichnet'
+      },
+    },
+
+    // after ```diagram:
+    diagramTypes: {
+
+      memory: {
+        en: 'Memory layout: bar of sections with offsets',
+        de: 'Speicheraufteilung: Balken aus Abschnitten mit Offsets'
+      },
+    },
+
+    // { ... } above a ```diagram:<type> block
+    diagram: {
+
+      caption: {
+        en: 'Caption below the diagram',
+        de: 'Unterschrift unter dem Diagramm'
+      },
+
+      width: {
+        en: 'Width in px (default: content width)',
+        de: 'Breite in px (Standard: Inhaltsbreite)'
+      },
+
+      align: {
+        en: 'Position when narrower than the content',
+        de: 'Position, wenn schmaler als der Inhalt'
+      },
+
+      source: {
+        en: 'Also show the text, folded below',
+        de: 'Text zusätzlich zeigen, eingeklappt darunter'
+      },
+
+      unit: {
+        en: 'Unit of the lengths, e.g. B or bit',
+        de: 'Einheit der Längen, z. B. B oder bit'
+      },
+
+      offsets: {
+        en: 'Labels of the section borders',
+        de: 'Beschriftung der Abschnittsgrenzen'
+      },
+
+      scale: {
+        en: 'size: width by length, equal: all the same width',
+        de: 'size: Breite nach Länge, equal: alle gleich breit'
+      },
+
+      legend: {
+        en: 'Legend of the groups',
+        de: 'Legende der Gruppen'
+      },
+
+      wrap: {
+        en: 'New row every N units, e.g. 32',
+        de: 'Neue Zeile alle N Einheiten, z. B. 32'
+      },
     },
 
     toc_block: {

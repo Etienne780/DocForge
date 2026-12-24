@@ -1,0 +1,226 @@
+import { escapeHTML, hashString } from '@common/Common.js';
+import { t } from '@core/i18n/I18n.js';
+import { getThemeValue } from '@data/DocThemeManager.js';
+import { getBodyFontStack } from '@core/htmlBuilder/ThemeFonts.js';
+
+// ─── Diagrams (```diagram:<type>) ─────────────────────────────────────────────
+// Every type registers itself (registerDiagramType) and turns the block text into an
+// inline SVG. Colors come from classes (Diagrams.css, theme group `diagram`), never from
+// style attributes (CSP). Lines that can't be read are skipped and listed below the
+// diagram in the editor preview (ctx.lineAnchors).
+
+/**
+ * @typedef {Object} DiagramProperty
+ * @property {string}   name
+ * @property {string[]} [values]   - values for the completion
+ * @property {boolean}  [hasValue] - takes a free value (name=)
+ */
+
+/**
+ * @typedef {Object} DiagramError
+ * @property {number} line - 1-based line in the block
+ * @property {string} key  - i18n key below diagrams.errors
+ * @property {Object} [vars]
+ */
+
+/**
+ * @typedef {Object} DiagramEnv
+ * @property {number} width    - width the diagram is laid out for (px)
+ * @property {number} fontSize - px of the diagram text
+ * @property {(text: string, scale?: number) => number} measure - text width in px (scale: of fontSize)
+ */
+
+/**
+ * @typedef {Object} DiagramType
+ * @property {string} id
+ * @property {DiagramProperty[]} properties
+ * @property {(code: string, props: Object, env: DiagramEnv) => { svg: string|null, errors: DiagramError[] }} render
+ */
+
+export const DIAGRAM_PREFIX = 'diagram:';
+
+/** Properties every diagram type has. */
+export const DIAGRAM_COMMON_PROPERTIES = Object.freeze([
+  { name: 'caption', hasValue: true },
+  { name: 'width', hasValue: true },
+  { name: 'align', values: ['left', 'center', 'right'] },
+  { name: 'source' },
+]);
+
+/** Width a diagram is laid out for without `width` and theme value. */
+const DEFAULT_DIAGRAM_WIDTH = 720;
+const MIN_DIAGRAM_WIDTH = 160;
+/** Diagram text relative to the body font size. */
+const DIAGRAM_FONT_SCALE = 0.85;
+
+/** @type {Map<string, DiagramType>} */
+const _types = new Map();
+
+/** @param {DiagramType} type */
+export function registerDiagramType(type) {
+  _types.set(type.id, type);
+}
+
+/** @returns {DiagramType[]} */
+export function getDiagramTypes() {
+  return [..._types.values()];
+}
+
+/** @returns {DiagramType|null} */
+export function getDiagramType(id) {
+  return _types.get(String(id ?? '').toLowerCase()) ?? null;
+}
+
+/** @returns {string|null} type id of a ```diagram:<type> language, null for other languages */
+export function getDiagramTypeId(langName) {
+  const lang = String(langName ?? '').toLowerCase();
+  return lang.startsWith(DIAGRAM_PREFIX) ? lang.slice(DIAGRAM_PREFIX.length) : null;
+}
+
+/** Block with a registered diagram type (others stay code blocks). */
+export const isDiagramBlock = block => !block.isDiff && !!getDiagramType(getDiagramTypeId(block.langName));
+
+/** @returns {DiagramProperty[]} common properties plus the ones of the type */
+export function getDiagramProperties(typeId) {
+  return [...DIAGRAM_COMMON_PROPERTIES, ...(getDiagramType(typeId)?.properties ?? [])];
+}
+
+// ─── Text width ───────────────────────────────────────────────────────────────
+
+let _canvasContext;
+
+function _measureContext() {
+  if (_canvasContext === undefined) {
+    try {
+      _canvasContext = document.createElement('canvas').getContext('2d') ?? null;
+    } catch {
+      _canvasContext = null;
+    }
+  }
+  return _canvasContext;
+}
+
+/**
+ * Text width with the font of the diagram, measured with a canvas; estimated from
+ * the number of characters without one.
+ * @param {string} fontFamily
+ * @param {number} fontSize
+ * @returns {(text: string, scale?: number) => number}
+ */
+function _createMeasure(fontFamily, fontSize) {
+  const cache = new Map();
+  return (text, scale = 1) => {
+    const size = fontSize * scale;
+    const key = `${size}\0${text}`;
+    if (cache.has(key))
+      return cache.get(key);
+    const context = _measureContext();
+    let width;
+    if (context) {
+      context.font = `${size}px ${fontFamily}`;
+      width = context.measureText(text).width;
+    } else {
+      width = [...text].length * size * 0.56;
+    }
+    cache.set(key, width);
+    return width;
+  };
+}
+
+// ─── Block ────────────────────────────────────────────────────────────────────
+
+/** @returns {number|null} px of a `width=` value */
+function _parseWidth(value) {
+  const match = typeof value === 'string' ? value.match(/^(\d+(?:\.\d+)?)(px)?$/i) : null;
+  return match ? Math.max(MIN_DIAGRAM_WIDTH, Number(match[1])) : null;
+}
+
+/**
+ * Renders a diagram block (isDiagramBlock): <figure> with the SVG, the caption, the source
+ * (`source`) and, in the editor preview, the lines that couldn't be read.
+ * @param {Object} block - entry of ctx.codeBlocks
+ * @param {Object} ctx - parse context
+ * @returns {string}
+ */
+export function renderDiagramBlock(block, ctx) {
+  const typeId = getDiagramTypeId(block.langName);
+  const type = getDiagramType(typeId);
+  const props = block.properties?.props ?? {};
+
+  const contentWidth = Number(getThemeValue(ctx.theme, 'content-max-width')) || DEFAULT_DIAGRAM_WIDTH;
+  const width = _parseWidth(props.width) ?? contentWidth;
+  const fontFamily = getBodyFontStack(ctx.theme);
+  const fontSize = Math.round((Number(getThemeValue(ctx.theme, 'font-size')) || 15) * DIAGRAM_FONT_SCALE);
+
+  const key = `diagram\0${typeId}\0${width}\0${fontSize}\0${fontFamily}\0${!!ctx.lineAnchors}\0${hashString(JSON.stringify(props))}\0${block.code.length}\0${hashString(block.code)}`;
+  const cached = ctx.codeBlockCache?.get(key);
+  if (cached) {
+    cached.used = true;
+    return cached.html;
+  }
+
+  let result;
+  try {
+    result = type.render(block.code, props, { width, fontSize, measure: _createMeasure(fontFamily, fontSize) });
+  } catch (error) {
+    console.error(`[Diagrams] ${typeId} failed:`, error);
+    result = { svg: null, errors: [{ line: 0, key: 'failed' }] };
+  }
+
+  const html = _buildFigure(typeId, result, block, props, { fontFamily, fontSize, preview: !!ctx.lineAnchors });
+  ctx.codeBlockCache?.set(key, { used: true, html });
+  return html;
+}
+
+function _buildFigure(typeId, { svg, errors }, block, props, { fontFamily, fontSize, preview }) {
+  const classes = ['diagram', `diagram--${typeId}`];
+  if (['left', 'center', 'right'].includes(props.align))
+    classes.push(`diagram--align-${props.align}`);
+
+  const body = svg
+    ? svg.replace('<svg ', `<svg class="diagram__svg" font-family="${escapeHTML(fontFamily)}" font-size="${fontSize}" `)
+    : `<pre class="diagram__fallback"><code>${escapeHTML(block.code)}</code></pre>`;
+  const caption = typeof props.caption === 'string' && props.caption
+    ? `<figcaption class="diagram__caption">${escapeHTML(props.caption)}</figcaption>`
+    : '';
+  const source = props.source
+    ? `<details class="diagram__source"><summary>Source</summary><pre><code>${escapeHTML(block.code)}</code></pre></details>`
+    : '';
+  const errorList = preview && errors.length ? _buildErrorList(errors) : '';
+
+  return `<figure class="${classes.join(' ')}">${body}${caption}${errorList}${source}</figure>`;
+}
+
+function _buildErrorList(errors) {
+  const items = errors.map(({ line, key, vars }) => {
+    const message = escapeHTML(t(`diagrams.errors.${key}`, vars));
+    return line > 0
+      ? `<li data-diagram-line="${line}"><span class="diagram__error-line">${escapeHTML(t('diagrams.errorLine', { line }))}</span> ${message}</li>`
+      : `<li>${message}</li>`;
+  });
+  return `<ul class="diagram__errors">${items.join('')}</ul>`;
+}
+
+// ─── SVG helpers ──────────────────────────────────────────────────────────────
+
+/** Rounded to 0.1 px for the SVG attributes. */
+export const px = value => Math.round(value * 10) / 10;
+
+/** Text shortened with … so it fits into maxWidth; '' if not even … fits. */
+export function fitText(text, maxWidth, measure, scale = 1) {
+  if (measure(text, scale) <= maxWidth)
+    return text;
+  const chars = [...text];
+  for (let n = chars.length - 1; n > 0; n--) {
+    const candidate = `${chars.slice(0, n).join('').trimEnd()}…`;
+    if (measure(candidate, scale) <= maxWidth)
+      return candidate;
+  }
+  return '';
+}
+
+/** Text of a value in quotes ("…" / '…') without them. */
+export function unquote(text) {
+  const match = String(text ?? '').trim().match(/^(["'])(.*)\1$/);
+  return match ? match[2] : String(text ?? '').trim();
+}

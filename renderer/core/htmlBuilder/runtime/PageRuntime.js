@@ -30,6 +30,7 @@ revealHash();
 initStickyTableHead(scrollEl);
 initStickyCodeCopy(scrollEl);
 initTableColumnHover();
+initDiagramHover();
 initCodeCopy();
 initTocLinks();
 initEmbedTextDialogs();

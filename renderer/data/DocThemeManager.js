@@ -130,6 +130,24 @@ export function _buildThemeSchema() {
     e('section-border',     'color', '#252538', { group: 'section', active: false }),
     e('section-icon',       'color', '#22d4a8', { group: 'section', active: false }),
 
+    // diagrams (```diagram:<type>). Inactive: text = text, lines = secondary text,
+    // boxes = surface + border, notes = accent tint, no background
+    e('diagram-text',       'color', '#e0dbd0', { group: 'diagram', active: false }),
+    e('diagram-line',       'color', '#9898b0', { group: 'diagram', active: false }),
+    e('diagram-box',        'color', '#13131c', { group: 'diagram', active: false }),
+    e('diagram-box-border', 'color', '#252538', { group: 'diagram', active: false }),
+    e('diagram-note',       'color', '#1d2a2a', { group: 'diagram', active: false }),
+    e('diagram-background', 'color', '#0c0c12', { group: 'diagram', active: false }),
+    // palette of groups (memory sections, flow groups); shown as a tint of the page background
+    e('diagram-color-1', 'color', '#4f8fd8', { group: 'diagram' }),
+    e('diagram-color-2', 'color', '#e0864a', { group: 'diagram' }),
+    e('diagram-color-3', 'color', '#57b26b', { group: 'diagram' }),
+    e('diagram-color-4', 'color', '#d65a6a', { group: 'diagram' }),
+    e('diagram-color-5', 'color', '#9a72d0', { group: 'diagram' }),
+    e('diagram-color-6', 'color', '#c9a73e', { group: 'diagram' }),
+    e('diagram-color-7', 'color', '#4bb5b5', { group: 'diagram' }),
+    e('diagram-color-8', 'color', '#d277b0', { group: 'diagram' }),
+
     // inactive: the area uses the page colors. Active: background / text
     // colors inside the area are derived from them (see buildAreaColorCSS)
     e('header-background',  'color', '#13131c', { group: 'header',  active: false }),

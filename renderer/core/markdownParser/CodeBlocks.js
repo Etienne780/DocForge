@@ -6,6 +6,7 @@ import { FENCED_CODE_REGEX, addLineAttribute } from './ParserUtils.js';
 import { parsePropertyBlock } from './Properties.js';
 import { getDiffLineNumbers, splitCodeblockDiff, buildDiffBodyHtml, buildPlainDiffLines } from './CodeDiff.js';
 import { isTreeBlock, buildTreeHTML } from './CodeTree.js';
+import { isDiagramBlock, renderDiagramBlock } from './diagrams/Diagrams.js';
 import { parseIndentProperty, addIndentGuides } from './CodeIndentGuides.js';
 
 /** @type {((options: { langId: string, styleId: string, text: string }) => Promise<{html: string}>)|null} */
@@ -120,6 +121,8 @@ function buildCodeBlockHTML(preHtml, block, recognized, tabSize) {
 async function renderFencedCodeBlock(block, ctx) {
   if (isTreeBlock(block))
     return buildTreeHTML(block.code, block.properties?.props ?? {}, ctx.tabSize);
+  if (isDiagramBlock(block))
+    return renderDiagramBlock(block, ctx);
 
   const { html, recognized } = await renderCodeBlockBody(block, ctx);
   return buildCodeBlockHTML(html, block, recognized, ctx.tabSize);

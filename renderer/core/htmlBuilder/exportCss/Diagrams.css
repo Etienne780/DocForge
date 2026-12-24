@@ -1,0 +1,147 @@
+/* -- Diagrams (diagram:<type> code blocks) --------------------------------- */
+/* colors: theme group `diagram`; --dg-c is the palette color of a group (.dg-c1 ... .dg-c8) */
+.diagram {
+  margin: 0 0 var(--gap-p);
+}
+
+.diagram__svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  background: var(--dg-bg, transparent);
+  border-radius: var(--code-radius, 6px);
+}
+
+.diagram--align-center .diagram__svg {
+  margin-inline: auto;
+}
+
+.diagram--align-right .diagram__svg {
+  margin-left: auto;
+}
+
+.diagram__svg text {
+  fill: var(--dg-text);
+}
+
+.diagram__caption {
+  margin-top: var(--sp-xs);
+  text-align: center;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+
+.diagram__fallback {
+  margin: 0;
+}
+
+/* lines that couldn't be read (editor preview only) */
+.diagram__errors {
+  list-style: none;
+  margin-top: var(--sp-xs);
+  padding: var(--sp-xs) var(--sp-s);
+  border-left: 3px solid var(--code-diff-removed, var(--brd));
+  background: color-mix(in srgb, var(--code-diff-removed, var(--brd)) 10%, transparent);
+  border-radius: var(--sp-xxs);
+  font-size: 0.85em;
+  color: var(--text2);
+}
+
+.diagram__error-line {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.diagram__source {
+  margin-top: var(--sp-xs);
+  font-size: 0.9em;
+}
+
+.diagram__source summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.diagram__source pre {
+  margin-top: var(--sp-xs);
+}
+
+/* palette */
+.dg-c1 { --dg-c: var(--dg-c1); }
+.dg-c2 { --dg-c: var(--dg-c2); }
+.dg-c3 { --dg-c: var(--dg-c3); }
+.dg-c4 { --dg-c: var(--dg-c4); }
+.dg-c5 { --dg-c: var(--dg-c5); }
+.dg-c6 { --dg-c: var(--dg-c6); }
+.dg-c7 { --dg-c: var(--dg-c7); }
+.dg-c8 { --dg-c: var(--dg-c8); }
+
+/* hover: the other groups fade (SharedRuntime initDiagramHover) */
+.diagram__svg [data-dg-key] {
+  transition: opacity 0.15s;
+}
+
+.diagram__svg.dg-hl [data-dg-key]:not(.is-hl) {
+  opacity: 0.3;
+}
+
+/* -- memory -- */
+.dg-mem-section rect,
+.dg-legend-item rect {
+  fill: color-mix(in srgb, var(--dg-c) 30%, var(--dg-bg, var(--bg)));
+  stroke: var(--dg-c);
+  stroke-width: 1px;
+}
+
+.dg-mem-section.dg-plain rect,
+.dg-legend-item.dg-plain rect {
+  fill: var(--dg-box);
+  stroke: var(--dg-box-brd);
+}
+
+.dg-mem-section:hover rect {
+  fill: color-mix(in srgb, var(--dg-c, var(--dg-line)) 48%, var(--dg-bg, var(--bg)));
+}
+
+.dg-mem-section text {
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* label above the bar of a section too narrow for it */
+.diagram__svg .dg-mem-section .dg-mem-callout {
+  text-anchor: start;
+  pointer-events: auto;
+}
+
+.dg-mem-leader {
+  stroke: var(--dg-c, var(--dg-line));
+  stroke-width: 1px;
+}
+
+.diagram__svg .dg-mem-size {
+  fill: color-mix(in srgb, var(--dg-text) 70%, transparent);
+}
+
+.dg-mem-gap rect {
+  fill: color-mix(in srgb, var(--dg-line) 6%, transparent);
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+  opacity: 0.7;
+}
+
+.dg-mem-offsets line {
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+}
+
+.diagram__svg .dg-mem-offsets text {
+  fill: var(--dg-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.dg-legend-item {
+  cursor: default;
+}

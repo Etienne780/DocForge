@@ -265,7 +265,7 @@ ${APP_NAME} uses its own Markdown parser. Only the following syntax is supported
 | \`[[slug]]\`, \`{#anchor}\` | Reference links and anchors, see [Reference links](#reference-links). |
 | \`<!-- comment -->\` | Not shown in ${APP_NAME} and not exported. Can span several lines. Inside code it is normal text. |
 | \`\\*\` | A backslash before a punctuation character shows that character as text, e.g. \`\\*\` (no italic), \`\\#\` (no heading), \`\\[\` (no link), \`\\<!--\` (no comment), \`\\{\` (no property block). \`\\\\\` is a backslash. A backslash before a letter, digit or space stays as it is. Inside code it is normal text. |
-| \`{...}\` above an element | Properties of tables, code blocks, tree blocks, lists and \`[toc]\`, see [Properties](#properties). |
+| \`{...}\` above an element | Properties of tables, code blocks, tree blocks, diagrams, lists and \`[toc]\`, see [Properties](#properties). |
 
 Not supported: raw HTML (it is shown as text, except comments), strikethrough,
 and underlined (setext) headings.
@@ -296,6 +296,28 @@ README.md
 - Lines from the \`tree\` command (\`├──\`, \`│\`, \`└──\`) and \`|-|-\` prefixes work too.
 - In a collapsible tree: \`+ name/\` starts collapsed, \`- name/\` starts open, \`! name/\` never collapses.
   \`+ name/\` also works without \`collapsible\`.
+
+Diagram blocks (\`\`\`\` \`\`\`diagram:<type> \`\`\`\`) are drawn from their text. A line that can't be read is skipped.
+Unknown types show as a normal code block.
+
+\`diagram:memory\`: a bar of sections, e.g. a file format, a struct or a register. One section per line:
+
+\`\`\`\`md
+{unit=B}
+\`\`\`diagram:memory
+0x0000 +16  header  File header
+       +4   header  Version
+       +236 data    Payload
+0x0100 ..0x0104 check CRC32
+group header color=2 Header data
+\`\`\`
+\`\`\`\`
+
+- \`[start] +length [group] [text]\` or \`[start] ..end [group] [text]\` (end exclusive).
+  Without a start the section follows the one before. Numbers: decimal, \`0x\` hex, \`0b\` binary, \`_\` as separator.
+- The group is one word (\`-\` for none). The same group has the same color and an entry in the legend.
+- \`group <name> [color=1-8] [text]\`: text of the group in the legend and its palette color.
+- Space between sections is shown as free. Sections must not overlap. \`#\` starts a comment line.
 
 Embed properties (\`{...}\` directly in front of \`![\`):
 
@@ -397,6 +419,25 @@ Tree block properties:
 |---|---|
 | \`collapsible\` | Folders open and close on click. |
 | \`collapsed\` / \`collapsed=2\` | Folders start collapsed: all of them, or only the given number of levels stays open. Makes the tree collapsible. |
+
+Diagram properties (every type):
+
+| Property | Effect |
+|---|---|
+| \`caption="Text"\` | Caption below the diagram. |
+| \`width=480\` | Width in px. Default: the content width of the theme. |
+| \`align=left\\|center\\|right\` | Position when the diagram is narrower than the content. |
+| \`source\` | Also shows the text of the block, folded below the diagram. |
+
+\`diagram:memory\` properties:
+
+| Property | Effect |
+|---|---|
+| \`unit=B\` | Unit shown with the lengths. |
+| \`offsets=hex\\|dec\\|none\` | Labels of the section borders (default \`hex\`). |
+| \`scale=size\\|equal\` | Width of a section by its length (default) or all the same width. |
+| \`legend=off\` | No legend. |
+| \`wrap=32\` | Starts a new row every N units (e.g. 32 bit per row of a header). |
 
 Section properties:
 
