@@ -262,8 +262,8 @@ async function _readText(blob) {
 async function renderText(env) {
   const { embed, ctx } = env;
   const { target, props } = embed;
-  // only own assets are read; a code block doesn't fit into a line of text
-  if (target.kind !== 'asset' || env.markup !== 'block' || env.display !== 'block' || !ctx.assets)
+  // only own assets are read
+  if (target.kind !== 'asset' || !ctx.assets)
     return null;
 
   const loaded = await ctx.assets.load(target.asset.id);
@@ -278,30 +278,38 @@ async function renderText(env) {
     ? Math.min(lines.length, MAX_EMBED_TEXT_LINES)
     : clamp(parseInt(props.lines, 10) || EMBED_TEXT_DEFAULT_LINES, 1, MAX_EMBED_TEXT_LINES);
   const rest = lines.length - count;
-
   const lang = getEmbedTextLanguage(target, props, ctx);
+  const link = _assetLink(target, ctx);
+
+  // a code block doesn't fit into a line of text: a card that opens the whole file
+  if (env.markup !== 'block' || env.display !== 'block') {
+    const dialog = await _renderTextDialog(lines, lang, target.name, ctx, link);
+    return renderEmbedCard(env, { dialog });
+  }
+
   const code = await renderCodeExcerpt(lines.slice(0, count).join('\n'), lang, target.name, ctx);
 
   const width = parseEmbedLength(props.width);
   const widthRule = width ? env.rule(`& { width: ${_cssLength(width)}; }`) : '';
-  const link = _assetLink(target, ctx);
   const open = link ? `<a class="embed-text__open" ${link}>Open file</a>` : '';
   const more = rest > 0 || open ? `<div class="embed-text__more">${rest > 0 ? `<span>+${rest} lines</span>` : ''}${open}</div>` : '';
-  const dialog = rest > 0 ? await _renderTextDialog(lines, lang, target.name, ctx) : '';
+  const dialog = rest > 0 ? await _renderTextDialog(lines, lang, target.name, ctx, link) : '';
   return `<div class="${env.classes(['embed--text', widthRule, dialog ? 'embed--openable' : ''])}" data-asset-id="${escapeHTML(target.asset.id)}"`
     + `${lang ? ` data-lang="${escapeHTML(lang)}"` : ''} title="${escapeHTML(target.name)}">${code}${more}${dialog}</div>`;
 }
 
 /**
- * The whole file of a shortened excerpt with line numbers in a <dialog>; a click on the excerpt
- * opens it (SharedRuntime initEmbedTextDialogs), in the preview and in exports.
+ * The whole file of a shortened excerpt or an inline text card with line numbers in a <dialog>; a
+ * click on the excerpt / card opens it (SharedRuntime initEmbedTextDialogs), in the preview and in exports.
+ * @param {string|null} link - attributes of the link to the file (export), null without
  */
-async function _renderTextDialog(lines, lang, name, ctx) {
+async function _renderTextDialog(lines, lang, name, ctx, link) {
   const shown = lines.slice(0, MAX_EMBED_DIALOG_LINES);
   const cut = lines.length - shown.length;
   const code = await renderCodeExcerpt(shown.join('\n'), lang, name, ctx, { numbers: true, copy: true });
   return `<dialog class="embed-text__dialog" aria-label="${escapeHTML(name)}">`
     + `<div class="embed-text__dialog-head"><span class="embed-text__dialog-title">${escapeHTML(name)}</span>`
+    + `${link ? `<a class="embed-text__open" ${link}>Open file</a>` : ''}`
     + `<button type="button" class="embed-text__dialog-close" aria-label="Close">✕</button></div>`
     + `<div class="embed-text__dialog-body">${code}${cut > 0 ? `<div class="embed-text__more">+${cut} lines not shown</div>` : ''}</div>`
     + `</dialog>`;
@@ -315,19 +323,25 @@ async function _renderTextDialog(lines, lang, name, ctx) {
  * @param {EmbedRenderEnv} env
  * @param {Object} [options]
  * @param {boolean} [options.missing] - the asset or its bytes are not found
+ * @param {string} [options.dialog] - <dialog> the card opens instead of linking (text embeds in a line);
+ *   kept in a <template> (no <dialog> inside a <p>), the runtime puts it in the page on the first click
  */
-export function renderEmbedCard(env, { missing = false } = {}) {
+export function renderEmbedCard(env, { missing = false, dialog = '' } = {}) {
   const { target } = env.embed;
   const badge = escapeHTML((target.ext || (target.kind === 'url' ? 'url' : 'file')).slice(0, 4).toUpperCase());
   const title = escapeHTML(env.embed.alt || target.name || target.href);
   const sub = missing
     ? 'Asset not found'
     : target.kind === 'url' ? target.domain ?? target.href : target.name;
-  const classes = env.classes(['embed--card', missing ? 'embed-card--missing' : '']);
+  const classes = env.classes(['embed--card', missing ? 'embed-card--missing' : '', dialog ? 'embed--openable' : '']);
   const body = `<span class="embed-card__icon">${badge}</span>`
     + `<span class="embed-card__body"><span class="embed-card__title">${title}</span>`
     + `<span class="embed-card__sub">${escapeHTML(sub)}</span></span>`;
 
+  if (dialog) {
+    return `<span class="${classes}" role="button" tabindex="0" title="${escapeHTML(target.name)}">${body}`
+      + `<template class="embed-text__dialog-tpl">${dialog}</template></span>`;
+  }
   if (target.kind === 'url' && !missing)
     return `<a class="${classes}" href="${escapeHTML(target.href)}" target="_blank" rel="noopener" title="${escapeHTML(target.href)}">${body}</a>`;
   const link = missing ? null : _assetLink(target, env.ctx);

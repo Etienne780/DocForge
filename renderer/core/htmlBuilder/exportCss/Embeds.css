@@ -7,6 +7,11 @@
   margin: 0 0 var(--sp-xs);
 }
 
+/* only floating embeds: no space of its own, the text around goes on without a gap */
+.embed-line--float {
+  margin: 0;
+}
+
 .embed {
   max-width: 100%;
   vertical-align: middle;
@@ -243,6 +248,29 @@
 .embed--card.embed--block {
   display: flex;
   width: fit-content;
+}
+
+/* in a line of text: a chip of one line, name / domain only in the tooltip */
+.embed--card:not(.embed--block) {
+  gap: var(--sp-xxs);
+  padding: 0 var(--sp-xs);
+}
+
+.embed--card:not(.embed--block) .embed-card__icon {
+  padding: 0 var(--sp-xxs);
+  font-size: 0.7em;
+}
+
+.embed--card:not(.embed--block) .embed-card__sub {
+  display: none;
+}
+
+.embed--card.embed--openable {
+  cursor: pointer;
+}
+
+.embed--card.embed--openable:hover {
+  border-color: var(--accent);
 }
 
 a.embed--card:hover {

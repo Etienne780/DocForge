@@ -41,6 +41,11 @@ p {
   color: var(--text);
 }
 
+/* text directly above a line of floating embeds (parseParagraphs): goes on below without a gap */
+p.md-p--joined {
+  margin-bottom: 0;
+}
+
 .md-empty-line {
   height: 1.75em;
 }

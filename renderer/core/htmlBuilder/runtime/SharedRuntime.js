@@ -125,6 +125,11 @@ function initEmbedTextDialogs() {
         dialog.close();
       return;
     }
+    var card = e.target.closest('.embed--card.embed--openable');
+    if (card) {
+      openCardDialog(card);
+      return;
+    }
     var excerpt = e.target.closest('.embed--text.embed--openable');
     if (!excerpt || e.target.closest('a, .code-copy'))
       return;
@@ -132,6 +137,27 @@ function initEmbedTextDialogs() {
     if (own && own.showModal && !own.open)
       own.showModal();
   });
+  document.addEventListener('keydown', function (e) {
+    var card = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.embed--card.embed--openable');
+    if (!card)
+      return;
+    e.preventDefault();
+    openCardDialog(card);
+  });
+
+  // inline text card: its dialog comes from the <template> and is put after the card on the first click
+  function openCardDialog(card) {
+    var dialog = card.nextElementSibling;
+    if (!dialog || !dialog.matches('dialog.embed-text__dialog')) {
+      var template = card.querySelector(':scope > template.embed-text__dialog-tpl');
+      dialog = template && template.content.firstElementChild ? template.content.firstElementChild.cloneNode(true) : null;
+      if (!dialog)
+        return;
+      card.after(dialog);
+    }
+    if (dialog.showModal && !dialog.open)
+      dialog.showModal();
+  }
 }
 
 /**

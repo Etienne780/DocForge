@@ -159,15 +159,22 @@ export function extractEmbeds(ctx) {
 
 /**
  * Wraps a paragraph segment of only embeds into its own block, null for other segments.
+ * Only floating embeds: `embed-line--float` (takes no space, the text around stays one paragraph).
  * @param {string} segment - trimmed
+ * @param {Object[]} embeds - ctx.embeds
  * @returns {string|null}
  */
-export function wrapEmbedLine(segment) {
+export function wrapEmbedLine(segment, embeds) {
   if (!EMBED_ONLY_SEGMENT_REGEX.test(segment))
     return null;
-  const mark = segment.match(/\x00EMBED\d+\x00/g).length === 1 ? 'B' : 'L';
-  return `<div class="embed-line">${segment.replace(/\x00EMBED(\d+)\x00/g, `\x00EMBED${mark}$1\x00`)}</div>`;
+  const indices = [...segment.matchAll(/\x00EMBED(\d+)\x00/g)].map(m => m[1]);
+  const mark = indices.length === 1 ? 'B' : 'L';
+  const float = indices.every(i => FLOATS.includes(embeds[i]?.props.float));
+  return `<div class="embed-line${float ? ` ${EMBED_LINE_FLOAT_CLASS}` : ''}">`
+    + `${segment.replace(/\x00EMBED(\d+)\x00/g, `\x00EMBED${mark}$1\x00`)}</div>`;
 }
+
+export const EMBED_LINE_FLOAT_CLASS = 'embed-line--float';
 
 const ALIGNS = ['left', 'center', 'right'];
 const FLOATS = ['left', 'right'];

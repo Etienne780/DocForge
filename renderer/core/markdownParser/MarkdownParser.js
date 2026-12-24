@@ -11,7 +11,7 @@ import { extractTocs, buildTocs } from './Toc.js';
 import { extractFootnoteDefinitions, buildFootnotes, appendFootnotes } from './Footnotes.js';
 import { applyTagFilter } from '@core/tags/TagFilter.js';
 import { parseInlineFormatting, parseLinks, parseLinkAnchors, parseReferenceLinks, parseCheckMarks } from './Inline.js';
-import { extractEmbeds, restoreEmbedsAsync, wrapEmbedLine, EMBED_LINE_REGEX_SOURCE } from './Embeds.js';
+import { extractEmbeds, restoreEmbedsAsync, wrapEmbedLine, EMBED_LINE_REGEX_SOURCE, EMBED_LINE_FLOAT_CLASS } from './Embeds.js';
 
 // Entry point of the parser: context, pipeline and public API. The transforms
 // are split by element into the other modules of this folder.
@@ -223,7 +223,7 @@ function parseParagraphs(ctx) {
     if (!segment)
       return '';
 
-    const embedLine = wrapEmbedLine(segment);
+    const embedLine = wrapEmbedLine(segment, ctx.embeds);
     if (embedLine)
       return embedLine;
 
@@ -257,10 +257,13 @@ function parseParagraphs(ctx) {
     // A code block, heading or list directly next to text (no blank line) shares
     // its segment, so split it out and wrap the text around it separately.
     // section tags (buildSections) are always their own segment
-    part.split(PARAGRAPH_BLOCK_SPLIT_REGEX)
-      .map(wrapSegment)
-      .filter(Boolean)
-      .forEach((html, n) => {
+    const pieces = part.split(PARAGRAPH_BLOCK_SPLIT_REGEX).map(wrapSegment).filter(Boolean);
+    // text directly above a line of floating embeds: no paragraph gap (the text goes on beside them)
+    pieces.forEach((html, n) => {
+      if (n > 0 && html.startsWith(`<div class="embed-line ${EMBED_LINE_FLOAT_CLASS}"`) && pieces[n - 1].startsWith('<p>'))
+        pieces[n - 1] = `<p class="md-p--joined">${pieces[n - 1].slice(3)}`;
+    });
+    pieces.forEach((html, n) => {
         // code blocks get their own line on restore
         const isCodeRef = /^\x00CODEBLOCK_\d+\x00$/.test(html);
         out.push(n === 0 && pendingLine !== null && !isCodeRef ? addLineAttribute(html, pendingLine) : html);

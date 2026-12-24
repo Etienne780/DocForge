@@ -2458,7 +2458,8 @@ Target (`resolveEmbedTarget()`): `assets/<name>` (`<...>` with spaces or URL-enc
 (`asset` null if not in the project), `http(s)://` -> `'url'`, else `'other'`. `parseParagraphs` puts a line of
 only embeds into `<div class="embed-line">`: alone `\x00EMBEDB<i>\x00` (default display block), several
 `\x00EMBEDL<i>\x00` (side by side); there block elements (`<figure>`, code) are allowed, in the text only
-`<span>`s. `restoreEmbedsAsync()` renders them after the code blocks.
+`<span>`s. A line of only floating embeds gets `embed-line--float` (no margin) and the `<p>` of the same segment
+above it `md-p--joined` (no bottom margin), so the text around reads as one paragraph. `restoreEmbedsAsync()` renders them after the code blocks.
 
 Preview types (`EmbedTypes.js`): `registerEmbedType({ id, props, matches(target, ctx), render(env) })`,
 `resolveEmbedType()`: `as=<id>` -> `asset.previewType` -> first type whose `matches` is true -> `card`.
@@ -2469,8 +2470,8 @@ Preview types (`EmbedTypes.js`): `registerEmbedType({ id, props, matches(target,
 |---|---|---|
 | common | `width` / `height` (px or %), `align=left\|center\|right` (block), `float=left\|right`, `caption`, `display=block\|inline`, `as` | |
 | `image` (image MIME types, assets and `https:` URLs) | `fit=contain\|cover` (both sizes set), `clip=x,y,w,h` (px of the original or %) | `<img class="embed-img">`, with clip `.embed-clip` (aspect ratio of the clip, the image moved / scaled in it), with clip + both sizes `.embed-clip-frame` (container, the clip fit in with `cqw`/`cqh`); caption: `<figure class="embed-figure">` (`display: table`, in the text a `<span>`). `width`/`height` attributes from `asset.meta` (px clips need them). Not loaded yet: no `src`, `data-asset-id` + `data-asset-pending` + `.embed--loading` |
-| `text` (own assets: text MIME types, or an extension with a syntax definition) | `lines=N` (default `EMBED_TEXT_DEFAULT_LINES` = 4) or `lines=all` (`EMBED_TEXT_ALL_LINES`, max 500), `lang` | the first lines as code block (`renderCodeExcerpt()`, tag = file name) + `.embed-text__more` ("+N lines"); a shortened excerpt is `embed--openable` and holds the whole file (max 5000 lines, `numbers copy`) in a `<dialog class="embed-text__dialog">` that a click opens (`initEmbedTextDialogs()` in SharedRuntime: preview and exports); language: `lang` -> `asset.meta.lang` -> extension (`getEmbedTextLanguage()`, also in `_getLanguageTagsByText()`). Only alone on a line with display block, else card. Waits for the bytes |
-| `card` (default) | | `.embed--card`: extension badge, alt / name, domain or name; URLs as link; `.embed-card--missing` ("Asset not found") for missing assets / bytes and `other` targets |
+| `text` (own assets: text MIME types, or an extension with a syntax definition) | `lines=N` (default `EMBED_TEXT_DEFAULT_LINES` = 4) or `lines=all` (`EMBED_TEXT_ALL_LINES`, max 500), `lang` | the first lines as code block (`renderCodeExcerpt()`, tag = file name) + `.embed-text__more` ("+N lines"); a shortened excerpt is `embed--openable` and holds the whole file (max 5000 lines, `numbers copy`) in a `<dialog class="embed-text__dialog">` that a click opens (`initEmbedTextDialogs()` in SharedRuntime: preview and exports); language: `lang` -> `asset.meta.lang` -> extension (`getEmbedTextLanguage()`, also in `_getLanguageTagsByText()`). Only alone on a line with display block; in a line of text a card (`embed--openable`, `role=button`) with the dialog in a `<template class="embed-text__dialog-tpl">` (no `<dialog>` in a `<p>`) that the runtime puts after the card on the first click. Waits for the bytes |
+| `card` (default) | | `.embed--card`: extension badge, alt / name, domain or name; URLs as link; `.embed-card--missing` ("Asset not found") for missing assets / bytes and `other` targets; in a line of text a one-line chip (domain / name only as tooltip) |
 
 `ctx.assets` (option `assets`, `AssetCache` API: `getUrl`, `load`, `isMissing`): default the cache of the open project
 (`session.openProject`, also for its copies: same `session`), `project.exportAssets` for an export file, none for other projects. Images not loaded yet are requested with
