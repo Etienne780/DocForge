@@ -2,7 +2,7 @@ import { escapeHTML, debounce, setIframeContent } from '@common/Common.js';
 import { isCheckedBoxActive } from '@common/UIUtils.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getCurrentTheme } from '@data/DocThemeManager.js';
-import { getDiagramEdit, getDiagramTypes, DIAGRAM_PREFIX } from '@core/markdownParser/diagrams/Diagrams.js';
+import { checkDiagram, getDiagramEdit, getDiagramTypes, DIAGRAM_PREFIX } from '@core/markdownParser/diagrams/Diagrams.js';
 import { formatStructureProperties } from '../EditorStructures.js';
 import { createDiagramTypeForm } from './DiagramForms.js';
 import { t } from '@core/i18n/I18n.js';
@@ -54,6 +54,7 @@ export function createDiagramForm({ typeId, code, props, project }) {
         </div>` : ''}
       <div class="structure-edit__hint dg-edit__warning hidden" data-dg-warning></div>
       <div class="dg-edit__preview" data-dg-preview></div>
+      <div class="structure-edit__hint dg-edit__warning hidden" data-dg-problems></div>
       <div data-dg-lists></div>
       <div class="structure-edit__section">${tx('properties')}</div>
       <div class="structure-edit__row structure-edit__row--wrap dg-edit__props" data-dg-props></div>
@@ -201,6 +202,10 @@ async function _renderPreview(modal, state, project, cache) {
     return;
   const version = ++state.version;
   const code = getDiagramEdit(state.typeId).write(state.model);
+  const problems = modal.querySelector('[data-dg-problems]');
+  problems.innerHTML = checkDiagram(state.typeId, code, state.props)
+    .map(({ key, vars }) => `<div>${escapeHTML(t(`diagrams.errors.${key}`, vars))}</div>`).join('');
+  problems.classList.toggle('hidden', !problems.innerHTML);
   const properties = formatStructureProperties({ props: state.props, targets: [] });
   const markdown = `${properties ? `${properties}\n` : ''}\`\`\`${DIAGRAM_PREFIX}${state.typeId}\n${code}\n\`\`\``;
   const html = await buildNodePreview(markdown, cache, getCurrentTheme(project), project, null);

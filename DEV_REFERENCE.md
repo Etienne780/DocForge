@@ -91,6 +91,8 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | `languageEditorPreviewWrap` / `languageEditorPreviewWhitespace` | `boolean` | `false` | `state` | Word wrap / whitespace markers of the language editor preview |
 | `languageEditorPreviewStyles` | `object` | `{}` | `state` | Style of the language editor preview per project and language: `{ "<projectId>:<langId>": styleId }` (`getPreviewStyleId()` / `setPreviewStyleId()` in `views/languageEditor/components/helpers/LangEditorHelper.js`) |
 | `assetImportInsert` | `boolean` | `false` | `state` | Last choice of "Insert at the cursor" in `ImportAssetsModal` |
+| `docConsoleOpen` | `boolean` | `false` | `state` | The console of the doc editor (`DocConsole`) is open, otherwise only its bar shows |
+| `docConsoleHeight` | `number` | `200` | `state` | Height (px) of the open console, kept while it is closed (`ResizeController` `stateName`) |
 | `tutorialsSeen` | `object` | `{}` | `state` | `{ [viewId]: true }`: tutorials that were started once, they don't start on their own again (`@common/tutorial/TutorialManager.js`, §18) |
 | `recentProjects` | `Array` | `[]` | `recentProjects` | See [RecentProject](#recentproject) |
 | `projectPresets` | `Array` | `[]` | `projectPresets` | See [Project Preset](#project-preset-in-stateprojectpresets) |
@@ -254,7 +256,11 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `editor:content-changed` | `{ markdown }` | `DocEditorArea` | `DocSidebarRight` |
 | `editor:stats-updated` | `{ wordCount, charCount }` | `DocEditorArea` | `DocSidebarRight` || `editor:format` | `{ action }` (toolbar action, e.g. `'bold'`) | formatting shortcuts (`Format:<action>`, `InitHotkeys.js`, one per toolbar button; the button shows it via `data-shortcut-label`) | `DocEditorArea` (only while the input has focus) |
 | `editor:insert` | `{ text }` | links tab, link modal | `DocEditorArea` (inserts at the cursor) |
-| `editor:open-node` | `{ nodeId, anchor? }` (anchor = element id) | links tab | `DocEditorArea` (selects the entry in any tab) |
+| `editor:open-node` | `{ nodeId, anchor?, line? }` (anchor = element id, line = 1-based) | links tab, `DocConsole` (`line`) | `DocEditorArea` (selects the entry in any tab; `line`: cursor in that line, preview only mode switches to split) |
+| `console:problems` | `{ source, nodeId, items: [{ severity, message, line? }] }` (`severity`: `'error'` \| `'warning'` \| `'info'`, line 1-based) | `@data/ProblemCheck.js`, see Console in §12 | `ConsoleManager` (replaces the problems of this source and entry, `[]` = none) |
+| `console:message` | `{ severity, message, link?: { nodeId, line? } }` | anywhere | `ConsoleManager` (stays until cleared) |
+| `console:change` | `{}` | `ConsoleManager` | `DocConsole`, `DocEditorArea` (marks the lines) |
+| `console:open` | `{ scope?: 'entry' \| 'project' }` | `DocEditorArea` (mark of a diagram in the preview) | `DocConsole` |
 | `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `DocSidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
 | `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `DocSidebarLeft` |
 | `tabManager:step` / `tabManager:move` | `{ direction: -1 \| 1 }` | `TabManager:previous` / `next` (Up / Down), `moveUp` / `moveDown` (Alt+Up / Down); context `tabManager` | doc editor `DocSidebarLeft` (step: the tab above / below becomes the active one; move: moves the active tab; both stop at the ends) |
@@ -1043,10 +1049,14 @@ and items no longer in the list are detached (they stay cached, e.g. for a clear
 const resize = new ResizeController(containerEl, {
   direction,            // 'left' | 'right' | 'top' | 'bottom'
   initialSize,          // px number or '50%' string
-  minSize, maxSize, stateName,
+  minSize, maxSize,     // px, maxSize also as () => px
+  collapsedSize,        // px: dragged below the middle between collapsedSize and minSize it snaps to this size, above it to minSize
+  stateName,            // state key of the size (px, while collapsed the size it opens with)
   enabled = true, visible = true, keepRatio = true, resetOnDblClick = true,
   onResizeStart, onResize, onResizeEnd,
+  onCollapse,           // (collapsed)
 });
+resize.setCollapsed(bool) / isCollapsed()   // needs collapsedSize; opens with the last size
 resize.enable() / disable() / getSize() / setSize(px) / destroy()
 ```
 
@@ -2167,6 +2177,7 @@ the textarea's client area and moved with its scroll position. One `.editor-high
 const highlighter = new EditorHighlighter(textarea, { getRefError?(slug) -> string|null, getTagInfo?(name) -> { unknown, description }, getActiveTags?() -> string[]|null })  // inserts the layer before the textarea
 highlighter.update()    // renders the changed lines; `input` events call it, after textarea.value = ... call it yourself
 highlighter.refresh()   // renders every line again (link states changed, other project)
+highlighter.setProblemLines(Map<lineIndex, { messages, severity }>) // underlines lines (console problems), messages as tooltip
 highlighter.updateDims() // after a preview filter change: dims the outermost excluded tag sections (getActiveTags), markers included
 highlighter.destroy()
 tokenizeLine(line, state, { getRefError?, isFootnoteValid?, unclosed?, getTagInfo?, tagMarkerIssues? }) -> { html, state }   // INITIAL_LINE_STATE, lineStateKey(state)
@@ -2199,6 +2210,20 @@ Code block content gets one color, it is not highlighted per language.
 `@common/EditorColors.js`: the highlighting tokens. Their colors are `--editor-color-<id>` in the dark and light
 blocks of `main.global.css`, the active app theme overrides them on `<html>` (group "Doc editor highlighting" of
 `@data/AppThemeManager.js`, editable in Preferences -> App theme).
+
+### Console (`DocConsole`, `@data/ConsoleManager.js`, `@data/ProblemCheck.js`)
+
+Bar below the editor and the preview (slot `console` of `DocEditorView`) with the number of errors, warnings and
+messages; pulled up or clicked it lists them, a click on a row opens the entry at the line. It never opens by itself.
+`ConsoleManager` (`initConsole()` in the bootstrap) keeps the content of the open project and is filled only by events:
+`console:problems` (state: the list of a source for an entry, replaced every time, so fixed problems disappear) and
+`console:message` (log entry with time). Read with `getConsoleProblems(nodeId)` / `getConsoleMessages()`, `clearConsoleMessages()`.
+Texts are plain UI texts (`t()`), the console escapes them.
+
+`startProblemChecks()` (while `DocConsole` is mounted) runs the checks of `CHECKS` (`source: content => problems`) over every
+entry of the project, 800 ms after the last change and only for entries whose content changed. New kind of problem that
+depends only on the text of an entry: add it to `CHECKS`. `diagram`: `findDiagramProblems()` (`diagrams/DiagramCheck.js`),
+new diagram types need nothing extra.
 
 ### Find & Replace
 
@@ -2587,9 +2612,11 @@ Diagrams (`core/markdownParser/diagrams/`): a fenced block with the language `di
 `DiagramCore.js`. `render(code, props, env)` -> `{ svg, errors }`: `env` = `{ width, fontSize, measure(text, scale) }`
 (width: `width=` px or the theme `content-max-width`; font: body font of the theme at 0.85 of `font-size`, measured with
 a canvas, estimated without one); `errors` = `{ line (1-based in the block, 0 = whole block), key (i18n
-`diagrams.errors.<key>`), vars }`. Output: `<figure class="diagram diagram--<type> [diagram--align-*]">` with the svg
+`diagrams.errors.<key>`), vars, severity? ('warning': nothing is missing in the drawing) }`; they are listed in the
+console (§12), `checkDiagram(typeId, code, props)` returns them without drawing for a page. Output: `<figure class="diagram diagram--<type> [diagram--align-*]">` with the svg
 (gets `class="diagram__svg"`, `font-family`, `font-size`), `figcaption.diagram__caption` (`caption`),
-`ul.diagram__errors` (only with `ctx.lineAnchors`, i.e. the editor preview) and `details.diagram__source` (`source`);
+`button.diagram__problems` (only with `ctx.lineAnchors` and `ctx.nodeId`, i.e. the doc editor preview: it has problems, a click
+opens the console) and `details.diagram__source` (`source`);
 `svg: null` shows the text as `pre.diagram__fallback`. Common properties `DIAGRAM_COMMON_PROPERTIES`,
 `getDiagramProperties(typeId)` for the completion. Cached in `codeBlockCache` (type, width, font, preview, props, text).
 Text in the doc editor: `registerDiagramSyntax(id, { tokenize(line), complete(context) })` (`DiagramSyntax.js`, one
@@ -2685,6 +2712,9 @@ transform puts a `\x01L<n>\x01` marker line in front of every block after a blan
 `parseParagraphs` moves it onto the next block, code blocks get it on restore. Only
 `buildNodePreview` sets it, the export has no `data-line`. `activeTags` (Set / array, null = unfiltered) runs
 `applyTagFilter` on the source first; `data-line` still points to the unfiltered source (`ctx.tagLineMap`).
+
+`getFencedCodeBlocks(source)` returns the fenced code blocks without rendering (`line`: 0-based line of the opening fence,
+`codeOffset`: lines from there to the first line of `code`, `properties`), blocks in comments left out.
 
 ### HtmlBuilder (`@core/htmlBuilder/HtmlBuilder.js`)
 

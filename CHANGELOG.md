@@ -54,6 +54,7 @@
 - Folder projects can set up Git LFS for their images, videos and other large files with one click in the project settings
 - The backup manager can now delete all backups of a project at once
 - Diagrams drawn from plain text in code blocks: `diagram:memory` shows memory and file layouts as a bar of colored sections with offsets and a legend, `diagram:sequence` shows calls between participants over time with notes and frames for loops and alternatives, `diagram:flow` lays out boxes and arrows automatically, also in nested groups; the colors come from the doc theme, and a diagram editor with a live preview (toolbar or `Ctrl+Shift+M`) builds them without writing the text
+- New console below the doc editor that lists the problems of all diagrams in the project, click one to jump to its line
 
 ### Changes
 - The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed
@@ -115,6 +116,7 @@
 - Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`, `rewriteTagMarkers()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`, `renameTagInProject()` / `removeTagFromProject()`), `setProjectTags()`, `@common/TagColors.js`, texts in the new i18n file `Tags.js`
 - New editor highlighting token `tag` (`--editor-color-tag`)
 - Diagrams: `core/markdownParser/diagrams/` (`registerDiagramType()`, `renderDiagramBlock()`), theme group `diagram`, `exportCss/Diagrams.css`, `initDiagramHover()`, diagram editor (`registerDiagramEdit()`, `helpers/diagramEditor/`), editor highlighting and completions (`registerDiagramSyntax()`), texts in the new i18n files `Diagrams.js` and `DiagramEditor.js`; font stacks moved to `htmlBuilder/ThemeFonts.js`
+- Console: `DocConsole`, `@data/ConsoleManager.js` (events `console:problems`, `console:message`, `console:change`, `console:open`), `@data/ProblemCheck.js`, `line` in `editor:open-node`, state keys `docConsoleOpen` / `docConsoleHeight`, `collapsedSize` in `ResizeController`, `getFencedCodeBlocks()`
 - Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()` / `getExportWarnings()` (`exportLinks` on the export copies), `collectTagIssues()`, `removeLinksLostByFilter()`, export profiles `@data/ExportProfileManager.js` (`project.exportProfiles`, `exportProfile` envelopes, `EXPORT_PROFILE_SCHEMA_VERSION` 1, folder projects: `docforge.exports.json`), `setModalCloseGuard()` / `setModalSaveHandler()` in `ModalBuilder.js`, `@common/ItemMenu.js` (examples, export profiles), new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed
 - i18n files in `core/i18n/strings/` start with a capital letter (`ExportModals.js`), the keys stay the same
 - Background exports: `@core/ExportProgress.js` (event `export:progress`), `pickSaveTarget()` in `Platform.js`, `begin` option of the `exportProjectAs*()` functions

@@ -218,6 +218,15 @@ export function getWarningIcon() {
 </svg>`;
 }
 
+export function getErrorIcon() {
+  return `
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="12" cy="12" r="9"/>
+  <path d="M9 9l6 6"/>
+  <path d="M15 9l-6 6"/>
+</svg>`;
+}
+
 export function getInfoIcon() {
   return `
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">

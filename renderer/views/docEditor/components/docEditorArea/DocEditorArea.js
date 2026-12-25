@@ -10,6 +10,7 @@ import { findNode, getNodePath, notifyOpenProjectChange } from '@data/ProjectMan
 import { NODE_TYPE, NODE_TYPE_INFO, getNodeExportRole } from '@data/NodeTypes.js';
 import { findNodeInProject, updateLinkUsagesForNode, findLinkBySlug, getLinkStatus } from '@data/LinkManager.js';
 import { getCurrentTheme } from '@data/DocThemeManager.js';
+import { getConsoleProblems } from '@data/ConsoleManager.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { resolveEmbedTarget } from '@core/markdownParser/MarkdownParser.js';
@@ -151,7 +152,13 @@ export default class DocEditorArea extends Component {
 
     // reference links
     this.subscribe('editor:insert', ({ text }) => this._insertText(text));
-    this.subscribe('editor:open-node', ({ nodeId, anchor }) => this._openNode(nodeId, anchor));
+    this.subscribe('editor:open-node', ({ nodeId, anchor, line }) => {
+      if (line)
+        this._openLine(nodeId, line);
+      else
+        this._openNode(nodeId, anchor);
+    });
+    this.subscribe('console:change', () => this._markProblemLines());
 
     // find / replace (DocFindWidget, search tab of the right sidebar)
     this.subscribe('editor:select-range', options => this._selectRange(options));
@@ -260,6 +267,8 @@ export default class DocEditorArea extends Component {
       this._openNode(e.data.nodeId, e.data.anchor);
     else if (e.data?.source === 'doc-preview' && e.data.type === 'asset:link')
       this._openAssetLink(e.data.assetId);
+    else if (e.data?.source === 'doc-preview' && e.data.type === 'problems')
+      eventBus.emit('console:open', { scope: 'entry' });
   }
 
   /** [text](assets/name) clicked in the preview: a text file in the text window, others in the asset manager. */
@@ -312,6 +321,37 @@ export default class DocEditorArea extends Component {
       input.focus({ preventScroll: true });
     input.setSelectionRange(start, end);
     this._highlighter.scrollToPosition(start);
+  }
+
+  /** Opens an entry with the cursor in a line (1-based, console). Preview only mode switches to split first. */
+  _openLine(nodeId, line) {
+    const found = findNodeInProject(this._activeProject, nodeId);
+    if (!found)
+      return;
+
+    const position = getLinePosition(found.node.content ?? '', line, 1);
+    const select = () => this._selectRange({ nodeId, start: position, end: position, focus: true });
+    if (settings.get('projectEditorMode') === 'preview') {
+      settings.set('projectEditorMode', 'split');
+      requestAnimationFrame(select);   // the input is laid out again first
+    } else {
+      select();
+    }
+  }
+
+  /** Marks the lines of the open entry that have a problem in the console. */
+  _markProblemLines() {
+    const lines = new Map();
+    for (const { line, message, severity } of getConsoleProblems(session.get('activeNodeId'))) {
+      if (!line)
+        continue;
+      const entry = lines.get(line - 1) ?? { messages: [], severity };
+      entry.messages.push(message);
+      if (severity === 'error')
+        entry.severity = severity;
+      lines.set(line - 1, entry);
+    }
+    this._highlighter.setProblemLines(lines);
   }
 
   /**
@@ -657,6 +697,7 @@ export default class DocEditorArea extends Component {
       input.disabled = true;
       input.placeholder = t('editor.noEntry');
       this._highlighter.update();
+      this._markProblemLines();
       preview.srcdoc = '';
       this._updateStats('');
       this._updateContentNotice();
@@ -692,6 +733,7 @@ export default class DocEditorArea extends Component {
       this._highlighter.refresh();
 
     this._renderPreview(node.content ?? '');
+    this._markProblemLines();
     this._updateContentNotice();
     this._lineNumbers.refresh();
   }

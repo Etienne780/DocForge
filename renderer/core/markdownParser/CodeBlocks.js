@@ -307,6 +307,8 @@ export function extractFencedCode(ctx) {
         placeholder: `\x00CODEBLOCK_${i}\x00`,
         // source lines swallowed by the placeholder (for line anchors)
         lineBreaks: match.split('\n').length - 1,
+        // lines from the opening fence to the first line of `code` (0: text follows the language)
+        codeOffset: match[fence.length + (langSpec?.length ?? 0)] === '\n' ? 1 : 0,
         line: null,
         /** @type {BlockProperties|null} */
         properties: null,

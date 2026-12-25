@@ -321,6 +321,17 @@
   white-space: inherit;
 }
 
+/* problems of the console (setProblemLines) */
+.editor-highlight__line--error,
+.editor-highlight__line--warning {
+  text-decoration: underline wavy var(--background-danger);
+  text-decoration-skip-ink: none;
+}
+
+.editor-highlight__line--warning {
+  text-decoration-color: var(--text-warning);
+}
+
 /* ── Line numbers (helpers/EditorLineNumbers.js) ─────────────── */
 
 /* left of the input container, same font and line height as the input, so the numbers

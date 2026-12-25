@@ -176,7 +176,7 @@ function renderMemory(code, props, env) {
   const { sections, groups, errors } = parseMemory(code);
   if (!sections.length) {
     if (!errors.length)
-      errors.push({ line: 0, key: 'memoryEmpty' });
+      errors.push({ line: 0, key: 'memoryEmpty', severity: 'warning' });
     return { svg: null, errors };
   }
   assignColors(groups);

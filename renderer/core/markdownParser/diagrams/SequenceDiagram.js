@@ -133,7 +133,7 @@ export function parseSequence(code) {
   // frames left open end after the last line
   while (open.length) {
     const block = open.pop();
-    errors.push({ line: block.line, key: 'seqUnclosed', vars: { type: block.type } });
+    errors.push({ line: block.line, key: 'seqUnclosed', vars: { type: block.type }, severity: 'warning' });
     events.push({ kind: 'end', block, line: 0 });
   }
 
@@ -213,7 +213,7 @@ function renderSequence(code, props, env) {
   const { participants, events, errors } = parseSequence(code);
   if (!participants.length) {
     if (!errors.length)
-      errors.push({ line: 0, key: 'seqEmpty' });
+      errors.push({ line: 0, key: 'seqEmpty', severity: 'warning' });
     return { svg: null, errors };
   }
 

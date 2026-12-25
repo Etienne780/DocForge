@@ -206,7 +206,7 @@ export function parseFlow(code) {
   });
 
   if (stack.length > 1)
-    errors.push({ line: stack[stack.length - 1].line, key: 'flowGroupOpen', vars: { name: stack[stack.length - 1].name } });
+    errors.push({ line: stack[stack.length - 1].line, key: 'flowGroupOpen', vars: { name: stack[stack.length - 1].name }, severity: 'warning' });
 
   // group Name: a, b -> the nodes move into the group (only from the group around it)
   for (const { group, ids, line } of lists) {
@@ -567,7 +567,7 @@ function renderFlow(code, props, env) {
   const { root, nodes, groups, edges, errors } = model;
   if (!nodes.size) {
     if (!errors.length)
-      errors.push({ line: 0, key: 'flowEmpty' });
+      errors.push({ line: 0, key: 'flowEmpty', severity: 'warning' });
     return { svg: null, errors };
   }
 

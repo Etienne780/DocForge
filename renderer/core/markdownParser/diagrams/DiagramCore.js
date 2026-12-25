@@ -2,12 +2,13 @@ import { escapeHTML, hashString } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import { getThemeValue } from '@data/DocThemeManager.js';
 import { getBodyFontStack } from '@core/htmlBuilder/ThemeFonts.js';
+import { getWarningIcon } from '@ui/Icon.js';
 
 // ─── Diagrams (```diagram:<type>) ─────────────────────────────────────────────
 // Every type registers itself (registerDiagramType) and turns the block text into an
 // inline SVG. Colors come from classes (Diagrams.css, theme group `diagram`), never from
-// style attributes (CSP). Lines that can't be read are skipped and listed below the
-// diagram in the editor preview (ctx.lineAnchors).
+// style attributes (CSP). Lines that can't be read are skipped; the console lists them
+// (DiagramCheck.js), the diagram only gets a small mark in the preview of the doc editor.
 
 /**
  * @typedef {Object} DiagramProperty
@@ -21,6 +22,7 @@ import { getBodyFontStack } from '@core/htmlBuilder/ThemeFonts.js';
  * @property {number} line - 1-based line in the block
  * @property {string} key  - i18n key below diagrams.errors
  * @property {Object} [vars]
+ * @property {'warning'} [severity] - nothing is missing in the drawing; default: error
  */
 
 /**
@@ -139,7 +141,7 @@ function _parseWidth(value) {
 
 /**
  * Renders a diagram block (isDiagramBlock): <figure> with the SVG, the caption, the source
- * (`source`) and, in the editor preview, the lines that couldn't be read.
+ * (`source`) and, in the preview of the doc editor, a mark if it has problems.
  * @param {Object} block - entry of ctx.codeBlocks
  * @param {Object} ctx - parse context
  * @returns {string}
@@ -154,27 +156,45 @@ export function renderDiagramBlock(block, ctx) {
   const fontFamily = getBodyFontStack(ctx.theme);
   const fontSize = Math.round((Number(getThemeValue(ctx.theme, 'font-size')) || 15) * DIAGRAM_FONT_SCALE);
 
-  const key = `diagram\0${typeId}\0${width}\0${fontSize}\0${fontFamily}\0${!!ctx.lineAnchors}\0${hashString(JSON.stringify(props))}\0${block.code.length}\0${hashString(block.code)}`;
+  // an entry in the doc editor: only there the mark can open the console
+  const showMark = !!(ctx.lineAnchors && ctx.nodeId);
+  const key = `diagram\0${typeId}\0${width}\0${fontSize}\0${fontFamily}\0${showMark}\0${hashString(JSON.stringify(props))}\0${block.code.length}\0${hashString(block.code)}`;
   const cached = ctx.codeBlockCache?.get(key);
   if (cached) {
     cached.used = true;
     return cached.html;
   }
 
-  let result;
-  try {
-    result = type.render(block.code, props, { width, fontSize, measure: _createMeasure(fontFamily, fontSize) });
-  } catch (error) {
-    console.error(`[Diagrams] ${typeId} failed:`, error);
-    result = { svg: null, errors: [{ line: 0, key: 'failed' }] };
-  }
-
-  const html = _buildFigure(typeId, result, block, props, { fontFamily, fontSize, preview: !!ctx.lineAnchors });
+  const result = _render(type, block.code, props, { width, fontSize, measure: _createMeasure(fontFamily, fontSize) });
+  const html = _buildFigure(typeId, result, block, props, { fontFamily, fontSize, showMark });
   ctx.codeBlockCache?.set(key, { used: true, html });
   return html;
 }
 
-function _buildFigure(typeId, { svg, errors }, block, props, { fontFamily, fontSize, preview }) {
+function _render(type, code, props, env) {
+  try {
+    return type.render(code, props, env);
+  } catch (error) {
+    console.error(`[Diagrams] ${type.id} failed:`, error);
+    return { svg: null, errors: [{ line: 0, key: 'failed' }] };
+  }
+}
+
+/**
+ * Problems of a diagram, e.g. lines that can't be read.
+ * @param {string} typeId - registered type
+ * @param {string} code
+ * @param {Object} props
+ * @returns {DiagramError[]}
+ */
+export function checkDiagram(typeId, code, props) {
+  const fontSize = 13;
+  // the text widths only change the drawing, an estimate is enough
+  const measure = (text, scale = 1) => text.length * fontSize * scale * 0.56;
+  return _render(getDiagramType(typeId), code, props, { width: DEFAULT_DIAGRAM_WIDTH, fontSize, measure }).errors;
+}
+
+function _buildFigure(typeId, { svg, errors }, block, props, { fontFamily, fontSize, showMark }) {
   const classes = ['diagram', `diagram--${typeId}`];
   if (['left', 'center', 'right'].includes(props.align))
     classes.push(`diagram--align-${props.align}`);
@@ -188,9 +208,9 @@ function _buildFigure(typeId, { svg, errors }, block, props, { fontFamily, fontS
   const source = props.source
     ? `<details class="diagram__source"><summary>Source</summary><pre><code>${escapeHTML(block.code)}</code></pre></details>`
     : '';
-  const errorList = preview && errors.length ? _buildErrorList(errors) : '';
+  const mark = showMark && errors.length ? _buildProblemMark(errors.length) : '';
 
-  return `<figure class="${classes.join(' ')}">${body}${caption}${errorList}${source}</figure>`;
+  return `<figure class="${classes.join(' ')}">${mark}${body}${caption}${source}</figure>`;
 }
 
 /**
@@ -203,14 +223,10 @@ function _buildScroll(svg) {
   return `<div class="diagram__scroll"><div class="diagram__frame">${min}${svg}</div></div>`;
 }
 
-function _buildErrorList(errors) {
-  const items = errors.map(({ line, key, vars }) => {
-    const message = escapeHTML(t(`diagrams.errors.${key}`, vars));
-    return line > 0
-      ? `<li data-diagram-line="${line}"><span class="diagram__error-line">${escapeHTML(t('diagrams.errorLine', { line }))}</span> ${message}</li>`
-      : `<li>${message}</li>`;
-  });
-  return `<ul class="diagram__errors">${items.join('')}</ul>`;
+/** Button in the corner, opens the console (PreviewRuntime.js). */
+function _buildProblemMark(count) {
+  const label = escapeHTML(t('diagrams.problems', { count }));
+  return `<button type="button" class="diagram__problems" data-diagram-problems title="${label}" aria-label="${label}">${getWarningIcon()}</button>`;
 }
 
 // ─── SVG helpers ──────────────────────────────────────────────────────────────

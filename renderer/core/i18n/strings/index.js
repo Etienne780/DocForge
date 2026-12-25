@@ -26,6 +26,7 @@ import tutorial from './Tutorial.js';
 import tags from './Tags.js';
 import diagrams from './Diagrams.js';
 import diagramEditor from './DiagramEditor.js';
+import consoleTexts from './Console.js';
 
 /**
  * All texts of the app UI. One file per area, the file name is the first part of the key
@@ -60,4 +61,5 @@ export const strings = {
   tags,
   diagrams,
   diagramEditor,
+  console: consoleTexts,
 };

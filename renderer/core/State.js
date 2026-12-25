@@ -28,6 +28,8 @@ import { settings, SETTING_KEYS } from '@core/Settings.js';
  * @property {boolean}  languageEditorPreviewWhitespace - whitespace markers in the language editor preview
  * @property {Object}   tutorialsSeen - { [viewId]: true } tutorials that were started once (@common/tutorial/TutorialManager.js)
  * @property {boolean}  assetImportInsert - last choice of "Insert at the cursor" in the asset import dialog
+ * @property {boolean}  docConsoleOpen - the console of the doc editor is open (otherwise only its bar)
+ * @property {number}   docConsoleHeight - px, height of the open console
  * @property {string|null} latestKnownVersion - newest app version the auto-updater reported (info modal shows it if newer than APP_VERSION)
 */
 const DEFAULT_STATE = {
@@ -45,6 +47,8 @@ const DEFAULT_STATE = {
   languageEditorPreviewWhitespace: false,
   tutorialsSeen: {},
   assetImportInsert: false,
+  docConsoleOpen: false,
+  docConsoleHeight: 200,
 };
 
 /**
@@ -96,6 +100,8 @@ const PERSISTED_KEYS = [
   'languageEditorPreviewWhitespace',
   'tutorialsSeen',
   'assetImportInsert',
+  'docConsoleOpen',
+  'docConsoleHeight',
 ];
 
 /**

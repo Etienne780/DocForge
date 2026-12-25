@@ -1,0 +1,171 @@
+/* ============================================================
+   DocConsole.css - console below the editor and the preview
+   ============================================================ */
+
+.doc-console {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--background-elevated);
+}
+
+/* ── Bar ─────────────────────────────────────────────────────── */
+
+/* as high as the closed console (BAR_HEIGHT), the resize handle covers its top edge */
+.doc-console__bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  height: 28px;
+  padding: var(--resize-handle-size) var(--spacing-xs) 0;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  user-select: none;
+}
+
+.doc-console--open .doc-console__bar {
+  cursor: default;
+}
+
+.doc-console__spacer {
+  flex: 1;
+}
+
+.doc-console__actions {
+  display: none;
+  align-items: center;
+  gap: var(--spacing-xxs);
+}
+
+.doc-console--open .doc-console__actions {
+  display: flex;
+}
+
+.doc-console__count,
+.doc-console__scope,
+.doc-console__button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  height: 20px;
+  padding: 0 var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.doc-console__count:hover,
+.doc-console__scope:hover,
+.doc-console__button:hover {
+  background: var(--background-raised);
+  color: var(--text-primary);
+}
+
+.doc-console__count--active,
+.doc-console__scope--active {
+  background: var(--background-raised);
+  color: var(--text-primary);
+}
+
+.doc-console__count svg,
+.doc-console__button svg,
+.doc-console__icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.doc-console__count--error:not(.doc-console__count--empty) svg,
+.doc-console__icon--error {
+  color: var(--background-danger);
+}
+
+.doc-console__count--warning:not(.doc-console__count--empty) svg,
+.doc-console__icon--warning {
+  color: var(--text-warning);
+}
+
+.doc-console__count--info:not(.doc-console__count--empty) svg,
+.doc-console__icon--info {
+  color: var(--accent-color);
+}
+
+.doc-console__toggle svg {
+  transform: rotate(-90deg);
+}
+
+.doc-console--open .doc-console__toggle svg {
+  transform: rotate(90deg);
+}
+
+/* ── List ────────────────────────────────────────────────────── */
+
+.doc-console__list {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-xxs) 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.doc-console--open .doc-console__list {
+  display: block;
+}
+
+.doc-console__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  width: 100%;
+  padding: 3px var(--spacing-s);
+  font-size: var(--font-size-s);
+  line-height: 1.4;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.doc-console__row--link:hover,
+.doc-console__row--link:focus-visible {
+  background: var(--background-raised);
+}
+
+.doc-console__icon {
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.doc-console__message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.doc-console__place {
+  flex-shrink: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--link-color);
+}
+
+.doc-console__row--link:hover .doc-console__place {
+  text-decoration: underline;
+}
+
+.doc-console__time {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.doc-console__empty {
+  padding: var(--spacing-xs) var(--spacing-s);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}

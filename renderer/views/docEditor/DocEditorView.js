@@ -77,6 +77,7 @@ export class DocEditorView extends BaseView {
     const instances = await Promise.all([
       componentLoader.load(`${viewPrefix}/docSidebarLeft/DocSidebarLeft`, this.slot('sidebar-left'), { project: this._activeProject }),
       componentLoader.load(`${viewPrefix}/docEditorArea/DocEditorArea`, this.slot('editor'), { project: this._activeProject }),
+      componentLoader.load(`${viewPrefix}/docConsole/DocConsole`, this.slot('console')),
       componentLoader.load(`${viewPrefix}/docSidebarRight/DocSidebarRight`, this.slot('sidebar-right'), { project: this._activeProject }),
     ]);
 

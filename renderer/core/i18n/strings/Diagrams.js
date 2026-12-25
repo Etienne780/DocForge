@@ -1,14 +1,16 @@
 /**
  * Texts of the diagrams (```diagram:<type> code blocks, core/markdownParser/diagrams/):
- * the list of lines that couldn't be read in the editor preview.
+ * their problems (console, diagram editor) and the mark in the editor preview.
  * Format: see core/i18n/I18n.js
  */
 export default {
 
-  errorLine: {
-    vars: ['line'],
-    en: 'Line {line}:',
-    de: 'Zeile {line}:'
+  // mark at a diagram in the preview
+  problems: {
+    vars: ['count'],
+    plural: 'count',
+    en: { one: '{count} problem in this diagram, show it in the console', other: '{count} problems in this diagram, show them in the console' },
+    de: { one: '{count} Problem in diesem Diagramm, in der Konsole anzeigen', other: '{count} Probleme in diesem Diagramm, in der Konsole anzeigen' }
   },
 
   errors: {

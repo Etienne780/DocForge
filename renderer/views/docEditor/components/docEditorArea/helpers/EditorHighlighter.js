@@ -51,6 +51,8 @@ export class EditorHighlighter {
 
     /** @type {Array<{ element: HTMLElement, startKey: string|null, endState: object|null }>} */
     this._rows = [];
+    /** @type {Map<number, { messages: string[], severity: string }>} */
+    this._problemLines = new Map();
     this._lines = [];
     this._lineStarts = [0];
     this._value = null;
@@ -255,6 +257,26 @@ export class EditorHighlighter {
     this._unclosed = new Set();
     this._tagIssues = new Map();
     this.update();
+    this.setProblemLines(this._problemLines);
+  }
+
+  /**
+   * Underlines source lines with a problem, with the messages as tooltip. The marks move along with
+   * their lines, a line that is edited loses its mark until this is called again.
+   * @param {Map<number, { messages: string[], severity: string }>} problems - line index -> problem
+   */
+  setProblemLines(problems) {
+    this.update();
+    this._problemLines = problems;
+    this._rows.forEach(({ element }, i) => {
+      const problem = problems.get(i);
+      element.classList.toggle('editor-highlight__line--error', problem?.severity === 'error');
+      element.classList.toggle('editor-highlight__line--warning', problem?.severity === 'warning');
+      if (problem)
+        element.dataset.tooltip = problem.messages.join('\n');
+      else
+        delete element.dataset.tooltip;
+    });
   }
 
   /**
@@ -449,7 +471,7 @@ export class EditorHighlighter {
     this._layer.remove();
   }
 
-  /** Text of the [data-tooltip] token at a screen point (only a few tokens have one). */
+  /** Text of the [data-tooltip] token or line at a screen point (only a few have one), a token before its line. */
   _updateTooltip(x, y) {
     let text = '';
     for (const token of this._content.querySelectorAll('[data-tooltip]')) {
@@ -459,8 +481,6 @@ export class EditorHighlighter {
           break;
         }
       }
-      if (text)
-        break;
     }
     this._setTooltip(text);
   }

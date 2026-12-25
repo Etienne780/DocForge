@@ -16,6 +16,7 @@ import { confirmLeaveOpenProject, initUnsavedChangesGuard } from '@common/Unsave
 import { initAppThemes, initColorMode } from '@data/AppThemeManager.js';
 import { initAssetCache } from '@data/AssetCache.js';
 import { initAssetInfoSync } from '@data/AssetEdit.js';
+import { initConsole } from '@data/ConsoleManager.js';
 import { initI18n } from '@core/i18n/I18n.js';
 import { initTutorials } from '@common/tutorial/TutorialManager.js';
 
@@ -70,6 +71,7 @@ export async function bootstrap() {
   initUnsavedChangesGuard();
   initAssetCache();
   initAssetInfoSync();
+  initConsole();
   updateManager.init();
   
   initColorMode();

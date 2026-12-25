@@ -97,6 +97,12 @@ document.addEventListener('click', e => {
     return;
   }
 
+  // mark of a diagram with problems: the editor opens the console
+  if (e.target.closest('[data-diagram-problems]')) {
+    window.parent.postMessage({ source: SOURCE, type: 'problems' }, '*');
+    return;
+  }
+
   var ref = e.target.closest('.doc-ref[data-ref-node]');
   if (!ref)
     return;

@@ -1,0 +1,20 @@
+<div id="{{id:console}}" class="doc-console">
+
+  <div id="{{id:bar}}" class="doc-console__bar">
+    <button class="doc-console__count doc-console__count--error" data-console-severity="error" title="{{t:console.errors}}" aria-label="{{t:console.errors}}"></button>
+    <button class="doc-console__count doc-console__count--warning" data-console-severity="warning" title="{{t:console.warnings}}" aria-label="{{t:console.warnings}}"></button>
+    <button class="doc-console__count doc-console__count--info" data-console-severity="info" title="{{t:console.infos}}" aria-label="{{t:console.infos}}"></button>
+
+    <div class="doc-console__spacer"></div>
+
+    <div class="doc-console__actions">
+      <button class="doc-console__scope" data-console-scope="entry">{{t:console.scopeEntry}}</button>
+      <button class="doc-console__scope" data-console-scope="project">{{t:console.scopeProject}}</button>
+      <button id="{{id:clear}}" class="doc-console__button" title="{{t:console.clear}}" aria-label="{{t:console.clear}}"></button>
+    </div>
+    <button id="{{id:toggle_open}}" class="doc-console__button doc-console__toggle"></button>
+  </div>
+
+  <div id="{{id:list}}" class="doc-console__list"></div>
+
+</div>

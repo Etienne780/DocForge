@@ -1,6 +1,7 @@
 /* -- Diagrams (diagram:<type> code blocks) --------------------------------- */
 /* colors: theme group `diagram`; --dg-c is the palette color of a group (.dg-c1 ... .dg-c8) */
 .diagram {
+  position: relative;
   margin: 0 0 var(--gap-p);
 }
 
@@ -52,21 +53,26 @@
   margin: 0;
 }
 
-/* lines that couldn't be read (editor preview only) */
-.diagram__errors {
-  list-style: none;
-  margin-top: var(--sp-xs);
-  padding: var(--sp-xs) var(--sp-s);
-  border-left: 3px solid var(--code-diff-removed, var(--brd));
-  background: color-mix(in srgb, var(--code-diff-removed, var(--brd)) 10%, transparent);
+/* the diagram has problems (preview of the doc editor only), a click opens the console */
+.diagram__problems {
+  position: absolute;
+  z-index: 1;
+  top: var(--sp-xxs);
+  right: var(--sp-xxs);
+  width: 24px;
+  height: 24px;
+  padding: 3px;
+  border: 1px solid currentColor;
   border-radius: var(--sp-xxs);
-  font-size: 0.85em;
-  color: var(--text2);
+  background: var(--bg);
+  color: var(--code-diff-removed, var(--text));
+  cursor: pointer;
 }
 
-.diagram__error-line {
-  font-weight: 600;
-  color: var(--text);
+.diagram__problems svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .diagram__source {

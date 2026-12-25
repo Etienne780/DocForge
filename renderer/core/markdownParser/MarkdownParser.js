@@ -380,6 +380,18 @@ export async function parseMarkdownAsync(source, theme = null, project = null, o
 }
 
 /**
+ * Fenced code blocks of a Markdown text (not the ones in comments) without rendering it.
+ * @param {string} source
+ * @returns {{ langName: string|null, isDiff: boolean, code: string, line: number, codeOffset: number, properties: BlockProperties|null }[]}
+ *   line: 0-based source line of the opening fence, codeOffset: lines from there to the first line of `code`
+ */
+export function getFencedCodeBlocks(source) {
+  const ctx = createContext(source, null, null, { lineAnchors: true });
+  return [stripComments, extractEscapes, extractFencedCode, insertLineMarkers, extractPropertyBlocks]
+    .reduce((current, transform) => transform(current), ctx).codeBlocks;
+}
+
+/**
  * Inserts a custom transform into the pipeline.
  *
  * @param {string}   name     - Unique name for the transform

@@ -40,7 +40,8 @@ export class ResizeController {
     enabled:         true,
     visible:         true,
     minSize:         null,
-    maxSize:         null,
+    maxSize:         null,   // number (px) or () => px
+    collapsedSize:   null,   // px, dragged clearly below minSize the container snaps to this size
     initialSize:     null,   // number (px) OR css string (e.g. "50%") OR null
     stateName:       null,
     direction:       null,
@@ -51,6 +52,7 @@ export class ResizeController {
     onResize:        () => {},
     onResizeEnd:     () => {},
     onResizeCancel:  () => {},  // Escape while dragging: the size from before is back
+    onCollapse:      () => {},  // (collapsed) snapped to collapsedSize / open again
   };
 
   constructor(container, flags = {}) {
@@ -65,6 +67,9 @@ export class ResizeController {
 
     this._originalInlineSize = null; // literal inline style captured at construction, e.g. "50%"
     this._resetTarget = null;        // what reset() restores to (string | number | null)
+
+    this._collapsed = false;
+    this._expandedSize = null;   // size to go back to while collapsed
 
     this._hasState = false;
     this._persistedSize = null;  // pixel value loaded from persisted state
@@ -165,6 +170,33 @@ export class ResizeController {
     console.warn(`[ResizeController] setSize() received an unsupported value:`, size);
   }
 
+  isCollapsed() {
+    return this._collapsed;
+  }
+
+  /**
+   * Snaps to `collapsedSize` / back to the size from before.
+   * @param {boolean} collapsed
+   */
+  setCollapsed(collapsed) {
+    if(this._collapsedSize === null || collapsed === this._collapsed) {
+      return;
+    }
+
+    if(collapsed) {
+      this._expandedSize = this._size;
+    }
+    this._changeCollapsed(collapsed);
+    this._setContainerPixelSize(collapsed ? this._collapsedSize : this._clamp(this._expandedSize), false);
+  }
+
+  _changeCollapsed(collapsed) {
+    if(collapsed !== this._collapsed) {
+      this._collapsed = collapsed;
+      this._onCollapse?.(collapsed);
+    }
+  }
+
   /**
    * Restores the controller's original/default sizing configuration
    * (as opposed to setSize(), which sets an explicit new size).
@@ -181,6 +213,7 @@ export class ResizeController {
    * stale manually-resized value).
    */
   reset() {
+    this._changeCollapsed(false);
     if(typeof this._resetTarget === 'string') {
       this._applyCssSize(this._resetTarget);
       this._sizeMode = 'css';
@@ -212,8 +245,9 @@ export class ResizeController {
     if(this._minSize !== null) {
       clamped = Math.max(clamped, this._minSize);
     }
-    if(this._maxSize !== null) {
-      clamped = Math.min(clamped, this._maxSize);
+    const maxSize = typeof this._maxSize === 'function' ? this._maxSize() : this._maxSize;
+    if(maxSize !== null) {
+      clamped = Math.min(clamped, Math.max(maxSize, this._minSize ?? 0));
     }
     return clamped;
   }
@@ -226,7 +260,7 @@ export class ResizeController {
       this._minSize = null;
     }
 
-    if(this._maxSize !== null && !isValidNumber(this._maxSize)) {
+    if(this._maxSize !== null && typeof this._maxSize !== 'function' && !isValidNumber(this._maxSize)) {
       console.warn(`[ResizeController] Invalid maxSize (${this._maxSize}), ignoring.`);
       this._maxSize = null;
     }
@@ -259,7 +293,7 @@ export class ResizeController {
     if(!this._stateName) {
       return;
     }
-    state.set(this._stateName, this._size);
+    state.set(this._stateName, this._collapsed ? this._expandedSize : this._size);
   }
 
   _scheduleSaveState() {
@@ -406,9 +440,13 @@ export class ResizeController {
     // Escape: everything as before the drag (size, who owns it, the saved state)
     const prop = this._isVertical() ? 'height' : 'width';
     const before = {
-      size: this._size, ratio: this._displayRatio, mode: this._sizeMode,
+      size: this._size, ratio: this._displayRatio, mode: this._sizeMode, collapsed: this._collapsed,
       style: this._container.style[prop], saved: this._stateName ? state.get(this._stateName) : undefined,
     };
+    // dragged closed: it opens with the size from before the drag again
+    if(!this._collapsed) {
+      this._expandedSize = this._size;
+    }
     this._stopEscape = addDragEscape(() => {
       if (this._domHandle.hasPointerCapture(e.pointerId))
         this._domHandle.releasePointerCapture(e.pointerId);
@@ -417,6 +455,7 @@ export class ResizeController {
       this._displayRatio = before.ratio;
       this._sizeMode = before.mode;
       this._container.style[prop] = before.style;
+      this._changeCollapsed(before.collapsed);
       if (this._stateName && state.get(this._stateName) !== before.saved)
         state.set(this._stateName, before.saved);
       this._onResizeCancel?.();
@@ -450,7 +489,11 @@ export class ResizeController {
 
     // dragging always transitions the container into controller-controlled
     // (pixel) sizing, even if it started out as a CSS percentage
-    newSize = this._clamp(newSize);
+    // Snapping: closed below the middle between collapsedSize and minSize, at least minSize above it.
+    if(this._collapsedSize !== null) {
+      this._changeCollapsed(newSize < (this._collapsedSize + (this._minSize ?? 0)) / 2);
+    }
+    newSize = this._collapsed ? this._collapsedSize : this._clamp(newSize);
     this._setContainerPixelSize(newSize, true);
     this._onResize?.(e, newSize, this._displayRatio);
   }
@@ -483,7 +526,7 @@ export class ResizeController {
   }
 
   _windowResize() {
-    if(!this._keepRatio) {
+    if(!this._keepRatio || this._collapsed) {
       return;
     }
 
