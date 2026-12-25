@@ -11,11 +11,13 @@ import { registerDiagramType, px, unquote } from './DiagramCore.js';
 // Space between sections is shown as free. `#` starts a comment line.
 // Properties: unit, offsets=hex|dec|none, scale=size|equal, legend=on|off, wrap=N.
 
-const NUMBER = '(0x[0-9a-f_]+|0b[01_]+|\\d[\\d_]*)';
+/** Number of a length or an offset (regex source, no groups). */
+export const MEMORY_NUMBER = '(?:0x[0-9a-f_]+|0b[01_]+|\\d[\\d_]*)';
+const NUMBER = `(${MEMORY_NUMBER})`;
 const SECTION_REGEX = new RegExp(`^(?:${NUMBER}\\s+)?(?:\\+${NUMBER}|\\.\\.${NUMBER})(?:\\s+(\\S+))?(?:\\s+(.*))?$`, 'i');
 const GROUP_REGEX = /^group\s+(\S+)(.*)$/i;
 const COLOR_TOKEN_REGEX = /(?:^|\s)color=(\d+)(?=\s|$)/i;
-const PALETTE_SIZE = 8;
+export const PALETTE_SIZE = 8;
 
 const BAR_SCALE = 3.4;      // bar height / font size
 const TEXT_PADDING = 6;

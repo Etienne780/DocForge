@@ -2333,7 +2333,9 @@ textarea or blur close it. A list that opened by itself with an empty query (`mi
 ```js
 const autocomplete = new EditorAutocomplete(textarea, highlighter, { getProject })
 autocomplete.open(manual?) / close() / isOpen() / destroy()
-highlighter.getLineStartState(lineIndex)   // { fence, comment, props } at the start of a line
+// Lines of a ```diagram:<type> block (state.diagram = type id) get the tokens of the type's syntax (DiagramSyntax.js, §14),
+// mapped to the editor colors by DIAGRAM_TOKENS; other code blocks are one ehl-code-block.
+highlighter.getLineStartState(lineIndex)   // { fence, diagram, comment, props } at the start of a line
 highlighter.getCaretRect(position)         // { left, top, bottom } on screen, measured in the highlighted line
 ```
 
@@ -2350,6 +2352,7 @@ inline code or after a backslash. `EditorAutocomplete` takes `getNodeId` for the
 | ` ```lang `, ` ```diff:lang ` | project and preset languages (name + aliases), `diff` and `diff:` (keeps the list open for the language); a final choice with nothing behind the cursor closes a still open block (`
 
 ` + fence, cursor in the empty line) | 1 character, after `diff:` right away |
+| inside a ` ```diagram:<type> ` block | names of the block, keywords, arrows and shapes of the type at the position (`complete()` of its syntax, `DiagramSyntax.js`), none in comments and texts | 1 character at the start of a line, right away after an arrow, a name + space, ... (Enter always passes, Tab inserts) |
 | `[^label` | footnote labels of the entry (definition text / "No definition yet"), adds `]`; at the start of a line it writes a definition (`label]: `) and undefined labels come first | `[^` |
 | `[` | `[toc]` at the start of a line (adds `]` if missing, letters filter it); right after `[` also `[text](url)` (`text` selected), `[[` and `[^` (both reopen their own list) and, after a list marker, `[ ]` / `[x]` | `[`, closes when nothing matches |
 | `<`, `<!`, `<!-`, `<!--` | `<!--  -->` (cursor inside); at the start of an empty line also a multi-line comment; tag section `<!-- tag:  --><!-- /tag -->` (on own lines at the start of an empty line too, cursor at the expression, reopens the names) and `<!-- /tag -->` | `<` (Enter passes, see below) |
@@ -2589,6 +2592,12 @@ a canvas, estimated without one); `errors` = `{ line (1-based in the block, 0 = 
 `ul.diagram__errors` (only with `ctx.lineAnchors`, i.e. the editor preview) and `details.diagram__source` (`source`);
 `svg: null` shows the text as `pre.diagram__fallback`. Common properties `DIAGRAM_COMMON_PROPERTIES`,
 `getDiagramProperties(typeId)` for the completion. Cached in `codeBlockCache` (type, width, font, preview, props, text).
+Text in the doc editor: `registerDiagramSyntax(id, { tokenize(line), complete(context) })` (`DiagramSyntax.js`, one
+`<Type>Syntax.js` per type). `tokenize` -> `[[type, text], ...]` (`keyword`, `name`, `number`, `operator`, `text`, null = plain),
+the texts joined must be the line (`tokenizeGroups()`: from a regex whose groups cover it); `#` lines are handled by
+`tokenizeDiagramLine()`. `complete({ before, after, lines, index, indent })` -> `{ query, minQuery, items } | null`, items like
+`getCompletions()`, names from the type's parser over `otherLines()` (without the current line). Texts:
+`editorTools.completions.diagramText.*` and `diagramEditor.*`.
 Size: the svg sits in `div.diagram__scroll > div.diagram__frame` (flex item) with a hidden `canvas.diagram__min` whose
 `width` attribute (svg width * `DIAGRAM_MIN_SCALE` 0.75) is the frame's min-content: the svg shrinks to that, below it
 scrolls (print hides the canvas, so it shrinks to the page).

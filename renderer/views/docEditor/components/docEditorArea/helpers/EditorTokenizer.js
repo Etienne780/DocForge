@@ -2,6 +2,8 @@ import { t } from '@core/i18n/I18n.js';
 import { escapeHTML } from '@common/StringUtils.js';
 import { parseTagExpression, normalizeTagName } from '@core/tags/TagExpression.js';
 import { parsePropertyBlock } from '@core/markdownParser/MarkdownParser.js';
+import { getDiagramTypeId, getDiagramSyntax, tokenizeDiagramLine } from '@core/markdownParser/diagrams/Diagrams.js';
+
 /**
  * EditorTokenizer - line based Markdown tokenizer for the editor highlighting.
  *
@@ -16,16 +18,17 @@ import { parsePropertyBlock } from '@core/markdownParser/MarkdownParser.js';
 /**
  * @typedef {Object} LineState
  * @property {string|null} fence - backticks of the open code fence
+ * @property {string|null} diagram - type id while the open code fence is a diagram block with its own syntax
  * @property {boolean} comment   - inside <!-- -->
  * @property {boolean} props     - inside a multi-line property block { ... }
  */
 
 /** @type {LineState} */
-export const INITIAL_LINE_STATE = Object.freeze({ fence: null, comment: false, props: false });
+export const INITIAL_LINE_STATE = Object.freeze({ fence: null, diagram: null, comment: false, props: false });
 
 /** @returns {string} compares two line states */
 export function lineStateKey(state) {
-  return `${state.fence ?? ''}|${state.comment ? 1 : 0}|${state.props ? 1 : 0}`;
+  return `${state.fence ?? ''}|${state.diagram ?? ''}|${state.comment ? 1 : 0}|${state.props ? 1 : 0}`;
 }
 
 const FENCE_REGEX = /^([ \t]*)(`{3,})([\w#+.-]+(?::[\w#+.-]+)?)?(.*)$/;
@@ -42,6 +45,15 @@ const PROPERTY_LINE_REGEX = /^([ \t]*)\{(.*)\}([ \t]*)$/;
 const PROPERTY_OPEN_REGEX = /^[ \t]*\{[ \t]*$/;
 const PROPERTY_CLOSE_REGEX = /^[ \t]*\}[ \t]*$/;
 const BLANK_REGEX = /^[ \t]*$/;
+/** Tokens of a diagram text (DiagramSyntax.js) -> editor color tokens; others stay `code-block`. */
+const DIAGRAM_TOKENS = {
+  keyword: 'property',
+  name: 'ref',
+  number: 'code',
+  operator: 'markup',
+  text: 'property-value',
+  comment: 'comment',
+};
 const PROPERTY_TOKEN_REGEX = /([a-zA-Z][\w-]*)(?:(=)("[^"\n]*"|[^\s;"]+))?/g;
 // same marker syntax as @core/tags/TagFilter.js
 const TAG_OPEN_REGEX = /^(<!--[ \t]*tag[ \t]*:)([\s\S]*?)(-->)$/i;
@@ -154,11 +166,13 @@ function _line(line, ctx) {
   if (state.fence) {
     const close = _findFence(line, state.fence);
     if (close < 0)
-      return _span('code-block', line);
+      return _fenceContent(line, state.diagram);
 
     const ticks = state.fence;
+    const content = _fenceContent(line.slice(0, close), state.diagram);
     state.fence = null;
-    return _span('code-block', line.slice(0, close))
+    state.diagram = null;
+    return content
       + _span('markup', ticks)
       + _inline(line.slice(close + ticks.length), ctx);
   }
@@ -196,6 +210,8 @@ function _block(line, ctx) {
     const close = _findFence(after, ticks);
     if (close < 0) {
       ctx.state.fence = ticks;
+      const diagram = getDiagramTypeId(lang);
+      ctx.state.diagram = getDiagramSyntax(diagram) ? diagram : null;
       const openHead = ctx.unclosed ? escapeHTML(indent) + _missingEnd(ticks, ticks) + _span('code-block', lang) : head;
       return openHead + _span('code-block', after);
     }
@@ -247,6 +263,13 @@ function _block(line, ctx) {
 
   ctx.table = TABLE_REGEX.test(line);
   return _inline(line, ctx);
+}
+
+/** Text inside a code fence; the text of a diagram gets its own tokens. */
+function _fenceContent(text, diagram) {
+  if (!diagram)
+    return _span('code-block', text);
+  return tokenizeDiagramLine(diagram, text).map(([type, part]) => _span(DIAGRAM_TOKENS[type] ?? 'code-block', part)).join('');
 }
 
 function _inline(text, ctx) {

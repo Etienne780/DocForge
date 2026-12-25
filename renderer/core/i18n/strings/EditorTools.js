@@ -322,6 +322,64 @@ export default {
       },
     },
 
+    // inside a ```diagram:<type> block (more texts from diagramEditor.*)
+    diagramText: {
+
+      // placeholders in inserted snippets
+      text: {
+        en: 'Text',
+        de: 'Text'
+      },
+
+      name: {
+        en: 'Name',
+        de: 'Name'
+      },
+
+      memoryGroup: {
+        en: 'Name and color of a group in the legend',
+        de: 'Name und Farbe einer Gruppe in der Legende'
+      },
+
+      flowGroup: {
+        en: 'Group around boxes',
+        de: 'Gruppe um Kästen'
+      },
+
+      arrows: {
+
+        call: {
+          en: 'Call',
+          de: 'Aufruf'
+        },
+
+        reply: {
+          en: 'Reply (dashed)',
+          de: 'Antwort (gestrichelt)'
+        },
+
+        async: {
+          en: 'Async call',
+          de: 'Asynchroner Aufruf'
+        },
+
+        asyncReply: {
+          en: 'Async reply (dashed)',
+          de: 'Asynchrone Antwort (gestrichelt)'
+        },
+
+        lost: {
+          en: 'Lost call',
+          de: 'Verlorener Aufruf'
+        },
+
+        lostReply: {
+          en: 'Lost reply (dashed)',
+          de: 'Verlorene Antwort (gestrichelt)'
+        },
+      },
+    },
+
     // { ... } above a ```diagram:<type> block
     diagram: {
 

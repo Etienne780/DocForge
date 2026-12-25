@@ -8,7 +8,7 @@ import {
   getEmbedTypeIds, getEmbedTypeProps, resolveEmbedTarget, resolveEmbedType, findEmbedsInLine,
 } from '@core/markdownParser/MarkdownParser.js';
 import { getAssetPath } from '@data/AssetManager.js';
-import { DIAGRAM_PREFIX, getDiagramTypes, getDiagramTypeId, getDiagramProperties } from '@core/markdownParser/diagrams/Diagrams.js';
+import { DIAGRAM_PREFIX, getDiagramTypes, getDiagramTypeId, getDiagramProperties, getDiagramSyntax } from '@core/markdownParser/diagrams/Diagrams.js';
 import { getEmbedTypeLabel, detectAssetPreviewType } from '@data/AssetImport.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -143,7 +143,9 @@ const FENCE_LINE_REGEX = /^[ \t]*`{3,}/;
  * @returns {CompletionResult|null}
  */
 export function getCompletions({ lines, lineIndex, column, lineState, project, nodeId = null }) {
-  if (lineState.fence || lineState.comment)
+  if (lineState.fence)
+    return lineState.diagram ? _diagramTextCompletion(lines, lineIndex, column, lineState) : null;
+  if (lineState.comment)
     return null;
 
   const line = lines[lineIndex];
@@ -370,6 +372,33 @@ function _propertyCompletion(column, text, element, { definitions: own = null, c
   const beforeName = rest.slice(0, rest.length - query.length);
   const fresh = !beforeName.trim();
   return _result(column, query, fresh ? 0 : 1, items);
+}
+
+/**
+ * Inside a diagram block: names, keywords and arrows of its type (DiagramSyntax.js). Enter always stays
+ * a line break: a new name often starts like one that exists.
+ */
+function _diagramTextCompletion(lines, lineIndex, column, { fence, diagram }) {
+  const line = lines[lineIndex];
+  const before = line.slice(0, column);
+  if (/^\s*#/.test(before) || before.includes('`'))
+    return null;
+
+  let start = lineIndex;
+  while (start > 0 && !lines[start - 1].includes(fence))
+    start--;
+  let end = lineIndex + 1;
+  while (end < lines.length && !lines[end].includes(fence))
+    end++;
+
+  const result = getDiagramSyntax(diagram)?.complete({
+    before,
+    after: line.slice(column),
+    lines: lines.slice(start, end),
+    index: lineIndex - start,
+    indent: before.match(/^\s*/)[0],
+  });
+  return result ? _result(column, result.query, result.minQuery, result.items, { passEnter: true }) : null;
 }
 
 /** Types after ```diagram: */

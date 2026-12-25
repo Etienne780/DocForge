@@ -47,14 +47,25 @@ const textLines = text => (text ? unquote(text).split('\\n').map(line => line.tr
 
 // ─── Parse ────────────────────────────────────────────────────────────────────
 
-/** Splits a statement at the edge operators outside of shapes; null if a shape isn't closed. */
-function splitStatement(text) {
+/**
+ * Splits a statement at the edge operators outside of shapes.
+ * @returns {{ parts: string[], operators: string[], label: string|null, open: boolean,
+ *   segments: { operator: boolean, start: number, end: number }[], labelAt: number|null }}
+ *   open: a shape isn't closed; segments: parts and operators in the text, labelAt: the ':' of the label (editor highlighting)
+ */
+export function splitStatement(text) {
   const parts = [];
   const operators = [];
+  const segments = [];
+  const addPart = (from, to) => {
+    parts.push(text.slice(from, to).trim());
+    segments.push({ operator: false, start: from, end: to });
+  };
   let depth = 0;
   let diamond = false;
   let start = 0;
   let label = null;
+  let labelAt = null;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (diamond) {
@@ -66,16 +77,17 @@ function splitStatement(text) {
     if (depth === 0) {
       const operator = OPERATORS.find(op => text.startsWith(op, i));
       if (operator) {
-        parts.push(text.slice(start, i).trim());
+        addPart(start, i);
         operators.push(operator);
+        segments.push({ operator: true, start: i, end: i + operator.length });
         i += operator.length - 1;
         start = i + 1;
         continue;
       }
       if (ch === ':') {
         label = text.slice(i + 1).trim();
-        parts.push(text.slice(start, i).trim());
-        start = -1;
+        labelAt = i;
+        addPart(start, i);
         break;
       }
       if (ch === '<' && /\S/.test(text.slice(start, i))) {
@@ -88,11 +100,9 @@ function splitStatement(text) {
     else if ((ch === ']' || ch === ')') && depth > 0)
       depth--;
   }
-  if (depth > 0 || diamond)
-    return null;
-  if (start >= 0)
-    parts.push(text.slice(start).trim());
-  return { parts, operators, label };
+  if (labelAt === null)
+    addPart(start, text.length);
+  return { parts, operators, label, open: depth > 0 || diamond, segments, labelAt };
 }
 
 /** `id [shape text]` -> { id, shape, lines } (shape null without one); null if not readable. */
@@ -183,8 +193,8 @@ export function parseFlow(code) {
     }
 
     const statement = splitStatement(text);
-    const endpoints = statement?.parts.map(parseEndpoint);
-    if (!statement || endpoints.some(e => !e) || (statement.label !== null && !statement.operators.length)) {
+    const endpoints = statement.parts.map(parseEndpoint);
+    if (statement.open || endpoints.some(e => !e) || (statement.label !== null && !statement.operators.length)) {
       errors.push({ line, key: 'flowLine' });
       return;
     }
