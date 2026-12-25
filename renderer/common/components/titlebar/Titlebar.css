@@ -176,6 +176,29 @@
   transition: stroke-dashoffset 0.2s ease;
 }
 
+/* ── App loading overlay (@common/AppLoading.js): all but the window buttons ── */
+body.is-app-loading .topbar {
+  z-index: 999;
+}
+
+body.is-app-loading .topbar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: progress;
+  transition: background 0.15s;
+}
+
+body.is-app-loading-visible .topbar::after {
+  background: var(--backdrop-color);
+}
+
+body.is-app-loading .window-controls {
+  position: relative;
+  z-index: 2;
+}
+
 /* ── Window Controll ───────────────────────────────────────────── */
 .window-controls {
   display: flex;

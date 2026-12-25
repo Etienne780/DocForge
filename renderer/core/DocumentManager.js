@@ -40,6 +40,7 @@ import {
 } from '@data/AssetManager.js';
 import { getAssetCache, ASSET_PRIORITY } from '@data/AssetCache.js';
 import { t } from '@core/i18n/I18n.js';
+import { showAppLoading } from '@common/AppLoading.js';
 
 // Handles opening/saving projects as a live file or folder on disk.
 // This is a desktop-only concept: on web there is no persistent file reference -
@@ -155,6 +156,17 @@ export function readProjectAsset(folderPath, name) {
  * @returns {Promise<Object|null>} The loaded project, or null on failure/cancel.
  */
 export async function openDocument(kind, directPath = null, options = {}) {
+  // app overlay while reading (after the file dialog): large projects take a while
+  const label = (options.openInEditor ?? true) ? t('common.openingProject') : undefined;
+  let hide = directPath ? showAppLoading({ label }) : null;
+  try {
+    return await _openDocument(kind, directPath, options, () => { hide ??= showAppLoading({ label }); });
+  } finally {
+    hide?.();
+  }
+}
+
+async function _openDocument(kind, directPath, options, onRead) {
   const addToRecents = options.addToRecents ?? !directPath;
   const openInEditor = options.openInEditor ?? true;
 
@@ -164,6 +176,7 @@ export async function openDocument(kind, directPath = null, options = {}) {
 
   if (!result)
     return null;
+  onRead();
 
   const sourceKind = result.kind ?? kind;
   let parsed;

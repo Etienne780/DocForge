@@ -96,6 +96,11 @@ export default {
     de: 'Wird geladen…'
   },
 
+  openingProject: {
+    en: 'Opening project…',
+    de: 'Projekt wird geöffnet…'
+  },
+
   deleteItemTitle: {
     en: 'Delete item',
     de: 'Element löschen'

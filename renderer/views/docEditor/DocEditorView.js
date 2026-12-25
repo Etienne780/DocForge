@@ -16,6 +16,8 @@ import { t, getUiLanguage } from '@core/i18n/I18n.js';
 
 export class DocEditorView extends BaseView {
   static viewId = 'docEditor';
+  // a large project takes a while to build, see ViewManager._run
+  static appLoadingLabel = () => t('common.openingProject');
 
   _viewPath() {
     return this._buildBasePath(this.constructor.viewId);

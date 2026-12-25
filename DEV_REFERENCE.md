@@ -1371,6 +1371,7 @@ The views crossfade over 220 ms. If a new navigation arrives mid-transition, onl
 ```js
 class MyView extends BaseView {
   static viewId = 'myView';               // becomes session.activeView
+  static appLoadingLabel = () => t('…');  // optional: app loading overlay while the view is built (ViewManager, until onLoad is done)
 
   _viewPath() { return 'views/myView/MyView'; }  // loads MyView.html + MyView.css
 
@@ -1690,6 +1691,17 @@ Loading spinner for any container (`@common/UIUtils.js`), e.g. while its content
 createLoadingOverlay(container, { label? })   // -> { show, hide, setLabel(text), isShown, destroy }; starts hidden
 createLoadingStatus(container, { label? })    // small hint bottom right while the old content stays (-> { show, hide, setLabel, destroy }); starts hidden
 await runWithLoading(container, signal => task(signal), { label?, signal? })  // shows it while task runs, removes it afterwards
+```
+
+Loading overlay over the whole app (`@common/AppLoading.js`), e.g. while a large project is opened. Blocks clicks, keys,
+drag and drop and the context menu; only the window buttons stay usable (titlebar cover in `Titlebar.css`, body classes
+`is-app-loading` / `is-app-loading-visible`). Modals stay above it and get their input. Visible after 150 ms; several callers
+are counted, the newest label is shown. Used by `openDocument()` (reading, after the file dialog) and the doc editor view.
+
+```js
+const hide = showAppLoading({ label? })        // -> hide() (calling it twice does nothing)
+await runWithAppLoading(() => task(), { label? })
+isAppLoading()
 ```
 
 All builders return the overlay element, which they have already appended to `document.body`.

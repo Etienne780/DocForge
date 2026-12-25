@@ -1772,6 +1772,29 @@ pre {
   display: none;
 }
 
+/* loading overlay over the whole app, see @common/AppLoading.js (the titlebar covers itself, Titlebar.css).
+   Below the modals (1000 / 1001): a dialog that opens while loading stays usable */
+.app-loading {
+  position: fixed;
+  inset: 0;
+  top: var(--titlebar-height);
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-m);
+  color: var(--text-primary);
+  background: var(--backdrop-color);
+  cursor: progress;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.app-loading.is-visible {
+  opacity: 1;
+}
+
 /* hint while the content is rebuilt and the old one stays, see createLoadingStatus() */
 .loading-status {
   position: absolute;

@@ -4,6 +4,7 @@ import { BaseView } from '@core/BaseView.js';
 import { session } from '@core/SessionState.js';
 import { VIEW_ROUTES } from '@core/Navigation.js';
 import { setHistoryRouteProvider } from '@data/ProjectHistory.js';
+import { showAppLoading } from '@common/AppLoading.js';
 
 const VIEW_FADE_DURATION = '220ms';
 const VIEW_FADE_EASING = 'ease-in-out';
@@ -157,6 +158,24 @@ class ViewManager {
    */
   async _run(ViewClass, props) {
     this._transitioning = true;
+    // views that can take long to build (static appLoadingLabel) show the app overlay until onLoad is done
+    const hideLoading = ViewClass.appLoadingLabel ? showAppLoading({ label: ViewClass.appLoadingLabel() }) : null;
+    try {
+      await this._runView(ViewClass, props);
+    } finally {
+      hideLoading?.();
+    }
+
+    this._transitioning = false;
+    // If something was queued while, run it now
+    if (this._pending) {
+      const { ViewClass: nextClass, props: nextProps } = this._pending;
+      this._pending = null;
+      this._run(nextClass, nextProps);
+    }
+  }
+
+  async _runView(ViewClass, props) {
 
     const durationMs = parseFloat(VIEW_FADE_DURATION) * 1000;
 
@@ -212,14 +231,6 @@ class ViewManager {
     if (this._pendingScroll) {
       _restoreScroll(incomingEl, this._pendingScroll);
       this._pendingScroll = null;
-    }
-    
-    this._transitioning = false;
-    // If something was queued while, run it now
-    if (this._pending) {
-      const { ViewClass: nextClass, props: nextProps } = this._pending;
-      this._pending = null;
-      this._run(nextClass, nextProps);
     }
   }
 
