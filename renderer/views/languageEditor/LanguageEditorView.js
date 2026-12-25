@@ -10,6 +10,7 @@ import { LANG_EDITOR_EVENTS, getEditedLanguage } from './components/helpers/Lang
 
 export class LanguageEditorView extends BaseView {
   static viewId = 'languageEditor';
+  static appLoadingLabel = () => t('common.loading');
 
   _viewPath() {
     return this._buildBasePath(this.constructor.viewId);

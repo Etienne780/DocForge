@@ -187,11 +187,14 @@ body.is-app-loading .topbar::after {
   inset: 0;
   z-index: 1;
   cursor: progress;
-  transition: background 0.15s;
+  background: var(--backdrop-color);
+  opacity: 0;
 }
 
+/* same fade in as .app-loading */
 body.is-app-loading-visible .topbar::after {
-  background: var(--backdrop-color);
+  opacity: 1;
+  transition: opacity 0.15s 0.15s;
 }
 
 body.is-app-loading .window-controls {

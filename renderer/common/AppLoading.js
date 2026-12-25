@@ -8,8 +8,6 @@ import { t } from '@core/i18n/I18n.js';
 // Modals stay above it and usable, so a dialog opened while loading never blocks it.
 // Several callers can show it at the same time, it stays until the last one hides it.
 
-// visible only after this delay, so fast loads don't flash
-const SHOW_DELAY_MS = 150;
 // a hide followed by a new show (e.g. reading, then building the view) keeps it visible
 const HIDE_GRACE_MS = 100;
 const BLOCKED_EVENTS = ['keydown', 'keyup', 'keypress', 'contextmenu', 'dragenter', 'dragover', 'dragleave', 'drop', 'paste'];
@@ -17,7 +15,6 @@ const BLOCKED_EVENTS = ['keydown', 'keyup', 'keypress', 'contextmenu', 'dragente
 const _entries = [];
 let _overlay = null;
 let _labelElement = null;
-let _showTimer = null;
 let _hideTimer = null;
 
 /**
@@ -80,10 +77,19 @@ function _activate() {
   // typing must not go into the focused field
   document.activeElement?.blur?.();
   BLOCKED_EVENTS.forEach(type => window.addEventListener(type, _block, true));
-  _showTimer = setTimeout(() => {
-    _overlay?.classList.add('is-visible');
-    document.body.classList.add('is-app-loading-visible');
-  }, SHOW_DELAY_MS);
+  // fades in by a delayed CSS transition (not a timer): the compositor runs it also while the
+  // main thread is busy building a view. Style flush first, so the transition starts from 0.
+  void _overlay.offsetHeight;
+  _overlay.classList.add('is-visible');
+  document.body.classList.add('is-app-loading-visible');
+}
+
+/**
+ * Resolves after the next frame: the overlay is drawn before synchronous work blocks the main thread.
+ * @returns {Promise<void>}
+ */
+export function waitForAppLoadingPaint() {
+  return new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 }
 
 function _scheduleDeactivate() {
@@ -95,8 +101,6 @@ function _deactivate() {
   _hideTimer = null;
   if (_entries.length || !_overlay)
     return;
-  clearTimeout(_showTimer);
-  _showTimer = null;
   BLOCKED_EVENTS.forEach(type => window.removeEventListener(type, _block, true));
   document.body.classList.remove('is-app-loading', 'is-app-loading-visible');
   _overlay.remove();

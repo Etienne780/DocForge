@@ -1788,10 +1788,11 @@ pre {
   background: var(--backdrop-color);
   cursor: progress;
   opacity: 0;
-  transition: opacity 0.15s;
 }
 
+/* the delay keeps fast loads from flashing; opacity only, so the compositor runs it while the main thread is busy */
 .app-loading.is-visible {
+  transition: opacity 0.15s 0.15s;
   opacity: 1;
 }
 

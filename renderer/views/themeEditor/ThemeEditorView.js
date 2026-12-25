@@ -10,6 +10,7 @@ import { beginEditorSession } from '@common/EditorLeaveGuard.js';
 
 export class ThemeEditorView extends BaseView {
   static viewId = 'themeEditor';
+  static appLoadingLabel = () => t('common.loading');
 
   _viewPath() {
     return this._buildBasePath(this.constructor.viewId);

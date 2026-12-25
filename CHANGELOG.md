@@ -80,7 +80,7 @@
 - Lists such as the doc editor sidebar and the tab manager now scroll on their own when you drag an entry to their top or bottom edge
 - `Escape` while dragging now cancels it and puts everything back, whether you move entries in a list, resize a panel, pick a color or move the image clip
 - The CSS Reference template in the project hub was replaced by an example project that shows what DocForge can do, with diagrams, embedded images, tags and more
-- Opening a large project now shows a loading screen until it is ready instead of a frozen window
+- Opening a large project or one of its editors now shows a loading screen until it is ready instead of a frozen window
 
 ### Fixes
 - Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview

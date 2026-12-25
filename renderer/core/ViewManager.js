@@ -4,7 +4,7 @@ import { BaseView } from '@core/BaseView.js';
 import { session } from '@core/SessionState.js';
 import { VIEW_ROUTES } from '@core/Navigation.js';
 import { setHistoryRouteProvider } from '@data/ProjectHistory.js';
-import { showAppLoading } from '@common/AppLoading.js';
+import { showAppLoading, waitForAppLoadingPaint } from '@common/AppLoading.js';
 
 const VIEW_FADE_DURATION = '220ms';
 const VIEW_FADE_EASING = 'ease-in-out';
@@ -161,6 +161,9 @@ class ViewManager {
     // views that can take long to build (static appLoadingLabel) show the app overlay until onLoad is done
     const hideLoading = ViewClass.appLoadingLabel ? showAppLoading({ label: ViewClass.appLoadingLabel() }) : null;
     try {
+      // building the view blocks the main thread: draw the overlay first
+      if (hideLoading)
+        await waitForAppLoadingPaint();
       await this._runView(ViewClass, props);
     } finally {
       hideLoading?.();

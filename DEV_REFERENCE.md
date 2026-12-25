@@ -1695,13 +1695,16 @@ await runWithLoading(container, signal => task(signal), { label?, signal? })  //
 
 Loading overlay over the whole app (`@common/AppLoading.js`), e.g. while a large project is opened. Blocks clicks, keys,
 drag and drop and the context menu; only the window buttons stay usable (titlebar cover in `Titlebar.css`, body classes
-`is-app-loading` / `is-app-loading-visible`). Modals stay above it and get their input. Visible after 150 ms; several callers
-are counted, the newest label is shown. Used by `openDocument()` (reading, after the file dialog) and the doc editor view.
+`is-app-loading` / `is-app-loading-visible`). Modals stay above it and get their input. Fades in after 150 ms by a CSS transition delay (runs on the
+compositor, also while the main thread is blocked); several callers are counted, the newest label is shown. Used by
+`openDocument()` (reading, after the file dialog) and views with `static appLoadingLabel` (doc editor, appearance manager,
+theme / language / style editor); ViewManager waits one frame (`waitForAppLoadingPaint()`) before it builds such a view.
 
 ```js
 const hide = showAppLoading({ label? })        // -> hide() (calling it twice does nothing)
 await runWithAppLoading(() => task(), { label? })
 isAppLoading()
+await waitForAppLoadingPaint()                  // next frame: overlay drawn before synchronous work
 ```
 
 All builders return the overlay element, which they have already appended to `document.body`.

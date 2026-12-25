@@ -27,6 +27,7 @@ const TABS = [
 
 export class AppearanceManagerView extends BaseView {
   static viewId = 'appearanceManager';
+  static appLoadingLabel = () => t('common.loading');
 
   _viewPath() {
     return this._buildBasePath(this.constructor.viewId);

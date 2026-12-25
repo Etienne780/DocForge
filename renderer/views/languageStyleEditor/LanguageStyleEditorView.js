@@ -21,6 +21,7 @@ import {
  */
 export class LanguageStyleEditorView extends BaseView {
   static viewId = 'languageStyleEditor';
+  static appLoadingLabel = () => t('common.loading');
 
   _viewPath() {
     return this._buildBasePath(this.constructor.viewId);

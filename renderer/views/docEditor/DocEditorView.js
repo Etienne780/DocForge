@@ -14,10 +14,19 @@ import { backupManager, restoreBackupIntoOpenProject } from '@core/BackupManager
 import { askChoice } from '@common/BaseModals.js';
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
 
+// projects the editor was already built for: coming back to one only "loads", it isn't opened again
+const _shownProjects = new WeakSet();
+
 export class DocEditorView extends BaseView {
   static viewId = 'docEditor';
   // a large project takes a while to build, see ViewManager._run
-  static appLoadingLabel = () => t('common.openingProject');
+  static appLoadingLabel = () => {
+    const project = getOpenProject();
+    const shown = !project || _shownProjects.has(project);
+    if (project)
+      _shownProjects.add(project);
+    return t(shown ? 'common.loading' : 'common.openingProject');
+  };
 
   _viewPath() {
     return this._buildBasePath(this.constructor.viewId);
@@ -192,6 +201,7 @@ export class DocEditorView extends BaseView {
 
     project.id = projToLoad.id; // prevent id from changing
     this._activeProject = project;
+    _shownProjects.add(project);
     session.set('openProject', project);
     rebuildLinkUsages(project);
   }
