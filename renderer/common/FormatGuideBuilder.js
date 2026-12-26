@@ -365,6 +365,22 @@ db -> done (Done)
   A box belongs to the group it is first used in.
 - \`\\n\` in a text breaks the line. Ids are letters, digits, \`_\` and \`.\`. \`#\` starts a comment line.
 
+\`diagram:chart\`: numbers as bars, lines, areas, pie, radar, heatmap or funnel (\`type=\`), all from the same text:
+
+\`\`\`\`md
+{type=bar unit=ms}
+\`\`\`diagram:chart
+series Release, Debug
+Startup: 120, 340
+Parse:   45, 90 "slow in debug"
+\`\`\`
+\`\`\`\`
+
+- One category per line: \`name: value, value, …\`. An empty value is missing, \`"text"\` at the end is a tooltip.
+  A unit behind a value is ignored (\`12ms\`), \`unit=\` is shown.
+- \`series A, B\`: names of the value columns (legend), \`color=1\`…\`8\` after a name sets its palette color. Without it: one row of values, no legend.
+- \`pie\` and \`funnel\` use the first value of a line, \`radar\` needs 3 categories, \`heatmap\`: lines are rows, series are columns.
+
 Embed properties (\`{...}\` directly in front of \`![\`):
 
 - \`width\` / \`height\`: px or %, e.g. \`width=300\`, \`width=50%\`.
@@ -500,6 +516,20 @@ Diagram properties (every type):
 | \`direction=down\\|right\` | Direction of the flow (default \`down\`). |
 | \`edges=ortho\\|curved\\|straight\` | Arrows with right angles (default), as curves or straight. |
 | \`spacing=32\` | Space between the boxes in px. |
+
+\`diagram:chart\` properties:
+
+| Property | Effect |
+|---|---|
+| \`type=bar\|line\|area\|pie\|radar\|heatmap\|funnel\` | How the numbers are drawn (default \`bar\`). |
+| \`orientation=horizontal\` | Bars to the right instead of upwards. |
+| \`stacked\` / \`stacked=percent\` | Stacks the series of bars or areas, \`percent\`: up to 100 %. |
+| \`values=on\|off\|percent\` | Values at the bars, points or pieces. |
+| \`unit=ms\`, \`format=short\` | Unit of the values; \`short\`: 1.5k instead of 1500. |
+| \`min=0\`, \`max=100\` | Range of the value axis (default: from the values). |
+| \`grid=off\`, \`legend=bottom\|right\|off\`, \`height=300\` | Grid lines, legend, height in px. |
+| \`points=on\|off\`, \`curve=smooth\` | Points and smooth lines of \`line\` / \`area\`. |
+| \`donut=55\`, \`total\`, \`sort=desc\`, \`others=5\` | \`pie\`: ring with a hole in % of the radius, sum in the middle, largest first, pieces below 5 % joined. |
 
 Section properties:
 

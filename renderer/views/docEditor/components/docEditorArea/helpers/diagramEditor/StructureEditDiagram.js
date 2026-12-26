@@ -68,6 +68,7 @@ export function createDiagramForm({ typeId, code, props, project }) {
     modalElement.querySelector('[data-dg-lists]').replaceChildren(state.form.element);
     modalElement.querySelector('[data-dg-props]').innerHTML = [...COMMON_FIELDS, ...state.form.propertyFields]
       .map(field => _propertyHTML(field, state.props[field.name])).join('');
+    _updateFieldVisibility(modalElement, state);
 
     const warning = modalElement.querySelector('[data-dg-warning]');
     const lines = [...new Set(state.model.errors.filter(e => e.line > 0).map(e => e.line))];
@@ -79,19 +80,15 @@ export function createDiagramForm({ typeId, code, props, project }) {
     modalElement = modal;
     mountType();
 
-    modal.querySelector('[data-dg-props]').addEventListener('input', () => {
+    const propsChanged = () => {
       _readProperties(modal, state);
+      _updateFieldVisibility(modal, state);
       preview();
-    });
-    modal.querySelector('[data-dg-props]').addEventListener('change', () => {
-      _readProperties(modal, state);
-      preview();
-    });
+    };
+    modal.querySelector('[data-dg-props]').addEventListener('input', propsChanged);
+    modal.querySelector('[data-dg-props]').addEventListener('change', propsChanged);
     // the checkbox toggles after the click
-    modal.querySelector('[data-dg-props]').addEventListener('click', () => setTimeout(() => {
-      _readProperties(modal, state);
-      preview();
-    }));
+    modal.querySelector('[data-dg-props]').addEventListener('click', () => setTimeout(propsChanged));
 
     // a new diagram: another type starts empty, its own properties go
     modal.querySelector('[data-dg-type]')?.addEventListener('change', event => {
@@ -132,7 +129,7 @@ function _propertyHTML(field, value) {
   const label = escapeHTML(t(`diagramEditor.props.${field.name}`));
   if (field.type === 'check') {
     return `
-      <div class="structure-edit__check">
+      <div class="structure-edit__check" data-prop-field="${field.name}">
         <button class="checkbox-element" data-checkbox="${value ? 'true' : 'false'}" data-prop="${field.name}" aria-label="${label}"></button>
         <span>${label}</span>
       </div>`;
@@ -140,7 +137,7 @@ function _propertyHTML(field, value) {
   const current = value === true || value === undefined || value === null ? '' : String(value);
   if (field.type === 'select') {
     return `
-      <label class="structure-edit__field">
+      <label class="structure-edit__field" data-prop-field="${field.name}">
         <span class="structure-edit__hint">${label}</span>
         <select class="structure-edit__select" data-prop="${field.name}">
           <option value="">${tx('default')}</option>
@@ -150,7 +147,7 @@ function _propertyHTML(field, value) {
   }
   const list = field.suggestions ? `<datalist id="dg-prop-${field.name}">${field.suggestions.map(s => `<option value="${s}"></option>`).join('')}</datalist>` : '';
   return `
-    <label class="structure-edit__field${field.grow ? ' dg-edit__prop--grow' : ''}">
+    <label class="structure-edit__field${field.grow ? ' dg-edit__prop--grow' : ''}" data-prop-field="${field.name}">
       <span class="structure-edit__hint">${label}</span>
       <input class="form-input${field.grow ? '' : ' structure-edit__number'}" data-prop="${field.name}" value="${escapeHTML(current)}"
         placeholder="${tx('default')}"${field.suggestions ? ` list="dg-prop-${field.name}"` : ''} spellcheck="false" autocomplete="off">
@@ -162,13 +159,15 @@ function _fields(state) {
   return [...COMMON_FIELDS, ...state.form.propertyFields];
 }
 
-/** Into state.props; empty fields remove the property, unknown properties stay. */
+/** Into state.props; empty and hidden fields remove the property, unknown properties stay. */
 function _readProperties(modal, state) {
   for (const field of _fields(state)) {
     const input = modal.querySelector(`[data-prop="${field.name}"]`);
     if (!input)
       continue;
     delete state.props[field.name];
+    if (!_isShown(field, state))
+      continue;
     if (field.type === 'check') {
       if (isCheckedBoxActive(input))
         state.props[field.name] = true;
@@ -180,8 +179,21 @@ function _readProperties(modal, state) {
   }
 }
 
+/** field.when(props): the field only makes sense for some values of the others (e.g. donut only for type=pie). */
+function _isShown(field, state) {
+  return !field.when || field.when(state.props);
+}
+
+/** Shows only the fields that make sense with the current properties. */
+function _updateFieldVisibility(modal, state) {
+  for (const field of _fields(state))
+    modal.querySelector(`[data-prop-field="${field.name}"]`)?.classList.toggle('hidden', !_isShown(field, state));
+}
+
 function _validateProperties(modal, state) {
   for (const field of _fields(state)) {
+    if (!_isShown(field, state))
+      continue;
     const input = modal.querySelector(`[data-prop="${field.name}"]`);
     const value = input?.value?.trim();
     if (field.valid && value && !field.valid(value)) {

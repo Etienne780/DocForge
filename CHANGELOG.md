@@ -53,7 +53,7 @@
 - The new assets window (Edit menu) lists the images and other files of a project, shows where they are used and lets you rename, replace or delete them
 - Folder projects can set up Git LFS for their images, videos and other large files with one click in the project settings
 - The backup manager can now delete all backups of a project at once
-- Diagrams drawn from plain text in code blocks: `diagram:memory` shows memory and file layouts as a bar of colored sections with offsets and a legend, `diagram:sequence` shows calls between participants over time with notes and frames for loops and alternatives, `diagram:flow` lays out boxes and arrows automatically, also in nested groups; the colors come from the doc theme, and a diagram editor with a live preview (toolbar or `Ctrl+Shift+M`) builds them without writing the text
+- Diagrams drawn from plain text in code blocks: `diagram:memory` shows memory and file layouts as a bar of colored sections with offsets and a legend, `diagram:sequence` shows calls between participants over time with notes and frames for loops and alternatives, `diagram:flow` lays out boxes and arrows automatically, also in nested groups, `diagram:chart` draws numbers as bars, lines, areas, pie, radar, heatmap or funnel; the colors come from the doc theme, and a diagram editor with a live preview (toolbar or `Ctrl+Shift+M`) builds them without writing the text
 - New console below the doc editor that lists the problems of all diagrams in the project, click one to jump to its line
 
 ### Changes

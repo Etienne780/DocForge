@@ -970,7 +970,70 @@ a -> b ==> c --> d -- e <-> f -> g -> h
 \`\`\`
 `);
 
-  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode);
+  const chartNode = createNode('Chart', `# Chart
+
+Bars, lines, pieces and legends take the palette colors in order; grid lines and ticks use diagram-line.
+
+{type=bar values=on}
+\`\`\`diagram:chart
+series S1, S2, S3, S4, S5, S6, S7, S8
+Colors: 8, 7, 6, 5, 4, 3, 2, 1
+\`\`\`
+
+{type=line curve=smooth unit=ms}
+\`\`\`diagram:chart
+series Release, Debug
+v1.0: 120, 340
+v1.1: 95, 310
+v1.2: 80, 260
+v1.3: 70, 220
+\`\`\`
+
+{type=area stacked}
+\`\`\`diagram:chart
+series Images, Code, Docs
+Jan: 20, 10, 5
+Feb: 30, 15, 8
+Mar: 35, 25, 10
+Apr: 50, 30, 12
+\`\`\`
+
+{type=pie donut total unit=MB legend=right}
+\`\`\`diagram:chart
+Images: 420
+Code: 180
+Documents: 95
+Other: 30
+\`\`\`
+
+{type=radar max=10}
+\`\`\`diagram:chart
+series Before, After
+Speed: 6, 9
+Size: 8, 7
+Safety: 5, 9
+Docs: 3, 8
+Tests: 4, 7
+\`\`\`
+
+{type=heatmap}
+\`\`\`diagram:chart
+series Mon, Tue, Wed, Thu, Fri
+Morning: 2, 5, 3, 8, 4
+Noon: 6, 9, 7, 10, 6
+Evening: 3, 4, 2, 5, 9
+\`\`\`
+
+{type=funnel}
+\`\`\`diagram:chart
+Visitors: 1000
+Downloads: 420
+Installed: 310
+Active: 180
+\`\`\`
+`);
+
+  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, chartNode);
 
   return project;
 }

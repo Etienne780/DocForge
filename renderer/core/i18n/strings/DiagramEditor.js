@@ -57,6 +57,11 @@ export default {
       en: 'Flowchart',
       de: 'Flussdiagramm'
     },
+
+    chart: {
+      en: 'Chart',
+      de: 'Zahlendiagramm'
+    },
   },
 
   list: {
@@ -148,6 +153,81 @@ export default {
       en: 'Arrows',
       de: 'Pfeile'
     },
+
+    type: {
+      en: 'Chart type',
+      de: 'Diagrammart'
+    },
+
+    orientation: {
+      en: 'Bars',
+      de: 'Balken'
+    },
+
+    stacked: {
+      en: 'Stacked',
+      de: 'Gestapelt'
+    },
+
+    curve: {
+      en: 'Line',
+      de: 'Linie'
+    },
+
+    points: {
+      en: 'Points',
+      de: 'Punkte'
+    },
+
+    donut: {
+      en: 'Hole (% of the radius)',
+      de: 'Loch (% des Radius)'
+    },
+
+    total: {
+      en: 'Sum in the middle',
+      de: 'Summe in der Mitte'
+    },
+
+    sort: {
+      en: 'Order',
+      de: 'Reihenfolge'
+    },
+
+    others: {
+      en: 'Join pieces below (%)',
+      de: 'Stücke zusammenfassen unter (%)'
+    },
+
+    values: {
+      en: 'Values',
+      de: 'Werte'
+    },
+
+    format: {
+      en: 'Numbers',
+      de: 'Zahlen'
+    },
+
+    min: {
+      en: 'Axis from',
+      de: 'Achse von'
+    },
+
+    max: {
+      en: 'Axis to',
+      de: 'Achse bis'
+    },
+
+    grid: {
+      en: 'Grid lines',
+      de: 'Hilfslinien'
+    },
+
+    height: {
+      en: 'Height (px)',
+      de: 'Höhe (px)'
+    },
   },
 
   values: {
@@ -212,6 +292,16 @@ export default {
         en: 'Hide',
         de: 'Ausblenden'
       },
+
+      bottom: {
+        en: 'Below',
+        de: 'Unten'
+      },
+
+      right: {
+        en: 'Right',
+        de: 'Rechts'
+      },
     },
 
     direction: {
@@ -242,6 +332,153 @@ export default {
       straight: {
         en: 'Straight',
         de: 'Gerade'
+      },
+    },
+
+    type: {
+
+      bar: {
+        en: 'Bars',
+        de: 'Balken'
+      },
+
+      line: {
+        en: 'Lines',
+        de: 'Linien'
+      },
+
+      area: {
+        en: 'Areas',
+        de: 'Flächen'
+      },
+
+      pie: {
+        en: 'Pie',
+        de: 'Kreis'
+      },
+
+      radar: {
+        en: 'Radar',
+        de: 'Netz'
+      },
+
+      heatmap: {
+        en: 'Heatmap',
+        de: 'Heatmap'
+      },
+
+      funnel: {
+        en: 'Funnel',
+        de: 'Trichter'
+      },
+    },
+
+    orientation: {
+
+      vertical: {
+        en: 'Upwards',
+        de: 'Nach oben'
+      },
+
+      horizontal: {
+        en: 'To the right',
+        de: 'Nach rechts'
+      },
+    },
+
+    stacked: {
+
+      on: {
+        en: 'Stacked',
+        de: 'Gestapelt'
+      },
+
+      percent: {
+        en: 'Stacked to 100 %',
+        de: 'Gestapelt auf 100 %'
+      },
+    },
+
+    curve: {
+
+      straight: {
+        en: 'Straight',
+        de: 'Gerade'
+      },
+
+      smooth: {
+        en: 'Smooth',
+        de: 'Geschwungen'
+      },
+    },
+
+    points: {
+
+      on: {
+        en: 'Show',
+        de: 'Zeigen'
+      },
+
+      off: {
+        en: 'Hide',
+        de: 'Ausblenden'
+      },
+    },
+
+    sort: {
+
+      none: {
+        en: 'As written',
+        de: 'Wie geschrieben'
+      },
+
+      desc: {
+        en: 'Largest first',
+        de: 'Größte zuerst'
+      },
+    },
+
+    values: {
+
+      on: {
+        en: 'Show',
+        de: 'Zeigen'
+      },
+
+      off: {
+        en: 'Hide',
+        de: 'Ausblenden'
+      },
+
+      percent: {
+        en: 'In percent',
+        de: 'In Prozent'
+      },
+    },
+
+    format: {
+
+      full: {
+        en: 'Full (1500)',
+        de: 'Ausgeschrieben (1500)'
+      },
+
+      short: {
+        en: 'Short (1.5k)',
+        de: 'Kurz (1.5k)'
+      },
+    },
+
+    grid: {
+
+      on: {
+        en: 'Show',
+        de: 'Zeigen'
+      },
+
+      off: {
+        en: 'Hide',
+        de: 'Ausblenden'
       },
     },
   },
@@ -655,6 +892,59 @@ export default {
         en: 'Both directions',
         de: 'Beide Richtungen'
       },
+    },
+  },
+
+  chart: {
+
+    rows: {
+      en: 'Values',
+      de: 'Werte'
+    },
+
+    row: {
+      en: 'Category',
+      de: 'Kategorie'
+    },
+
+    noRows: {
+      en: 'No values yet.',
+      de: 'Noch keine Werte.'
+    },
+
+    label: {
+      en: 'Category',
+      de: 'Kategorie'
+    },
+
+    values: {
+      en: 'Values, separated by commas',
+      de: 'Werte, durch Komma getrennt'
+    },
+
+    note: {
+      en: 'Note (tooltip)',
+      de: 'Notiz (Tooltip)'
+    },
+
+    series: {
+      en: 'Series (columns of the values)',
+      de: 'Reihen (Spalten der Werte)'
+    },
+
+    seriesItem: {
+      en: 'Series',
+      de: 'Reihe'
+    },
+
+    noSeries: {
+      en: 'No series: one row of values without legend.',
+      de: 'Keine Reihen: eine Wertereihe ohne Legende.'
+    },
+
+    seriesName: {
+      en: 'Name in the legend',
+      de: 'Name in der Legende'
     },
   },
 };

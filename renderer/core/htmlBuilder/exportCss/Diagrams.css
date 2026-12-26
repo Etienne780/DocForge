@@ -327,3 +327,109 @@
 .dg-flow-label rect {
   fill: var(--dg-bg, var(--bg));
 }
+
+/* -- chart -- */
+.dg-chart-grid {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+  opacity: 0.25;
+}
+
+.dg-chart-axis {
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+}
+
+.diagram__svg .dg-chart-tick {
+  fill: var(--dg-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.diagram__svg .dg-chart-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.diagram__svg .dg-chart-total {
+  font-weight: 700;
+}
+
+.dg-chart-bar,
+.dg-chart-step,
+.dg-chart-cell {
+  fill: var(--dg-c);
+}
+
+.dg-chart-slice {
+  fill: var(--dg-c);
+  stroke: var(--dg-bg, var(--bg));
+  stroke-width: 2px;
+}
+
+.dg-chart-bar:hover,
+.dg-chart-slice:hover,
+.dg-chart-step:hover {
+  fill: color-mix(in srgb, var(--dg-c) 80%, var(--dg-text));
+}
+
+.dg-chart-line {
+  fill: none;
+  stroke: var(--dg-c);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dg-chart-area {
+  fill: color-mix(in srgb, var(--dg-c) 35%, transparent);
+  stroke: none;
+}
+
+.dg-chart-radar {
+  fill: color-mix(in srgb, var(--dg-c) 22%, transparent);
+  stroke: var(--dg-c);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.dg-chart-point {
+  fill: var(--dg-c);
+  stroke: var(--dg-bg, var(--bg));
+  stroke-width: 1.5px;
+}
+
+.dg-chart-point:hover {
+  stroke: var(--dg-text);
+}
+
+/* invisible circle on a line without points: tooltip */
+.dg-chart-hit {
+  fill: transparent;
+}
+
+.dg-chart-cell:hover {
+  stroke: var(--dg-text);
+  stroke-width: 1px;
+}
+
+.dg-chart-cell--empty {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+  stroke-dasharray: 3 3;
+  opacity: 0.5;
+}
+
+.dg-chart-leader {
+  fill: none;
+  stroke: var(--dg-c, var(--dg-line));
+  stroke-width: 1px;
+}
+
+/* legend of a chart: solid like the bars */
+.dg-legend-item--solid rect {
+  fill: var(--dg-c);
+  stroke: none;
+}

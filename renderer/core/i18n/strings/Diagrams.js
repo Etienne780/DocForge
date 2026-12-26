@@ -13,6 +13,19 @@ export default {
     de: { one: '{count} Problem in diesem Diagramm, in der Konsole anzeigen', other: '{count} Probleme in diesem Diagramm, in der Konsole anzeigen' }
   },
 
+  // pie: the pieces below others= together
+  chartOthers: {
+    en: 'Others',
+    de: 'Sonstige'
+  },
+
+  // funnel: share of the step before
+  chartOfPrevious: {
+    vars: ['percent'],
+    en: '{percent} % of the step before',
+    de: '{percent} % vom Schritt davor'
+  },
+
   errors: {
 
     failed: {
@@ -103,6 +116,43 @@ export default {
       vars: ['id'],
       en: '{id} is already in another group.',
       de: '{id} ist schon in einer anderen Gruppe.'
+    },
+
+    chartEmpty: {
+      en: 'No values yet. One category per line, e.g. Startup: 120, 340',
+      de: 'Noch keine Werte. Eine Kategorie pro Zeile, z. B. Startup: 120, 340'
+    },
+
+    chartLine: {
+      en: 'Not readable. Expected: category: value, value, … or series name, name, …',
+      de: 'Nicht lesbar. Erwartet: Kategorie: Wert, Wert, … oder series Name, Name, …'
+    },
+
+    chartValue: {
+      vars: ['value'],
+      en: '{value} is not a number, the value is left out.',
+      de: '{value} ist keine Zahl, der Wert fehlt.'
+    },
+
+    chartTooMany: {
+      vars: ['count'],
+      en: 'More values than series ({count}), the rest is left out.',
+      de: 'Mehr Werte als Reihen ({count}), der Rest fällt weg.'
+    },
+
+    chartSeriesTwice: {
+      en: 'Only the first series line counts.',
+      de: 'Nur die erste series-Zeile zählt.'
+    },
+
+    chartNegative: {
+      en: 'Negative values are left out in this chart type.',
+      de: 'Negative Werte fallen in diesem Diagrammtyp weg.'
+    },
+
+    chartRadarAxes: {
+      en: 'A radar chart needs at least 3 categories.',
+      de: 'Ein Netzdiagramm braucht mindestens 3 Kategorien.'
     },
 
     memoryColor: {

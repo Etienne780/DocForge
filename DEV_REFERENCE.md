@@ -2663,6 +2663,17 @@ absolute boxes. Edges: ports spread over the side, path through the points (`edg
 as paths, self loops on the right. Keys: node `n<i>` (`data-dg-of` its groups), edge `e<i>` (`data-dg-of="n<from> n<to>"`),
 group `g<i>` (`.dg-c<N>`), label `data-dg-of="e<i>"`; `.dg-flow-hit` invisible wide line.
 
+`diagram:chart` (`ChartDiagram.js`, `parseChart(code)` -> `{ series, rows, named, errors }`): `series A [color=N], B`
+(optional, without it one series per value column and no legend), rows `label: value, value, … ["note"]` (empty value =
+missing, a unit after a number is ignored, `CHART_VALUE`). `type=` picks the drawing, all from the same model:
+`bar` / `line` / `area` (`renderCartesian()`: `niceScale()` 1/2/2.5/5 steps, `stacked` / `stacked=percent`,
+`orientation=horizontal`, gaps in unstacked lines), `pie` (first value per row; `donut`, `total`, `sort=desc`, `others=N`,
+labels that don't fit go outside with a leader), `radar` (>= 3 rows), `heatmap` (rows x series, `fill-opacity` by value,
+color of the first series with `color=`), `funnel` (first value per row). Series colors as with memory groups
+(`assignColors()`); keys: series `s<i>` (bars, lines, legend), pie pieces `p<i>`, funnel steps `f<i>`. Classes
+`.dg-chart-*`, legend swatches solid (`.dg-legend-item--solid`). Diagram editor fields can depend on other properties:
+`when(props)` in a type's `propertyFields` hides the field (and drops its value), e.g. `donut` only for `type=pie`.
+
 Sections (`::: Title` ... `:::`): collapsible area around any other elements. `extractSections` (after `tocs`, before
 `escape-html`) replaces a line `::: Title` by `\x06S<i>\x06Title` (`ctx.sections[i] = { open }`, `open` from the property
 block directly above, whose placeholder line it removes) and a `:::` line closing an open section by `\x06E\x06`; a `:::`

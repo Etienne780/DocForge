@@ -87,8 +87,8 @@ export default {
     },
 
     diagram: {
-      en: 'Insert diagram (boxes and arrows, sequence, memory layout)',
-      de: 'Diagramm einfügen (Kästen und Pfeile, Ablauf, Speicheraufteilung)'
+      en: 'Insert diagram (boxes and arrows, sequence, memory layout, chart)',
+      de: 'Diagramm einfügen (Kästen und Pfeile, Ablauf, Speicheraufteilung, Zahlendiagramm)'
     },
 
     section: {

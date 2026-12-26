@@ -1,5 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
 import { newEditKey } from '@core/markdownParser/diagrams/Diagrams.js';
+import { CHART_TYPES, CHART_VALUE } from '@core/markdownParser/diagrams/ChartDiagram.js';
 import { t } from '@core/i18n/I18n.js';
 import { DiagramList } from './DiagramList.js';
 
@@ -11,6 +12,7 @@ const tx = key => t(`diagramEditor.${key}`);
 const ID_REGEX = /^[\w.]+$/;
 const NUMBER_REGEX = /^(?:0x[0-9a-f_]+|0b[01_]+|\d[\d_]*)$/i;
 const PALETTE_SIZE = 8;
+const CHART_VALUE_REGEX = new RegExp(`^${CHART_VALUE}$`, 'i');
 
 const options = (values, prefix) => values.map(value => ({ value, label: tx(`${prefix}.${value}`) }));
 const uniqueId = (items, base, key = 'id') => {
@@ -26,12 +28,12 @@ const validId = items => (value, item) => ID_REGEX.test(value) && !items.some(ot
 const validKey = items => value => items.some(item => item.key === value);
 
 /**
- * @param {'memory'|'sequence'|'flow'} typeId
+ * @param {'memory'|'sequence'|'flow'|'chart'} typeId
  * @param {Object} model - from getDiagramEdit(typeId).read()
  * @param {() => void} onChange
  */
 export function createDiagramTypeForm(typeId, model, onChange) {
-  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm }[typeId](model, onChange);
+  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm }[typeId](model, onChange);
 }
 
 /** Section title, list and add buttons. */
@@ -359,5 +361,66 @@ function _flowForm(model, onChange) {
     { name: 'direction', type: 'select', values: ['down', 'right'] },
     { name: 'edges', type: 'select', values: ['ortho', 'curved', 'straight'] },
     { name: 'spacing', type: 'text', suggestions: ['16', '24', '32', '48'], valid: value => /^\d+$/.test(value) },
+  ]);
+}
+
+// ─── Chart ───────────────────────────────────────────────────────────────────
+
+function _chartForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const newRow = after => ({ key: newEditKey(), label: '', values: after?.values.replace(/[^,]+/g, '0') ?? '0', note: '', comments: [] });
+  const newSeries = () => ({ key: newEditKey(), name: `${tx('chart.seriesItem')} ${model.series.length + 1}`, color: '', comments: [] });
+  const colorOptions = () => [
+    { value: '', label: tx('memory.colorAuto') },
+    ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
+  ];
+  // the type= of the form decides which properties make sense
+  const typeIs = (...types) => props => types.includes(props.type || 'bar');
+
+  const rows = new DiagramList({
+    items: model.rows,
+    empty: tx('chart.noRows'),
+    fields: () => [
+      { key: 'label', type: 'text', label: tx('chart.label'), size: 'id', valid: value => !!value.trim() && !/[:"]/.test(value) && !/^\s*(#|series\s)/i.test(value) },
+      { key: 'values', type: 'text', label: tx('chart.values'), size: 'grow', valid: value => !!value.trim() && value.split(',').every(part => !part.trim() || CHART_VALUE_REGEX.test(part.trim())) },
+      { key: 'note', type: 'text', label: tx('chart.note'), size: 'short' },
+    ],
+    create: newRow,
+    onChange: changed,
+  });
+  const series = new DiagramList({
+    items: model.series,
+    empty: tx('chart.noSeries'),
+    fields: () => [
+      { key: 'name', type: 'text', label: tx('chart.seriesName'), size: 'grow', valid: value => !!value.trim() && !/[,"]|color=/i.test(value) },
+      { key: 'color', type: 'select', label: tx('memory.color'), options: colorOptions },
+    ],
+    create: newSeries,
+    onChange: changed,
+  });
+  lists.push(rows, series);
+
+  return _form([
+    _part(tx('chart.rows'), rows, [{ label: tx('chart.row'), create: () => newRow(model.rows.at(-1)) }]),
+    _part(tx('chart.series'), series, [{ label: tx('chart.seriesItem'), create: newSeries }]),
+  ], lists, [
+    { name: 'type', type: 'select', values: CHART_TYPES },
+    { name: 'orientation', type: 'select', values: ['vertical', 'horizontal'], when: typeIs('bar') },
+    { name: 'stacked', type: 'select', values: ['on', 'percent'], when: typeIs('bar', 'area') },
+    { name: 'curve', type: 'select', values: ['straight', 'smooth'], when: typeIs('line', 'area') },
+    { name: 'points', type: 'select', values: ['on', 'off'], when: typeIs('line', 'area') },
+    { name: 'donut', type: 'text', suggestions: ['40', '55', '70'], valid: value => /^\d+$/.test(value) && Number(value) <= 90, when: typeIs('pie') },
+    { name: 'total', type: 'check', when: typeIs('pie') },
+    { name: 'sort', type: 'select', values: ['none', 'desc'], when: typeIs('pie') },
+    { name: 'others', type: 'text', suggestions: ['2', '5', '10'], valid: value => /^\d+(\.\d+)?$/.test(value), when: typeIs('pie') },
+    { name: 'values', type: 'select', values: ['on', 'off', 'percent'] },
+    { name: 'unit', type: 'text', suggestions: ['ms', 's', 'MB', '%', '€'] },
+    { name: 'format', type: 'select', values: ['full', 'short'] },
+    { name: 'min', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value), when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
+    { name: 'max', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value), when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
+    { name: 'grid', type: 'select', values: ['on', 'off'], when: typeIs('bar', 'line', 'area', 'radar') },
+    { name: 'legend', type: 'select', values: ['bottom', 'right', 'off'], when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
+    { name: 'height', type: 'text', suggestions: ['200', '300', '400'], valid: value => /^\d+$/.test(value), when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
   ]);
 }

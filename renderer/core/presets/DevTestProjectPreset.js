@@ -10,7 +10,7 @@
 //    code properties (copy, numbers, label, indent), inline highlighted code
 //  - Sections (::: Title ... :::): collapsed / open, nested, unclosed, stray close
 //  - Lists (bullets, check marks, auto numbers), footnotes, trees, toc styles
-//  - Diagrams (memory, sequence, flow) with every property and error cases
+//  - Diagrams (memory, sequence, flow, chart) with every property and error cases
 //  - Assets + embeds (image, text, card, clip, fit, float, inline, missing, remote)
 //  - Tags: project list, regions (nested, inline, invalid), node conditions
 //  - Export profiles (every format, scope and split)
@@ -657,6 +657,64 @@ done -> done: retry
 x -> y -> z -> x
 \`\`\`
 
+## Chart
+
+{type=bar orientation=horizontal values=on unit=ms legend=right}
+\`\`\`diagram:chart
+series Release, Debug color=4
+Startup: 120, 340
+Parse: 45, 90 "slow in debug"
+Render: 80, 210
+\`\`\`
+
+{type=bar stacked=percent values=percent grid=off height=200}
+\`\`\`diagram:chart
+series A, B, C
+Q1: 10, 20, 30
+Q2: 25, 25, 10
+Q3: 5, 40, 15
+\`\`\`
+
+{type=bar min=-20 max=40 format=short}
+\`\`\`diagram:chart
+Gain: 32000
+Loss: -15000
+Flat: 0
+\`\`\`
+
+{type=line points=off values=on}
+\`\`\`diagram:chart
+series Up, Gap
+1: 1, 5
+2: 3,
+3: 2, 4
+4: 6, 7
+\`\`\`
+
+{type=pie sort=desc others=5 values=on legend=bottom}
+\`\`\`diagram:chart
+A: 50
+B: 3
+C: 2
+D: 30
+E: 1
+F: 14
+\`\`\`
+
+{type=heatmap values=percent min=0 max=1}
+\`\`\`diagram:chart
+series One, Two color=3
+X: 0.2, 0.9
+Y: , 0.5
+\`\`\`
+
+{type=funnel values=percent caption="Funnel in percent"}
+\`\`\`diagram:chart
+Step 1: 200
+Step 2: 120
+Step 3: 30
+\`\`\`
+
 ## Errors
 
 \`\`\`diagram:memory
@@ -681,9 +739,33 @@ group Open {
 a -> b
 \`\`\`
 
+\`\`\`diagram:chart
+series A, B color=9
+series again
+Row one: 1, 2
+Not a row
+Bad value: 3, abc
+Too many: 1, 2, 3
+\`\`\`
+
+{type=pie}
+\`\`\`diagram:chart
+Plus: 10
+Minus: -5
+\`\`\`
+
+{type=radar}
+\`\`\`diagram:chart
+Only: 1
+Two: 2
+\`\`\`
+
 Empty:
 
 \`\`\`diagram:memory
+\`\`\`
+
+\`\`\`diagram:chart
 \`\`\`
 
 Unknown type (normal code block):

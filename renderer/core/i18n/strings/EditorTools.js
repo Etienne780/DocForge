@@ -320,6 +320,11 @@ export default {
         en: 'Boxes and arrows, laid out automatically',
         de: 'Kästen und Pfeile, automatisch angeordnet'
       },
+
+      chart: {
+        en: 'Numbers as bars, lines, pie, radar, heatmap or funnel',
+        de: 'Zahlen als Balken, Linien, Kreis, Netz, Heatmap oder Trichter'
+      },
     },
 
     // inside a ```diagram:<type> block (more texts from diagramEditor.*)
@@ -344,6 +349,11 @@ export default {
       flowGroup: {
         en: 'Group around boxes',
         de: 'Gruppe um Kästen'
+      },
+
+      chartSeries: {
+        en: 'Names of the value columns, e.g. series Release, Debug',
+        de: 'Namen der Wertespalten, z. B. series Release, Debug'
       },
 
       arrows: {
@@ -404,8 +414,8 @@ export default {
       },
 
       unit: {
-        en: 'Unit of the lengths, e.g. B or bit',
-        de: 'Einheit der Längen, z. B. B oder bit'
+        en: 'Unit of the values, e.g. B, ms or %',
+        de: 'Einheit der Werte, z. B. B, ms oder %'
       },
 
       offsets: {
@@ -419,8 +429,8 @@ export default {
       },
 
       legend: {
-        en: 'Legend of the groups',
-        de: 'Legende der Gruppen'
+        en: 'Legend of the groups or series',
+        de: 'Legende der Gruppen oder Reihen'
       },
 
       wrap: {
@@ -451,6 +461,81 @@ export default {
       edges: {
         en: 'Shape of the arrows: right angles, curves or straight',
         de: 'Form der Pfeile: rechtwinklig, geschwungen oder gerade'
+      },
+
+      type: {
+        en: 'Chart type: bar, line, area, pie, radar, heatmap or funnel',
+        de: 'Diagrammart: bar, line, area, pie, radar, heatmap oder funnel'
+      },
+
+      orientation: {
+        en: 'Bars upwards or to the right',
+        de: 'Balken nach oben oder nach rechts'
+      },
+
+      stacked: {
+        en: 'Stacks the series, percent: up to 100 %',
+        de: 'Stapelt die Reihen, percent: auf 100 %'
+      },
+
+      values: {
+        en: 'Values at the bars, points or pieces',
+        de: 'Werte an Balken, Punkten oder Stücken'
+      },
+
+      min: {
+        en: 'Start of the value axis',
+        de: 'Anfang der Werteachse'
+      },
+
+      max: {
+        en: 'End of the value axis',
+        de: 'Ende der Werteachse'
+      },
+
+      format: {
+        en: 'short: 1.5k instead of 1500',
+        de: 'short: 1.5k statt 1500'
+      },
+
+      grid: {
+        en: 'Grid lines',
+        de: 'Hilfslinien'
+      },
+
+      height: {
+        en: 'Height in px',
+        de: 'Höhe in px'
+      },
+
+      points: {
+        en: 'Points at the values of a line',
+        de: 'Punkte an den Werten einer Linie'
+      },
+
+      curve: {
+        en: 'Straight or smooth lines',
+        de: 'Gerade oder geschwungene Linien'
+      },
+
+      donut: {
+        en: 'Ring instead of a pie, with the hole in % of the radius',
+        de: 'Ring statt Kreis, Loch in % des Radius'
+      },
+
+      total: {
+        en: 'Sum in the middle of the ring',
+        de: 'Summe in der Mitte des Rings'
+      },
+
+      sort: {
+        en: 'desc: largest piece first',
+        de: 'desc: größtes Stück zuerst'
+      },
+
+      others: {
+        en: 'Joins pieces below N % into one',
+        de: 'Fasst Stücke unter N % zusammen'
       },
     },
 
