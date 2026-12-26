@@ -88,7 +88,7 @@ export class EditorStructureEdit {
         embed: structure.embed,
         project: this._getProject(),
         languages: this._languageNames(),
-        onApply: result => this._applyEmbed(structure, lines, result),
+        onApply: result => this._keepScroll(() => this._applyEmbed(structure, lines, result)),
       });
       return;
     }
@@ -99,7 +99,7 @@ export class EditorStructureEdit {
         properties: readStructureProperties(lines, structure),
         diagram: { typeId: getDiagramTypeId(structure.fence.lang), code: this._fenceContent(structure, lines) },
         project: this._getProject(),
-        onApply: result => this._applyDiagram(structure, lines, result),
+        onApply: result => this._keepScroll(() => this._applyDiagram(structure, lines, result)),
       });
       return;
     }
@@ -113,7 +113,7 @@ export class EditorStructureEdit {
       table: structure.type === 'table'
         ? parseMarkdownTable(lines.slice(structure.elementStart, structure.elementEnd + 1))
         : null,
-      onApply: result => this._apply(structure, lines, result),
+      onApply: result => this._keepScroll(() => this._apply(structure, lines, result)),
     });
   }
 
@@ -133,16 +133,36 @@ export class EditorStructureEdit {
         const before = value.slice(0, position);
         const lead = before === '' || before.endsWith('\n') ? '' : '\n';
         const text = `${lead}${this._diagramText('', '```', typeId, code, props, '')}\n`;
-        textarea.focus({ preventScroll: true });
-        textarea.setSelectionRange(position, position);
-        if (!document.execCommand('insertText', false, text)) {
-          textarea.setRangeText(text, position, position, 'end');
-          textarea.dispatchEvent(new Event('input'));
-        }
+        this._replaceText(position, position, text);
         this._closeAutocomplete();
         this.update();
       },
     });
+  }
+
+  /** Runs `apply` and keeps the scroll position: inserting and placing the cursor would scroll to it. */
+  _keepScroll(apply) {
+    const textarea = this._textarea;
+    const { scrollTop, scrollLeft } = textarea;
+    const restore = () => {
+      textarea.scrollTop = scrollTop;
+      textarea.scrollLeft = scrollLeft;
+    };
+    apply();
+    restore();
+    // the highlighter renders after the input and may scroll again
+    requestAnimationFrame(restore);
+  }
+
+  /** Replaces start..end with `text` as one undo step. */
+  _replaceText(start, end, text) {
+    const textarea = this._textarea;
+    textarea.focus({ preventScroll: true });
+    textarea.setSelectionRange(start, end);
+    if (!document.execCommand('insertText', false, text)) {
+      textarea.setRangeText(text, start, end, 'end');
+      textarea.dispatchEvent(new Event('input'));
+    }
   }
 
   destroy() {
@@ -236,13 +256,8 @@ export class EditorStructureEdit {
     const end = lines.slice(0, lastLine + 1).reduce((sum, line) => sum + line.length + 1, 0) - 1;
 
     textarea.focus({ preventScroll: true });
-    if (textarea.value.slice(start, end) !== text) {
-      textarea.setSelectionRange(start, end);
-      if (!document.execCommand('insertText', false, text)) {
-        textarea.setRangeText(text, start, end, 'end');
-        textarea.dispatchEvent(new Event('input'));
-      }
-    }
+    if (textarea.value.slice(start, end) !== text)
+      this._replaceText(start, end, text);
 
     if (isFence) {
       // empty block: the cursor already is in the added line; otherwise the line after the fence
@@ -286,12 +301,7 @@ export class EditorStructureEdit {
     if (textarea.value.slice(start, end) === text)
       return;
 
-    textarea.focus({ preventScroll: true });
-    textarea.setSelectionRange(start, end);
-    if (!document.execCommand('insertText', false, text)) {
-      textarea.setRangeText(text, start, end, 'end');
-      textarea.dispatchEvent(new Event('input'));
-    }
+    this._replaceText(start, end, text);
     this._closeAutocomplete();
     this.update();
   }
@@ -332,12 +342,7 @@ export class EditorStructureEdit {
     if (textarea.value.slice(start, end) === text)
       return;
 
-    textarea.focus({ preventScroll: true });
-    textarea.setSelectionRange(start, end);
-    if (!document.execCommand('insertText', false, text)) {
-      textarea.setRangeText(text, start, end, 'end');
-      textarea.dispatchEvent(new Event('input'));
-    }
+    this._replaceText(start, end, text);
     textarea.setSelectionRange(start, start);
     this._closeAutocomplete();
     this.update();
