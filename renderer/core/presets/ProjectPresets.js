@@ -970,6 +970,32 @@ a -> b ==> c --> d -- e <-> f -> g -> h
 \`\`\`
 `);
 
+  const stateNode = createNode('State', `# State Diagram
+
+States use the box colors, start, end and fork / join bars diagram-line, notes the note color and a composite state the palette.
+
+\`\`\`diagram:state
+[*] -> Idle
+Idle -> Running: start()
+state Running "Running" {
+  [*] -> Loading -> Ready
+}
+Running -> check: done
+choice check
+check -> Idle: ok
+check --> Running: retry
+Idle -> split
+fork split
+split -> A
+split -> B
+join merge
+A -> merge
+B -> merge
+merge -> [*]
+note Idle: waits for input
+\`\`\`
+`);
+
   const chartNode = createNode('Chart', `# Chart
 
 Bars, lines, pieces and legends take the palette colors in order; grid lines and ticks use diagram-line.
@@ -1033,7 +1059,7 @@ Active: 180
 \`\`\`
 `);
 
-  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, chartNode);
+  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode);
 
   return project;
 }

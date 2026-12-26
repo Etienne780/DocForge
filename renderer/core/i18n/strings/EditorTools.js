@@ -321,6 +321,11 @@ export default {
         de: 'Kästen und Pfeile, automatisch angeordnet'
       },
 
+      state: {
+        en: 'States and transitions, laid out automatically',
+        de: 'Zustände und Übergänge, automatisch angeordnet'
+      },
+
       chart: {
         en: 'Numbers as bars, lines, pie, radar, heatmap or funnel',
         de: 'Zahlen als Balken, Linien, Kreis, Netz, Heatmap oder Trichter'
@@ -354,6 +359,16 @@ export default {
       chartSeries: {
         en: 'Names of the value columns, e.g. series Release, Debug',
         de: 'Namen der Wertespalten, z. B. series Release, Debug'
+      },
+
+      stateStart: {
+        en: 'Start (before an arrow) or end (after it)',
+        de: 'Start (vor einem Pfeil) oder Ende (danach)'
+      },
+
+      stateComposite: {
+        en: 'State, with { } a composite state around other states',
+        de: 'Zustand, mit { } ein zusammengesetzter Zustand um andere Zustände'
       },
 
       arrows: {

@@ -328,6 +328,40 @@
   fill: var(--dg-bg, var(--bg));
 }
 
+/* -- state (flow layout, own shapes) -- */
+.dg-flow-node--start circle,
+.dg-flow-node--bar rect,
+.dg-flow-node circle.dg-flow-dot {
+  fill: var(--dg-line);
+  stroke: none;
+}
+
+.dg-flow-node--end circle {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1.5px;
+}
+
+.dg-flow-node--start:hover circle,
+.dg-flow-node--bar:hover rect,
+.dg-flow-node:hover circle.dg-flow-dot {
+  fill: var(--dg-text);
+}
+
+.dg-flow-node--end:hover circle {
+  stroke: var(--dg-text);
+}
+
+.dg-flow-node--note path {
+  fill: var(--dg-note, color-mix(in srgb, var(--accent) 14%, var(--dg-bg, var(--bg))));
+  stroke: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.dg-flow-edge--note .dg-flow-line {
+  stroke-width: 1px;
+  stroke-dasharray: 2 3;
+}
+
 /* -- chart -- */
 .dg-chart-grid {
   fill: none;

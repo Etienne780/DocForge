@@ -2654,7 +2654,8 @@ inside (+ padding per nested frame). Arrow heads are paths (no markers). Keys: p
 message `m<i>` with `data-dg-of="p<from> p<to>"`, notes `data-dg-of` of their participants; `.dg-seq-hit` is an
 invisible wide line for hovering a message.
 
-`diagram:flow` (`FlowDiagram.js`, `parseFlow(code)` -> `{ root, nodes, groups, edges, errors }`): nodes
+`diagram:flow` (`FlowDiagram.js` parses, `GraphLayout.js` lays out and draws: `renderGraph(model, props, env)`,
+also used by `diagram:state`; `parseFlow(code)` -> `{ root, nodes, groups, edges, errors }`): nodes
 `id [text] | (text) | <text> | [[text]] | [(text)]`, edges `-> --> -.-> ==> -- <->` (chains, `: label` for all edges of
 the line), groups `group Name {` … `}` (nested) or `group Name: a, b`; a node belongs to the group it first appears in.
 Own layered layout, recursive per group (`layoutGroup()`, compound): the content of a group is one item in the level
@@ -2663,7 +2664,16 @@ longest path, dummy points for edges over several layers and from the group bord
 order by barycenter, position across = mean of a left and a right packing towards the neighbours. `placeGroup()` sets
 absolute boxes. Edges: ports spread over the side, path through the points (`edges=ortho|curved|straight`), arrow heads
 as paths, self loops on the right. Keys: node `n<i>` (`data-dg-of` its groups), edge `e<i>` (`data-dg-of="n<from> n<to>"`),
-group `g<i>` (`.dg-c<N>`), label `data-dg-of="e<i>"`; `.dg-flow-hit` invisible wide line.
+group `g<i>` (`.dg-c<N>`), label `data-dg-of="e<i>"`; `.dg-flow-hit` invisible wide line. An edge end can also be a
+group (`graphKey()` gives `n<i>` / `g<i>`), ports are spread per node or group and side.
+
+`diagram:state` (`StateDiagram.js`, `parseState(code)` -> the graph model plus `states` / `transitions` / `notes` for the
+diagram editor): transitions `a -> b -> c: label` (`-->` dashed), `[*]` at the start of a chain = start, at the end =
+end (one start / end node per block), `state id ["text"] [{]`, `choice|fork|join id`, `note id: text`, a bare `id`, `}`.
+A declaration moves a state into its block, otherwise it stays where it first appears; `state id {` turns the node into a
+group in its place (composite), transitions to it end at the group box. A transition between a composite and its own
+content is dropped (`stateInside`). Shapes in `GraphLayout.js`: `state` (rounded), `start`, `end`, `choice`, `bar`
+(fork / join, across the flow), `note` (folded corner, joined by a `dg-flow-edge--note` line). Same properties as flow.
 
 `diagram:chart` (`ChartDiagram.js`, `parseChart(code)` -> `{ series, rows, named, errors }`): `series A [color=N] [layer=N], B`
 (optional, without it one series per value column and no legend), rows `label: value, value, … ["note"]` (empty value =

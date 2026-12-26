@@ -1,6 +1,8 @@
 import { escapeHTML } from '@common/Common.js';
 import { newEditKey } from '@core/markdownParser/diagrams/Diagrams.js';
 import { CHART_TYPES, CHART_VALUE } from '@core/markdownParser/diagrams/ChartDiagram.js';
+import { STATE_KINDS } from '@core/markdownParser/diagrams/StateDiagram.js';
+import { STATE_START } from '@core/markdownParser/diagrams/StateEdit.js';
 import { t } from '@core/i18n/I18n.js';
 import { DiagramList } from './DiagramList.js';
 
@@ -28,12 +30,12 @@ const validId = items => (value, item) => ID_REGEX.test(value) && !items.some(ot
 const validKey = items => value => items.some(item => item.key === value);
 
 /**
- * @param {'memory'|'sequence'|'flow'|'chart'} typeId
+ * @param {'memory'|'sequence'|'flow'|'chart'|'state'} typeId
  * @param {Object} model - from getDiagramEdit(typeId).read()
  * @param {() => void} onChange
  */
 export function createDiagramTypeForm(typeId, model, onChange) {
-  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm }[typeId](model, onChange);
+  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm }[typeId](model, onChange);
 }
 
 /** Section title, list and add buttons. */
@@ -357,6 +359,105 @@ function _flowForm(model, onChange) {
     _part(tx('flow.nodes'), nodes, [{ label: tx('flow.node'), create: () => newNode(null) }]),
     _part(tx('flow.edges'), edges, [{ label: tx('flow.edge'), create: () => newEdge(null) }]),
     _part(tx('flow.groups'), groups, [{ label: tx('flow.groupItem'), create: newGroup }]),
+  ], lists, [
+    { name: 'direction', type: 'select', values: ['down', 'right'] },
+    { name: 'edges', type: 'select', values: ['ortho', 'curved', 'straight'] },
+    { name: 'spacing', type: 'text', suggestions: ['16', '24', '32', '48'], valid: value => /^\d+$/.test(value) },
+  ]);
+}
+
+// ─── State ───────────────────────────────────────────────────────────────────
+
+function _stateForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const label = state => state.text.trim().split('\n')[0] || state.id || '…';
+  const composites = () => model.states.filter(state => state.kind === 'composite');
+  // a composite can't lie inside itself or its content
+  const inside = key => {
+    const found = new Set([key]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const state of model.states) {
+        if (!found.has(state.key) && found.has(state.parent)) {
+          found.add(state.key);
+          grew = true;
+        }
+      }
+    }
+    return found;
+  };
+  const parentOptions = state => [
+    { value: '', label: tx('state.noParent') },
+    ...composites().filter(c => !inside(state.key).has(c.key)).map(c => ({ value: c.key, label: label(c) })),
+  ];
+  const stateOptions = () => model.states.map(state => ({ value: state.key, label: label(state) }));
+  const validEnd = value => value === STATE_START || model.states.some(state => state.key === value);
+
+  const newState = after => ({ key: newEditKey(), id: uniqueId(model.states, 'S'), kind: 'state', text: '', parent: after?.parent ?? '', comments: [] });
+  const newTransition = after => ({
+    key: newEditKey(),
+    from: after?.to && after.to !== STATE_START ? after.to : model.states.at(-2)?.key ?? STATE_START,
+    to: model.states.at(-1)?.key ?? STATE_START,
+    kind: 'arrow', text: '', comments: [],
+  });
+  const newNote = () => ({ key: newEditKey(), state: model.states[0]?.key ?? '', text: '', comments: [] });
+
+  const states = new DiagramList({
+    items: model.states,
+    empty: tx('state.noStates'),
+    fields: state => [
+      { key: 'id', type: 'text', label: tx('id'), size: 'id', valid: validId(model.states) },
+      { key: 'kind', type: 'select', label: tx('state.kind'), options: () => options(STATE_KINDS, 'state.kinds'), rerender: true },
+      ...(['state', 'composite'].includes(state.kind) ? [{ key: 'text', type: 'area', label: tx('text'), size: 'grow' }] : []),
+      { key: 'parent', type: 'select', label: tx('state.parent'), options: () => parentOptions(state) },
+    ],
+    create: newState,
+    onRemove: state => {
+      for (const t of [...model.transitions]) {
+        if (t.from === state.key || t.to === state.key)
+          model.transitions.splice(model.transitions.indexOf(t), 1);
+      }
+      for (const note of [...model.notes]) {
+        if (note.state === state.key)
+          model.notes.splice(model.notes.indexOf(note), 1);
+      }
+      // its content moves to the block around it
+      model.states.forEach(other => { if (other.parent === state.key) other.parent = state.parent; });
+      transitions.render();
+      notes.render();
+    },
+    onChange: changed,
+  });
+  const transitions = new DiagramList({
+    items: model.transitions,
+    empty: tx('state.noTransitions'),
+    fields: () => [
+      { key: 'from', type: 'select', label: tx('state.from'), options: () => [{ value: STATE_START, label: tx('state.start') }, ...stateOptions()], valid: validEnd },
+      { key: 'kind', type: 'select', label: tx('state.kind'), options: () => options(['arrow', 'dashed'], 'state.transitionKinds') },
+      { key: 'to', type: 'select', label: tx('state.to'), options: () => [{ value: STATE_START, label: tx('state.end') }, ...stateOptions()], valid: validEnd },
+      { key: 'text', type: 'area', label: tx('state.label'), size: 'grow' },
+    ],
+    create: newTransition,
+    onChange: changed,
+  });
+  const notes = new DiagramList({
+    items: model.notes,
+    empty: tx('state.noNotes'),
+    fields: () => [
+      { key: 'state', type: 'select', label: tx('state.noteState'), options: stateOptions, valid: validKey(model.states) },
+      { key: 'text', type: 'area', label: tx('text'), size: 'grow' },
+    ],
+    create: newNote,
+    onChange: changed,
+  });
+  lists.push(states, transitions, notes);
+
+  return _form([
+    _part(tx('state.states'), states, [{ label: tx('state.stateItem'), create: () => newState(null) }]),
+    _part(tx('state.transitions'), transitions, [{ label: tx('state.transition'), create: () => newTransition(null) }]),
+    _part(tx('state.notes'), notes, [{ label: tx('state.note'), create: newNote }]),
   ], lists, [
     { name: 'direction', type: 'select', values: ['down', 'right'] },
     { name: 'edges', type: 'select', values: ['ortho', 'curved', 'straight'] },

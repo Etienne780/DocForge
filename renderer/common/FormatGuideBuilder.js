@@ -381,6 +381,29 @@ Parse:   45, 90 "slow in debug"
 - \`series A, B\`: names of the value columns (legend), \`color=1\`…\`8\` after a name sets its palette color, \`layer=N\` (default 0) puts it above lower layers where series overlap (same layer: later on top). Without it: one row of values, no legend.
 - \`pie\` and \`funnel\` use the first value of a line, \`radar\` needs 3 categories, \`heatmap\`: lines are rows, series are columns.
 
+\`diagram:state\`: states and transitions, laid out like \`diagram:flow\`:
+
+\`\`\`\`md
+\`\`\`diagram:state
+[*] -> Idle
+Idle -> Running: start()
+state Running "Running" {
+  [*] -> Loading -> Ready
+}
+Running -> Paused: pause()
+Paused -> Running: resume()
+Running -> [*]: stop()
+note Paused: keeps the timer
+\`\`\`
+\`\`\`\`
+
+- \`a -> b: event\` transition, \`a --> b\` dashed, chains work. \`[*]\` before an arrow is the start, after it the end.
+- \`state id "text"\` gives a state a text (otherwise it shows its id). \`state id "text" {\` … \`}\`: a composite state
+  around the states declared or first used inside, with its own \`[*]\`, can be nested. Transitions can go to the composite itself.
+- \`choice id\` decision (diamond), \`fork id\` / \`join id\` bar for parallel states, \`note id: text\` a note next to a state.
+- A declaration puts a state into its block, otherwise a state belongs to the block it is first used in.
+- \`\\n\` in a text breaks the line. Ids are letters, digits, \`_\` and \`.\`. \`#\` starts a comment line.
+
 Embed properties (\`{...}\` directly in front of \`![\`):
 
 - \`width\` / \`height\`: px or %, e.g. \`width=300\`, \`width=50%\`.
@@ -516,6 +539,8 @@ Diagram properties (every type):
 | \`direction=down\\|right\` | Direction of the flow (default \`down\`). |
 | \`edges=ortho\\|curved\\|straight\` | Arrows with right angles (default), as curves or straight. |
 | \`spacing=32\` | Space between the boxes in px. |
+
+\`diagram:state\` properties: the same as \`diagram:flow\` (\`direction\`, \`edges\`, \`spacing\`).
 
 \`diagram:chart\` properties:
 

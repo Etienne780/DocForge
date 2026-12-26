@@ -62,6 +62,11 @@ export default {
       en: 'Chart',
       de: 'Zahlendiagramm'
     },
+
+    state: {
+      en: 'State diagram',
+      de: 'Zustandsdiagramm'
+    },
   },
 
   list: {
@@ -950,6 +955,163 @@ export default {
     layer: {
       en: 'Layer: higher lies on top where series overlap (default 0)',
       de: 'Ebene: höher liegt oben, wo sich Reihen überlappen (Standard 0)'
+    },
+  },
+
+  state: {
+
+    states: {
+      en: 'States',
+      de: 'Zustände'
+    },
+
+    stateItem: {
+      en: 'State',
+      de: 'Zustand'
+    },
+
+    noStates: {
+      en: 'No states yet.',
+      de: 'Noch keine Zustände.'
+    },
+
+    kind: {
+      en: 'Kind',
+      de: 'Art'
+    },
+
+    parent: {
+      en: 'Inside of',
+      de: 'Innerhalb von'
+    },
+
+    noParent: {
+      en: 'Top level',
+      de: 'Oberste Ebene'
+    },
+
+    transitions: {
+      en: 'Transitions',
+      de: 'Übergänge'
+    },
+
+    transition: {
+      en: 'Transition',
+      de: 'Übergang'
+    },
+
+    noTransitions: {
+      en: 'No transitions yet.',
+      de: 'Noch keine Übergänge.'
+    },
+
+    from: {
+      en: 'From',
+      de: 'Von'
+    },
+
+    to: {
+      en: 'To',
+      de: 'Nach'
+    },
+
+    start: {
+      en: '[*] Start',
+      de: '[*] Start'
+    },
+
+    end: {
+      en: '[*] End',
+      de: '[*] Ende'
+    },
+
+    label: {
+      en: 'Event / label',
+      de: 'Ereignis / Beschriftung'
+    },
+
+    notes: {
+      en: 'Notes',
+      de: 'Notizen'
+    },
+
+    note: {
+      en: 'Note',
+      de: 'Notiz'
+    },
+
+    noNotes: {
+      en: 'No notes yet.',
+      de: 'Noch keine Notizen.'
+    },
+
+    noteState: {
+      en: 'State',
+      de: 'Zustand'
+    },
+
+    kinds: {
+
+      state: {
+        en: 'State',
+        de: 'Zustand'
+      },
+
+      composite: {
+        en: 'Composite state',
+        de: 'Zusammengesetzter Zustand'
+      },
+
+      choice: {
+        en: 'Decision',
+        de: 'Entscheidung'
+      },
+
+      fork: {
+        en: 'Fork',
+        de: 'Aufteilung'
+      },
+
+      join: {
+        en: 'Join',
+        de: 'Zusammenführung'
+      },
+    },
+
+    transitionKinds: {
+
+      arrow: {
+        en: 'Arrow',
+        de: 'Pfeil'
+      },
+
+      dashed: {
+        en: 'Dashed arrow',
+        de: 'Gestrichelter Pfeil'
+      },
+    },
+
+    keywords: {
+
+      choice: {
+        en: 'Decision (diamond)',
+        de: 'Entscheidung (Raute)'
+      },
+
+      fork: {
+        en: 'Fork into parallel states (bar)',
+        de: 'Aufteilung in parallele Zustände (Balken)'
+      },
+
+      join: {
+        en: 'Join of parallel states (bar)',
+        de: 'Zusammenführung paralleler Zustände (Balken)'
+      },
+
+      note: {
+        en: 'Note next to a state',
+        de: 'Notiz neben einem Zustand'
+      },
     },
   },
 };

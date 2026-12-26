@@ -118,6 +118,38 @@ export default {
       de: '{id} ist schon in einer anderen Gruppe.'
     },
 
+    stateEmpty: {
+      en: 'No states yet. One transition per line, e.g. [*] -> Idle -> Running: start',
+      de: 'Noch keine Zustände. Ein Übergang pro Zeile, z. B. [*] -> Idle -> Running: start'
+    },
+
+    stateLine: {
+      en: 'Not readable. Expected: a -> b: text, state id "text" {, choice / fork / join id, note id: text or }',
+      de: 'Nicht lesbar. Erwartet: a -> b: Text, state id "Text" {, choice / fork / join id, note id: Text oder }'
+    },
+
+    stateTwice: {
+      vars: ['id'],
+      en: '{id} is already declared.',
+      de: '{id} ist schon festgelegt.'
+    },
+
+    stateBlockEnd: {
+      en: '} without an open state.',
+      de: '} ohne offenen Zustand.'
+    },
+
+    stateBlockOpen: {
+      vars: ['name'],
+      en: 'The state {name} has no }, it ends after the last line.',
+      de: 'Der Zustand {name} hat keine }, er endet nach der letzten Zeile.'
+    },
+
+    stateInside: {
+      en: 'A transition between a composite state and a state inside it is not drawn.',
+      de: 'Ein Übergang zwischen einem zusammengesetzten Zustand und einem Zustand darin wird nicht gezeichnet.'
+    },
+
     chartEmpty: {
       en: 'No values yet. One category per line, e.g. Startup: 120, 340',
       de: 'Noch keine Werte. Eine Kategorie pro Zeile, z. B. Startup: 120, 340'

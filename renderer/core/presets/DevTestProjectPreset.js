@@ -10,7 +10,7 @@
 //    code properties (copy, numbers, label, indent), inline highlighted code
 //  - Sections (::: Title ... :::): collapsed / open, nested, unclosed, stray close
 //  - Lists (bullets, check marks, auto numbers), footnotes, trees, toc styles
-//  - Diagrams (memory, sequence, flow, chart) with every property and error cases
+//  - Diagrams (memory, sequence, flow, state, chart) with every property and error cases
 //  - Assets + embeds (image, text, card, clip, fit, float, inline, missing, remote)
 //  - Tags: project list, regions (nested, inline, invalid), node conditions
 //  - Export profiles (every format, scope and split)
@@ -657,6 +657,52 @@ done -> done: retry
 x -> y -> z -> x
 \`\`\`
 
+## State
+
+\`\`\`diagram:state
+# comment
+[*] -> Idle
+Idle -> Running: start()
+state Running "Running\\nnow" {
+  [*] -> Loading
+  Loading -> Ready --> [*]
+  state Inner {
+    [*] -> Deep
+  }
+}
+Running -> Paused: pause()
+Paused -> Running: resume()
+Running -> [*]: stop()
+Idle -> Idle: tick
+choice check
+fork f
+join j
+Paused -> check
+check -> f: ok
+f -> A
+f -> B
+A -> j
+B -> j
+j -> Idle
+Lonely
+note Paused: keeps\\nthe timer
+\`\`\`
+
+{direction=right edges=curved spacing=48}
+\`\`\`diagram:state
+[*] -> A -> B -> [*]
+B --> A: back
+\`\`\`
+
+{edges=straight}
+\`\`\`diagram:state
+[*] -> X
+state X {
+  [*] -> Y
+}
+X -> Z
+\`\`\`
+
 ## Chart
 
 {type=bar orientation=horizontal values=on unit=ms legend=right}
@@ -748,6 +794,20 @@ group Open {
 a -> b
 \`\`\`
 
+\`\`\`diagram:state
+a -> -> b
+a -> [*] -> b
+state A
+state A
+}
+state Box {
+  b
+}
+Box -> b
+state Open {
+c -> d
+\`\`\`
+
 \`\`\`diagram:chart
 series A, B color=9 layer=x
 series again
@@ -775,6 +835,9 @@ Empty:
 \`\`\`
 
 \`\`\`diagram:chart
+\`\`\`
+
+\`\`\`diagram:state
 \`\`\`
 
 Unknown type (normal code block):
