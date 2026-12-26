@@ -17,7 +17,8 @@ import { renderGraph } from './GraphLayout.js';
 
 const ID = '[\\w.]+';
 const OPERATORS = ['<->', '-.->', '-->', '==>', '->', '--'];
-const SHAPES = [
+/** Shapes of a node text, also used by the tree diagram. */
+export const FLOW_SHAPES = [
   { shape: 'sub', regex: /^\[\[(.*)\]\]$/ },
   { shape: 'db', regex: /^\[\((.*)\)\]$/ },
   { shape: 'box', regex: /^\[(.*)\]$/ },
@@ -27,7 +28,7 @@ const SHAPES = [
 const GROUP_OPEN_REGEX = /^group\s+(.+?)\s*\{$/i;
 const GROUP_LIST_REGEX = new RegExp(`^group\\s+(.+?)\\s*:\\s*(${ID}(?:\\s*,\\s*${ID})*)$`, 'i');
 
-const textLines = text => (text ? unquote(text).split('\\n').map(line => line.trim()) : []);
+export const textLines = text => (text ? unquote(text).split('\\n').map(line => line.trim()) : []);
 
 // ─── Parse ────────────────────────────────────────────────────────────────────
 
@@ -97,7 +98,7 @@ function parseEndpoint(text) {
   const [, id, rest] = match;
   if (!rest)
     return { id, shape: null, lines: null };
-  for (const { shape, regex } of SHAPES) {
+  for (const { shape, regex } of FLOW_SHAPES) {
     const inner = rest.match(regex);
     if (inner)
       return { id, shape, lines: textLines(inner[1]) };

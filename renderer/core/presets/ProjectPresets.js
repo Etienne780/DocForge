@@ -1064,6 +1064,66 @@ marker 2027-02-01 "Feature freeze"
 \`\`\`
 `);
 
+  const treeDiagramNode = createNode('Tree', `# Tree
+
+Each main branch takes a palette color (border, light fill and its lines); the root uses diagram-box and diagram-box-border.
+
+\`\`\`diagram:tree
+Management
+  Development  [Team A]
+    Frontend
+    Backend
+    (QA)
+  Sales
+    North
+    South
+  <Support>
+\`\`\`
+
+{layout=radial}
+\`\`\`diagram:tree
+DocForge
+  Editor
+    Markdown
+    Preview
+  Diagrams
+    flow
+    chart
+    tree
+  Export
+    HTML
+    PDF
+\`\`\`
+
+{layout=treemap unit=MB}
+\`\`\`diagram:tree
+Project
+  assets
+    Images: 420
+    Videos: 900
+  docs: 120
+  src
+    core: 300
+    ui: 180
+\`\`\`
+`);
+
+  const sankeyNode = createNode('Sankey', `# Sankey
+
+Nodes take the palette colors in order, each band the color of its source (light).
+
+{unit=€}
+\`\`\`diagram:sankey
+Budget -> Development: 60
+Budget -> Marketing: 25
+Budget -> Admin: 15
+Development -> Frontend: 35
+Development -> Backend: 25
+Marketing -> Online: 18
+Marketing -> Fairs: 7
+\`\`\`
+`);
+
   const chartNode = createNode('Chart', `# Chart
 
 Bars, lines, pieces and legends take the palette colors in order; grid lines and ticks use diagram-line.
@@ -1127,7 +1187,7 @@ Active: 180
 \`\`\`
 `);
 
-  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode, scatterNode, timelineNode, ganttNode);
+  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode, scatterNode, timelineNode, ganttNode, treeDiagramNode, sankeyNode);
 
   return project;
 }

@@ -2725,6 +2725,26 @@ part (`.dg-gantt-progress`, percent inside the bar or behind it), milestones as 
 from the end to the start (`.dg-gantt-dependency`, `data-dg-of="t<a> t<b>"`), markers and `today` as vertical lines.
 Keys: task `t<i>` (`data-dg-of="s<j>"`), section band `s<j>`, label `data-dg-of="t<i>"`.
 
+`diagram:tree` (`TreeDiagram.js`, `parseTree(code)` -> `{ root, nodes, errors }`): one node per line, the parent is the
+last line indented less (tabs = 4 spaces; a sibling indented differently: `treeIndent`). Text as in flow (`FLOW_SHAPES`,
+`textLines` from `FlowDiagram.js`): `[box]` etc., `Text  [detail]` = second line, plain = box; `Text: N` = size (`raw`
+keeps text and size for the editor). `root` is invisible above the lines without indentation. Main branches (children of
+the only top node, else the top nodes) get palette colors, inherited downwards. `down` / `right`: tidy tree (subtree
+outlines per level pushed together by `spacing`, parent centered over its children, levels aligned), elbow links;
+`radial`: angle share by leaf count, ring radii so neighbours don't overlap, curved links. Nodes are drawn with
+`nodeSize()` / `renderNode()` of `GraphLayout.js` (`node.of` / `node.className` override hover keys and classes).
+`treemap`: squarified, nested cells with a header row, a parent's size is the sum of its children (no sizes at all: each
+leaf 1). `depth=N` hides levels ≥ N (dashed border `.dg-tree-node--more` on nodes with hidden children). Keys: node /
+cell `n<i>` with `data-dg-of` = its ancestors (hover lights up path and subtree), link `data-dg-of` = node, ancestors and
+descendants.
+
+`diagram:sankey` (`SankeyDiagram.js`, `parseSankey(code)` -> `{ nodes, links, flows, errors }`): `source -> target:
+amount`; the same pair twice is summed, a flow closing a circle is dropped (`sankeyCycle`), `flows` keeps every line for
+the editor. Columns by longest path from the sources, node size `max(in, out)`, across length by the fullest column;
+nodes moved towards the weighted middle of their neighbours (a few sweeps both ways) and pushed apart, bands stacked in
+the order of their other ends, cubic ribbons in the source color (`.dg-sankey-link`). `direction=down` swaps the axes
+(labels below the nodes, svg as wide as the columns). Keys: node `n<i>`, link `l<j>` (`data-dg-of="n<a> n<b>"`).
+
 `diagram:state` (`StateDiagram.js`, `parseState(code)` -> the graph model plus `states` / `transitions` / `notes` for the
 diagram editor): transitions `a -> b -> c: label` (`-->` dashed), `[*]` at the start of a chain = start, at the end =
 end (one start / end node per block), `state id ["text"] [{]`, `choice|fork|join id`, `note id: text`, a bare `id`, `}`.

@@ -535,6 +535,98 @@
   font-weight: 600;
 }
 
+/* -- tree -- */
+.dg-tree-node.dg-flow-node rect,
+.dg-tree-node.dg-flow-node path {
+  fill: color-mix(in srgb, var(--dg-c) 14%, var(--dg-bg, var(--bg)));
+  stroke: var(--dg-c);
+}
+
+.dg-tree-root.dg-flow-node rect,
+.dg-tree-root.dg-flow-node path {
+  fill: var(--dg-box);
+  stroke: var(--dg-box-brd);
+}
+
+.diagram__svg .dg-tree-root text {
+  font-weight: 600;
+}
+
+.dg-tree-node--more.dg-flow-node rect,
+.dg-tree-node--more.dg-flow-node path {
+  stroke-dasharray: 4 3;
+}
+
+.dg-tree-link {
+  --dg-c: var(--dg-line);
+  fill: none;
+  stroke: var(--dg-c);
+  stroke-width: 1.5px;
+  opacity: 0.7;
+}
+
+.dg-tree-link.dg-c1 { --dg-c: var(--dg-c1); }
+.dg-tree-link.dg-c2 { --dg-c: var(--dg-c2); }
+.dg-tree-link.dg-c3 { --dg-c: var(--dg-c3); }
+.dg-tree-link.dg-c4 { --dg-c: var(--dg-c4); }
+.dg-tree-link.dg-c5 { --dg-c: var(--dg-c5); }
+.dg-tree-link.dg-c6 { --dg-c: var(--dg-c6); }
+.dg-tree-link.dg-c7 { --dg-c: var(--dg-c7); }
+.dg-tree-link.dg-c8 { --dg-c: var(--dg-c8); }
+
+.dg-tree-cell.dg-plain {
+  --dg-c: var(--dg-line);
+}
+
+.dg-tree-cell rect {
+  fill: color-mix(in srgb, var(--dg-c) 34%, var(--dg-bg, var(--bg)));
+  stroke: var(--dg-bg, var(--bg));
+  stroke-width: 1px;
+}
+
+.dg-tree-cell--group > rect {
+  fill: color-mix(in srgb, var(--dg-c) 12%, var(--dg-bg, var(--bg)));
+  stroke: var(--dg-c);
+}
+
+.dg-tree-cell:hover > rect {
+  fill: color-mix(in srgb, var(--dg-c) 50%, var(--dg-bg, var(--bg)));
+}
+
+.dg-tree-cell--group:hover > rect {
+  fill: color-mix(in srgb, var(--dg-c) 20%, var(--dg-bg, var(--bg)));
+}
+
+.diagram__svg .dg-tree-cell--group > text {
+  fill: var(--dg-c);
+  font-weight: 600;
+}
+
+.diagram__svg .dg-tree-value {
+  fill: var(--dg-line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* -- sankey -- */
+.dg-sankey-link {
+  fill: var(--dg-c);
+  opacity: 0.35;
+}
+
+.diagram__svg .dg-sankey-link:hover,
+.diagram__svg.dg-hl .dg-sankey-link.is-hl {
+  opacity: 0.6;
+}
+
+.dg-sankey-node rect {
+  fill: var(--dg-c);
+}
+
+.dg-sankey-node:hover rect {
+  stroke: var(--dg-text);
+  stroke-width: 1px;
+}
+
 /* -- chart -- */
 .dg-chart-grid {
   fill: none;

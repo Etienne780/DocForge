@@ -87,8 +87,8 @@ export default {
     },
 
     diagram: {
-      en: 'Insert diagram (boxes and arrows, sequence, memory layout, chart, states, scatter, timeline, gantt)',
-      de: 'Diagramm einfügen (Kästen und Pfeile, Ablauf, Speicheraufteilung, Zahlendiagramm, Zustände, Streudiagramm, Zeitstrahl, Gantt)'
+      en: 'Insert diagram (boxes and arrows, sequence, memory layout, chart, states, scatter, timeline, gantt, tree, sankey)',
+      de: 'Diagramm einfügen (Kästen und Pfeile, Ablauf, Speicheraufteilung, Zahlendiagramm, Zustände, Streudiagramm, Zeitstrahl, Gantt, Baum, Sankey)'
     },
 
     section: {

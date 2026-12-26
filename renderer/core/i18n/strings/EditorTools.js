@@ -345,6 +345,16 @@ export default {
         en: 'Project plan: tasks with dates, lengths and dependencies',
         de: 'Projektplan: Aufgaben mit Datum, Dauer und Abhängigkeiten'
       },
+
+      tree: {
+        en: 'Hierarchy by indentation: org chart, mind map or treemap',
+        de: 'Hierarchie durch Einrückung: Organigramm, Mindmap oder Treemap'
+      },
+
+      sankey: {
+        en: 'Amounts flowing between nodes, bands as wide as the amount',
+        de: 'Mengen, die zwischen Knoten fließen, Bänder so breit wie die Menge'
+      },
     },
 
     // inside a ```diagram:<type> block (more texts from diagramEditor.*)
@@ -663,6 +673,16 @@ export default {
         de: 'off: blendet den Fortschritt der Aufgaben aus'
       },
 
+      layout: {
+        en: 'down / right: org chart, radial: mind map, treemap: areas by size',
+        de: 'down / right: Organigramm, radial: Mindmap, treemap: Flächen nach Größe'
+      },
+
+      depth: {
+        en: 'Shows only the first N levels',
+        de: 'Zeigt nur die ersten N Ebenen'
+      },
+
       // own texts of a type for a property that means something else there (diagramPropertyTextKey)
       memory: {
 
@@ -682,6 +702,22 @@ export default {
         legend: {
           en: 'Legend of the groups',
           de: 'Legende der Gruppen'
+        },
+      },
+
+      tree: {
+
+        values: {
+          en: 'Sizes in the areas of the treemap',
+          de: 'Größen in den Flächen der Treemap'
+        },
+      },
+
+      sankey: {
+
+        values: {
+          en: 'Amounts at the nodes, percent: share of the total',
+          de: 'Mengen an den Knoten, percent: Anteil an der Summe'
         },
       },
     },

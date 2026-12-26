@@ -7,6 +7,8 @@ import { STATE_START } from '@core/markdownParser/diagrams/StateEdit.js';
 import { TIMELINE_DATE_REGEX, TIMELINE_MILESTONE } from '@core/markdownParser/diagrams/TimelineDiagram.js';
 import { parseDate } from '@core/markdownParser/diagrams/TimeCore.js';
 import { GANTT_ID_REGEX, GANTT_START_REGEX, GANTT_LENGTH_REGEX, GANTT_MILESTONE } from '@core/markdownParser/diagrams/GanttDiagram.js';
+import { TREE_VALUE_REGEX } from '@core/markdownParser/diagrams/TreeDiagram.js';
+import { SANKEY_VALUE_REGEX, SANKEY_ARROW } from '@core/markdownParser/diagrams/SankeyDiagram.js';
 import { t } from '@core/i18n/I18n.js';
 import { DiagramList } from './DiagramList.js';
 
@@ -34,12 +36,12 @@ const validId = items => (value, item) => ID_REGEX.test(value) && !items.some(ot
 const validKey = items => value => items.some(item => item.key === value);
 
 /**
- * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'|'timeline'|'gantt'} typeId
+ * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'|'timeline'|'gantt'|'tree'|'sankey'} typeId
  * @param {Object} model - from getDiagramEdit(typeId).read()
  * @param {() => void} onChange
  */
 export function createDiagramTypeForm(typeId, model, onChange) {
-  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm, scatter: _scatterForm, timeline: _timelineForm, gantt: _ganttForm }[typeId](model, onChange);
+  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm, scatter: _scatterForm, timeline: _timelineForm, gantt: _ganttForm, tree: _treeForm, sankey: _sankeyForm }[typeId](model, onChange);
 }
 
 /** Section title, list and add buttons. */
@@ -635,6 +637,71 @@ function _ganttForm(model, onChange) {
     _part(tx('gantt.tasks'), tasks, [{ label: tx('gantt.task'), create: () => newTask(model.tasks.at(-1)) }]),
     _part(tx('gantt.sections'), sections, [{ label: tx('gantt.sectionItem'), create: newSection }]),
     _part(tx('gantt.markers'), markers, [{ label: tx('gantt.marker'), create: newMarker }]),
+  ], lists);
+}
+
+// ─── Tree ────────────────────────────────────────────────────────────────────
+
+function _treeForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const MAX_LEVEL = 6;
+  // deeper levels of the text stay selectable
+  const levelOptions = item => Array.from({ length: Math.max(MAX_LEVEL, Number(item.level) || 0) + 1 }, (_, n) => ({ value: String(n), label: t('diagramEditor.tree.levelN', { n: n + 1 }) }));
+  // at most one level deeper than the item above, the first without indentation
+  const validLevel = (value, item) => {
+    const index = model.items.indexOf(item);
+    return Number(value) <= (index > 0 ? Number(model.items[index - 1].level) + 1 : 0);
+  };
+  // `: N` at the end would be read as the size, a leading # as a comment
+  const validText = value => !!value.trim() && !value.trim().startsWith('#') && !/:\s*\S+$/.test(value.trim());
+  const validValue = value => !value.trim() || (TREE_VALUE_REGEX.test(value.trim()) && !value.trim().startsWith('-'));
+  const newItem = after => ({ key: newEditKey(), level: after?.level ?? '0', text: '', value: '', comments: [] });
+
+  const items = new DiagramList({
+    items: model.items,
+    empty: tx('tree.noItems'),
+    depth: index => Number(model.items[index]?.level) || 0,
+    fields: item => [
+      { key: 'level', type: 'select', label: tx('tree.level'), options: () => levelOptions(item), valid: validLevel, rerender: true },
+      { key: 'text', type: 'text', label: tx('tree.text'), size: 'grow', valid: validText },
+      { key: 'value', type: 'text', label: tx('tree.value'), size: 'short', valid: validValue },
+    ],
+    create: newItem,
+    onChange: changed,
+  });
+  lists.push(items);
+
+  return _form([
+    _part(tx('tree.items'), items, [{ label: tx('tree.item'), create: () => newItem(model.items.at(-1)) }]),
+  ], lists);
+}
+
+// ─── Sankey ──────────────────────────────────────────────────────────────────
+
+function _sankeyForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  // a name: not empty, no arrow or `:` in it, no comment
+  const validName = value => !!value.trim() && !value.includes(SANKEY_ARROW) && !value.includes(':') && !value.trim().startsWith('#');
+  const validValue = value => Number(value.trim().match(SANKEY_VALUE_REGEX)?.[1].replace(/_/g, '')) > 0;
+  const newFlow = after => ({ key: newEditKey(), from: after?.from ?? '', to: '', value: '10', comments: [] });
+
+  const flows = new DiagramList({
+    items: model.flows,
+    empty: tx('sankey.noFlows'),
+    fields: item => [
+      { key: 'from', type: 'text', label: tx('sankey.from'), size: 'grow', valid: validName },
+      { key: 'to', type: 'text', label: tx('sankey.to'), size: 'grow', valid: value => validName(value) && value.trim() !== item.from.trim() },
+      { key: 'value', type: 'text', label: tx('sankey.value'), size: 'short', valid: validValue },
+    ],
+    create: newFlow,
+    onChange: changed,
+  });
+  lists.push(flows);
+
+  return _form([
+    _part(tx('sankey.flows'), flows, [{ label: tx('sankey.flow'), create: () => newFlow(model.flows.at(-1)) }]),
   ], lists);
 }
 

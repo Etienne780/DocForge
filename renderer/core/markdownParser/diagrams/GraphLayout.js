@@ -33,8 +33,8 @@ export const graphKey = item => (item.isGroup ? `g${item.index}` : `n${item.inde
 
 // ─── Layout ───────────────────────────────────────────────────────────────────
 
-/** Node size from its text and shape (real px). */
-function nodeSize(node, { measure, lineHeight, right }) {
+/** Node size from its text and shape (real px); also used by the tree diagram. */
+export function nodeSize(node, { measure, lineHeight, right }) {
   if (node.shape === 'start' || node.shape === 'end')
     return { w: START_SIZE, h: START_SIZE };
   if (node.shape === 'choice')
@@ -348,7 +348,10 @@ function arrowHead({ x, y }, dir) {
 
 // ─── Render ───────────────────────────────────────────────────────────────────
 
-function renderNode(node, { lineHeight, fontSize }) {
+/**
+ * A node at node.box; also used by the tree diagram, which sets `of` (hover keys) and `className` itself.
+ */
+export function renderNode(node, { lineHeight, fontSize }) {
   const { x, y, w, h } = node.box;
   const cx = x + w / 2;
   const cy = y + h / 2;
@@ -383,10 +386,11 @@ function renderNode(node, { lineHeight, fontSize }) {
   const groups = [];
   for (let g = node.parent; g?.name; g = g.parent)
     groups.push(`g${g.index}`);
-  const of = groups.length ? ` data-dg-of="${groups.join(' ')}"` : '';
+  const keys = node.of ?? groups.join(' ');
+  const of = keys ? ` data-dg-of="${keys}"` : '';
   const tip = node.title ?? (node.lines.join(' ') !== node.id ? node.id : null);
   const title = tip ? `<title>${escapeHTML(tip)}</title>` : '';
-  return `<g class="dg-flow-node dg-flow-node--${node.shape}" data-dg-key="n${node.index}"${of}>${title}${shape}${texts}</g>`;
+  return `<g class="dg-flow-node dg-flow-node--${node.shape}${node.className ? ` ${node.className}` : ''}" data-dg-key="n${node.index}"${of}>${title}${shape}${texts}</g>`;
 }
 
 /**

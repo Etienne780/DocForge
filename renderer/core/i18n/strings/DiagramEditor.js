@@ -108,6 +108,16 @@ export default {
       en: 'Gantt chart',
       de: 'Gantt-Diagramm'
     },
+
+    tree: {
+      en: 'Tree / mind map',
+      de: 'Baum / Mindmap'
+    },
+
+    sankey: {
+      en: 'Sankey (flows of amounts)',
+      de: 'Sankey (Mengenflüsse)'
+    },
   },
 
   list: {
@@ -334,9 +344,42 @@ export default {
       en: 'Progress',
       de: 'Fortschritt'
     },
+
+    layout: {
+      en: 'Layout',
+      de: 'Anordnung'
+    },
+
+    depth: {
+      en: 'Levels shown',
+      de: 'Gezeigte Ebenen'
+    },
   },
 
   values: {
+
+    layout: {
+
+      down: {
+        en: 'Downwards (org chart)',
+        de: 'Nach unten (Organigramm)'
+      },
+
+      right: {
+        en: 'To the right',
+        de: 'Nach rechts'
+      },
+
+      radial: {
+        en: 'Around the root (mind map)',
+        de: 'Um die Wurzel (Mindmap)'
+      },
+
+      treemap: {
+        en: 'Areas by size (treemap)',
+        de: 'Flächen nach Größe (Treemap)'
+      },
+    },
 
     align: {
 
@@ -1545,6 +1588,78 @@ export default {
     date: {
       en: 'Date',
       de: 'Datum'
+    },
+  },
+
+  tree: {
+
+    items: {
+      en: 'Nodes (in order, the level indents)',
+      de: 'Knoten (der Reihe nach, die Ebene rückt ein)'
+    },
+
+    item: {
+      en: 'Node',
+      de: 'Knoten'
+    },
+
+    noItems: {
+      en: 'No nodes yet.',
+      de: 'Noch keine Knoten.'
+    },
+
+    level: {
+      en: 'Level',
+      de: 'Ebene'
+    },
+
+    levelN: {
+      vars: ['n'],
+      en: 'Level {n}',
+      de: 'Ebene {n}'
+    },
+
+    text: {
+      en: 'Text, also in a shape: [box] (round) <diamond>',
+      de: 'Text, auch in einer Form: [Kasten] (rund) <Raute>'
+    },
+
+    value: {
+      en: 'Size (treemap)',
+      de: 'Größe (Treemap)'
+    },
+  },
+
+  sankey: {
+
+    flows: {
+      en: 'Flows',
+      de: 'Flüsse'
+    },
+
+    flow: {
+      en: 'Flow',
+      de: 'Fluss'
+    },
+
+    noFlows: {
+      en: 'No flows yet.',
+      de: 'Noch keine Flüsse.'
+    },
+
+    from: {
+      en: 'Source',
+      de: 'Quelle'
+    },
+
+    to: {
+      en: 'Target',
+      de: 'Ziel'
+    },
+
+    value: {
+      en: 'Amount',
+      de: 'Menge'
     },
   },
 };

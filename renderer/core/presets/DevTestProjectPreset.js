@@ -10,7 +10,7 @@
 //    code properties (copy, numbers, label, indent), inline highlighted code
 //  - Sections (::: Title ... :::): collapsed / open, nested, unclosed, stray close
 //  - Lists (bullets, check marks, auto numbers), footnotes, trees, toc styles
-//  - Diagrams (memory, sequence, flow, state, chart, scatter, timeline, gantt) with every property and error cases
+//  - Diagrams (memory, sequence, flow, state, chart, scatter, timeline, gantt, tree, sankey) with every property and error cases
 //  - Assets + embeds (image, text, card, clip, fit, float, inline, missing, remote)
 //  - Tags: project list, regions (nested, inline, invalid), node conditions
 //  - Export profiles (every format, scope and split)
@@ -842,6 +842,93 @@ x  Months  2027-01  2027-03  30%
 y  Weeks   after x  4w
 \`\`\`
 
+## Tree
+
+{layout=right spacing=16}
+\`\`\`diagram:tree
+# comment
+First tree
+  [Box]
+  (Round)  [detail line]
+    <Diamond>
+      [[Sub]]
+        [(DB)]
+  Text\\nwith break
+Second tree
+  Child
+\`\`\`
+
+{layout=down depth=2}
+\`\`\`diagram:tree
+Root
+  A
+    A1
+    A2
+  B
+    B1
+      B11
+\`\`\`
+
+{layout=radial depth=3}
+\`\`\`diagram:tree
+Center
+  One
+    1a
+    1b
+    1c
+  Two
+    2a
+  Three
+  Four
+    4a
+      4a1
+      4a2
+\`\`\`
+
+{layout=treemap values=on unit=kB depth=2}
+\`\`\`diagram:tree
+Root
+  Big: 1_000
+  Group
+    Small: 5
+    Medium: 120
+    Deep
+      Hidden: 50
+  Zero: 0
+\`\`\`
+
+{layout=treemap values=off}
+\`\`\`diagram:tree
+No values
+  A
+  B
+    B1
+    B2
+\`\`\`
+
+## Sankey
+
+{values=percent}
+\`\`\`diagram:sankey
+# comment
+Solar -> Grid: 30
+Wind -> Grid: 50
+Grid -> Homes: 45
+Grid -> Industry: 35
+Wind -> Industry: 10
+Homes -> Losses: 5
+Solar -> Grid: 10
+\`\`\`
+
+{direction=down values=off}
+\`\`\`diagram:sankey
+A -> B: 5
+A -> C: 3
+B -> D: 5
+C -> D: 1
+C -> E: 2
+\`\`\`
+
 ## Errors
 
 \`\`\`diagram:memory
@@ -920,6 +1007,40 @@ not a task
 a  Invalid props  2027-01-01  1d
 \`\`\`
 
+\`\`\`diagram:tree
+Root: 5
+    Deep
+  Wrong indent
+  Negative: -3
+\`\`\`
+
+{layout=treemap spacing=10 depth=0}
+\`\`\`diagram:tree
+Root: 10
+  With: 4
+  Without
+\`\`\`
+
+{layout=circle values=percent}
+\`\`\`diagram:tree
+Invalid props
+\`\`\`
+
+\`\`\`diagram:sankey
+A -> B: 5
+A -> A: 2
+B -> A: 1
+A -> C: 0
+A -> D: -4
+not a flow
+A -> E: lots
+\`\`\`
+
+{direction=up values=maybe}
+\`\`\`diagram:sankey
+A -> B: 1
+\`\`\`
+
 \`\`\`diagram:chart
 series A, B color=9 layer=x
 series again
@@ -965,6 +1086,12 @@ Empty:
 \`\`\`
 
 \`\`\`diagram:gantt
+\`\`\`
+
+\`\`\`diagram:tree
+\`\`\`
+
+\`\`\`diagram:sankey
 \`\`\`
 
 Unknown type (normal code block):

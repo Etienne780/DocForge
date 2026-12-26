@@ -435,6 +435,37 @@ marker 2027-02-01 "Feature freeze"
 - \`section Name\`: the tasks below it form a row group in its own palette color.
 - \`marker date "text"\`: a vertical line with a text. \`#\` starts a comment line.
 
+\`diagram:tree\`: a hierarchy by indentation, as an org chart, a mind map or a treemap:
+
+\`\`\`\`md
+\`\`\`diagram:tree
+Management
+  Development  [Team A]
+    Frontend
+    Backend
+  (Sales)
+\`\`\`
+\`\`\`\`
+
+- One node per line, a line indented deeper than the one above is its child. Several lines without indentation: several trees.
+- A text in a shape like in \`diagram:flow\`: \`[box]\` \`(round)\` \`<diamond>\` \`[[sub]]\` \`[(db)]\`; after a text a shape adds a second line.
+- \`Text: 420\`: the size of a node for \`layout=treemap\`, a node with children is the sum of its children.
+- Each main branch gets its own palette color. \`#\` starts a comment line.
+
+\`diagram:sankey\`: amounts flowing between nodes, each band as wide as its amount:
+
+\`\`\`\`md
+\`\`\`diagram:sankey
+Budget -> Development: 60
+Budget -> Marketing: 25
+Development -> Frontend: 35
+Development -> Backend: 25
+\`\`\`
+\`\`\`\`
+
+- One flow per line: \`source -> target: amount\`. Nodes are created on first use, the same flow twice is added up.
+- Columns by the longest path from the sources, each band in the color of its source. \`#\` starts a comment line.
+
 \`diagram:state\`: states and transitions, laid out like \`diagram:flow\`:
 
 \`\`\`\`md
@@ -624,6 +655,23 @@ Diagram properties (every type):
 | \`weekends=skip\` | Lengths count only Monday to Friday, tasks start on the next work day, weekends are shaded. |
 | \`today\` / \`today=2027-01-20\` | Line at today or at a fixed date. |
 | \`progress=off\` | Hides the progress of the tasks. |
+
+\`diagram:tree\` properties:
+
+| Property | Effect |
+|---|---|
+| \`layout=down\|right\|radial\|treemap\` | Org chart downwards (default) or to the right, mind map around the root, or areas by size. |
+| \`depth=2\` | Shows only the first levels, nodes with hidden children get a dashed border. |
+| \`spacing=24\` | Space between the nodes in px (not \`treemap\`). |
+| \`values=off\`, \`unit=MB\` | \`treemap\`: hides the sizes, unit of the sizes. |
+
+\`diagram:sankey\` properties:
+
+| Property | Effect |
+|---|---|
+| \`unit=€\` | Unit of the amounts. |
+| \`values=on\|off\|percent\` | Amounts at the nodes, \`percent\`: share of the total of the sources. |
+| \`direction=right\|down\` | Flow to the right (default) or downwards. |
 
 \`diagram:chart\` properties:
 

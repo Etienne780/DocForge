@@ -234,6 +234,65 @@ export default {
       de: 'Die Aufgabe {id} endet, bevor sie beginnt, sie wird einen Tag lang gezeichnet.'
     },
 
+    treeEmpty: {
+      en: 'No nodes yet. One per line, the children indented below their parent.',
+      de: 'Noch keine Knoten. Einer pro Zeile, die Kinder eingerückt unter ihrem Elternknoten.'
+    },
+
+    treeIndent: {
+      en: 'The line is indented differently than the lines on its level above, it is read as one of them.',
+      de: 'Die Zeile ist anders eingerückt als die Zeilen ihrer Ebene darüber, sie wird als eine davon gelesen.'
+    },
+
+    treeValue: {
+      vars: ['value'],
+      en: 'Size {value} is negative, it is left out.',
+      de: 'Größe {value} ist negativ, sie wird weggelassen.'
+    },
+
+    treeValueUnused: {
+      en: 'Sizes (: N) are only used with layout=treemap.',
+      de: 'Größen (: N) zählen nur bei layout=treemap.'
+    },
+
+    treeParentValue: {
+      en: 'The size of a node with children is the sum of its children, its own is left out.',
+      de: 'Die Größe eines Knotens mit Kindern ist die Summe seiner Kinder, die eigene wird weggelassen.'
+    },
+
+    treeNoValue: {
+      en: 'The node has no size (: N), it is not shown in the treemap.',
+      de: 'Der Knoten hat keine Größe (: N), er fehlt in der Treemap.'
+    },
+
+    sankeyEmpty: {
+      en: 'No flows yet. One per line: source -> target: amount, e.g. Budget -> Development: 60',
+      de: 'Noch keine Flüsse. Einer pro Zeile: Quelle -> Ziel: Menge, z. B. Budget -> Entwicklung: 60'
+    },
+
+    sankeyLine: {
+      en: 'Not readable. Expected: source -> target: amount',
+      de: 'Nicht lesbar. Erwartet: Quelle -> Ziel: Menge'
+    },
+
+    sankeyValue: {
+      vars: ['value'],
+      en: 'Amount {value} is not more than 0, the flow is left out.',
+      de: 'Menge {value} ist nicht größer als 0, der Fluss wird weggelassen.'
+    },
+
+    sankeySelf: {
+      vars: ['name'],
+      en: '{name} flows into itself, the flow is left out.',
+      de: '{name} fließt in sich selbst, der Fluss wird weggelassen.'
+    },
+
+    sankeyCycle: {
+      vars: ['from', 'to'],
+      en: '{from} -> {to} closes a circle, the flow is left out.',
+      de: '{from} -> {to} schließt einen Kreis, der Fluss wird weggelassen.'
+    },
+
     chartEmpty: {
       en: 'No values yet. One category per line, e.g. Startup: 120, 340',
       de: 'Noch keine Werte. Eine Kategorie pro Zeile, z. B. Startup: 120, 340'
