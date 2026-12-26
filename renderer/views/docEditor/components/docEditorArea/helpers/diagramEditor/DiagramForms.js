@@ -11,6 +11,8 @@ import { TREE_VALUE_REGEX } from '@core/markdownParser/diagrams/TreeDiagram.js';
 import { SANKEY_VALUE_REGEX, SANKEY_ARROW } from '@core/markdownParser/diagrams/SankeyDiagram.js';
 import { ER_ID_REGEX, ER_KEYS, ER_CARDS } from '@core/markdownParser/diagrams/ErDiagram.js';
 import { CLASS_ID_REGEX, CLASS_KINDS, CLASS_VISIBILITY, CLASS_OPERATORS, CLASS_PROTECTED_REGEX, classOperatorName } from '@core/markdownParser/diagrams/ClassDiagram.js';
+import { PLOT_NAME_REGEX } from '@core/markdownParser/diagrams/PlotDiagram.js';
+import { parseFormula, constantValue } from '@core/markdownParser/diagrams/FormulaCore.js';
 import { t } from '@core/i18n/I18n.js';
 import { DiagramList } from './DiagramList.js';
 
@@ -38,12 +40,12 @@ const validId = items => (value, item) => ID_REGEX.test(value) && !items.some(ot
 const validKey = items => value => items.some(item => item.key === value);
 
 /**
- * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'|'timeline'|'gantt'|'tree'|'sankey'|'er'|'class'} typeId
+ * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'|'timeline'|'gantt'|'tree'|'sankey'|'er'|'class'|'complexity'|'plot'} typeId
  * @param {Object} model - from getDiagramEdit(typeId).read()
  * @param {() => void} onChange
  */
 export function createDiagramTypeForm(typeId, model, onChange) {
-  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm, scatter: _scatterForm, timeline: _timelineForm, gantt: _ganttForm, tree: _treeForm, sankey: _sankeyForm, er: _erForm, class: _classForm }[typeId](model, onChange);
+  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm, scatter: _scatterForm, timeline: _timelineForm, gantt: _ganttForm, tree: _treeForm, sankey: _sankeyForm, er: _erForm, class: _classForm, complexity: _complexityForm, plot: _plotForm }[typeId](model, onChange);
 }
 
 /** Section title, list and add buttons. */
@@ -842,6 +844,76 @@ function _classForm(model, onChange) {
     _part(tx('class.classes'), classes, [{ label: tx('class.classItem'), create: newClass }]),
     _part(tx('class.members'), members, [{ label: tx('class.memberItem'), create: () => newMember(model.members.at(-1)) }]),
     _part(tx('class.relations'), relations, [{ label: tx('class.relation'), create: newRelation }]),
+  ], lists);
+}
+
+// ─── Complexity ──────────────────────────────────────────────────────────────
+
+function _complexityForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  // the name ends at the first `:`, a leading # is a comment
+  const validName = value => !!value.trim() && !value.includes(':') && !value.trim().startsWith('#');
+  const validFormula = value => {
+    const inner = value.trim().match(/^O\s*\((.*)\)$/);
+    return !parseFormula(inner ? inner[1] : value, { variable: 'n' }).error;
+  };
+  const newCurve = () => ({ key: newEditKey(), name: uniqueId(model.curves, 'Curve', 'name'), formula: 'n', comments: [] });
+
+  const curves = new DiagramList({
+    items: model.curves,
+    empty: tx('complexity.noCurves'),
+    fields: () => [
+      { key: 'name', type: 'text', label: tx('complexity.name'), size: 'grow', valid: validName },
+      { key: 'formula', type: 'text', label: tx('complexity.formula'), placeholder: 'n log n', size: 'grow', valid: validFormula },
+    ],
+    create: newCurve,
+    onChange: changed,
+  });
+  lists.push(curves);
+
+  return _form([
+    _part(tx('complexity.curves'), curves, [{ label: tx('complexity.curve'), create: newCurve }]),
+  ], lists);
+}
+
+// ─── Plot ────────────────────────────────────────────────────────────────────
+
+function _plotForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const validText = value => !value.includes('"');
+  const validNumber = value => !value.includes('"') && !value.includes(',') && constantValue(value) !== null;
+  const newFunction = () => ({ key: newEditKey(), name: uniqueId(model.functions, 'f', 'name'), formula: 'x', label: '', comments: [] });
+  const newPoint = () => ({ key: newEditKey(), x: '0', y: '0', text: '', comments: [] });
+
+  const functions = new DiagramList({
+    items: model.functions,
+    empty: tx('plot.noFunctions'),
+    fields: () => [
+      { key: 'name', type: 'text', label: tx('plot.name'), size: 'id', valid: (value, item) => PLOT_NAME_REGEX.test(value) && !model.functions.some(other => other !== item && other.name === value) },
+      { key: 'formula', type: 'text', label: tx('plot.formula'), placeholder: 'sin x', size: 'grow', valid: value => validText(value) && !parseFormula(value, { variable: 'x' }).error },
+      { key: 'label', type: 'text', label: tx('plot.label'), size: 'short', valid: validText },
+    ],
+    create: newFunction,
+    onChange: changed,
+  });
+  const points = new DiagramList({
+    items: model.points,
+    empty: tx('plot.noPoints'),
+    fields: () => [
+      { key: 'x', type: 'text', label: tx('plot.x'), size: 'short', valid: validNumber },
+      { key: 'y', type: 'text', label: tx('plot.y'), size: 'short', valid: validNumber },
+      { key: 'text', type: 'text', label: tx('plot.text'), size: 'grow', valid: validText },
+    ],
+    create: newPoint,
+    onChange: changed,
+  });
+  lists.push(functions, points);
+
+  return _form([
+    _part(tx('plot.functions'), functions, [{ label: tx('plot.function'), create: newFunction }]),
+    _part(tx('plot.points'), points, [{ label: tx('plot.point'), create: newPoint }]),
   ], lists);
 }
 

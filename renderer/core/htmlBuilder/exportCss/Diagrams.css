@@ -695,6 +695,69 @@
   stroke-width: 1px;
 }
 
+/* -- complexity, plot (CurveCore.js) -- */
+.dg-complexity-curve,
+.dg-plot-curve {
+  fill: none;
+  stroke: var(--dg-c);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.dg-complexity-curve:hover,
+.dg-plot-curve:hover {
+  stroke-width: 3px;
+}
+
+.diagram__svg .dg-curve-label,
+.diagram__svg .dg-curve-value {
+  fill: var(--dg-c);
+  /* outline in the background color, curves run through the texts */
+  paint-order: stroke;
+  stroke: var(--dg-bg, var(--bg));
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.diagram__svg text.dg-curve-label {
+  font-weight: 600;
+}
+
+/* hover columns: invisible until hovered (their tooltip lists the values) */
+.dg-curve-hover {
+  fill: var(--dg-line);
+  opacity: 0;
+}
+
+.dg-curve-hover:hover {
+  opacity: 0.08;
+}
+
+.dg-curve-marker {
+  stroke: var(--dg-text);
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+}
+
+.dg-curve-dot {
+  fill: var(--dg-c);
+  stroke: var(--dg-bg, var(--bg));
+  stroke-width: 1.5px;
+}
+
+.dg-curve-frame,
+.dg-plot-frame {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+}
+
+.dg-plot-point {
+  fill: var(--dg-text);
+  stroke: var(--dg-bg, var(--bg));
+  stroke-width: 1.5px;
+}
+
 /* -- chart -- */
 .dg-chart-grid {
   fill: none;

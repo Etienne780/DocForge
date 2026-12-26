@@ -508,6 +508,40 @@ Canvas "1" *-- "*" Shape: contains
   \`*--\` composition, \`o--\` aggregation, \`-->\` dependency, \`..>\` uses, \`--\` association, \`..\` dashed (also mirrored: \`--|>\`, \`--*\` …).
 - \`#\` starts a comment line; inside a class \`# name: type\` is a protected member.
 
+\`diagram:complexity\`: how runtimes grow with n, one curve per formula:
+
+\`\`\`\`md
+{n=1..64 marker=32}
+\`\`\`diagram:complexity
+Binary search:  log n
+Mergesort:      O(n log n)
+Bubblesort:     n^2
+\`\`\`
+\`\`\`\`
+
+- One curve per line: \`name: formula\` in the variable \`n\`, an \`O( )\` around it is allowed. \`#\` starts a comment line.
+
+Formulas (\`diagram:complexity\` and \`diagram:plot\`):
+
+- \`+ - * / ^\` and \`!\` (factorial), \`^\` binds to the right: \`2^n^2\` is \`2^(n^2)\`. \`2n\` and \`n log n\` multiply without \`*\`.
+- Functions \`log\` (base 2 in \`diagram:complexity\`, base 10 in \`diagram:plot\`), \`log2\`, \`ln\`, \`sqrt\`, \`abs\`, \`exp\`, \`sin\`, \`cos\`, \`tan\`, \`floor\`, \`ceil\`, \`min(a, b)\`, \`max(a, b)\`;
+  without brackets they take the next term: \`log n\`, \`sin x^2\` is \`sin(x^2)\`. Constants \`pi\` and \`e\`.
+- Where a formula has no value (\`log 0\`, \`1/0\`), the curve has a gap. Errors name the column in the line.
+
+\`diagram:plot\`: mathematical functions with axes, points and a legend:
+
+\`\`\`\`md
+{x=-pi..pi}
+\`\`\`diagram:plot
+f(x) = sin x
+g(x) = x - x^3/6  "Taylor"
+point pi/2, 1  "Maximum"
+\`\`\`
+\`\`\`\`
+
+- One function per line: \`name(x) = formula ["label"]\`, the label replaces the formula in the legend.
+- \`point x, y ["text"]\`: a marked point, both values may be formulas like \`pi/2\`. \`#\` starts a comment line.
+
 \`diagram:state\`: states and transitions, laid out like \`diagram:flow\`:
 
 \`\`\`\`md
@@ -730,6 +764,25 @@ Diagram properties (every type):
 |---|---|
 | \`direction=down\|right\` | Base classes on top (default) or on the left. |
 | \`members=all\|public\|none\` | All members, only the public ones or only the names. |
+
+\`diagram:complexity\` properties:
+
+| Property | Effect |
+|---|---|
+| \`n=1..64\` | Range of n (default \`1..32\`). |
+| \`y=linear\|log\` | Scale of the y axis; \`log\` in powers of ten shows very different curves at once. |
+| \`max=1000\` | Top of the linear y axis (default: 4 times the second steepest curve, steeper ones leave the top). |
+| \`marker=32\` | Vertical line with the values of all curves at this n. |
+| \`labels=end\|legend\`, \`unit=ops\` | Names at the curve ends or in a legend, unit of the y axis. |
+
+\`diagram:plot\` properties:
+
+| Property | Effect |
+|---|---|
+| \`x=-10..10\`, \`y=auto\|-1..1\` | Ranges of the axes, may be formulas like \`-2pi..2pi\`; \`y=auto\` (default) leaves out single spikes. |
+| \`axes=cross\|box\` | Axes through zero (default) or a frame with the scale outside. |
+| \`aspect=auto\|equal\` | \`equal\`: one unit is as long on both axes, e.g. for circles. |
+| \`grid=off\`, \`legend=off\` | Hides the grid lines or the legend. |
 
 \`diagram:chart\` properties:
 

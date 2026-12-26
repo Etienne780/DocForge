@@ -2757,6 +2757,20 @@ unknown tables are drawn empty (`erUnknown`); default direction right. class: `:
 the marked end (base, whole) first so it is drawn above; to an interface the header inheritance is dashed. Inside a
 class `# name: type` / `# name(` is a protected member, not a comment (`CLASS_PROTECTED_REGEX`, `DiagramSyntax.notComment`).
 
+`diagram:complexity` / `diagram:plot` (`ComplexityDiagram.js` `parseComplexity()` -> `{ curves, errors }`,
+`PlotDiagram.js` `parsePlot()` -> `{ functions, points, errors }`) evaluate formulas of `FormulaCore.js`:
+`parseFormula(text, { variable })` -> `{ tree, error }` (recursive descent; precedence functions, `!`, `^` right-assoc,
+sign, `*` `/` and implicit multiplication, `+` `-`; a function without brackets takes the next `unary()` term),
+`evaluateFormula(tree, value, logBase)` (NaN outside the domain, `!` via gamma), `constantValue()`, `rangeValue('a..b')`,
+`tokenizeFormula()` for the highlighting, `formulaLineError()` turns an error into a line problem with `col`. `log` is
+base 2 in complexity, base 10 in plot. `CurveCore.js`: `sampleCurve()` (adaptive, split at NaN and poles), `clipLines()`,
+`linesPath()`, `hoverColumns()` (invisible `rect.dg-curve-hover` columns with a `<title>` of all values), `spreadLabels()`,
+`curveLabel()`. complexity: `Name: formula` (`O(…)` stripped), linear y up to `max` or 4 × the second steepest curve,
+`y=log` with powers of ten, `marker=N` line with values, names at the curve ends or `labels=legend`. plot:
+`name(x) = formula ["label"]`, `point x, y ["text"]` (values may be formulas), `y=auto` from the 2–98 % quantiles,
+`axes=cross|box`, `aspect=equal` changes a range so both units have the same length. Keys: curve / function `c<i>` /
+`f<i>`.
+
 `diagram:state` (`StateDiagram.js`, `parseState(code)` -> the graph model plus `states` / `transitions` / `notes` for the
 diagram editor): transitions `a -> b -> c: label` (`-->` dashed), `[*]` at the start of a chain = start, at the end =
 end (one start / end node per block), `state id ["text"] [{]`, `choice|fork|join id`, `note id: text`, a bare `id`, `}`.

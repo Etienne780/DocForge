@@ -10,7 +10,7 @@
 //    code properties (copy, numbers, label, indent), inline highlighted code
 //  - Sections (::: Title ... :::): collapsed / open, nested, unclosed, stray close
 //  - Lists (bullets, check marks, auto numbers), footnotes, trees, toc styles
-//  - Diagrams (memory, sequence, flow, state, chart, scatter, timeline, gantt, tree, sankey, er, class) with every property and error cases
+//  - Diagrams (memory, sequence, flow, state, chart, scatter, timeline, gantt, tree, sankey, er, class, complexity, plot) with every property and error cases
 //  - Assets + embeds (image, text, card, clip, fit, float, inline, missing, remote)
 //  - Tags: project list, regions (nested, inline, invalid), node conditions
 //  - Export profiles (every format, scope and split)
@@ -1021,6 +1021,59 @@ A --o B
 B --* C
 \`\`\`
 
+## Complexity
+
+\`\`\`diagram:complexity
+# comment
+Constant:     1
+Logarithmic:  O(log n)
+Root:         sqrt n
+Linear:       2n + 1
+Linearithmic: n log n
+Quadratic:    n^2
+Exponential:  2^n
+Factorial:    n!
+\`\`\`
+
+{n=1..1000 y=log marker=512 labels=legend unit=ops}
+\`\`\`diagram:complexity
+Cubic:      n^3
+Quadratic:  n^2/2
+Min:        min(n, 100)
+\`\`\`
+
+{n=1..20 max=100}
+\`\`\`diagram:complexity
+Same:   n
+Same:   n
+Gap:    1/(n - 5)
+\`\`\`
+
+## Plot
+
+\`\`\`diagram:plot
+# comment
+f(x) = x^2/10
+g(x) = 1/x  "Pole at 0"
+h(x) = ln x
+point 2, 0.4  "f(2)"
+point -pi, -1
+\`\`\`
+
+{x=-2pi..2pi y=-1.5..1.5 axes=box grid=off legend=off}
+\`\`\`diagram:plot
+s(x) = sin x
+c(x) = cos(x)^2
+t(x) = tan x
+\`\`\`
+
+{x=-3..3 aspect=equal}
+\`\`\`diagram:plot
+a(x) = sqrt(9 - x^2)
+b(x) = -sqrt(9 - x^2)
+point 0, 0  "Center"
+\`\`\`
+
 ## Errors
 
 \`\`\`diagram:memory
@@ -1170,6 +1223,37 @@ class Open {
 class A
 \`\`\`
 
+\`\`\`diagram:complexity
+No colon here
+Empty:
+Paren:     (n + 1
+Close:     n + 1)
+Unknown:   x^2
+Args:      max(n)
+Bare:      log
+End:       n +
+Syntax:    n $ 2
+\`\`\`
+
+{n=5..1 y=cubic max=lots marker=? labels=top}
+\`\`\`diagram:complexity
+A: n
+\`\`\`
+
+\`\`\`diagram:plot
+f(x) = x^2
+f(x) = x^3
+g(x) = n + 1
+point a, 1
+point 1
+nonsense
+\`\`\`
+
+{x=abc y=1..0 axes=none grid=maybe aspect=wide legend=no}
+\`\`\`diagram:plot
+f(x) = x
+\`\`\`
+
 \`\`\`diagram:chart
 series A, B color=9 layer=x
 series again
@@ -1227,6 +1311,12 @@ Empty:
 \`\`\`
 
 \`\`\`diagram:class
+\`\`\`
+
+\`\`\`diagram:complexity
+\`\`\`
+
+\`\`\`diagram:plot
 \`\`\`
 
 Unknown type (normal code block):

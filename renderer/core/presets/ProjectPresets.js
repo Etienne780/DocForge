@@ -1174,6 +1174,50 @@ Canvas o-- Color
 \`\`\`
 `);
 
+  const complexityNode = createNode('Complexity', `# Complexity
+
+Curves take the palette colors in order; axes, ticks and the marker line use diagram-line.
+
+{n=1..64 marker=32 unit=ops}
+\`\`\`diagram:complexity
+Hash lookup:    1
+Binary search:  log n
+Linear search:  n
+Mergesort:      O(n log n)
+Bubblesort:     n^2
+Brute force:    2^n
+\`\`\`
+
+{n=1..1000 y=log labels=legend}
+\`\`\`diagram:complexity
+n log n:  n log n
+n^2:      n^2
+n^3:      n^3
+2^n:      2^n
+\`\`\`
+`);
+
+  const plotNode = createNode('Plot', `# Plot
+
+Functions take the palette colors in order, points and their texts are in the color of the diagram text.
+
+{x=-2pi..2pi}
+\`\`\`diagram:plot
+f(x) = sin x
+g(x) = cos x
+h(x) = x - x^3/6  "Taylor of sin"
+point pi/2, 1  "Maximum"
+point 0, 0
+\`\`\`
+
+{x=-2..2 y=-2..2 axes=box aspect=equal}
+\`\`\`diagram:plot
+top(x) = sqrt(1 - x^2)  "Circle"
+bottom(x) = -sqrt(1 - x^2)  "Circle"
+p(x) = x^2 - 1
+\`\`\`
+`);
+
   const chartNode = createNode('Chart', `# Chart
 
 Bars, lines, pieces and legends take the palette colors in order; grid lines and ticks use diagram-line.
@@ -1237,7 +1281,7 @@ Active: 180
 \`\`\`
 `);
 
-  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode, scatterNode, timelineNode, ganttNode, treeDiagramNode, sankeyNode, erNode, classNode);
+  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode, scatterNode, timelineNode, ganttNode, treeDiagramNode, sankeyNode, erNode, classNode, complexityNode, plotNode);
 
   return project;
 }

@@ -365,10 +365,40 @@ export default {
         en: 'Classes with fields, methods, inheritance and relations',
         de: 'Klassen mit Feldern, Methoden, Vererbung und Beziehungen'
       },
+
+      complexity: {
+        en: 'Growth of runtimes like O(n log n) as curves over n',
+        de: 'Wachstum von Laufzeiten wie O(n log n) als Kurven über n'
+      },
+
+      plot: {
+        en: 'Mathematical functions f(x) with axes and points',
+        de: 'Mathematische Funktionen f(x) mit Achsen und Punkten'
+      },
     },
 
     // inside a ```diagram:<type> block (more texts from diagramEditor.*)
     diagramText: {
+
+      formulaFunction: {
+        en: 'Function',
+        de: 'Funktion'
+      },
+
+      formulaVariable: {
+        en: 'Variable',
+        de: 'Variable'
+      },
+
+      formulaConstant: {
+        en: 'Constant',
+        de: 'Konstante'
+      },
+
+      plotPoint: {
+        en: 'Point: point x, y "text"',
+        de: 'Punkt: point x, y "Text"'
+      },
 
       erCard: {
 
@@ -825,6 +855,26 @@ export default {
         de: 'Mitglieder der Klassen: alle, nur öffentliche oder keine'
       },
 
+      n: {
+        en: 'Range of n, e.g. 1..64',
+        de: 'Bereich von n, z. B. 1..64'
+      },
+
+      marker: {
+        en: 'Vertical line with the values at this n',
+        de: 'Senkrechte Linie mit den Werten bei diesem n'
+      },
+
+      axes: {
+        en: 'cross: axes through zero, box: frame with the scale outside',
+        de: 'cross: Achsen durch den Nullpunkt, box: Rahmen mit Skala außen'
+      },
+
+      aspect: {
+        en: 'equal: one unit is as long on both axes',
+        de: 'equal: eine Einheit ist auf beiden Achsen gleich lang'
+      },
+
       // own texts of a type for a property that means something else there (diagramPropertyTextKey)
       memory: {
 
@@ -860,6 +910,47 @@ export default {
         values: {
           en: 'Amounts at the nodes, percent: share of the total',
           de: 'Mengen an den Knoten, percent: Anteil an der Summe'
+        },
+      },
+
+      complexity: {
+
+        y: {
+          en: 'log: powers of ten, for very different curves',
+          de: 'log: Zehnerpotenzen, für sehr verschiedene Kurven'
+        },
+
+        max: {
+          en: 'Top of the y axis, default: 4 times the second steepest curve',
+          de: 'Obergrenze der y-Achse, Standard: 4-mal die zweitsteilste Kurve'
+        },
+
+        labels: {
+          en: 'Names at the curve ends or in a legend',
+          de: 'Namen an den Kurvenenden oder in einer Legende'
+        },
+
+        unit: {
+          en: 'Unit of the y axis, e.g. ops or ms',
+          de: 'Einheit der y-Achse, z. B. ops oder ms'
+        },
+      },
+
+      plot: {
+
+        x: {
+          en: 'Range of x, e.g. -pi..pi',
+          de: 'Bereich von x, z. B. -pi..pi'
+        },
+
+        y: {
+          en: 'Range of y, auto: from the curves',
+          de: 'Bereich von y, auto: aus den Kurven'
+        },
+
+        legend: {
+          en: 'Legend of the functions',
+          de: 'Legende der Funktionen'
         },
       },
     },

@@ -366,6 +366,80 @@ export default {
       de: '{name} bezieht sich auf sich selbst.'
     },
 
+    formulaEmpty: {
+      vars: ['col'],
+      en: 'Column {col}: the formula is missing.',
+      de: 'Spalte {col}: Die Formel fehlt.'
+    },
+
+    formulaSyntax: {
+      vars: ['col', 'token'],
+      en: 'Column {col}: {token} is not expected here.',
+      de: 'Spalte {col}: {token} wird hier nicht erwartet.'
+    },
+
+    formulaParen: {
+      vars: ['col'],
+      en: 'Column {col}: this ( is never closed.',
+      de: 'Spalte {col}: Diese ( wird nie geschlossen.'
+    },
+
+    formulaClose: {
+      vars: ['col'],
+      en: 'Column {col}: ) without an opening (.',
+      de: 'Spalte {col}: ) ohne öffnende (.'
+    },
+
+    formulaUnknown: {
+      vars: ['col', 'name', 'variable'],
+      en: 'Column {col}: unknown name {name}. Allowed are {variable}, pi, e and functions like log or sqrt.',
+      de: 'Spalte {col}: Unbekannter Name {name}. Erlaubt sind {variable}, pi, e und Funktionen wie log oder sqrt.'
+    },
+
+    formulaArgs: {
+      vars: ['col', 'name', 'count'],
+      en: 'Column {col}: {name} takes {count} value(s), several in brackets: {name}(a, b).',
+      de: 'Spalte {col}: {name} nimmt {count} Wert(e), mehrere in Klammern: {name}(a, b).'
+    },
+
+    formulaEnd: {
+      vars: ['col'],
+      en: 'Column {col}: the formula ends too early, a value is missing.',
+      de: 'Spalte {col}: Die Formel endet zu früh, ein Wert fehlt.'
+    },
+
+    complexityEmpty: {
+      en: 'No curves yet. One curve per line, e.g. Mergesort: n log n',
+      de: 'Noch keine Kurven. Eine Kurve pro Zeile, z. B. Mergesort: n log n'
+    },
+
+    complexityLine: {
+      en: 'Not readable. Expected: name: formula, e.g. Quicksort: O(n log n)',
+      de: 'Nicht lesbar. Erwartet: Name: Formel, z. B. Quicksort: O(n log n)'
+    },
+
+    plotEmpty: {
+      en: 'No functions yet. One function per line, e.g. f(x) = sin x',
+      de: 'Noch keine Funktionen. Eine Funktion pro Zeile, z. B. f(x) = sin x'
+    },
+
+    plotLine: {
+      en: 'Not readable. Expected: f(x) = formula ["label"] or point x, y ["text"]',
+      de: 'Nicht lesbar. Erwartet: f(x) = Formel ["Text"] oder point x, y ["Text"]'
+    },
+
+    plotPoint: {
+      vars: ['value'],
+      en: '{value} is not a number, the point is left out.',
+      de: '{value} ist keine Zahl, der Punkt wird weggelassen.'
+    },
+
+    plotTwice: {
+      vars: ['name'],
+      en: 'The function {name} is defined twice, both are drawn.',
+      de: 'Die Funktion {name} ist zweimal definiert, beide werden gezeichnet.'
+    },
+
     chartEmpty: {
       en: 'No values yet. One category per line, e.g. Startup: 120, 340',
       de: 'Noch keine Werte. Eine Kategorie pro Zeile, z. B. Startup: 120, 340'

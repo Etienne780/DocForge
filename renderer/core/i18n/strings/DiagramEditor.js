@@ -128,6 +128,16 @@ export default {
       en: 'Class diagram',
       de: 'Klassendiagramm'
     },
+
+    complexity: {
+      en: 'Complexity (growth of O(n) curves)',
+      de: 'Komplexität (Wachstum von O(n)-Kurven)'
+    },
+
+    plot: {
+      en: 'Function plot',
+      de: 'Funktionsplot'
+    },
   },
 
   list: {
@@ -384,9 +394,55 @@ export default {
       en: 'Members',
       de: 'Mitglieder'
     },
+
+    n: {
+      en: 'Range of n',
+      de: 'Bereich von n'
+    },
+
+    marker: {
+      en: 'Mark at n',
+      de: 'Markierung bei n'
+    },
+
+    axes: {
+      en: 'Axes',
+      de: 'Achsen'
+    },
+
+    aspect: {
+      en: 'Aspect ratio',
+      de: 'Seitenverhältnis'
+    },
   },
 
   values: {
+
+    axes: {
+
+      cross: {
+        en: 'Through zero',
+        de: 'Durch den Nullpunkt'
+      },
+
+      box: {
+        en: 'Frame around',
+        de: 'Rahmen außen'
+      },
+    },
+
+    aspect: {
+
+      auto: {
+        en: 'Fit the space',
+        de: 'An den Platz anpassen'
+      },
+
+      equal: {
+        en: 'Same scale on both axes',
+        de: 'Gleicher Maßstab auf beiden Achsen'
+      },
+    },
 
     fields: {
 
@@ -2014,6 +2070,159 @@ export default {
         en: 'package',
         de: 'Paket'
       },
+    },
+  },
+
+  complexity: {
+
+    // own texts of properties that mean something else in other types (diagramPropertyTextKey)
+    props: {
+
+      y: {
+        en: 'Scale of the y axis',
+        de: 'Skala der y-Achse'
+      },
+
+      max: {
+        en: 'Top of the y axis',
+        de: 'Obergrenze der y-Achse'
+      },
+
+      labels: {
+        en: 'Curve names',
+        de: 'Kurvennamen'
+      },
+    },
+
+    values: {
+
+      y: {
+
+        linear: {
+          en: 'Linear',
+          de: 'Linear'
+        },
+
+        log: {
+          en: 'Logarithmic',
+          de: 'Logarithmisch'
+        },
+      },
+
+      labels: {
+
+        end: {
+          en: 'At the curve end',
+          de: 'Am Kurvenende'
+        },
+
+        legend: {
+          en: 'Legend',
+          de: 'Legende'
+        },
+      },
+    },
+
+    curves: {
+      en: 'Curves',
+      de: 'Kurven'
+    },
+
+    curve: {
+      en: 'Curve',
+      de: 'Kurve'
+    },
+
+    noCurves: {
+      en: 'No curves yet.',
+      de: 'Noch keine Kurven.'
+    },
+
+    name: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    formula: {
+      en: 'Formula of n',
+      de: 'Formel von n'
+    },
+  },
+
+  plot: {
+
+    // own texts of properties that mean something else in other types (diagramPropertyTextKey)
+    props: {
+
+      x: {
+        en: 'Range of x',
+        de: 'Bereich von x'
+      },
+
+      y: {
+        en: 'Range of y',
+        de: 'Bereich von y'
+      },
+    },
+
+    functions: {
+      en: 'Functions',
+      de: 'Funktionen'
+    },
+
+    function: {
+      en: 'Function',
+      de: 'Funktion'
+    },
+
+    noFunctions: {
+      en: 'No functions yet.',
+      de: 'Noch keine Funktionen.'
+    },
+
+    name: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    formula: {
+      en: 'Formula of x',
+      de: 'Formel von x'
+    },
+
+    label: {
+      en: 'Label',
+      de: 'Beschriftung'
+    },
+
+    points: {
+      en: 'Points',
+      de: 'Punkte'
+    },
+
+    point: {
+      en: 'Point',
+      de: 'Punkt'
+    },
+
+    noPoints: {
+      en: 'No points yet.',
+      de: 'Noch keine Punkte.'
+    },
+
+    x: {
+      en: 'x',
+      de: 'x'
+    },
+
+    y: {
+      en: 'y',
+      de: 'y'
+    },
+
+    text: {
+      en: 'Text',
+      de: 'Text'
     },
   },
 };
