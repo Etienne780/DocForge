@@ -1124,6 +1124,56 @@ Marketing -> Fairs: 7
 \`\`\`
 `);
 
+  const erNode = createNode('ER', `# ER
+
+Tables use diagram-box and diagram-box-border, the header a mix of both; types, keys and notes use diagram-line.
+
+\`\`\`diagram:er
+User {
+  id         int   PK
+  email      text  UK
+  createdAt  date
+}
+Post {
+  id      int   PK
+  userId  int   FK  "Author"
+  title   text
+}
+Comment {
+  id      int   PK
+  postId  int   FK
+  body    text
+}
+User 1--* Post: writes
+Post 1--0..* Comment
+\`\`\`
+`);
+
+  const classNode = createNode('Class', `# Class
+
+Like ER tables; inheritance and aggregation ends are filled with the diagram background.
+
+\`\`\`diagram:class
+interface Shape {
+  + area(): number
+}
+abstract class Base : Shape {
+  # id: string
+  + abstract draw()
+}
+class Circle : Base {
+  - radius: number
+  + area(): number
+}
+enum Color {
+  RED
+  GREEN
+}
+Canvas "1" *-- "*" Shape: contains
+Canvas o-- Color
+\`\`\`
+`);
+
   const chartNode = createNode('Chart', `# Chart
 
 Bars, lines, pieces and legends take the palette colors in order; grid lines and ticks use diagram-line.
@@ -1187,7 +1237,7 @@ Active: 180
 \`\`\`
 `);
 
-  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode, scatterNode, timelineNode, ganttNode, treeDiagramNode, sankeyNode);
+  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode, scatterNode, timelineNode, ganttNode, treeDiagramNode, sankeyNode, erNode, classNode);
 
   return project;
 }

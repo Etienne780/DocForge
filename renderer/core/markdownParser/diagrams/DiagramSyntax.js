@@ -19,6 +19,7 @@
 /**
  * @typedef {Object} DiagramSyntax
  * @property {(line: string) => DiagramToken[]} tokenize
+ * @property {(line: string) => boolean} [notComment] - a `#` line that is content (class: protected members)
  * @property {(context: DiagramCompletionContext) => { query: string, minQuery: number, items: Object[] }|null} complete
  *   items like in EditorCompletions.js
  */
@@ -44,7 +45,7 @@ export const getDiagramSyntax = id => _syntaxes.get(id) ?? null;
  * @returns {DiagramToken[]}
  */
 export function tokenizeDiagramLine(id, line) {
-  if (/^\s*#/.test(line))
+  if (/^\s*#/.test(line) && !getDiagramSyntax(id)?.notComment?.(line))
     return [['comment', line]];
   return getDiagramSyntax(id)?.tokenize(line) ?? [[null, line]];
 }

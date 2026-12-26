@@ -118,6 +118,16 @@ export default {
       en: 'Sankey (flows of amounts)',
       de: 'Sankey (Mengenflüsse)'
     },
+
+    er: {
+      en: 'ER diagram (database tables)',
+      de: 'ER-Diagramm (Datenbanktabellen)'
+    },
+
+    class: {
+      en: 'Class diagram',
+      de: 'Klassendiagramm'
+    },
   },
 
   list: {
@@ -354,9 +364,91 @@ export default {
       en: 'Levels shown',
       de: 'Gezeigte Ebenen'
     },
+
+    fields: {
+      en: 'Fields',
+      de: 'Felder'
+    },
+
+    types: {
+      en: 'Types',
+      de: 'Typen'
+    },
+
+    notation: {
+      en: 'Line ends',
+      de: 'Linienenden'
+    },
+
+    members: {
+      en: 'Members',
+      de: 'Mitglieder'
+    },
   },
 
   values: {
+
+    fields: {
+
+      all: {
+        en: 'All',
+        de: 'Alle'
+      },
+
+      keys: {
+        en: 'Only keys (PK, FK, UK)',
+        de: 'Nur Schlüssel (PK, FK, UK)'
+      },
+
+      none: {
+        en: 'None (only the names)',
+        de: 'Keine (nur die Namen)'
+      },
+    },
+
+    types: {
+
+      on: {
+        en: 'Show',
+        de: 'Zeigen'
+      },
+
+      off: {
+        en: 'Hide',
+        de: 'Ausblenden'
+      },
+    },
+
+    notation: {
+
+      crow: {
+        en: "Crow's foot",
+        de: 'Krähenfuß'
+      },
+
+      uml: {
+        en: 'UML (numbers)',
+        de: 'UML (Zahlen)'
+      },
+    },
+
+    members: {
+
+      all: {
+        en: 'All',
+        de: 'Alle'
+      },
+
+      public: {
+        en: 'Only public',
+        de: 'Nur öffentliche'
+      },
+
+      none: {
+        en: 'None (only the names)',
+        de: 'Keine (nur die Namen)'
+      },
+    },
 
     layout: {
 
@@ -1660,6 +1752,268 @@ export default {
     value: {
       en: 'Amount',
       de: 'Menge'
+    },
+  },
+
+  er: {
+
+    tables: {
+      en: 'Tables',
+      de: 'Tabellen'
+    },
+
+    tableItem: {
+      en: 'Table',
+      de: 'Tabelle'
+    },
+
+    noTables: {
+      en: 'No tables yet.',
+      de: 'Noch keine Tabellen.'
+    },
+
+    fields: {
+      en: 'Fields',
+      de: 'Felder'
+    },
+
+    fieldItem: {
+      en: 'Field',
+      de: 'Feld'
+    },
+
+    noFields: {
+      en: 'No fields yet.',
+      de: 'Noch keine Felder.'
+    },
+
+    relations: {
+      en: 'Relations',
+      de: 'Beziehungen'
+    },
+
+    relation: {
+      en: 'Relation',
+      de: 'Beziehung'
+    },
+
+    noRelations: {
+      en: 'No relations yet.',
+      de: 'Noch keine Beziehungen.'
+    },
+
+    table: {
+      en: 'Table',
+      de: 'Tabelle'
+    },
+
+    name: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    type: {
+      en: 'Type',
+      de: 'Typ'
+    },
+
+    keys: {
+      en: 'Keys',
+      de: 'Schlüssel'
+    },
+
+    note: {
+      en: 'Note',
+      de: 'Notiz'
+    },
+
+    from: {
+      en: 'From table',
+      de: 'Von Tabelle'
+    },
+
+    to: {
+      en: 'To table',
+      de: 'Zu Tabelle'
+    },
+
+    field: {
+      en: 'Field (optional)',
+      de: 'Feld (optional)'
+    },
+
+    card: {
+      en: 'Cardinality',
+      de: 'Kardinalität'
+    },
+
+    label: {
+      en: 'Label',
+      de: 'Beschriftung'
+    },
+  },
+
+  class: {
+
+    classes: {
+      en: 'Classes',
+      de: 'Klassen'
+    },
+
+    classItem: {
+      en: 'Class',
+      de: 'Klasse'
+    },
+
+    noClasses: {
+      en: 'No classes yet.',
+      de: 'Noch keine Klassen.'
+    },
+
+    members: {
+      en: 'Members (fields and methods)',
+      de: 'Mitglieder (Felder und Methoden)'
+    },
+
+    memberItem: {
+      en: 'Member',
+      de: 'Mitglied'
+    },
+
+    noMembers: {
+      en: 'No members yet.',
+      de: 'Noch keine Mitglieder.'
+    },
+
+    relations: {
+      en: 'Relations',
+      de: 'Beziehungen'
+    },
+
+    relation: {
+      en: 'Relation',
+      de: 'Beziehung'
+    },
+
+    noRelations: {
+      en: 'No relations yet.',
+      de: 'Noch keine Beziehungen.'
+    },
+
+    kind: {
+      en: 'Kind',
+      de: 'Art'
+    },
+
+    name: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    bases: {
+      en: 'Inherits from (comma list)',
+      de: 'Erbt von (Komma-Liste)'
+    },
+
+    class: {
+      en: 'Class',
+      de: 'Klasse'
+    },
+
+    visibilityLabel: {
+      en: 'Visibility',
+      de: 'Sichtbarkeit'
+    },
+
+    noVisibility: {
+      en: 'No visibility',
+      de: 'Keine Sichtbarkeit'
+    },
+
+    modifier: {
+      en: 'Modifier',
+      de: 'Modifikator'
+    },
+
+    noModifier: {
+      en: 'Normal',
+      de: 'Normal'
+    },
+
+    member: {
+      en: 'Member, e.g. name: type or area(): number',
+      de: 'Mitglied, z. B. name: Typ oder area(): number'
+    },
+
+    from: {
+      en: 'From class',
+      de: 'Von Klasse'
+    },
+
+    to: {
+      en: 'To class',
+      de: 'Zu Klasse'
+    },
+
+    operator: {
+      en: 'Relation',
+      de: 'Beziehung'
+    },
+
+    card: {
+      en: 'Cardinality',
+      de: 'Kardinalität'
+    },
+
+    label: {
+      en: 'Label',
+      de: 'Beschriftung'
+    },
+
+    kinds: {
+
+      class: {
+        en: 'Class',
+        de: 'Klasse'
+      },
+
+      abstract: {
+        en: 'Abstract class',
+        de: 'Abstrakte Klasse'
+      },
+
+      interface: {
+        en: 'Interface',
+        de: 'Interface'
+      },
+
+      enum: {
+        en: 'Enum',
+        de: 'Enum'
+      },
+    },
+
+    visibility: {
+
+      public: {
+        en: 'public',
+        de: 'öffentlich'
+      },
+
+      private: {
+        en: 'private',
+        de: 'privat'
+      },
+
+      protected: {
+        en: 'protected',
+        de: 'geschützt'
+      },
+
+      package: {
+        en: 'package',
+        de: 'Paket'
+      },
     },
   },
 };

@@ -328,6 +328,74 @@
   fill: var(--dg-bg, var(--bg));
 }
 
+/* hollow ends (inheritance, aggregation, crow's foot circle) and line ends (open arrow, crow's foot) */
+.dg-flow-head--open {
+  fill: var(--dg-bg, var(--bg));
+  stroke: var(--dg-line);
+  stroke-width: 1.5px;
+}
+
+.dg-flow-end {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1.5px;
+}
+
+.dg-flow-edge:hover .dg-flow-end {
+  stroke: var(--dg-text);
+}
+
+.dg-flow-edge:hover .dg-flow-head--open {
+  fill: var(--dg-bg, var(--bg));
+  stroke: var(--dg-text);
+}
+
+.diagram__svg .dg-flow-end-text {
+  text-anchor: middle;
+  font-size: 0.85em;
+}
+
+/* -- tables (er, class) -- */
+.dg-flow-node path.dg-table-head {
+  fill: color-mix(in srgb, var(--dg-box-brd) 28%, var(--dg-box));
+  stroke: none;
+}
+
+.diagram__svg .dg-table-title {
+  font-weight: 600;
+}
+
+.diagram__svg .dg-table-kicker {
+  fill: var(--dg-line);
+}
+
+.dg-flow-node text.dg-table-cell {
+  text-anchor: start;
+}
+
+.diagram__svg .dg-table-key {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.diagram__svg .dg-table-type,
+.diagram__svg .dg-table-tag {
+  fill: var(--dg-line);
+}
+
+.diagram__svg .dg-table-note {
+  fill: var(--dg-line);
+  font-style: italic;
+}
+
+.diagram__svg .dg-table-abstract {
+  font-style: italic;
+}
+
+.diagram__svg .dg-table-static {
+  text-decoration: underline;
+}
+
 /* -- state (flow layout, own shapes) -- */
 .dg-flow-node--start circle,
 .dg-flow-node--bar rect,

@@ -2745,6 +2745,18 @@ nodes moved towards the weighted middle of their neighbours (a few sweeps both w
 the order of their other ends, cubic ribbons in the source color (`.dg-sankey-link`). `direction=down` swaps the axes
 (labels below the nodes, svg as wide as the columns). Keys: node `n<i>`, link `l<j>` (`data-dg-of="n<a> n<b>"`).
 
+`diagram:er` / `diagram:class` (`ErDiagram.js` `parseEr()` -> `{ tables, relations, errors }`, `ClassDiagram.js`
+`parseClass()` -> `{ classes, relations, errors }`) are graph models for `GraphLayout.js` with `shape: 'table'` nodes:
+`table: { kicker, title, titleClass, sections }`, each section rows of cells in aligned columns (er: name, type, keys,
+note; class: visibility, member; fields and methods are separate sections, empty ones left out). Edges use the end kinds
+`END_KINDS` (`arrow`, `open`, `triangle`, `diamond`, `diamondOpen`, crow's feet `one` / `zeroOne` / `many` / `zeroMany` /
+`oneMany`), `startText` / `endText` (cardinalities beside the ends) and, in `direction=right`, `fromRow` / `toRow` to dock
+at a table row. `model.endRoom` widens the layer gap for ends and labels and moves self loops up. er: relations
+`A[.f] card--card B[.f]`, docking at the written fields or at a foreign key like `userId` / `user_id` (only that end);
+unknown tables are drawn empty (`erUnknown`); default direction right. class: `: Base` and `<|--` / `*--` / `o--` put
+the marked end (base, whole) first so it is drawn above; to an interface the header inheritance is dashed. Inside a
+class `# name: type` / `# name(` is a protected member, not a comment (`CLASS_PROTECTED_REGEX`, `DiagramSyntax.notComment`).
+
 `diagram:state` (`StateDiagram.js`, `parseState(code)` -> the graph model plus `states` / `transitions` / `notes` for the
 diagram editor): transitions `a -> b -> c: label` (`-->` dashed), `[*]` at the start of a chain = start, at the end =
 end (one start / end node per block), `state id ["text"] [{]`, `choice|fork|join id`, `note id: text`, a bare `id`, `}`.

@@ -466,6 +466,48 @@ Development -> Backend: 25
 - One flow per line: \`source -> target: amount\`. Nodes are created on first use, the same flow twice is added up.
 - Columns by the longest path from the sources, each band in the color of its source. \`#\` starts a comment line.
 
+\`diagram:er\`: database tables with their fields and relations:
+
+\`\`\`\`md
+\`\`\`diagram:er
+User {
+  id     int   PK
+  email  text  UK
+}
+Post {
+  id      int  PK
+  userId  int  FK  "Author"
+}
+User 1--* Post: writes
+\`\`\`
+\`\`\`\`
+
+- A table: \`Name {\`, one field per line \`name [type] [PK] [FK] [UK] ["note"]\`, \`}\`.
+- A relation: \`A card--card B[: label]\` with the cardinalities \`1\`, \`0..1\`, \`*\`, \`0..*\`, \`1..*\`.
+- The line docks at a field like \`userId\` / \`user_id\` (direction right), or at the fields written: \`User.id 1--* Post.userId\`.
+- \`#\` starts a comment line.
+
+\`diagram:class\`: classes with fields, methods, inheritance and relations:
+
+\`\`\`\`md
+\`\`\`diagram:class
+interface Shape {
+  + area(): number
+}
+class Circle : Shape {
+  - radius: number
+  + area(): number
+}
+Canvas "1" *-- "*" Shape: contains
+\`\`\`
+\`\`\`\`
+
+- \`class\`, \`abstract class\`, \`interface\` or \`enum\` with a name, \`: Base, Other\` inherits / implements, the members in \`{ }\`.
+- Members with visibility \`+ - # ~\`, a \`(\` makes a method, \`static\` / \`abstract\` in front; an enum has one value per line.
+- Relations \`A OP B[: label]\` with cardinalities in quotes at the ends: \`<|--\` inheritance, \`<|..\` implementation,
+  \`*--\` composition, \`o--\` aggregation, \`-->\` dependency, \`..>\` uses, \`--\` association, \`..\` dashed (also mirrored: \`--|>\`, \`--*\` …).
+- \`#\` starts a comment line; inside a class \`# name: type\` is a protected member.
+
 \`diagram:state\`: states and transitions, laid out like \`diagram:flow\`:
 
 \`\`\`\`md
@@ -672,6 +714,22 @@ Diagram properties (every type):
 | \`unit=€\` | Unit of the amounts. |
 | \`values=on\|off\|percent\` | Amounts at the nodes, \`percent\`: share of the total of the sources. |
 | \`direction=right\|down\` | Flow to the right (default) or downwards. |
+
+\`diagram:er\` properties:
+
+| Property | Effect |
+|---|---|
+| \`direction=right\|down\` | Tables from left to right (default) or from the top. |
+| \`fields=all\|keys\|none\` | All fields, only the ones with a key or only the table names. |
+| \`types=off\` | Hides the types of the fields. |
+| \`notation=crow\|uml\` | Line ends as crow's feet (default) or as numbers. |
+
+\`diagram:class\` properties:
+
+| Property | Effect |
+|---|---|
+| \`direction=down\|right\` | Base classes on top (default) or on the left. |
+| \`members=all\|public\|none\` | All members, only the public ones or only the names. |
 
 \`diagram:chart\` properties:
 

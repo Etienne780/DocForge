@@ -355,10 +355,132 @@ export default {
         en: 'Amounts flowing between nodes, bands as wide as the amount',
         de: 'Mengen, die zwischen Knoten fließen, Bänder so breit wie die Menge'
       },
+
+      er: {
+        en: 'Database tables with fields and their relations',
+        de: 'Datenbanktabellen mit Feldern und ihren Beziehungen'
+      },
+
+      class: {
+        en: 'Classes with fields, methods, inheritance and relations',
+        de: 'Klassen mit Feldern, Methoden, Vererbung und Beziehungen'
+      },
     },
 
     // inside a ```diagram:<type> block (more texts from diagramEditor.*)
     diagramText: {
+
+      erCard: {
+
+        one: {
+          en: 'Exactly one',
+          de: 'Genau eins'
+        },
+
+        zeroOne: {
+          en: 'None or one',
+          de: 'Keins oder eins'
+        },
+
+        many: {
+          en: 'Many',
+          de: 'Viele'
+        },
+
+        zeroMany: {
+          en: 'None or many',
+          de: 'Keins oder viele'
+        },
+
+        oneMany: {
+          en: 'One or many',
+          de: 'Eins oder viele'
+        },
+      },
+
+      erKey: {
+
+        PK: {
+          en: 'Primary key',
+          de: 'Primärschlüssel'
+        },
+
+        FK: {
+          en: 'Foreign key',
+          de: 'Fremdschlüssel'
+        },
+
+        UK: {
+          en: 'Unique',
+          de: 'Eindeutig'
+        },
+      },
+
+      classKind: {
+
+        class: {
+          en: 'Class',
+          de: 'Klasse'
+        },
+
+        interface: {
+          en: 'Interface',
+          de: 'Interface'
+        },
+
+        enum: {
+          en: 'Enum: one value per line',
+          de: 'Enum: ein Wert pro Zeile'
+        },
+
+        abstract: {
+          en: 'Abstract class',
+          de: 'Abstrakte Klasse'
+        },
+      },
+
+      classOp: {
+
+        inherit: {
+          en: 'inherits (triangle at the base)',
+          de: 'erbt (Dreieck an der Basis)'
+        },
+
+        implement: {
+          en: 'implements (dashed, triangle)',
+          de: 'implementiert (gestrichelt, Dreieck)'
+        },
+
+        compose: {
+          en: 'composition (filled diamond at the whole)',
+          de: 'Komposition (gefüllte Raute am Ganzen)'
+        },
+
+        aggregate: {
+          en: 'aggregation (hollow diamond at the whole)',
+          de: 'Aggregation (leere Raute am Ganzen)'
+        },
+
+        depend: {
+          en: 'dependency (arrow)',
+          de: 'Abhängigkeit (Pfeil)'
+        },
+
+        use: {
+          en: 'uses (dashed arrow)',
+          de: 'benutzt (gestrichelter Pfeil)'
+        },
+
+        associate: {
+          en: 'association (line)',
+          de: 'Assoziation (Linie)'
+        },
+
+        link: {
+          en: 'dashed line',
+          de: 'gestrichelte Linie'
+        },
+      },
 
       // placeholders in inserted snippets
       text: {
@@ -681,6 +803,26 @@ export default {
       depth: {
         en: 'Shows only the first N levels',
         de: 'Zeigt nur die ersten N Ebenen'
+      },
+
+      fields: {
+        en: 'Fields of the tables: all, only keys or none',
+        de: 'Felder der Tabellen: alle, nur Schlüssel oder keine'
+      },
+
+      types: {
+        en: 'off: hides the types of the fields',
+        de: 'off: blendet die Typen der Felder aus'
+      },
+
+      notation: {
+        en: "Line ends: crow's foot or UML numbers",
+        de: 'Linienenden: Krähenfuß oder UML-Zahlen'
+      },
+
+      members: {
+        en: 'Members of the classes: all, only public or none',
+        de: 'Mitglieder der Klassen: alle, nur öffentliche oder keine'
       },
 
       // own texts of a type for a property that means something else there (diagramPropertyTextKey)

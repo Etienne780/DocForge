@@ -9,6 +9,8 @@ import { parseDate } from '@core/markdownParser/diagrams/TimeCore.js';
 import { GANTT_ID_REGEX, GANTT_START_REGEX, GANTT_LENGTH_REGEX, GANTT_MILESTONE } from '@core/markdownParser/diagrams/GanttDiagram.js';
 import { TREE_VALUE_REGEX } from '@core/markdownParser/diagrams/TreeDiagram.js';
 import { SANKEY_VALUE_REGEX, SANKEY_ARROW } from '@core/markdownParser/diagrams/SankeyDiagram.js';
+import { ER_ID_REGEX, ER_KEYS, ER_CARDS } from '@core/markdownParser/diagrams/ErDiagram.js';
+import { CLASS_ID_REGEX, CLASS_KINDS, CLASS_VISIBILITY, CLASS_OPERATORS, CLASS_PROTECTED_REGEX, classOperatorName } from '@core/markdownParser/diagrams/ClassDiagram.js';
 import { t } from '@core/i18n/I18n.js';
 import { DiagramList } from './DiagramList.js';
 
@@ -36,12 +38,12 @@ const validId = items => (value, item) => ID_REGEX.test(value) && !items.some(ot
 const validKey = items => value => items.some(item => item.key === value);
 
 /**
- * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'|'timeline'|'gantt'|'tree'|'sankey'} typeId
+ * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'|'timeline'|'gantt'|'tree'|'sankey'|'er'|'class'} typeId
  * @param {Object} model - from getDiagramEdit(typeId).read()
  * @param {() => void} onChange
  */
 export function createDiagramTypeForm(typeId, model, onChange) {
-  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm, scatter: _scatterForm, timeline: _timelineForm, gantt: _ganttForm, tree: _treeForm, sankey: _sankeyForm }[typeId](model, onChange);
+  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm, scatter: _scatterForm, timeline: _timelineForm, gantt: _ganttForm, tree: _treeForm, sankey: _sankeyForm, er: _erForm, class: _classForm }[typeId](model, onChange);
 }
 
 /** Section title, list and add buttons. */
@@ -702,6 +704,144 @@ function _sankeyForm(model, onChange) {
 
   return _form([
     _part(tx('sankey.flows'), flows, [{ label: tx('sankey.flow'), create: () => newFlow(model.flows.at(-1)) }]),
+  ], lists);
+}
+
+// ─── ER ──────────────────────────────────────────────────────────────────────
+
+function _erForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const tableOptions = () => model.tables.map(table => ({ value: table.key, label: table.name || '…' }));
+  const cardOptions = () => ER_CARDS.map(value => ({ value, label: value }));
+  const validField = value => !value.trim() || ER_ID_REGEX.test(value.trim());
+  const newTable = () => ({ key: newEditKey(), name: uniqueId(model.tables, 'Table', 'name'), declared: true, comments: [] });
+  const newField = after => ({ key: newEditKey(), table: after?.table ?? model.tables[0]?.key ?? '', name: '', type: '', keys: '', note: '', comments: [] });
+  const newRelation = () => ({
+    key: newEditKey(), from: model.tables[0]?.key ?? '', to: model.tables[1]?.key ?? model.tables[0]?.key ?? '',
+    fromField: '', toField: '', fromCard: '1', toCard: '*', label: '', comments: [],
+  });
+
+  const fields = new DiagramList({
+    items: model.fields,
+    empty: tx('er.noFields'),
+    fields: () => [
+      { key: 'table', type: 'select', label: tx('er.table'), options: tableOptions, valid: validKey(model.tables) },
+      { key: 'name', type: 'text', label: tx('er.name'), size: 'id', valid: value => /^[^\s"#{}]+$/.test(value.trim()) && !ER_KEYS.includes(value.trim().toUpperCase()) },
+      { key: 'type', type: 'text', label: tx('er.type'), size: 'short', valid: value => !value.trim() || (/^[^\s"]+$/.test(value.trim()) && !ER_KEYS.includes(value.trim().toUpperCase())) },
+      { key: 'keys', type: 'text', label: tx('er.keys'), placeholder: 'PK FK UK', size: 'short', valid: value => value.trim().split(/[\s,]+/).filter(Boolean).every(key => ER_KEYS.includes(key.toUpperCase())) },
+      { key: 'note', type: 'text', label: tx('er.note'), size: 'grow', valid: value => !value.includes('"') },
+    ],
+    create: newField,
+    onChange: changed,
+  });
+  const relations = new DiagramList({
+    items: model.relations,
+    empty: tx('er.noRelations'),
+    fields: () => [
+      { key: 'from', type: 'select', label: tx('er.from'), options: tableOptions, valid: validKey(model.tables) },
+      { key: 'fromField', type: 'text', label: tx('er.field'), size: 'short', valid: validField },
+      { key: 'fromCard', type: 'select', label: tx('er.card'), options: cardOptions },
+      { key: 'toCard', type: 'select', label: tx('er.card'), options: cardOptions },
+      { key: 'to', type: 'select', label: tx('er.to'), options: tableOptions, valid: validKey(model.tables) },
+      { key: 'toField', type: 'text', label: tx('er.field'), size: 'short', valid: validField },
+      { key: 'label', type: 'text', label: tx('er.label'), size: 'grow' },
+    ],
+    create: newRelation,
+    onChange: changed,
+  });
+  const tables = new DiagramList({
+    items: model.tables,
+    empty: tx('er.noTables'),
+    fields: () => [
+      { key: 'name', type: 'text', label: tx('er.name'), size: 'grow', valid: (value, item) => ER_ID_REGEX.test(value) && !model.tables.some(other => other !== item && other.name === value) },
+    ],
+    create: newTable,
+    onRemove: table => {
+      model.fields.splice(0, model.fields.length, ...model.fields.filter(field => field.table !== table.key));
+      model.relations.splice(0, model.relations.length, ...model.relations.filter(relation => relation.from !== table.key && relation.to !== table.key));
+      fields.render();
+      relations.render();
+    },
+    onChange: changed,
+  });
+  lists.push(tables, fields, relations);
+
+  return _form([
+    _part(tx('er.tables'), tables, [{ label: tx('er.tableItem'), create: newTable }]),
+    _part(tx('er.fields'), fields, [{ label: tx('er.fieldItem'), create: () => newField(model.fields.at(-1)) }]),
+    _part(tx('er.relations'), relations, [{ label: tx('er.relation'), create: newRelation }]),
+  ], lists);
+}
+
+// ─── Class ───────────────────────────────────────────────────────────────────
+
+function _classForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const classOptions = () => model.classes.map(item => ({ value: item.key, label: item.name || '…' }));
+  const kindOptions = () => options(CLASS_KINDS, 'class.kinds');
+  const visibilityOptions = () => [{ value: '', label: tx('class.noVisibility') }, ...CLASS_VISIBILITY.map(value => ({ value, label: `${value} ${tx(`class.visibility.${{ '+': 'public', '-': 'private', '#': 'protected', '~': 'package' }[value]}`)}` }))];
+  const modifierOptions = () => [{ value: '', label: tx('class.noModifier') }, { value: 'static', label: 'static' }, { value: 'abstract', label: 'abstract' }];
+  const operatorOptions = () => CLASS_OPERATORS.map(op => ({ value: op, label: `${op} ${t(`editorTools.completions.diagramText.classOp.${classOperatorName(op)}`)}` }));
+  const validCard = value => !value.includes('"');
+  const newClass = () => ({ key: newEditKey(), kind: 'class', name: uniqueId(model.classes, 'Class', 'name'), bases: '', declared: true, comments: [] });
+  const newMember = after => ({ key: newEditKey(), class: after?.class ?? model.classes[0]?.key ?? '', visibility: '+', modifier: '', text: '', comments: [] });
+  const newRelation = () => ({
+    key: newEditKey(), from: model.classes[0]?.key ?? '', to: model.classes[1]?.key ?? model.classes[0]?.key ?? '',
+    operator: '-->', fromCard: '', toCard: '', label: '', comments: [],
+  });
+
+  const members = new DiagramList({
+    items: model.members,
+    empty: tx('class.noMembers'),
+    fields: item => [
+      { key: 'class', type: 'select', label: tx('class.class'), options: classOptions, valid: validKey(model.classes) },
+      { key: 'visibility', type: 'select', label: tx('class.visibilityLabel'), options: visibilityOptions },
+      { key: 'modifier', type: 'select', label: tx('class.modifier'), options: modifierOptions },
+      // a protected member must look like one, otherwise the line is a comment
+      { key: 'text', type: 'text', label: tx('class.member'), size: 'grow', valid: value => !!value.trim() && value.trim() !== '}' && !value.trim().startsWith('#') && (item.visibility !== '#' || CLASS_PROTECTED_REGEX.test(`# ${item.modifier ? `${item.modifier} ` : ''}${value.trim()}`)) },
+    ],
+    create: newMember,
+    onChange: changed,
+  });
+  const relations = new DiagramList({
+    items: model.relations,
+    empty: tx('class.noRelations'),
+    fields: () => [
+      { key: 'from', type: 'select', label: tx('class.from'), options: classOptions, valid: validKey(model.classes) },
+      { key: 'fromCard', type: 'text', label: tx('class.card'), size: 'short', valid: validCard },
+      { key: 'operator', type: 'select', label: tx('class.operator'), options: operatorOptions },
+      { key: 'toCard', type: 'text', label: tx('class.card'), size: 'short', valid: validCard },
+      { key: 'to', type: 'select', label: tx('class.to'), options: classOptions, valid: validKey(model.classes) },
+      { key: 'label', type: 'text', label: tx('class.label'), size: 'grow' },
+    ],
+    create: newRelation,
+    onChange: changed,
+  });
+  const classes = new DiagramList({
+    items: model.classes,
+    empty: tx('class.noClasses'),
+    fields: () => [
+      { key: 'kind', type: 'select', label: tx('class.kind'), options: kindOptions },
+      { key: 'name', type: 'text', label: tx('class.name'), size: 'id', valid: (value, item) => CLASS_ID_REGEX.test(value) && !model.classes.some(other => other !== item && other.name === value) },
+      { key: 'bases', type: 'text', label: tx('class.bases'), size: 'grow', valid: value => value.split(',').map(base => base.trim()).every((base, i, all) => (all.length === 1 && !base) || CLASS_ID_REGEX.test(base)) },
+    ],
+    create: newClass,
+    onRemove: item => {
+      model.members.splice(0, model.members.length, ...model.members.filter(member => member.class !== item.key));
+      model.relations.splice(0, model.relations.length, ...model.relations.filter(relation => relation.from !== item.key && relation.to !== item.key));
+      members.render();
+      relations.render();
+    },
+    onChange: changed,
+  });
+  lists.push(classes, members, relations);
+
+  return _form([
+    _part(tx('class.classes'), classes, [{ label: tx('class.classItem'), create: newClass }]),
+    _part(tx('class.members'), members, [{ label: tx('class.memberItem'), create: () => newMember(model.members.at(-1)) }]),
+    _part(tx('class.relations'), relations, [{ label: tx('class.relation'), create: newRelation }]),
   ], lists);
 }
 

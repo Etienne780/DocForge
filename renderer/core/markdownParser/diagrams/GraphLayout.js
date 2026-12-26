@@ -1,10 +1,15 @@
 import { escapeHTML } from '@common/Common.js';
 import { px } from './DiagramCore.js';
 
-// ─── Graph layout (flow, state) ───────────────────────────────────────────────
+// ─── Graph layout (flow, state, er, class) ────────────────────────────────────
 // Nodes, edges and nested groups, laid out automatically in layers (renderGraph()). The model:
 //   root / groups: { name, parent, children: (node|group)[], isGroup: true, index, depth }
-//   nodes: { id, shape, lines, parent, index, title? }, edges: { from, to (node or group), style, start, end, lines, index }
+//   nodes: { id, shape, lines, parent, index, title?, table? (shape 'table'), className? }
+//   edges: { from, to (node or group), style, start, end (false, true = arrow or an END_KINDS name), lines, index,
+//     fromRow?, toRow? (row of a table to dock at, direction=right), startText?, endText? (texts at the ends) }
+// table: { kicker?, title, titleClass?, sections: { cells: { text, cls? }[] }[][] } - a box with a header and
+//   sections of rows, the cells of a row in aligned columns (er, class).
+// model.endRoom: true = the layers are far enough apart for the edge ends and the labels (er, class).
 // Every group is laid out on its own (its content as one block in the group around it), so no other node
 // can end up inside a group. In a group: back edges of cycles are turned around, the items get layers by
 // the longest path, edges over several layers get points in between, the order in the layers is sorted by
@@ -19,7 +24,7 @@ const SUB_INSET = 8;        // inner lines of a subprocess
 const DB_CAP = 7;           // height of the top / bottom ellipse of a database
 const GROUP_PADDING = 14;
 const ARROW = 9;
-const SELF_LOOP = 22;       // room right of a node with an edge to itself
+const SELF_LOOP = 22;       // room right of a node with an edge to itself (wider with end marks: ctx.loopWidth)
 const DUMMY_SIZE = 8;       // across size of a point of a long edge
 const PORT_SPREAD = 0.6;    // part of a side the ports of several edges spread over
 const START_SIZE = 18;      // circle of a start / end
@@ -27,6 +32,8 @@ const CHOICE_SIZE = 28;
 const BAR_LENGTH = 80;      // fork / join
 const BAR_THICKNESS = 6;
 const NOTE_FOLD = 8;
+const CELL_GAP = 12;        // between the columns of a table
+const END_TEXT = 6;         // texts at the edge ends: from the box / the line
 
 /** Hover key of a node or group. */
 export const graphKey = item => (item.isGroup ? `g${item.index}` : `n${item.index}`);
@@ -35,6 +42,8 @@ export const graphKey = item => (item.isGroup ? `g${item.index}` : `n${item.inde
 
 /** Node size from its text and shape (real px); also used by the tree diagram. */
 export function nodeSize(node, { measure, lineHeight, right }) {
+  if (node.shape === 'table')
+    return tableSize(node, measure, lineHeight);
   if (node.shape === 'start' || node.shape === 'end')
     return { w: START_SIZE, h: START_SIZE };
   if (node.shape === 'choice')
@@ -60,6 +69,34 @@ export function nodeSize(node, { measure, lineHeight, right }) {
   return { w: Math.round(w), h: Math.round(h) };
 }
 
+/** Size of a table node; sets table.columns (widths) and table.rowMiddles (y of each row from the top). */
+function tableSize(node, measure, lineHeight) {
+  const { table } = node;
+  const columns = [];
+  for (const row of table.sections.flat()) {
+    row.cells.forEach((cell, i) => {
+      columns[i] = Math.max(columns[i] ?? 0, measure(cell.text));
+    });
+  }
+  const cellsWidth = columns.reduce((sum, w) => sum + w, 0) + Math.max(0, columns.length - 1) * CELL_GAP;
+  const titleWidth = Math.max(measure(table.title) * 1.08, table.kicker ? measure(table.kicker) : 0);
+  let y = (table.kicker ? 2 : 1) * lineHeight + PAD_Y * 2;
+  table.headHeight = y;
+  table.rowMiddles = [];
+  table.sectionTops = [];
+  for (const rows of table.sections) {
+    table.sectionTops.push(y);
+    y += rows.length ? PAD_Y / 2 : PAD_Y;
+    for (let i = 0; i < rows.length; i++) {
+      table.rowMiddles.push(y + lineHeight / 2);
+      y += lineHeight;
+    }
+    y += rows.length ? PAD_Y / 2 : 0;
+  }
+  table.columns = columns;
+  return { w: Math.round(Math.max(MIN_NODE_WIDTH, titleWidth, cellsWidth) + PAD_X * 2), h: Math.round(y) };
+}
+
 /**
  * Lays out the content of a group (recursively its groups first).
  * @returns {{ w: number, h: number }} real size of the group (with padding + title, none for the root)
@@ -71,7 +108,7 @@ function layoutGroup(group, model, ctx) {
   // items of this level
   const items = group.children.map((child, order) => {
     const size = child.isGroup ? layoutGroup(child, model, ctx) : child.size;
-    const extra = !child.isGroup && child.selfLoop ? SELF_LOOP * 2 : 0;
+    const extra = !child.isGroup && child.selfLoop ? ctx.loopWidth * 2 : 0;
     const abstract = toAbstract(size);
     return { ref: child, order, along: abstract.along, across: abstract.across + (right ? 0 : extra), alongExtra: right ? extra : 0 };
   });
@@ -339,11 +376,61 @@ function arrival(points, mode, right) {
 
 /** Filled arrow head with the tip at (x, y), pointing in dir. */
 function arrowHead({ x, y }, dir) {
-  const bx = x - dir.x * ARROW;
-  const by = y - dir.y * ARROW;
-  const nx = -dir.y * 4.5;
-  const ny = dir.x * 4.5;
-  return `<path class="dg-flow-head" d="M${px(x)} ${px(y)} L${px(bx + nx)} ${px(by + ny)} L${px(bx - nx)} ${px(by - ny)} z"/>`;
+  return endMark('arrow', { x, y }, dir);
+}
+
+/**
+ * Kinds of edge ends and how far the line stops before the box:
+ * arrow (filled), open (open arrow), triangle (hollow: inheritance), diamond / diamondOpen (composition / aggregation),
+ * crow's feet one (||), zeroOne (o|), many (<), zeroMany (o<), oneMany (|<).
+ */
+export const END_KINDS = { arrow: ARROW - 1, open: 0, triangle: 13, diamond: 18, diamondOpen: 18, one: 0, zeroOne: 0, many: 0, zeroMany: 0, oneMany: 0 };
+
+/** SVG of an edge end with the tip at the box, pointing in dir (into the box). */
+function endMark(kind, { x, y }, dir) {
+  // point `a` back along the line and `n` across it
+  const at = (a, n) => `${px(x - dir.x * a - dir.y * n)} ${px(y - dir.y * a + dir.x * n)}`;
+  const bar = a => `M${at(a, -6)} L${at(a, 6)}`;
+  const foot = `M${at(0, -7)} L${at(12, 0)} L${at(0, 7)} M${at(0, 0)} L${at(12, 0)}`;
+  switch (kind) {
+    case 'open':
+      return `<path class="dg-flow-end" d="M${at(ARROW, -4.5)} L${at(0, 0)} L${at(ARROW, 4.5)}"/>`;
+    case 'triangle':
+      return `<path class="dg-flow-head dg-flow-head--open" d="M${at(0, 0)} L${at(13, -7)} L${at(13, 7)} z"/>`;
+    case 'diamond':
+    case 'diamondOpen':
+      return `<path class="dg-flow-head${kind === 'diamondOpen' ? ' dg-flow-head--open' : ''}" d="M${at(0, 0)} L${at(9, -5.5)} L${at(18, 0)} L${at(9, 5.5)} z"/>`;
+    case 'one':
+      return `<path class="dg-flow-end" d="${bar(6)} ${bar(11)}"/>`;
+    case 'zeroOne':
+      return `<path class="dg-flow-end" d="${bar(6)}"/><circle class="dg-flow-head dg-flow-head--open" cx="${px(x - dir.x * 15)}" cy="${px(y - dir.y * 15)}" r="3.5"/>`;
+    case 'many':
+      return `<path class="dg-flow-end" d="${foot}"/>`;
+    case 'zeroMany':
+      return `<path class="dg-flow-end" d="${foot}"/><circle class="dg-flow-head dg-flow-head--open" cx="${px(x - dir.x * 16)}" cy="${px(y - dir.y * 16)}" r="3.5"/>`;
+    case 'oneMany':
+      return `<path class="dg-flow-end" d="${foot} ${bar(15)}"/>`;
+    default: {
+      const bx = x - dir.x * ARROW;
+      const by = y - dir.y * ARROW;
+      const nx = -dir.y * 4.5;
+      const ny = dir.x * 4.5;
+      return `<path class="dg-flow-head" d="M${px(x)} ${px(y)} L${px(bx + nx)} ${px(by + ny)} L${px(bx - nx)} ${px(by - ny)} z"/>`;
+    }
+  }
+}
+
+const endKind = value => (value === true ? 'arrow' : value);
+
+/** Text at an edge end (cardinality), beside the line near the box. */
+function endText(text, tip, dir, { measure, fontSize }) {
+  const along = END_TEXT + 12;
+  const width = measure(text);
+  // to the side of the line: right of a vertical line, above a horizontal one
+  const vertical = Math.abs(dir.y) > Math.abs(dir.x);
+  const x = tip.x - dir.x * along + (vertical ? END_TEXT + width / 2 : 0);
+  const y = tip.y - dir.y * along + (vertical ? fontSize * 0.35 : -END_TEXT);
+  return `<text class="dg-flow-end-text" x="${px(x)}" y="${px(y)}">${escapeHTML(text)}</text>`;
 }
 
 // ─── Render ───────────────────────────────────────────────────────────────────
@@ -352,6 +439,8 @@ function arrowHead({ x, y }, dir) {
  * A node at node.box; also used by the tree diagram, which sets `of` (hover keys) and `className` itself.
  */
 export function renderNode(node, { lineHeight, fontSize }) {
+  if (node.shape === 'table')
+    return renderTable(node, { lineHeight, fontSize });
   const { x, y, w, h } = node.box;
   const cx = x + w / 2;
   const cy = y + h / 2;
@@ -393,6 +482,43 @@ export function renderNode(node, { lineHeight, fontSize }) {
   return `<g class="dg-flow-node dg-flow-node--${node.shape}${node.className ? ` ${node.className}` : ''}" data-dg-key="n${node.index}"${of}>${title}${shape}${texts}</g>`;
 }
 
+/** A table node: header (kicker, title), sections with lines between, cells in columns. */
+function renderTable(node, { lineHeight, fontSize }) {
+  const { x, y, w, h } = node.box;
+  const { table } = node;
+  const head = table.headHeight;
+  const parts = [`<rect x="${px(x)}" y="${px(y)}" width="${w}" height="${h}" rx="4"/>`,
+    `<path class="dg-table-head" d="M${px(x + 0.5)} ${px(y + head)} V${px(y + 4)} Q${px(x + 0.5)} ${px(y + 0.5)} ${px(x + 4)} ${px(y + 0.5)} H${px(x + w - 4)} Q${px(x + w - 0.5)} ${px(y + 0.5)} ${px(x + w - 0.5)} ${px(y + 4)} V${px(y + head)} z"/>`];
+  const text = (line, row) => y + PAD_Y + row * lineHeight + lineHeight / 2 + fontSize * 0.35;
+  if (table.kicker)
+    parts.push(`<text class="dg-table-kicker" x="${px(x + w / 2)}" y="${px(text(0, 0))}" font-size="${px(fontSize * 0.85)}">${escapeHTML(table.kicker)}</text>`);
+  parts.push(`<text class="dg-table-title${table.titleClass ? ` ${table.titleClass}` : ''}" x="${px(x + w / 2)}" y="${px(text(0, table.kicker ? 1 : 0))}">${escapeHTML(table.title)}</text>`);
+  let row = 0;
+  table.sections.forEach((rows, s) => {
+    const top = y + table.sectionTops[s];
+    parts.push(`<path class="dg-flow-detail" d="M${px(x)} ${px(top)} H${px(x + w)}"/>`);
+    for (const { cells } of rows) {
+      const middle = y + table.rowMiddles[row++];
+      let cx = x + PAD_X;
+      cells.forEach((cell, i) => {
+        if (cell.text)
+          parts.push(`<text class="dg-table-cell${cell.cls ? ` ${cell.cls}` : ''}" x="${px(cx)}" y="${px(middle + fontSize * 0.35)}">${escapeHTML(cell.text)}</text>`);
+        cx += table.columns[i] + CELL_GAP;
+      });
+    }
+  });
+  const of = node.of ? ` data-dg-of="${node.of}"` : '';
+  const tip = node.title ? `<title>${escapeHTML(node.title)}</title>` : '';
+  return `<g class="dg-flow-node dg-flow-node--table${node.className ? ` ${node.className}` : ''}" data-dg-key="n${node.index}"${of}>${tip}${parts.join('')}</g>`;
+}
+
+/** Port at a table row (direction=right only), null if the edge end doesn't dock at a row. */
+function rowPort(node, row, side, right) {
+  if (!right || row === null || row === undefined || !node.table?.rowMiddles || node.table.rowMiddles[row] === undefined)
+    return null;
+  return { x: side === 'start' ? node.box.x : node.box.x + node.box.w, y: node.box.y + node.table.rowMiddles[row] };
+}
+
 /**
  * SVG of a graph model (see the top of the file).
  * Properties: direction=down|right, edges=ortho|curved|straight, spacing=N (px between the nodes).
@@ -413,6 +539,7 @@ export function renderGraph(model, props, env) {
     measure,
     lineHeight,
     titleHeight: Math.round(fontSize * 1.6),
+    loopWidth: model.endRoom ? 36 : SELF_LOOP,
   };
 
   for (const edge of edges) {
@@ -421,6 +548,14 @@ export function renderGraph(model, props, env) {
   }
   for (const node of nodes.values())
     node.size = nodeSize(node, ctx);
+  if (model.endRoom) {
+    const endSize = (kind, text) => Math.max(kind ? END_KINDS[endKind(kind)] + 14 : 0, text ? (right ? measure(text) : lineHeight) + END_TEXT + 14 : 0);
+    const ends = Math.max(0, ...edges.flatMap(edge => [endSize(edge.start, edge.startText), endSize(edge.end, edge.endText)]));
+    const label = Math.max(0, ...edges.map(edge => (right ? Math.max(0, ...edge.lines.map(line => measure(line))) + 8 : edge.lines.length * lineHeight)));
+    // a loop of a node to itself reaches into the gap with its label
+    const loop = Math.max(0, ...edges.filter(edge => edge.from === edge.to).map(edge => ctx.loopWidth + 8 + Math.max(0, ...edge.lines.map(line => measure(line)))));
+    ctx.layerGap = Math.max(ctx.layerGap, Math.round(ends * 2 + label + 8), right ? Math.round(loop + label + 8) : 0);
+  }
 
   const size = layoutGroup(root, model, ctx);
   placeGroup(root, 0, 0, size, ctx);
@@ -457,6 +592,9 @@ export function renderGraph(model, props, env) {
     const towardFrom = route.inner[0] ?? center(route.edge.to.box);
     const towardTo = route.inner[route.inner.length - 1] ?? center(route.edge.from.box);
     const add = (node, side, entry) => {
+      // docked at a row: no share of the side
+      if (rowPort(node, entry.end === 'from' ? route.edge.fromRow : route.edge.toRow, side, right))
+        return;
       if (!sides.has(node))
         sides.set(node, { start: [], end: [] });
       sides.get(node)[side].push(entry);
@@ -479,19 +617,20 @@ export function renderGraph(model, props, env) {
   const labelParts = [];
   for (const route of routes) {
     const { edge } = route;
-    let start = port(edge.from.box, route.fromSide, route.fromOffset ?? 0, right);
-    let end = port(edge.to.box, route.toSide, route.toOffset ?? 0, right);
+    const tail = rowPort(edge.from, edge.fromRow, route.fromSide, right) ?? port(edge.from.box, route.fromSide, route.fromOffset ?? 0, right);
+    const tip = rowPort(edge.to, edge.toRow, route.toSide, right) ?? port(edge.to.box, route.toSide, route.toOffset ?? 0, right);
+    let start = tail;
+    let end = tip;
     const points = [start, ...route.inner, end];
     const endDir = arrival(points, mode, right);
     const startDir = arrival([...points].reverse(), mode, right);
     if (edge.end)
-      points[points.length - 1] = end = { x: end.x - endDir.x * (ARROW - 1), y: end.y - endDir.y * (ARROW - 1) };
+      points[points.length - 1] = end = { x: end.x - endDir.x * END_KINDS[endKind(edge.end)], y: end.y - endDir.y * END_KINDS[endKind(edge.end)] };
     if (edge.start)
-      points[0] = start = { x: start.x - startDir.x * (ARROW - 1), y: start.y - startDir.y * (ARROW - 1) };
+      points[0] = start = { x: start.x - startDir.x * END_KINDS[endKind(edge.start)], y: start.y - startDir.y * END_KINDS[endKind(edge.start)] };
     const d = edgePath(points, mode, right);
-    const tip = port(edge.to.box, route.toSide, route.toOffset ?? 0, right);
-    const tail = port(edge.from.box, route.fromSide, route.fromOffset ?? 0, right);
-    const heads = (edge.end ? arrowHead(tip, endDir) : '') + (edge.start ? arrowHead(tail, startDir) : '');
+    const heads = (edge.end ? endMark(endKind(edge.end), tip, endDir) : '') + (edge.start ? endMark(endKind(edge.start), tail, startDir) : '')
+      + (edge.endText ? endText(edge.endText, tip, endDir, ctx) : '') + (edge.startText ? endText(edge.startText, tail, startDir, ctx) : '');
     edgeParts.push(`<g class="dg-flow-edge dg-flow-edge--${edge.style}" data-dg-key="e${edge.index}" data-dg-of="${graphKey(edge.from)} ${graphKey(edge.to)}">`
       + `<path class="dg-flow-hit" d="${d}"/><path class="dg-flow-line" d="${d}"/>${heads}</g>`);
 
@@ -509,13 +648,17 @@ export function renderGraph(model, props, env) {
     if (edge.from !== edge.to)
       continue;
     const { x, y, w, h } = edge.from.box;
-    const top = y + h * 0.3;
-    const bottom = y + h * 0.7;
-    const d = `M${px(x + w)} ${px(top)} h${SELF_LOOP} V${px(bottom)} H${px(x + w + ARROW - 1)}`;
+    // with end marks: high up, clear of the edges in the middle of the side
+    const top = model.endRoom ? y + 8 : y + h * 0.3;
+    const bottom = model.endRoom ? y + Math.max(h * 0.4, 30) : y + h * 0.7;
+    const inset = end => (end ? END_KINDS[endKind(end)] : 0);
+    const d = `M${px(x + w + inset(edge.start))} ${px(top)} H${px(x + w + ctx.loopWidth)} V${px(bottom)} H${px(x + w + inset(edge.end))}`;
+    const marks = (edge.end ? endMark(endKind(edge.end), { x: x + w, y: bottom }, { x: -1, y: 0 }) : '')
+      + (edge.start ? endMark(endKind(edge.start), { x: x + w, y: top }, { x: -1, y: 0 }) : '');
     edgeParts.push(`<g class="dg-flow-edge dg-flow-edge--${edge.style}" data-dg-key="e${edge.index}" data-dg-of="${graphKey(edge.from)}">`
-      + `<path class="dg-flow-hit" d="${d}"/><path class="dg-flow-line" d="${d}"/>${edge.end ? arrowHead({ x: x + w, y: bottom }, { x: -1, y: 0 }) : ''}</g>`);
+      + `<path class="dg-flow-hit" d="${d}"/><path class="dg-flow-line" d="${d}"/>${marks}</g>`);
     if (edge.lines.length)
-      labelParts.push(renderLabel(edge, { x: x + w + SELF_LOOP + 4 + Math.max(...edge.lines.map(l => measure(l))) / 2, y: (top + bottom) / 2 }, ctx, fontSize));
+      labelParts.push(renderLabel(edge, { x: x + w + ctx.loopWidth + 4 + Math.max(...edge.lines.map(l => measure(l))) / 2, y: (top + bottom) / 2 }, ctx, fontSize));
   }
 
   // groups: outer ones first
@@ -534,7 +677,7 @@ export function renderGraph(model, props, env) {
 
   // bounds (self loops / labels can reach out of the layout)
   const extraRight = Math.max(0, ...edges.filter(e => e.from === e.to).map(e =>
-    e.from.box.x + e.from.box.w + SELF_LOOP + 8 + (e.lines.length ? Math.max(...e.lines.map(l => measure(l))) + 8 : 0) - size.w));
+    e.from.box.x + e.from.box.w + ctx.loopWidth + 8 + (e.lines.length ? Math.max(...e.lines.map(l => measure(l))) + 8 : 0) - size.w));
   const W = Math.ceil(size.w + extraRight + 2);
   const H = Math.ceil(size.h + 2);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 ${W} ${H}" width="${W}" height="${H}" role="img">`

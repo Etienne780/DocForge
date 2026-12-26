@@ -10,7 +10,7 @@
 //    code properties (copy, numbers, label, indent), inline highlighted code
 //  - Sections (::: Title ... :::): collapsed / open, nested, unclosed, stray close
 //  - Lists (bullets, check marks, auto numbers), footnotes, trees, toc styles
-//  - Diagrams (memory, sequence, flow, state, chart, scatter, timeline, gantt, tree, sankey) with every property and error cases
+//  - Diagrams (memory, sequence, flow, state, chart, scatter, timeline, gantt, tree, sankey, er, class) with every property and error cases
 //  - Assets + embeds (image, text, card, clip, fit, float, inline, missing, remote)
 //  - Tags: project list, regions (nested, inline, invalid), node conditions
 //  - Export profiles (every format, scope and split)
@@ -929,6 +929,98 @@ C -> D: 1
 C -> E: 2
 \`\`\`
 
+## ER
+
+{notation=crow types=on fields=all direction=right}
+\`\`\`diagram:er
+# comment
+Customer {
+  id     int   PK
+  name   text  "Full name"
+  email  text  UK
+}
+Order {
+  id          int   PK
+  customerId  int   FK
+  total       num
+}
+Item {
+  id       int   PK
+  order_id int   FK
+  sku      text
+}
+Customer 1--* Order: places
+Order 1--1..* Item
+Customer 0..1--0..* Customer: refers
+Order.total 1--0..1 Invoice.amount
+\`\`\`
+
+{notation=uml types=off fields=keys direction=down}
+\`\`\`diagram:er
+A {
+  id   int  PK
+  bId  int  FK
+  x    text
+}
+B {
+  id  int  PK
+}
+A *--1 B: belongs to
+\`\`\`
+
+{fields=none}
+\`\`\`diagram:er
+A {
+  id  int  PK
+}
+A 1--* B
+\`\`\`
+
+## Class
+
+{direction=down members=all}
+\`\`\`diagram:class
+# comment
+interface Shape {
+  + area(): number
+}
+abstract class Base : Shape {
+  # id: string
+  # a comment inside
+  ~ pkg
+  + static count: int
+  + abstract draw()
+}
+class Circle : Base {
+  - radius: number
+  + area(): number
+}
+class Empty
+enum Color {
+  RED
+  GREEN
+}
+Canvas "1" *-- "*" Shape: contains
+Canvas o-- Color
+Circle ..> Color: uses
+Logger <-- Canvas
+Square --|> Base
+Thing -- Other: links
+Thing .. Other
+Child <|.. Shape
+\`\`\`
+
+{direction=right members=public}
+\`\`\`diagram:class
+class A {
+  + pub
+  - priv
+  # prot: int
+}
+A --o B
+B --* C
+\`\`\`
+
 ## Errors
 
 \`\`\`diagram:memory
@@ -1041,6 +1133,43 @@ A -> E: lots
 A -> B: 1
 \`\`\`
 
+\`\`\`diagram:er
+T {
+  id int PK "a" extra
+  id int
+  two words more
+}
+T {
+}
+T 2--* U
+T 1--* Missing
+T.nope 1--1 T
+U {
+  open
+\`\`\`
+
+{notation=chen fields=some types=maybe}
+\`\`\`diagram:er
+T {
+}
+\`\`\`
+
+\`\`\`diagram:class
+class A {
+}
+class A
+A <|-- A
+A <=> B
+nonsense
+class Open {
+  + x
+\`\`\`
+
+{members=private direction=left}
+\`\`\`diagram:class
+class A
+\`\`\`
+
 \`\`\`diagram:chart
 series A, B color=9 layer=x
 series again
@@ -1092,6 +1221,12 @@ Empty:
 \`\`\`
 
 \`\`\`diagram:sankey
+\`\`\`
+
+\`\`\`diagram:er
+\`\`\`
+
+\`\`\`diagram:class
 \`\`\`
 
 Unknown type (normal code block):

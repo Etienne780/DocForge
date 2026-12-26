@@ -293,6 +293,79 @@ export default {
       de: '{from} -> {to} schließt einen Kreis, der Fluss wird weggelassen.'
     },
 
+    erEmpty: {
+      en: 'No tables yet. A table: name {, one field per line (name type PK), }',
+      de: 'Noch keine Tabellen. Eine Tabelle: Name {, ein Feld pro Zeile (Name Typ PK), }'
+    },
+
+    erLine: {
+      en: 'Not readable. Expected: Table {, } or a relation like User 1--* Post: label',
+      de: 'Nicht lesbar. Erwartet: Tabelle {, } oder eine Beziehung wie User 1--* Post: Text'
+    },
+
+    erField: {
+      en: 'Not a field. Expected: name [type] [PK] [FK] [UK] ["note"]',
+      de: 'Kein Feld. Erwartet: Name [Typ] [PK] [FK] [UK] ["Notiz"]'
+    },
+
+    erFieldTwice: {
+      vars: ['name', 'table'],
+      en: 'The table {table} already has a field {name}.',
+      de: 'Die Tabelle {table} hat schon ein Feld {name}.'
+    },
+
+    erTwice: {
+      vars: ['name'],
+      en: 'The table {name} is declared twice, the fields are joined.',
+      de: 'Die Tabelle {name} ist zweimal angelegt, die Felder werden zusammengefasst.'
+    },
+
+    erOpen: {
+      vars: ['name'],
+      en: 'The table {name} has no }, it ends after the last line.',
+      de: 'Die Tabelle {name} hat kein }, sie endet nach der letzten Zeile.'
+    },
+
+    erUnknown: {
+      vars: ['name'],
+      en: 'There is no table {name}, it is drawn empty.',
+      de: 'Es gibt keine Tabelle {name}, sie wird leer gezeichnet.'
+    },
+
+    erUnknownField: {
+      vars: ['name'],
+      en: 'There is no field {name}, the line docks at the table.',
+      de: 'Es gibt kein Feld {name}, die Linie dockt an der Tabelle an.'
+    },
+
+    classEmpty: {
+      en: 'No classes yet. A class: class Name {, one member per line (+ name: type), }',
+      de: 'Noch keine Klassen. Eine Klasse: class Name {, ein Mitglied pro Zeile (+ name: Typ), }'
+    },
+
+    classLine: {
+      en: 'Not readable. Expected: class / interface / enum Name [: Base] [{], } or a relation like A <|-- B: label',
+      de: 'Nicht lesbar. Erwartet: class / interface / enum Name [: Basis] [{], } oder eine Beziehung wie A <|-- B: Text'
+    },
+
+    classTwice: {
+      vars: ['name'],
+      en: 'The class {name} is declared twice, the members are joined.',
+      de: 'Die Klasse {name} ist zweimal angelegt, die Mitglieder werden zusammengefasst.'
+    },
+
+    classOpen: {
+      vars: ['name'],
+      en: 'The class {name} has no }, it ends after the last line.',
+      de: 'Die Klasse {name} hat kein }, sie endet nach der letzten Zeile.'
+    },
+
+    classSelf: {
+      vars: ['name'],
+      en: '{name} relates to itself.',
+      de: '{name} bezieht sich auf sich selbst.'
+    },
+
     chartEmpty: {
       en: 'No values yet. One category per line, e.g. Startup: 120, 340',
       de: 'Noch keine Werte. Eine Kategorie pro Zeile, z. B. Startup: 120, 340'
