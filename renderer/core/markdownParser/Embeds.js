@@ -67,6 +67,20 @@ export function resolveEmbedTarget(raw, project) {
 }
 
 /**
+ * Preview type of an embed as written, null if its target isn't found (an unknown asset or path).
+ * @param {string} rawTarget - as in the Markdown (<> and escapes included)
+ * @param {Object} props
+ * @param {Object} project
+ * @returns {import('./EmbedTypes.js').EmbedType|null}
+ */
+export function resolveEmbedSourceType(rawTarget, props, project) {
+  const target = resolveEmbedTarget(unescapeText(rawTarget), project);
+  if (target.kind === 'other' || (target.kind === 'asset' && !target.asset))
+    return null;
+  return resolveEmbedType(target, props, { project });
+}
+
+/**
  * Assets of an export file (`project.exportAssets`, see ExportHelper), else the cache of the
  * open project (also for its copies, they share its session), none for other projects.
  */

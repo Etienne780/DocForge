@@ -3,7 +3,7 @@ import { isCheckedBoxActive } from '@common/UIUtils.js';
 import { settingRowHTML, settingGroupHTML, checkRowHTML } from '@common/SettingRows.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getCurrentTheme } from '@data/DocThemeManager.js';
-import { checkDiagram, getDiagramEdit, getDiagramTypes, DIAGRAM_PREFIX } from '@core/markdownParser/diagrams/Diagrams.js';
+import { checkDiagram, getDiagramEdit, getDiagramTypes, getDiagramProperties, DIAGRAM_PREFIX } from '@core/markdownParser/diagrams/Diagrams.js';
 import { formatStructureProperties } from '../EditorStructures.js';
 import { createDiagramTypeForm } from './DiagramForms.js';
 import { t } from '@core/i18n/I18n.js';
@@ -204,9 +204,10 @@ function _readProperties(modal, state) {
   }
 }
 
-/** field.when(props): the field only makes sense for some values of the others (e.g. donut only for type=pie). */
+/** `when(props)` of the registered property (DiagramProperty): the field only makes sense for some values of the others. */
 function _isShown(field, state) {
-  return !field.when || field.when(state.props);
+  const when = getDiagramProperties(state.typeId).find(property => property.name === field.name)?.when;
+  return !when || when(state.props);
 }
 
 /** Shows only the fields that make sense with the current properties. */

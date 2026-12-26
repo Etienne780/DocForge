@@ -859,6 +859,12 @@ Only: 1
 Two: 2
 \`\`\`
 
+{type=bar stacked donut=55 curve=smooth ds}
+\`\`\`diagram:chart
+series A, B
+Row: 1, 2
+\`\`\`
+
 Empty:
 
 \`\`\`diagram:memory

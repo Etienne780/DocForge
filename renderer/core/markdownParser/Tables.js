@@ -2,6 +2,9 @@
 
 // No style attributes: the app's CSP (style-src) blocks them in the preview.
 // align/line become classes, width the html width attribute (px or %).
+/** Properties of a table and of its col / row / cell entries, as read below (PropertyCheck.js). */
+export const TABLE_PROPS = Object.freeze(['striped', 'hover']);
+export const TABLE_TARGET_PROPS = Object.freeze({ col: ['hl', 'align', 'width', 'line'], row: ['hl', 'line'], cell: ['hl', 'align'] });
 export const TABLE_HOVER_TYPES = ['cell', 'row', 'col'];
 export const TABLE_STRIPE_TYPES = ['row', 'col'];
 export const TABLE_ALIGNS = ['left', 'center', 'right'];

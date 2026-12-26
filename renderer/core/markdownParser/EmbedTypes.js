@@ -4,6 +4,7 @@
 import { escapeHTML, clamp } from '@common/Common.js';
 import { IMAGE_MIME_TYPES, TEXT_MIME_TYPES } from '@core/MimeTypes.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
+import { t, hasString } from '@core/i18n/I18n.js';
 import { renderCodeExcerpt } from './CodeBlocks.js';
 
 /**
@@ -80,6 +81,12 @@ export function resolveEmbedType(target, props, ctx) {
   if (chosen)
     return chosen;
   return _types.find(t => t.id !== EMBED_CARD_TYPE && t.matches(target, ctx)) ?? getEmbedType(EMBED_CARD_TYPE);
+}
+
+/** Name of a preview type for the UI, its id for types without a text. */
+export function getEmbedTypeLabel(id) {
+  const key = `common.embedTypes.${id}`;
+  return hasString(key) ? t(key) : id;
 }
 
 /** Properties of an embed that its type uses (common + own). */

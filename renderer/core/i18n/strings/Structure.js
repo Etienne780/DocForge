@@ -10,6 +10,46 @@ export default {
     de: 'Übernehmen'
   },
 
+  // console warnings of PropertyCheck.js
+  problems: {
+    unknown: {
+      vars: ['name', 'element'],
+      en: '{name} is not a property of {element} and has no effect.',
+      de: '{name} ist keine Eigenschaft von {element} und hat keine Wirkung.'
+    },
+    unknownSimilar: {
+      vars: ['name', 'element', 'similar'],
+      en: '{name} is not a property of {element}. Did you mean {similar}?',
+      de: '{name} ist keine Eigenschaft von {element}. Meintest du {similar}?'
+    },
+    embedUnused: {
+      vars: ['name', 'type'],
+      en: '{name} has no effect for an embed shown as {type}.',
+      de: '{name} hat bei einer Einbettung, die als {type} angezeigt wird, keine Wirkung.'
+    },
+    noElement: {
+      en: 'This property block is not directly above an element with properties and has no effect.',
+      de: 'Dieser Eigenschafts-Block steht nicht direkt über einem Element mit Eigenschaften und hat keine Wirkung.'
+    },
+    targets: {
+      en: 'col / row / cell entries only work for tables.',
+      de: 'col / row / cell-Einträge gibt es nur bei Tabellen.'
+    },
+    elements: {
+      code: { en: 'code blocks', de: 'Code-Blöcken' },
+      tree: { en: 'trees', de: 'Bäumen' },
+      table: { en: 'tables', de: 'Tabellen' },
+      col: { en: 'table columns', de: 'Tabellenspalten' },
+      row: { en: 'table rows', de: 'Tabellenzeilen' },
+      cell: { en: 'table cells', de: 'Tabellenzellen' },
+      toc: { en: 'tables of contents', de: 'Inhaltsverzeichnissen' },
+      list: { en: 'lists', de: 'Listen' },
+      section: { en: 'sections', de: 'Abschnitten' },
+      embed: { en: 'embeds', de: 'Einbettungen' },
+      inlineCode: { en: 'inline code', de: 'Inline-Code' },
+    },
+  },
+
   titles: {
 
     table: {

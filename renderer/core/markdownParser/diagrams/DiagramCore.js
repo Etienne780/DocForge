@@ -3,6 +3,7 @@ import { t } from '@core/i18n/I18n.js';
 import { getThemeValue } from '@data/DocThemeManager.js';
 import { getBodyFontStack } from '@core/htmlBuilder/ThemeFonts.js';
 import { getWarningIcon } from '@ui/Icon.js';
+import { findSimilarName } from '../Properties.js';
 
 // ─── Diagrams (```diagram:<type>) ─────────────────────────────────────────────
 // Every type registers itself (registerDiagramType) and turns the block text into an
@@ -15,6 +16,8 @@ import { getWarningIcon } from '@ui/Icon.js';
  * @property {string}   name
  * @property {string[]} [values]   - values for the completion
  * @property {boolean}  [hasValue] - takes a free value (name=)
+ * @property {(props: Object) => boolean} [when] - only has an effect with these properties (e.g. donut only for type=pie):
+ *   otherwise a warning, and the diagram editor hides the field
  */
 
 /**
@@ -173,11 +176,27 @@ export function renderDiagramBlock(block, ctx) {
 
 function _render(type, code, props, env) {
   try {
-    return type.render(code, props, env);
+    const result = type.render(code, props, env);
+    return { ...result, errors: [...result.errors, ..._propertyWarnings(type, props)] };
   } catch (error) {
     console.error(`[Diagrams] ${type.id} failed:`, error);
     return { svg: null, errors: [{ line: 0, key: 'failed' }] };
   }
+}
+
+/** Warnings for set properties without effect: unknown ones and those whose `when` is false. */
+function _propertyWarnings(type, props) {
+  const known = new Map([...DIAGRAM_COMMON_PROPERTIES, ...type.properties].map(property => [property.name, property]));
+  return Object.keys(props).flatMap(name => {
+    const property = known.get(name);
+    if (!property) {
+      const similar = findSimilarName(name, [...known.keys()]);
+      return [similar
+        ? { line: 0, key: 'propUnknownSimilar', vars: { name, similar }, severity: 'warning' }
+        : { line: 0, key: 'propUnknown', vars: { name }, severity: 'warning' }];
+    }
+    return property.when && !property.when(props) ? [{ line: 0, key: 'propUnused', vars: { name }, severity: 'warning' }] : [];
+  });
 }
 
 /**

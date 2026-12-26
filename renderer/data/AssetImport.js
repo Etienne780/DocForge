@@ -7,7 +7,7 @@
 // preview type and the meta of that type (image: { width, height }, text: { lang }).
 
 import { eventBus } from '@core/EventBus.js';
-import { t, hasString, getUiLanguage } from '@core/i18n/I18n.js';
+import { t, getUiLanguage } from '@core/i18n/I18n.js';
 import { getMimeTypeByFileName, getExtensionByMimeType } from '@core/MimeTypes.js';
 import { getFileExtension } from '@core/Path.js';
 import { resolveEmbedType } from '@core/markdownParser/MarkdownParser.js';
@@ -106,11 +106,7 @@ export function detectAssetPreviewType(project, { name, mime }) {
   return resolveEmbedType(target, {}, { project }).id;
 }
 
-/** Name of a preview type for the UI, its id for types without a text. */
-export function getEmbedTypeLabel(id) {
-  const key = `common.embedTypes.${id}`;
-  return hasString(key) ? t(key) : id;
-}
+export { getEmbedTypeLabel } from '@core/markdownParser/EmbedTypes.js';
 
 /** Syntax definition name of a text file from its extension, null if none fits. */
 export function detectAssetLanguage(project, name) {

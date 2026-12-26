@@ -4,6 +4,9 @@
 // the end of the entry. Starts collapsed, the property `open` starts it open.
 // Rendered as <details>, so it toggles without script (preview and export).
 
+/** Properties of a ::: section, as read below (PropertyCheck.js). */
+export const SECTION_PROPS = Object.freeze(['open']);
+
 const SECTION_LINE_REGEX = /^[ \t]*:::(?!:)[ \t]*(.*?)[ \t]*$/;
 const SECTION_OPEN_PLACEHOLDER_REGEX = /^\x06S(\d+)\x06(.*)$/gm;
 const SECTION_CLOSE_PLACEHOLDER_REGEX = /^\x06E\x06$/gm;

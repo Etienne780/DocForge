@@ -1,5 +1,11 @@
 import { parsePropertyBlock } from '@core/markdownParser/MarkdownParser.js';
-import { getDiagramType, getDiagramTypeId } from '@core/markdownParser/diagrams/Diagrams.js';
+import {
+  FENCE_LINE_REGEX as FENCE_REGEX,
+  TABLE_LINE_REGEX as TABLE_REGEX,
+  SECTION_LINE_REGEX,
+  getFenceElementType,
+  getLineElementType,
+} from '@core/markdownParser/PropertyElements.js';
 
 /**
  * EditorStructures - finds the editable structure at the cursor (table, code block, tree block, diagram block,
@@ -16,15 +22,10 @@ import { getDiagramType, getDiagramTypeId } from '@core/markdownParser/diagrams/
  * @property {{ indent: string, title: string }} [section] - opening line of a section
  */
 
-const TABLE_REGEX = /^[ \t]*\|/;
-const TOC_REGEX = /^[ \t]*\[toc\][ \t]*$/i;
-const LIST_REGEX = /^[ \t]*[-*] /;
-const FENCE_REGEX = /^([ \t]*)(`{3,})([\w#+.-]+(?::[\w#+.-]+)?)?(.*)$/;
 const PROPERTY_LINE_REGEX = /^[ \t]*\{(.*)\}[ \t]*$/;
 const PROPERTY_OPEN_REGEX = /^[ \t]*\{[ \t]*$/;
 const PROPERTY_CLOSE_REGEX = /^[ \t]*\}[ \t]*$/;
 const BLANK_REGEX = /^[ \t]*$/;
-const SECTION_LINE_REGEX = /^([ \t]*):::(?!:)[ \t]*(.*?)[ \t]*$/;
 const MAX_SINGLE_LINE = 80;
 
 /**
@@ -312,10 +313,13 @@ function _structureAt(lines, lineIndex, inFence, knownProps) {
 
     const [, indent, ticks, lang = '', rest] = lines[start].match(FENCE_REGEX) ?? [];
     if (ticks) {
-      const type = lang.toLowerCase() === 'tree' ? 'tree' : getDiagramType(getDiagramTypeId(lang)) ? 'diagram' : 'code';
-      structure = { type, elementStart: start, elementEnd: end, fence: { indent, ticks, lang, rest } };
+      structure = { type: getFenceElementType(lang), elementStart: start, elementEnd: end, fence: { indent, ticks, lang, rest } };
     }
-  } else if (TABLE_REGEX.test(lines[lineIndex])) {
+    return _withProps(structure, lines, inFence, knownProps);
+  }
+
+  const type = getLineElementType(lines[lineIndex]);
+  if (type === 'table') {
     let start = lineIndex;
     while (start > 0 && TABLE_REGEX.test(lines[start - 1]) && !inFence(start - 1))
       start--;
@@ -323,9 +327,9 @@ function _structureAt(lines, lineIndex, inFence, knownProps) {
     while (end + 1 < lines.length && TABLE_REGEX.test(lines[end + 1]))
       end++;
     structure = { type: 'table', elementStart: start, elementEnd: end };
-  } else if (TOC_REGEX.test(lines[lineIndex])) {
+  } else if (type === 'toc') {
     structure = { type: 'toc', elementStart: lineIndex, elementEnd: lineIndex };
-  } else if (SECTION_LINE_REGEX.test(lines[lineIndex]) && lines[lineIndex].match(SECTION_LINE_REGEX)[2]) {
+  } else if (type === 'section') {
     const [, indent, title] = lines[lineIndex].match(SECTION_LINE_REGEX);
     structure = {
       type: 'section',
@@ -333,19 +337,24 @@ function _structureAt(lines, lineIndex, inFence, knownProps) {
       elementEnd: _sectionEnd(lines, lineIndex, inFence),
       section: { indent, title },
     };
-  } else if (LIST_REGEX.test(lines[lineIndex])) {
+  } else if (type === 'list') {
+    const isList = i => getLineElementType(lines[i]) === 'list';
     let start = lineIndex;
-    while (start > 0 && LIST_REGEX.test(lines[start - 1]) && !inFence(start - 1))
+    while (start > 0 && isList(start - 1) && !inFence(start - 1))
       start--;
     let end = lineIndex;
-    while (end + 1 < lines.length && LIST_REGEX.test(lines[end + 1]))
+    while (end + 1 < lines.length && isList(end + 1))
       end++;
     structure = { type: 'list', elementStart: start, elementEnd: end };
   }
 
+  return _withProps(structure, lines, inFence, knownProps);
+}
+
+/** Adds the property block (the given one or the one above) to a found structure. */
+function _withProps(structure, lines, inFence, knownProps) {
   if (!structure)
     return null;
-
   structure.props = knownProps ?? _propertyBlockAbove(lines, structure.elementStart, inFence);
   structure.firstLine = structure.props?.start ?? structure.elementStart;
   return structure;

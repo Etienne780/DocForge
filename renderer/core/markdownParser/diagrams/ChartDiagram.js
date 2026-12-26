@@ -743,26 +743,29 @@ function renderChart(code, props, env) {
   return { svg, errors };
 }
 
+// the chart type a property has an effect with (without type=: bar)
+const typeIs = (...types) => props => types.includes(props.type || 'bar');
+
 registerDiagramType({
   id: 'chart',
   properties: [
     { name: 'type', values: CHART_TYPES },
-    { name: 'orientation', values: ['vertical', 'horizontal'] },
-    { name: 'stacked', values: ['on', 'percent'] },
+    { name: 'orientation', values: ['vertical', 'horizontal'], when: typeIs('bar') },
+    { name: 'stacked', values: ['on', 'percent'], when: typeIs('bar', 'area') },
     { name: 'values', values: ['on', 'off', 'percent'] },
     { name: 'unit', values: ['ms', 's', 'MB', '%', '€'] },
-    { name: 'min', hasValue: true },
-    { name: 'max', hasValue: true },
+    { name: 'min', hasValue: true, when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
+    { name: 'max', hasValue: true, when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
     { name: 'format', values: ['full', 'short'] },
-    { name: 'grid', values: ['on', 'off'] },
-    { name: 'legend', values: ['bottom', 'right', 'off'] },
-    { name: 'height', values: ['200', '300', '400'] },
-    { name: 'points', values: ['on', 'off'] },
-    { name: 'curve', values: ['straight', 'smooth'] },
-    { name: 'donut', values: ['40', '55', '70'] },
-    { name: 'total' },
-    { name: 'sort', values: ['none', 'desc'] },
-    { name: 'others', values: ['2', '5', '10'] },
+    { name: 'grid', values: ['on', 'off'], when: typeIs('bar', 'line', 'area', 'radar') },
+    { name: 'legend', values: ['bottom', 'right', 'off'], when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
+    { name: 'height', values: ['200', '300', '400'], when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
+    { name: 'points', values: ['on', 'off'], when: typeIs('line', 'area') },
+    { name: 'curve', values: ['straight', 'smooth'], when: typeIs('line', 'area') },
+    { name: 'donut', values: ['40', '55', '70'], when: typeIs('pie') },
+    { name: 'total', when: typeIs('pie') },
+    { name: 'sort', values: ['none', 'desc'], when: typeIs('pie') },
+    { name: 'others', values: ['2', '5', '10'], when: typeIs('pie') },
   ],
   render: renderChart,
 });

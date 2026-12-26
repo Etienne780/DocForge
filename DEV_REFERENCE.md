@@ -2238,7 +2238,22 @@ Texts are plain UI texts (`t()`), the console escapes them.
 `startProblemChecks()` (while `DocConsole` is mounted) runs the checks of `CHECKS` (`source: content => problems`) over every
 entry of the project, 800 ms after the last change and only for entries whose content changed. New kind of problem that
 depends only on the text of an entry: add it to `CHECKS`. `diagram`: `findDiagramProblems()` (`diagrams/DiagramCheck.js`),
-new diagram types need nothing extra.
+new diagram types need nothing extra. `properties`: `findPropertyProblems()` (`markdownParser/PropertyCheck.js`) warns about
+properties without effect in property blocks (code, tree, table with its col / row / cell entries, `[toc]`, list, section,
+embed alone on its line) and in front of inline embeds / inline code: unknown names, col / row / cell entries outside tables,
+blocks above no element with properties. The known names come from the parser modules that read them (`CODE_BLOCK_PROPS` /
+`INLINE_CODE_PROPS` in `CodeBlocks.js`, `TREE_PROPS`, `TABLE_PROPS` / `TABLE_TARGET_PROPS`, `TOC_PROPS`, `LIST_PROPS`,
+`SECTION_PROPS`): a new property of an element goes into the list next to the code that reads it. `PropertyElements.js`
+joins them (`ELEMENT_PROPS`) and finds the element below a property block (`getFenceElementType(lang)`,
+`getLineElementType(line)`, line regexes); the property modal (`EditorStructures.js`) uses the same functions. Embeds are checked by their preview type (`resolveEmbedSourceType(rawTarget, props, project)` in `Embeds.js`,
+`getEmbedTypeProps()`): a property of another type gets `embedUnused` (`getEmbedTypeLabel()`, now in `EmbedTypes.js`, still
+re-exported by `@data/AssetImport.js`); without project or with a target that isn't found all embed properties count.
+Comments are read like the parser does (`markComments()` in `Properties.js`, also used by `removeMeta()`): `<!-- {...} -->`
+on its own lines is checked as a property block, other comments are skipped; problem lines are mapped back to the entry.
+The checks get `(content, project)`; `startProblemChecks()` checks again when the assets change. Diagram blocks are left to their type.
+`findSimilarName(name, candidates)` (`Properties.js`) gives the name probably meant (edit distance with swapped neighbours
+<= 1, from 5 characters <= 2, or a common run of at least 3 characters and 60 % of the shorter name); used by both checks
+(`unknownSimilar` / `propUnknownSimilar`).
 
 ### Find & Replace
 
@@ -2704,8 +2719,10 @@ missing, a unit after a number is ignored, `CHART_VALUE`). `type=` picks the dra
 labels that don't fit go outside with a leader), `radar` (>= 3 rows), `heatmap` (rows x series, `fill-opacity` by value,
 color of the first series with `color=`), `funnel` (first value per row). Series colors as with memory groups
 (`assignColors()`); overlapping areas (line/area, radar) are drawn by `layer=` then series order (`layerOrder()`); keys: series `s<i>` (bars, lines, legend), pie pieces `p<i>`, funnel steps `f<i>`. Classes
-`.dg-chart-*`, legend swatches solid (`.dg-legend-item--solid`). Diagram editor fields can depend on other properties:
-`when(props)` in a type's `propertyFields` hides the field (and drops its value), e.g. `donut` only for `type=pie`.
+`.dg-chart-*`, legend swatches solid (`.dg-legend-item--solid`). A registered property (`DiagramProperty`) can have
+`when(props)`: it only has an effect with these properties, e.g. `donut` only for `type=pie`. Set without effect it gets
+the warning `propUnused`, a property the type doesn't know `propUnknown` (both added to every render result by `DiagramCore._render()`), and the diagram editor hides its field
+(and drops its value).
 Neighbouring fields with the same `range` (e.g. `min-x` / `max-x`) share one row "from … to" (label `diagramEditor.ranges.<range>`);
 the row is shown or hidden by the `when` of the first one.
 

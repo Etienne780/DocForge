@@ -1,6 +1,9 @@
 import { escapeHTML, clamp } from '@common/Common.js';
 import { FOOTNOTE_REF_HTML_REGEX } from './Footnotes.js';
 
+/** Properties of [toc], as read below (PropertyCheck.js). */
+export const TOC_PROPS = Object.freeze(['title', 'style', 'depth', 'numbered']);
+
 // ─── Table of contents ([toc]) ─────────────────────────────────────────────────
 
 const TOC_LINE_REGEX = /^(?:\x03P(\d+)\x03\n)?[ \t]*\[toc\][ \t]*$/gim;

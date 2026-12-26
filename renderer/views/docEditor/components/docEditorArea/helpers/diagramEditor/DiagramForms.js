@@ -546,9 +546,6 @@ function _chartForm(model, onChange) {
     { value: '', label: tx('memory.colorAuto') },
     ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
   ];
-  // the type= of the form decides which properties make sense
-  const typeIs = (...types) => props => types.includes(props.type || 'bar');
-
   const rows = new DiagramList({
     items: model.rows,
     empty: tx('chart.noRows'),
@@ -578,21 +575,21 @@ function _chartForm(model, onChange) {
     _part(tx('chart.series'), series, [{ label: tx('chart.seriesItem'), create: newSeries }]),
   ], lists, [
     { name: 'type', type: 'select', values: CHART_TYPES },
-    { name: 'orientation', type: 'select', values: ['vertical', 'horizontal'], when: typeIs('bar') },
-    { name: 'stacked', type: 'select', values: ['on', 'percent'], when: typeIs('bar', 'area') },
-    { name: 'curve', type: 'select', values: ['straight', 'smooth'], when: typeIs('line', 'area') },
-    { name: 'points', type: 'select', values: ['on', 'off'], when: typeIs('line', 'area') },
-    { name: 'donut', type: 'text', suggestions: ['40', '55', '70'], valid: value => /^\d+$/.test(value) && Number(value) <= 90, when: typeIs('pie') },
-    { name: 'total', type: 'check', when: typeIs('pie') },
-    { name: 'sort', type: 'select', values: ['none', 'desc'], when: typeIs('pie') },
-    { name: 'others', type: 'text', suggestions: ['2', '5', '10'], valid: value => /^\d+(\.\d+)?$/.test(value), when: typeIs('pie') },
+    { name: 'orientation', type: 'select', values: ['vertical', 'horizontal'] },
+    { name: 'stacked', type: 'select', values: ['on', 'percent'] },
+    { name: 'curve', type: 'select', values: ['straight', 'smooth'] },
+    { name: 'points', type: 'select', values: ['on', 'off'] },
+    { name: 'donut', type: 'text', suggestions: ['40', '55', '70'], valid: value => /^\d+$/.test(value) && Number(value) <= 90 },
+    { name: 'total', type: 'check' },
+    { name: 'sort', type: 'select', values: ['none', 'desc'] },
+    { name: 'others', type: 'text', suggestions: ['2', '5', '10'], valid: value => /^\d+(\.\d+)?$/.test(value) },
     { name: 'values', type: 'select', values: ['on', 'off', 'percent'] },
     { name: 'unit', type: 'text', suggestions: ['ms', 's', 'MB', '%', '€'] },
     { name: 'format', type: 'select', values: ['full', 'short'] },
-    { name: 'min', range: 'axis', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value), when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
-    { name: 'max', range: 'axis', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value), when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
-    { name: 'grid', type: 'select', values: ['on', 'off'], when: typeIs('bar', 'line', 'area', 'radar') },
-    { name: 'legend', type: 'select', values: ['bottom', 'right', 'off'], when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
-    { name: 'height', type: 'text', suggestions: ['200', '300', '400'], valid: value => /^\d+$/.test(value), when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
+    { name: 'min', range: 'axis', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value) },
+    { name: 'max', range: 'axis', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value) },
+    { name: 'grid', type: 'select', values: ['on', 'off'] },
+    { name: 'legend', type: 'select', values: ['bottom', 'right', 'off'] },
+    { name: 'height', type: 'text', suggestions: ['200', '300', '400'], valid: value => /^\d+$/.test(value) },
   ]);
 }

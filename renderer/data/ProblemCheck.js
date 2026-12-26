@@ -1,6 +1,7 @@
 import { eventBus } from '@core/EventBus.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { findDiagramProblems } from '@core/markdownParser/diagrams/DiagramCheck.js';
+import { findPropertyProblems } from '@core/markdownParser/PropertyCheck.js';
 
 // Looks for problems in every entry of the open project and sends them to the console
 // (console:problems). Runs while the doc editor is shown, after a pause in typing.
@@ -11,11 +12,13 @@ const CHECK_DELAY = 800;
 const CHECK_SLICE_MS = 12;
 
 /**
- * Checks of a single entry by source: (content) -> problems. The result is kept until the content changes.
- * @type {Object<string, (content: string) => import('@data/ConsoleManager.js').ConsoleProblem[]>}
+ * Checks of a single entry by source: (content, project) -> problems. The result is kept until the content
+ * or the assets (they decide the preview type of embeds) change.
+ * @type {Object<string, (content: string, project: Object) => import('@data/ConsoleManager.js').ConsoleProblem[]>}
  */
 const CHECKS = {
   diagram: findDiagramProblems,
+  properties: findPropertyProblems,
 };
 
 /**
@@ -26,13 +29,15 @@ export function startProblemChecks() {
   /** @type {Map<string, string>} nodeId -> checked content */
   let checked = new Map();
   let project = null;
+  let assets = '';
   let timer = null;
   let runId = 0;
 
   const run = async () => {
     const id = ++runId;
-    if (getOpenProject() !== project) {
+    if (getOpenProject() !== project || _assetsKey(getOpenProject()) !== assets) {
       project = getOpenProject();
+      assets = _assetsKey(project);
       checked = new Map();
     }
 
@@ -51,7 +56,7 @@ export function startProblemChecks() {
       if (checked.get(node.id) === content)
         continue;
       checked.set(node.id, content);
-      _send(node.id, check => check(content));
+      _send(node.id, check => check(content, project));
 
       if (performance.now() - sliceStart > CHECK_SLICE_MS) {
         await new Promise(resolve => setTimeout(resolve));
@@ -91,6 +96,11 @@ function _send(nodeId, getItems) {
     }
     eventBus.emit('console:problems', { source, nodeId, items });
   }
+}
+
+/** Changes when an asset is added, removed, renamed or gets another type. */
+function _assetsKey(project) {
+  return (project?.assets ?? []).map(asset => `${asset.id}\0${asset.name}\0${asset.mime}\0${asset.previewType ?? ''}`).join('\n');
 }
 
 function _allNodes(project) {

@@ -1,5 +1,8 @@
 import { buildCheckMarkBox } from './Inline.js';
 
+/** Properties of a bullet list, as read below (PropertyCheck.js). */
+export const LIST_PROPS = Object.freeze(['bullet']);
+
 // ─── Lists ────────────────────────────────────────────────────────────────────
 
 const TASK_ITEM_REGEX = /^\[([ xX])\](?: (.*))?$/;
