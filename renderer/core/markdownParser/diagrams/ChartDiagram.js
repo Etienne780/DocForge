@@ -17,6 +17,7 @@ const SERIES_REGEX = /^series\s+(.*)$/i;
 const ROW_REGEX = /^([^:]+?)\s*:(.*)$/;
 const NOTE_REGEX = /\s*"([^"]*)"\s*$/;
 const COLOR_TOKEN_REGEX = /(?:^|\s)color=(\d+)(?=\s|$)/i;
+const LAYER_TOKEN_REGEX = /(?:^|\s)layer=(\S*)(?=\s|$)/i;
 /** Number of a value, optionally with a unit behind it (regex source, one group: the number). */
 export const CHART_VALUE = '([+-]?(?:\\d[\\d_]*(?:\\.\\d+)?|\\.\\d+)(?:e[+-]?\\d+)?)[a-zµ%°]*';
 const VALUE_REGEX = new RegExp(`^${CHART_VALUE}$`, 'i');
@@ -35,7 +36,7 @@ const DEFAULT_DONUT = 55;   // hole of `donut` without value, % of the radius
 
 /**
  * @returns {{ series: Object[], rows: Object[], named: boolean, errors: Object[] }}
- *   series: { name, color, index, line }; rows: { label, values: (number|null)[], note, line, raw }
+ *   series: { name, color, layer, index, line }; rows: { label, values: (number|null)[], note, line, raw }
  */
 export function parseChart(code) {
   const series = [];
@@ -68,7 +69,17 @@ export function parseChart(code) {
             errors.push({ line, key: 'memoryColor', vars: { max: PALETTE_SIZE } });
           rest = rest.replace(COLOR_TOKEN_REGEX, ' ');
         }
-        series.push({ name: unquote(rest), color, index: series.length, line });
+        // layer=N: higher lies on top where series overlap, same layer in order
+        let layer = 0;
+        const layerToken = rest.match(LAYER_TOKEN_REGEX);
+        if (layerToken) {
+          if (/^-?\d+$/.test(layerToken[1]))
+            layer = Number(layerToken[1]);
+          else
+            errors.push({ line, key: 'chartLayer', vars: { value: layerToken[1] } });
+          rest = rest.replace(LAYER_TOKEN_REGEX, ' ');
+        }
+        series.push({ name: unquote(rest), color, layer, index: series.length, line });
       });
       return;
     }
@@ -114,12 +125,17 @@ export function parseChart(code) {
   } else {
     const count = Math.max(1, ...rows.map(row => row.values.length));
     for (let i = 0; i < count; i++)
-      series.push({ name: String(i + 1), color: null, index: i, line: null });
+      series.push({ name: String(i + 1), color: null, layer: 0, index: i, line: null });
   }
   return { series, rows, named, errors };
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/** Series indices in drawing order: by layer=, same layer in order. */
+function layerOrder(series) {
+  return series.map((item, s) => s).sort((a, b) => (series[a].layer ?? 0) - (series[b].layer ?? 0) || a - b);
+}
 
 /** Palette colors of the items without color=: in order, the colors given with color= are skipped. */
 function assignColors(items) {
@@ -345,6 +361,11 @@ function renderCartesian(type, model, props, env) {
   const clampPos = v => valueToPos(Math.min(scale.max, Math.max(scale.min, v)));
   const bandSize = ((horizontal ? plot.y1 - plot.y0 : plot.x1 - plot.x0)) / rows.length;
   const bandStart = r => (horizontal ? plot.y0 : plot.x0) + r * bandSize;
+  // lines and areas span the whole width: the first and last point only leave room for their labels
+  const spread = type !== 'bar' && rows.length > 1;
+  const inset = spread ? Math.min(bandSize / 2, Math.max(4, measure(rows[0].label) / 2, measure(rows.at(-1).label) / 2)) : 0;
+  const step = spread ? (plot.x1 - plot.x0 - 2 * inset) / (rows.length - 1) : bandSize;
+  const centerOf = r => (spread ? plot.x0 + inset + r * step : bandStart(r) + bandSize / 2);
   const zero = clampPos(0);
 
   const parts = [];
@@ -373,12 +394,12 @@ function renderCartesian(type, model, props, env) {
 
   // category labels
   rows.forEach((row, r) => {
-    const center = bandStart(r) + bandSize / 2;
+    const center = centerOf(r);
     if (horizontal) {
       const text = fitText(row.label, plot.x0 - TICK_GAP, measure);
       parts.push(`<text x="${px(plot.x0 - TICK_GAP)}" y="${px(center + fontSize * 0.35)}" text-anchor="end">${escapeHTML(text)}</text>`);
     } else {
-      const text = fitText(row.label, bandSize - 4, measure);
+      const text = fitText(row.label, step - 4, measure);
       parts.push(`<text x="${px(center)}" y="${px(plot.y1 + TICK_GAP / 2 + fontSize)}" text-anchor="middle">${escapeHTML(text)}</text>`);
     }
   });
@@ -428,28 +449,31 @@ function renderCartesian(type, model, props, env) {
       parts.push(`<g class="dg-chart-series ${colorClass(item)}" data-dg-key="s${s}">${bars.join('')}</g>`);
     });
   } else {
-    // line / area: one point per category in the middle of its band
-    const layers = [];
+    // line / area in three layers: all areas (layer=, then later series on top), then all lines, then all points
+    const fills = [];
+    const strokes = [];
+    const dots = [];
+    const group = (item, s, content) => `<g class="dg-chart-series ${colorClass(item)}" data-dg-key="s${s}">${content}</g>`;
     series.forEach((item, s) => {
       const tops = rows.map((row, r) => {
         const span = spans[r][s];
         if (!span || (!stacked && span[2] === null))
           return null;
-        return [bandStart(r) + bandSize / 2, clampPos(span[1]), r, span];
+        return [centerOf(r), clampPos(span[1]), r, span];
       });
-      const pieces = [];
       if (type === 'area') {
+        const areas = [];
         if (stacked) {
-          const bottom = rows.map((_, r) => [bandStart(r) + bandSize / 2, clampPos(spans[r][s][0])]);
-          pieces.push(`<path class="dg-chart-area" d="${linePath(tops, smooth)}L${linePath([...bottom].reverse(), smooth).slice(1)}Z"/>`);
+          const bottom = rows.map((_, r) => [centerOf(r), clampPos(spans[r][s][0])]);
+          areas.push(`<path class="dg-chart-area" d="${linePath(tops, smooth)}L${linePath([...bottom].reverse(), smooth).slice(1)}Z"/>`);
         } else {
-          for (const run of segments(tops)) {
-            pieces.push(`<path class="dg-chart-area" d="${linePath(run, smooth)}L${px(run.at(-1)[0])},${px(zero)}L${px(run[0][0])},${px(zero)}Z"/>`);
-          }
+          for (const run of segments(tops))
+            areas.push(`<path class="dg-chart-area" d="${linePath(run, smooth)}L${px(run.at(-1)[0])},${px(zero)}L${px(run[0][0])},${px(zero)}Z"/>`);
         }
+        fills.push(group(item, s, areas.join('')));
       }
-      for (const run of segments(tops))
-        pieces.push(`<path class="dg-chart-line" d="${linePath(run, smooth)}"/>`);
+      strokes.push(group(item, s, segments(tops).map(run => `<path class="dg-chart-line" d="${linePath(run, smooth)}"/>`).join('')));
+      const pieces = [];
       tops.forEach(point => {
         if (!point)
           return;
@@ -462,10 +486,11 @@ function renderCartesian(type, model, props, env) {
         if (valuesMode !== 'off')
           pieces.push(`<text class="dg-chart-value" x="${px(x)}" y="${px(y - POINT_R - 4)}" text-anchor="middle" font-size="${px(small)}">${escapeHTML(valueLabel(value, r))}</text>`);
       });
-      layers.push(`<g class="dg-chart-series ${colorClass(item)}" data-dg-key="s${s}">${pieces.join('')}</g>`);
+      dots.push(group(item, s, pieces.join('')));
     });
-    // stacked areas: the lower layers are drawn last, so their lines stay visible
-    parts.push(...(type === 'area' && stacked ? layers.reverse() : layers));
+    const order = layerOrder(series);
+    const inOrder = list => (list.length ? order.map(s => list[s]) : []);
+    parts.push(...inOrder(fills), ...inOrder(strokes), ...inOrder(dots));
   }
 
   let height = H;
@@ -485,11 +510,12 @@ function renderCartesian(type, model, props, env) {
 
 /** Ring piece (ri = 0: pie piece) from angle a0 to a1, clockwise from 12 o'clock. */
 function arcPath(cx, cy, ro, ri, a0, a1) {
-  if (a1 - a0 >= Math.PI * 2 - 1e-6) {
-    const mid = a0 + Math.PI;
-    return arcPath(cx, cy, ro, ri, a0, mid) + arcPath(cx, cy, ro, ri, mid, a1);
-  }
   const at = (a, r) => `${px(cx + r * Math.sin(a))},${px(cy - r * Math.cos(a))}`;
+  // the whole circle: one shape without a seam (a ring: the hole cut out by fill-rule evenodd)
+  if (a1 - a0 >= Math.PI * 2 - 1e-6) {
+    const circle = r => `M${at(0, r)}A${px(r)},${px(r)} 0 1 1 ${at(Math.PI, r)}A${px(r)},${px(r)} 0 1 1 ${at(0, r)}Z`;
+    return circle(ro) + (ri > 0 ? circle(ri) : '');
+  }
   const large = a1 - a0 > Math.PI ? 1 : 0;
   if (ri <= 0)
     return `M${px(cx)},${px(cy)}L${at(a0, ro)}A${px(ro)},${px(ro)} 0 ${large} 1 ${at(a1, ro)}Z`;
@@ -578,12 +604,13 @@ function renderPie(model, props, env, errors) {
     const { item, a0, a1, mid, text } = slice;
     let label = '';
     if (text && insideFits(slice, radius)) {
-      const r = (radius + ri) / 2;
+      // the whole pie without a hole: the label in the middle
+      const r = a1 - a0 >= Math.PI * 2 - 1e-6 && !ri ? 0 : (radius + ri) / 2;
       label = `<text class="dg-chart-value" x="${px(cx + r * Math.sin(mid))}" y="${px(cy - r * Math.cos(mid) + small * 0.35)}" text-anchor="middle" font-size="${px(small)}">${escapeHTML(text)}</text>`;
     } else if (text) {
       outside.push(slice);
     }
-    parts.push(`<g class="dg-chart-series ${colorClass(item)}" data-dg-key="p${item.index}"><path class="dg-chart-slice" d="${arcPath(cx, cy, radius, ri, a0, a1)}">`
+    parts.push(`<g class="dg-chart-series ${colorClass(item)}" data-dg-key="p${item.index}"><path class="dg-chart-slice" fill-rule="evenodd" d="${arcPath(cx, cy, radius, ri, a0, a1)}">`
       + `${title([item.label, `${format.value(item.value)} (${format.percent((item.value / total) * 100)})`, item.note])}</path>${label}</g>`);
   }
 
@@ -672,12 +699,17 @@ function renderRadar(model, props, env, errors) {
     const [x, y] = at(0, tick);
     parts.push(`<text class="dg-chart-tick" x="${px(x + 4)}" y="${px(y + small * 0.35)}" font-size="${px(small)}">${escapeHTML(format.number(tick))}</text>`);
   }
-  series.forEach((item, s) => {
-    const list = rows.map((row, i) => at(i, row.values[s] ?? scale.min));
+  // layer=, then later series on top; the points above all areas
+  const shapes = layerOrder(series).map(s => ({ item: series[s], s, list: rows.map((row, i) => at(i, row.values[s] ?? scale.min)) }));
+  const group = ({ item, s }, content) => `<g class="dg-chart-series ${colorClass(item)}" data-dg-key="s${s}">${content}</g>`;
+  for (const shape of shapes)
+    parts.push(group(shape, `<polygon class="dg-chart-radar" points="${polygon(shape.list)}">${title([named ? shape.item.name : null])}</polygon>`));
+  for (const shape of shapes) {
+    const { item, s, list } = shape;
     const dots = rows.map((row, i) => (row.values[s] === null || row.values[s] === undefined ? ''
       : `<circle class="dg-chart-point" cx="${px(list[i][0])}" cy="${px(list[i][1])}" r="${POINT_R}">${title([row.label + (named ? ` · ${item.name}` : ''), format.value(row.values[s])])}</circle>`)).join('');
-    parts.push(`<g class="dg-chart-series ${colorClass(item)}" data-dg-key="s${s}"><polygon class="dg-chart-radar" points="${polygon(list)}"/>${dots}</g>`);
-  });
+    parts.push(group(shape, dots));
+  }
 
   let height = H;
   if (named && props.legend !== 'off') {

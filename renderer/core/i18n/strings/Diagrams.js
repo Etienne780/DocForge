@@ -140,6 +140,12 @@ export default {
       de: 'Mehr Werte als Reihen ({count}), der Rest fällt weg.'
     },
 
+    chartLayer: {
+      vars: ['value'],
+      en: 'layer={value} is not a whole number, the series stays on layer 0.',
+      de: 'layer={value} ist keine ganze Zahl, die Reihe bleibt auf Ebene 0.'
+    },
+
     chartSeriesTwice: {
       en: 'Only the first series line counts.',
       de: 'Nur die erste series-Zeile zählt.'

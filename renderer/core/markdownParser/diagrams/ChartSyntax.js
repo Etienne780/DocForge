@@ -9,13 +9,14 @@ const SERIES_REGEX = /^(\s*)(series)(\s+)(.*)$/i;
 const ROW_REGEX = /^(\s*)([^:]+?)(\s*)(:)(.*)$/;
 const VALUE_REGEX = new RegExp(`^\\s*${CHART_VALUE}\\s*$`, 'i');
 
-/** `Name color=2` of a series line. */
+/** `Name color=2 layer=1` of a series line. */
 function seriesPart(part) {
-  const color = part.match(/^(.*?)(\bcolor)(=)(\d*)(.*)$/i);
-  if (!color)
-    return [['name', part]];
-  const [, name, keyword, equals, number, rest] = color;
-  return [['name', name], ['keyword', keyword], ['operator', equals], ['number', number], ['name', rest]];
+  return part.split(/(\b(?:color|layer)=\S*)/i).flatMap(piece => {
+    const option = piece.match(/^(\w+)(=)(.*)$/);
+    if (!option)
+      return piece ? [['name', piece]] : [];
+    return [['keyword', option[1]], ['operator', option[2]], [/^-?\d+$/.test(option[3]) ? 'number' : null, option[3]]];
+  });
 }
 
 /** `120, 340 "note"`: numbers, commas and the note. */
@@ -64,10 +65,17 @@ function complete(context) {
     return { query: color[1], minQuery: 0, items: colors.map(n => ({ label: n, detail: t('diagramEditor.memory.colorN', { n }), insert: n })) };
   }
 
-  // series A |: color of the series
-  const option = before.match(/^\s*series\s(?:.*,)?\s*[^,=\s][^,=]*\s(\w*)$/i);
-  if (option && !/^\s*color=/i.test(context.after))
-    return { query: option[1], minQuery: 0, items: [{ label: 'color', detail: t('diagramEditor.memory.color'), insert: 'color=', reopen: true }] };
+  // series A |: color / layer of the series (not twice in one series)
+  const option = before.match(/^\s*series\s(?:.*,)?\s*([^,\s][^,]*\s)(\w*)$/i);
+  if (option && !/^\s*\w*=/.test(context.after)) {
+    const part = option[1] + (context.after.split(',')[0] ?? '');
+    const items = [
+      { label: 'color', detail: t('diagramEditor.memory.color'), insert: 'color=', reopen: true },
+      { label: 'layer', detail: t('diagramEditor.chart.layer'), insert: 'layer=' },
+    ].filter(item => !new RegExp(`\\b${item.label}=`, 'i').test(part));
+    if (items.length)
+      return { query: option[2], minQuery: 0, items };
+  }
 
   return null;
 }

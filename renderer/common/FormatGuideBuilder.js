@@ -378,7 +378,7 @@ Parse:   45, 90 "slow in debug"
 
 - One category per line: \`name: value, value, …\`. An empty value is missing, \`"text"\` at the end is a tooltip.
   A unit behind a value is ignored (\`12ms\`), \`unit=\` is shown.
-- \`series A, B\`: names of the value columns (legend), \`color=1\`…\`8\` after a name sets its palette color. Without it: one row of values, no legend.
+- \`series A, B\`: names of the value columns (legend), \`color=1\`…\`8\` after a name sets its palette color, \`layer=N\` (default 0) puts it above lower layers where series overlap (same layer: later on top). Without it: one row of values, no legend.
 - \`pie\` and \`funnel\` use the first value of a line, \`radar\` needs 3 categories, \`heatmap\`: lines are rows, series are columns.
 
 Embed properties (\`{...}\` directly in front of \`![\`):

@@ -370,7 +370,7 @@ function _chartForm(model, onChange) {
   const lists = [];
   const changed = _changeHandler(lists, onChange);
   const newRow = after => ({ key: newEditKey(), label: '', values: after?.values.replace(/[^,]+/g, '0') ?? '0', note: '', comments: [] });
-  const newSeries = () => ({ key: newEditKey(), name: `${tx('chart.seriesItem')} ${model.series.length + 1}`, color: '', comments: [] });
+  const newSeries = () => ({ key: newEditKey(), name: `${tx('chart.seriesItem')} ${model.series.length + 1}`, color: '', layer: '', comments: [] });
   const colorOptions = () => [
     { value: '', label: tx('memory.colorAuto') },
     ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
@@ -393,8 +393,9 @@ function _chartForm(model, onChange) {
     items: model.series,
     empty: tx('chart.noSeries'),
     fields: () => [
-      { key: 'name', type: 'text', label: tx('chart.seriesName'), size: 'grow', valid: value => !!value.trim() && !/[,"]|color=/i.test(value) },
+      { key: 'name', type: 'text', label: tx('chart.seriesName'), size: 'grow', valid: value => !!value.trim() && !/[,"]|color=|layer=/i.test(value) },
       { key: 'color', type: 'select', label: tx('memory.color'), options: colorOptions },
+      { key: 'layer', type: 'text', label: tx('chart.layer'), placeholder: '0', size: 'short', valid: value => /^\s*(-?\d+)?\s*$/.test(value) },
     ],
     create: newSeries,
     onChange: changed,

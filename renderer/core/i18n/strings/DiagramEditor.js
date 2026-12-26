@@ -946,5 +946,10 @@ export default {
       en: 'Name in the legend',
       de: 'Name in der Legende'
     },
+
+    layer: {
+      en: 'Layer: higher lies on top where series overlap (default 0)',
+      de: 'Ebene: höher liegt oben, wo sich Reihen überlappen (Standard 0)'
+    },
   },
 };

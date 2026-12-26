@@ -2,7 +2,7 @@ import { parseChart } from './ChartDiagram.js';
 import { registerDiagramEdit, attachComments, newEditKey } from './DiagramCore.js';
 
 // Model of ```diagram:chart for the diagram editor:
-//   series: { key, name, color ('' = automatic, '1'-'8'), comments }   empty: no series line
+//   series: { key, name, color ('' = automatic, '1'-'8'), layer ('' = 0), comments }   empty: no series line
 //   rows:   { key, label, values (text as written, e.g. "120, 340"), note, comments }
 
 /** Errors of lines the editor leaves out when it writes the text again. */
@@ -14,6 +14,7 @@ export function readChartEdit(code) {
     key: newEditKey(),
     name: item.name,
     color: item.color ? String(item.color) : '',
+    layer: item.layer ? String(item.layer) : '',
     line: item.line,
     comments: [],
   })) : [];
@@ -33,7 +34,8 @@ export function writeChartEdit({ series, rows, comments = [] }) {
   const lines = [];
   if (series.length) {
     series.forEach(item => lines.push(...item.comments));
-    lines.push(`series ${series.map(item => `${item.name.trim()}${item.color ? ` color=${item.color}` : ''}`).join(', ')}`);
+    const layer = item => (item.layer?.trim() && Number(item.layer) !== 0 ? ` layer=${item.layer.trim()}` : '');
+    lines.push(`series ${series.map(item => `${item.name.trim()}${item.color ? ` color=${item.color}` : ''}${layer(item)}`).join(', ')}`);
   }
   // aligned values
   const width = Math.max(0, ...rows.map(row => row.label.trim().length + 1));

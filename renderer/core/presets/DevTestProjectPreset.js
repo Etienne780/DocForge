@@ -691,6 +691,15 @@ series Up, Gap
 4: 6, 7
 \`\`\`
 
+{type=radar max=10}
+\`\`\`diagram:chart
+series Before layer=1, After
+Speed: 6, 9
+Size: 8, 7
+Safety: 5, 9
+Docs: 3, 8
+\`\`\`
+
 {type=pie sort=desc others=5 values=on legend=bottom}
 \`\`\`diagram:chart
 A: 50
@@ -740,7 +749,7 @@ a -> b
 \`\`\`
 
 \`\`\`diagram:chart
-series A, B color=9
+series A, B color=9 layer=x
 series again
 Row one: 1, 2
 Not a row
