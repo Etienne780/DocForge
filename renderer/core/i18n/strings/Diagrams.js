@@ -33,24 +33,6 @@ export default {
       de: 'Das Diagramm konnte nicht gezeichnet werden.'
     },
 
-    propUnknown: {
-      vars: ['name'],
-      en: '{name} is not a property of this diagram type and has no effect.',
-      de: '{name} ist keine Eigenschaft dieses Diagrammtyps und hat keine Wirkung.'
-    },
-
-    propUnknownSimilar: {
-      vars: ['name', 'similar'],
-      en: '{name} is not a property of this diagram type. Did you mean "{similar}"?',
-      de: '{name} ist keine Eigenschaft dieses Diagrammtyps. Meintest du "{similar}"?'
-    },
-
-    propUnused: {
-      vars: ['name'],
-      en: '{name} has no effect with these properties of the diagram.',
-      de: '{name} hat bei diesen Eigenschaften des Diagramms keine Wirkung.'
-    },
-
     memoryEmpty: {
       en: 'No sections yet. One per line: start +length group text, e.g. 0x00 +16 header Header',
       de: 'Noch keine Abschnitte. Einer pro Zeile: Start +Länge Gruppe Text, z. B. 0x00 +16 header Kopf'

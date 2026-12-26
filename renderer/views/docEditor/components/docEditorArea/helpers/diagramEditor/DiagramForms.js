@@ -1,6 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
 import { newEditKey } from '@core/markdownParser/diagrams/Diagrams.js';
-import { CHART_TYPES, CHART_VALUE } from '@core/markdownParser/diagrams/ChartDiagram.js';
+import { CHART_VALUE } from '@core/markdownParser/diagrams/ChartDiagram.js';
 import { STATE_KINDS } from '@core/markdownParser/diagrams/StateDiagram.js';
 import { SCATTER_VALUE_REGEX } from '@core/markdownParser/diagrams/ScatterDiagram.js';
 import { STATE_START } from '@core/markdownParser/diagrams/StateEdit.js';
@@ -8,9 +8,8 @@ import { t } from '@core/i18n/I18n.js';
 import { DiagramList } from './DiagramList.js';
 
 // Lists of the diagram editor per type: createDiagramTypeForm(typeId, model, onChange)
-//   -> { element, validate(): HTMLElement|null, propertyFields }
-// propertyFields: the type's own properties in the properties part (StructureEditDiagram.js);
-// fields next to each other with the same `range` share one row ("from … to").
+//   -> { element, validate(): HTMLElement|null }
+// The property fields come from the registered properties of the type (StructureEditDiagram.js).
 
 const tx = key => t(`diagramEditor.${key}`);
 const ID_REGEX = /^[\w.]+$/;
@@ -60,7 +59,7 @@ function _part(title, list, buttons) {
 }
 
 /** The lists in one element; a change refreshes the selects of all lists (names of entries). */
-function _form(parts, lists, propertyFields) {
+function _form(parts, lists) {
   const element = document.createElement('div');
   element.className = 'dg-edit__lists';
   element.append(...parts);
@@ -68,7 +67,6 @@ function _form(parts, lists, propertyFields) {
     element,
     refresh: () => lists.forEach(list => list.refreshOptions()),
     validate: () => lists.map(list => list.validate()).find(Boolean) ?? null,
-    propertyFields,
   };
 }
 
@@ -123,13 +121,7 @@ function _memoryForm(model, onChange) {
   return _form([
     _part(tx('memory.sections'), sections, [{ label: tx('memory.section'), create: newSection }]),
     _part(tx('memory.groups'), groups, [{ label: tx('memory.groupItem'), create: newGroup }]),
-  ], lists, [
-    { name: 'unit', type: 'text', suggestions: ['B', 'bit', 'KB', 'MB', 'word'] },
-    { name: 'offsets', type: 'select', values: ['hex', 'dec', 'none'] },
-    { name: 'scale', type: 'select', values: ['size', 'equal'] },
-    { name: 'legend', type: 'select', values: ['on', 'off'] },
-    { name: 'wrap', type: 'text', suggestions: ['8', '16', '32', '64'], valid: value => /^\d+$/.test(value) },
-  ]);
+  ], lists);
 }
 
 // ─── Sequence ────────────────────────────────────────────────────────────────
@@ -262,11 +254,7 @@ function _sequenceForm(model, onChange) {
       { label: tx('sequence.kinds.frame'), create: frame },
       { label: tx('sequence.kinds.else'), create: () => step('else', { text: '' }) },
     ]),
-  ], lists, [
-    { name: 'numbered', type: 'check' },
-    { name: 'mirror', type: 'check' },
-    { name: 'spacing', type: 'text', suggestions: ['8', '12', '16', '24'], valid: value => /^\d+$/.test(value) },
-  ]);
+  ], lists);
 }
 
 // ─── Flow ────────────────────────────────────────────────────────────────────
@@ -361,11 +349,7 @@ function _flowForm(model, onChange) {
     _part(tx('flow.nodes'), nodes, [{ label: tx('flow.node'), create: () => newNode(null) }]),
     _part(tx('flow.edges'), edges, [{ label: tx('flow.edge'), create: () => newEdge(null) }]),
     _part(tx('flow.groups'), groups, [{ label: tx('flow.groupItem'), create: newGroup }]),
-  ], lists, [
-    { name: 'direction', type: 'select', values: ['down', 'right'] },
-    { name: 'edges', type: 'select', values: ['ortho', 'curved', 'straight'] },
-    { name: 'spacing', type: 'text', suggestions: ['16', '24', '32', '48'], valid: value => /^\d+$/.test(value) },
-  ]);
+  ], lists);
 }
 
 // ─── State ───────────────────────────────────────────────────────────────────
@@ -460,11 +444,7 @@ function _stateForm(model, onChange) {
     _part(tx('state.states'), states, [{ label: tx('state.stateItem'), create: () => newState(null) }]),
     _part(tx('state.transitions'), transitions, [{ label: tx('state.transition'), create: () => newTransition(null) }]),
     _part(tx('state.notes'), notes, [{ label: tx('state.note'), create: newNote }]),
-  ], lists, [
-    { name: 'direction', type: 'select', values: ['down', 'right'] },
-    { name: 'edges', type: 'select', values: ['ortho', 'curved', 'straight'] },
-    { name: 'spacing', type: 'text', suggestions: ['16', '24', '32', '48'], valid: value => /^\d+$/.test(value) },
-  ]);
+  ], lists);
 }
 
 // ─── Scatter ─────────────────────────────────────────────────────────────────
@@ -514,25 +494,10 @@ function _scatterForm(model, onChange) {
   });
   lists.push(points, groups);
 
-  const numberField = (name, range) => ({ name, range, type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value) });
   return _form([
     _part(tx('scatter.points'), points, [{ label: tx('scatter.point'), create: () => newPoint(model.points.at(-1)) }]),
     _part(tx('scatter.groups'), groups, [{ label: tx('scatter.groupItem'), create: newGroup }]),
-  ], lists, [
-    { name: 'x', type: 'text', grow: true, valid: value => !value.includes('"') },
-    { name: 'y', type: 'text', grow: true, valid: value => !value.includes('"') },
-    { name: 'quadrants', type: 'text', grow: true, valid: value => !value.includes('"') },
-    numberField('min-x', 'x'),
-    numberField('max-x', 'x'),
-    numberField('min-y', 'y'),
-    numberField('max-y', 'y'),
-    { name: 'labels', type: 'select', values: ['on', 'off'] },
-    { name: 'trend', type: 'check' },
-    { name: 'grid', type: 'select', values: ['on', 'off'] },
-    { name: 'legend', type: 'select', values: ['bottom', 'right', 'off'] },
-    { name: 'format', type: 'select', values: ['full', 'short'] },
-    { name: 'height', type: 'text', suggestions: ['200', '300', '400'], valid: value => /^\d+$/.test(value) },
-  ]);
+  ], lists);
 }
 
 // ─── Chart ───────────────────────────────────────────────────────────────────
@@ -573,23 +538,5 @@ function _chartForm(model, onChange) {
   return _form([
     _part(tx('chart.rows'), rows, [{ label: tx('chart.row'), create: () => newRow(model.rows.at(-1)) }]),
     _part(tx('chart.series'), series, [{ label: tx('chart.seriesItem'), create: newSeries }]),
-  ], lists, [
-    { name: 'type', type: 'select', values: CHART_TYPES },
-    { name: 'orientation', type: 'select', values: ['vertical', 'horizontal'] },
-    { name: 'stacked', type: 'select', values: ['on', 'percent'] },
-    { name: 'curve', type: 'select', values: ['straight', 'smooth'] },
-    { name: 'points', type: 'select', values: ['on', 'off'] },
-    { name: 'donut', type: 'text', suggestions: ['40', '55', '70'], valid: value => /^\d+$/.test(value) && Number(value) <= 90 },
-    { name: 'total', type: 'check' },
-    { name: 'sort', type: 'select', values: ['none', 'desc'] },
-    { name: 'others', type: 'text', suggestions: ['2', '5', '10'], valid: value => /^\d+(\.\d+)?$/.test(value) },
-    { name: 'values', type: 'select', values: ['on', 'off', 'percent'] },
-    { name: 'unit', type: 'text', suggestions: ['ms', 's', 'MB', '%', '€'] },
-    { name: 'format', type: 'select', values: ['full', 'short'] },
-    { name: 'min', range: 'axis', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value) },
-    { name: 'max', range: 'axis', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value) },
-    { name: 'grid', type: 'select', values: ['on', 'off'] },
-    { name: 'legend', type: 'select', values: ['bottom', 'right', 'off'] },
-    { name: 'height', type: 'text', suggestions: ['200', '300', '400'], valid: value => /^\d+$/.test(value) },
-  ]);
+  ], lists);
 }

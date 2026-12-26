@@ -32,6 +32,9 @@ export function numberProp(value) {
   return Number.isFinite(number) ? number : null;
 }
 
+/** Valid value of a number property (PropertyDef.valid). */
+export const isNumberProp = value => numberProp(value) !== null;
+
 /** @returns {{ number: (v: number) => string, value: (v: number) => string, percent: (v: number) => string }} */
 export function formatter(props) {
   const short = props.format === 'short';

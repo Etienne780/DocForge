@@ -22,6 +22,36 @@ export default {
       en: '{name} is not a property of {element}. Did you mean {similar}?',
       de: '{name} ist keine Eigenschaft von {element}. Meintest du {similar}?'
     },
+    unused: {
+      vars: ['name', 'element'],
+      en: '{name} has no effect with the other properties of {element}.',
+      de: '{name} hat bei den anderen Eigenschaften von {element} keine Wirkung.'
+    },
+    needsValue: {
+      vars: ['name'],
+      en: '{name} needs a value ({name}=…) and has no effect without it.',
+      de: '{name} braucht einen Wert ({name}=…) und hat ohne keine Wirkung.'
+    },
+    noValue: {
+      vars: ['name'],
+      en: '{name} takes no value, write only {name}.',
+      de: '{name} hat keinen Wert, schreibe nur {name}.'
+    },
+    invalid: {
+      vars: ['name', 'value'],
+      en: '{value} is not a valid value of {name}, it has no effect.',
+      de: '{value} ist kein gültiger Wert für {name} und hat keine Wirkung.'
+    },
+    invalidValues: {
+      vars: ['name', 'value', 'values'],
+      en: '{value} is not a valid value of {name}. Possible: {values}',
+      de: '{value} ist kein gültiger Wert für {name}. Möglich: {values}'
+    },
+    invalidSimilar: {
+      vars: ['name', 'value', 'similar'],
+      en: '{value} is not a valid value of {name}. Did you mean {similar}?',
+      de: '{value} ist kein gültiger Wert für {name}. Meintest du {similar}?'
+    },
     embedUnused: {
       vars: ['name', 'type'],
       en: '{name} has no effect for an embed shown as {type}.',
@@ -47,6 +77,7 @@ export default {
       section: { en: 'sections', de: 'Abschnitten' },
       embed: { en: 'embeds', de: 'Einbettungen' },
       inlineCode: { en: 'inline code', de: 'Inline-Code' },
+      diagram: { en: 'this diagram type', de: 'diesem Diagrammtyp' },
     },
   },
 

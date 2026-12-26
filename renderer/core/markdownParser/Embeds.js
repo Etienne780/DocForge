@@ -20,7 +20,7 @@ import { getAssetCache } from '@data/AssetCache.js';
 import { parsePropertyBlock, findPropertyBlockAbove } from './Properties.js';
 import { unescapeText } from './Escapes.js';
 import { isBlankLine } from './ParserUtils.js';
-import { resolveEmbedType, renderEmbedCard, getEmbedTextLanguage, buildAssetLinkAttrs } from './EmbedTypes.js';
+import { resolveEmbedType, renderEmbedCard, getEmbedTextLanguage, buildAssetLinkAttrs, EMBED_ALIGNS, EMBED_FLOATS, EMBED_DISPLAYS } from './EmbedTypes.js';
 
 // {props}? ![alt](<target> "title"?)
 const EMBED_REGEX = /(\{[^{}\n]*\})?!\[([^\]\n]*)\]\(\s*(<[^>\n]*>|[^\s)]+)(?:\s+"([^"\n]*)")?\s*\)/g;
@@ -183,15 +183,13 @@ export function wrapEmbedLine(segment, embeds) {
     return null;
   const indices = [...segment.matchAll(/\x00EMBED(\d+)\x00/g)].map(m => m[1]);
   const mark = indices.length === 1 ? 'B' : 'L';
-  const float = indices.every(i => FLOATS.includes(embeds[i]?.props.float));
+  const float = indices.every(i => EMBED_FLOATS.includes(embeds[i]?.props.float));
   return `<div class="embed-line${float ? ` ${EMBED_LINE_FLOAT_CLASS}` : ''}">`
     + `${segment.replace(/\x00EMBED(\d+)\x00/g, `\x00EMBED${mark}$1\x00`)}</div>`;
 }
 
 export const EMBED_LINE_FLOAT_CLASS = 'embed-line--float';
 
-const ALIGNS = ['left', 'center', 'right'];
-const FLOATS = ['left', 'right'];
 
 /**
  * Renders one embed.
@@ -204,9 +202,9 @@ async function renderEmbed(embed, line, ctx) {
   // block elements (figure, code) only outside of the text
   const ownLine = line !== '';
   const { props, target } = embed;
-  const align = ALIGNS.includes(props.align) ? props.align : null;
-  const float = FLOATS.includes(props.float) ? props.float : null;
-  const display = props.display === 'block' || props.display === 'inline'
+  const align = EMBED_ALIGNS.includes(props.align) ? props.align : null;
+  const float = EMBED_FLOATS.includes(props.float) ? props.float : null;
+  const display = EMBED_DISPLAYS.includes(props.display)
     ? props.display
     : (align || line === 'B' ? 'block' : 'inline');
 

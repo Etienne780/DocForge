@@ -1,8 +1,13 @@
 import { escapeHTML, clamp } from '@common/Common.js';
 import { FOOTNOTE_REF_HTML_REGEX } from './Footnotes.js';
 
-/** Properties of [toc], as read below (PropertyCheck.js). */
-export const TOC_PROPS = Object.freeze(['title', 'style', 'depth', 'numbered']);
+/** Properties of [toc], read below (see CODE_BLOCK_PROPERTIES). @type {import('./PropertyDefs.js').PropertyDef[]} */
+export const TOC_PROPERTIES = Object.freeze([
+  { name: 'depth', values: ['1', '2', '3', '4'] },
+  { name: 'title', hasValue: true },
+  { name: 'style', values: () => TOC_STYLES },
+  { name: 'numbered' },
+]);
 
 // ─── Table of contents ([toc]) ─────────────────────────────────────────────────
 

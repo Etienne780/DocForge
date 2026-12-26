@@ -2,14 +2,29 @@
 
 // No style attributes: the app's CSP (style-src) blocks them in the preview.
 // align/line become classes, width the html width attribute (px or %).
-/** Properties of a table and of its col / row / cell entries, as read below (PropertyCheck.js). */
-export const TABLE_PROPS = Object.freeze(['striped', 'hover']);
-export const TABLE_TARGET_PROPS = Object.freeze({ col: ['hl', 'align', 'width', 'line'], row: ['hl', 'line'], cell: ['hl', 'align'] });
 export const TABLE_HOVER_TYPES = ['cell', 'row', 'col'];
 export const TABLE_STRIPE_TYPES = ['row', 'col'];
 export const TABLE_ALIGNS = ['left', 'center', 'right'];
 const TABLE_WIDTH_REGEX = /^(\d+)(?:px)?$|^(\d+%)$/;
 export const MAX_TABLE_LINE_WIDTH = 10;
+
+/**
+ * Properties of a table and of its col / row / cell entries, read below (see CODE_BLOCK_PROPERTIES).
+ * @type {import('./PropertyDefs.js').PropertyDef[]}
+ */
+export const TABLE_PROPERTIES = Object.freeze([
+  { name: 'hover', flag: true, values: TABLE_HOVER_TYPES, list: true },
+  { name: 'striped', flag: true, values: TABLE_STRIPE_TYPES, list: true },
+]);
+const hl = { name: 'hl' };
+const line = { name: 'line', hasValue: true, valid: value => parseTableLineWidth(value) !== null };
+const align = { name: 'align', values: TABLE_ALIGNS };
+/** @type {Object<'col'|'row'|'cell', import('./PropertyDefs.js').PropertyDef[]>} */
+export const TABLE_TARGET_PROPERTIES = Object.freeze({
+  row: [hl, line],
+  col: [hl, line, { name: 'width', hasValue: true, valid: value => parseTableWidth(value) !== null }, align],
+  cell: [hl, align],
+});
 
 /** ':---' / '---:' / ':---:' of the separator row -> text-align */
 function getSeparatorAlign(cell) {

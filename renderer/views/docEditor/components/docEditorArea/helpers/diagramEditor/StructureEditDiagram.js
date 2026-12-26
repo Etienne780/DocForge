@@ -3,21 +3,16 @@ import { isCheckedBoxActive } from '@common/UIUtils.js';
 import { settingRowHTML, settingGroupHTML, checkRowHTML } from '@common/SettingRows.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getCurrentTheme } from '@data/DocThemeManager.js';
-import { checkDiagram, getDiagramEdit, getDiagramTypes, getDiagramProperties, DIAGRAM_PREFIX } from '@core/markdownParser/diagrams/Diagrams.js';
+import {
+  checkDiagram, getDiagramEdit, getDiagramType, getDiagramTypes, getDiagramProperties, diagramErrorText, DIAGRAM_COMMON_PROPERTIES, DIAGRAM_PREFIX,
+} from '@core/markdownParser/diagrams/Diagrams.js';
+import { getPropertyFieldType, getPropertyValues, checkPropertyValue } from '@core/markdownParser/PropertyDefs.js';
 import { formatStructureProperties } from '../EditorStructures.js';
 import { createDiagramTypeForm } from './DiagramForms.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`diagramEditor.${key}`, vars));
 const PREVIEW_DELAY = 150;
-
-/** Properties of every type in the form (DIAGRAM_COMMON_PROPERTIES). */
-const COMMON_FIELDS = [
-  { name: 'caption', type: 'text', grow: true },
-  { name: 'width', type: 'text', valid: value => /^\d+$/.test(value) },
-  { name: 'align', type: 'select', values: ['left', 'center', 'right'] },
-  { name: 'source', type: 'check' },
-];
 
 /**
  * Diagram editor in the structure edit modal: the entries of a ```diagram:<type> block as lists, its
@@ -65,12 +60,13 @@ export function createDiagramForm({ typeId, code, props, project }) {
   const mountType = () => {
     state.form = createDiagramTypeForm(state.typeId, state.model, preview);
     modalElement.querySelector('[data-dg-lists]').replaceChildren(state.form.element);
-    // common properties, then those of the type
-    const rows = fields => _rowFields(fields).map(group => group.length > 1
+    // a field per registered property: common ones, then those of the type
+    const rows = defs => _rowFields(defs).map(group => group.length > 1
       ? _rangeHTML(group, state.props)
       : _propertyHTML(group[0], state.props[group[0].name])).join('');
-    modalElement.querySelector('[data-dg-props]').innerHTML = settingGroupHTML(tx('common'), rows(COMMON_FIELDS))
-      + (state.form.propertyFields.length ? settingGroupHTML(tx('properties'), rows(state.form.propertyFields)) : '');
+    const own = _typeProperties(state);
+    modalElement.querySelector('[data-dg-props]').innerHTML = settingGroupHTML(tx('common'), rows(DIAGRAM_COMMON_PROPERTIES))
+      + (own.length ? settingGroupHTML(tx('properties'), rows(own)) : '');
     _updateFieldVisibility(modalElement, state);
 
     const warning = modalElement.querySelector('[data-dg-warning]');
@@ -95,8 +91,7 @@ export function createDiagramForm({ typeId, code, props, project }) {
 
     // a new diagram: another type starts empty, its own properties go
     modal.querySelector('[data-dg-type]')?.addEventListener('change', event => {
-      const old = state.form.propertyFields.map(field => field.name);
-      old.forEach(name => delete state.props[name]);
+      _typeProperties(state).forEach(def => delete state.props[def.name]);
       load(event.target.value, null);
       mountType();
       preview();
@@ -128,101 +123,106 @@ export function createDiagramForm({ typeId, code, props, project }) {
 
 // ─── Properties ──────────────────────────────────────────────────────────────
 
-function _propertyHTML(field, value) {
-  const label = escapeHTML(t(`diagramEditor.props.${field.name}`));
-  const attrs = ` data-prop-field="${field.name}"`;
-  if (field.type === 'check')
-    return checkRowHTML({ label, attrs, checked: Boolean(value), checkAttrs: ` data-prop="${field.name}"` });
+// Fields from the registered properties (DiagramProperty, see PropertyDefs.js): the field type from
+// getPropertyFieldType, options / suggestions from values, valid as the property check sees it.
 
-  const current = value === true || value === undefined || value === null ? '' : String(value);
-  if (field.type === 'select') {
+/** Own properties of the current type (without the common ones). */
+const _typeProperties = state => getDiagramType(state.typeId)?.properties ?? [];
+
+const _currentValue = value => value === true || value === undefined || value === null ? '' : String(value);
+
+/** A value the property takes; `"` can't be written in a property block. */
+const _isValid = (def, value) => !value.includes('"') && !checkPropertyValue(def, value);
+
+function _propertyHTML(def, value) {
+  const label = escapeHTML(t(`diagramEditor.props.${def.name}`));
+  const attrs = ` data-prop-field="${def.name}"`;
+  const type = getPropertyFieldType(def);
+  if (type === 'check')
+    return checkRowHTML({ label, attrs, checked: Boolean(value), checkAttrs: ` data-prop="${def.name}"` });
+
+  const current = _currentValue(value);
+  const values = getPropertyValues(def) ?? [];
+  if (type === 'select') {
     return settingRowHTML({
       label, attrs,
-      control: `<select data-prop="${field.name}" aria-label="${label}">
+      control: `<select data-prop="${def.name}" aria-label="${label}">
         <option value="">${tx('default')}</option>
-        ${field.values.map(v => `<option value="${v}"${v === current ? ' selected' : ''}>${escapeHTML(t(`diagramEditor.values.${field.name}.${v}`))}</option>`).join('')}
+        ${values.map(v => `<option value="${v}"${v === current ? ' selected' : ''}>${escapeHTML(t(`diagramEditor.values.${def.name}.${v}`))}</option>`).join('')}
       </select>`,
     });
   }
-  const list = field.suggestions ? `<datalist id="dg-prop-${field.name}">${field.suggestions.map(s => `<option value="${s}"></option>`).join('')}</datalist>` : '';
+  const grow = Boolean(def.form?.grow);
+  const list = values.length ? `<datalist id="dg-prop-${def.name}">${values.map(v => `<option value="${v}"></option>`).join('')}</datalist>` : '';
   return settingRowHTML({
-    label, attrs, wide: Boolean(field.grow),
-    control: `<input class="form-input${field.grow ? '' : ' setting-row__number'}" data-prop="${field.name}" value="${escapeHTML(current)}" aria-label="${label}"
-      placeholder="${tx('default')}"${field.suggestions ? ` list="dg-prop-${field.name}"` : ''} spellcheck="false" autocomplete="off">${list}`,
+    label, attrs, wide: grow,
+    control: `<input class="form-input${grow ? '' : ' setting-row__number'}" data-prop="${def.name}" value="${escapeHTML(current)}" aria-label="${label}"
+      placeholder="${tx('default')}"${list ? ` list="dg-prop-${def.name}"` : ''} spellcheck="false" autocomplete="off">${list}`,
   });
 }
 
-/** Fields of one row each: neighbours with the same `range` together. */
-function _rowFields(fields) {
+/** Properties of one row each: neighbours with the same `form.range` together. */
+function _rowFields(defs) {
   const groups = [];
-  for (const field of fields) {
-    const last = groups.at(-1);
-    if (field.range && last?.[0].range === field.range)
-      last.push(field);
+  for (const def of defs) {
+    const range = def.form?.range;
+    if (range && groups.at(-1)?.[0].form?.range === range)
+      groups.at(-1).push(def);
     else
-      groups.push([field]);
+      groups.push([def]);
   }
   return groups;
 }
 
-/** One row "from … to" for the fields of a range (text fields; shown or hidden by the first one). */
-function _rangeHTML(fields, props) {
-  const inputs = fields.map(field => {
-    const value = props[field.name];
-    const current = value === true || value === undefined || value === null ? '' : String(value);
-    return `<input class="form-input setting-row__number" data-prop="${field.name}" value="${escapeHTML(current)}"
-      aria-label="${tx(`props.${field.name}`)}" placeholder="${tx('default')}" spellcheck="false" autocomplete="off">`;
-  });
+/** One row "from … to" for the properties of a range (text fields; shown or hidden by the first one). */
+function _rangeHTML(defs, props) {
+  const inputs = defs.map(def => `<input class="form-input setting-row__number" data-prop="${def.name}" value="${escapeHTML(_currentValue(props[def.name]))}"
+      aria-label="${tx(`props.${def.name}`)}" placeholder="${tx('default')}" spellcheck="false" autocomplete="off">`);
   return settingRowHTML({
-    label: tx(`ranges.${fields[0].range}`),
-    attrs: ` data-prop-field="${fields[0].name}"`,
+    label: tx(`ranges.${defs[0].form.range}`),
+    attrs: ` data-prop-field="${defs[0].name}"`,
     control: inputs.join(`<span class="setting-row__unit">${tx('rangeTo')}</span>`),
   });
 }
 
-function _fields(state) {
-  return [...COMMON_FIELDS, ...state.form.propertyFields];
-}
-
-/** Into state.props; empty and hidden fields remove the property, unknown properties stay. */
+/** Into state.props; empty, invalid and hidden fields remove the property, unknown properties stay. */
 function _readProperties(modal, state) {
-  for (const field of _fields(state)) {
-    const input = modal.querySelector(`[data-prop="${field.name}"]`);
+  for (const def of getDiagramProperties(state.typeId)) {
+    const input = modal.querySelector(`[data-prop="${def.name}"]`);
     if (!input)
       continue;
-    delete state.props[field.name];
-    if (!_isShown(field, state))
+    delete state.props[def.name];
+    if (!_isShown(def, state))
       continue;
-    if (field.type === 'check') {
+    if (getPropertyFieldType(def) === 'check') {
       if (isCheckedBoxActive(input))
-        state.props[field.name] = true;
+        state.props[def.name] = true;
       continue;
     }
     const value = input.value.trim();
-    if (value && (!field.valid || field.valid(value)))
-      state.props[field.name] = value;
+    if (value && _isValid(def, value))
+      state.props[def.name] = value;
   }
 }
 
-/** `when(props)` of the registered property (DiagramProperty): the field only makes sense for some values of the others. */
-function _isShown(field, state) {
-  const when = getDiagramProperties(state.typeId).find(property => property.name === field.name)?.when;
-  return !when || when(state.props);
+/** `when(props)` of the property: the field only makes sense for some values of the others. */
+function _isShown(def, state) {
+  return !def.when || def.when(state.props);
 }
 
 /** Shows only the fields that make sense with the current properties. */
 function _updateFieldVisibility(modal, state) {
-  for (const field of _fields(state))
-    modal.querySelector(`[data-prop-field="${field.name}"]`)?.classList.toggle('hidden', !_isShown(field, state));
+  for (const def of getDiagramProperties(state.typeId))
+    modal.querySelector(`[data-prop-field="${def.name}"]`)?.classList.toggle('hidden', !_isShown(def, state));
 }
 
 function _validateProperties(modal, state) {
-  for (const field of _fields(state)) {
-    if (!_isShown(field, state))
+  for (const def of getDiagramProperties(state.typeId)) {
+    if (!_isShown(def, state) || getPropertyFieldType(def) === 'check')
       continue;
-    const input = modal.querySelector(`[data-prop="${field.name}"]`);
+    const input = modal.querySelector(`[data-prop="${def.name}"]`);
     const value = input?.value?.trim();
-    if (field.valid && value && !field.valid(value)) {
+    if (value && !_isValid(def, value)) {
       input.classList.add('structure-edit__invalid');
       input.addEventListener('input', () => input.classList.remove('structure-edit__invalid'), { once: true });
       return input;
@@ -242,7 +242,7 @@ async function _renderPreview(modal, state, project, cache) {
   const code = getDiagramEdit(state.typeId).write(state.model);
   const problems = modal.querySelector('[data-dg-problems]');
   problems.innerHTML = checkDiagram(state.typeId, code, state.props)
-    .map(({ key, vars }) => `<div>${escapeHTML(t(`diagrams.errors.${key}`, vars))}</div>`).join('');
+    .map(error => `<div>${escapeHTML(diagramErrorText(error))}</div>`).join('');
   problems.classList.toggle('hidden', !problems.innerHTML);
   const properties = formatStructureProperties({ props: state.props, targets: [] });
   const markdown = `${properties ? `${properties}\n` : ''}\`\`\`${DIAGRAM_PREFIX}${state.typeId}\n${code}\n\`\`\``;

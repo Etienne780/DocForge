@@ -430,7 +430,7 @@ registerDiagramType({
   properties: [
     { name: 'numbered' },
     { name: 'mirror' },
-    { name: 'spacing', values: ['8', '12', '16', '24'] },
+    { name: 'spacing', hasValue: true, values: ['8', '12', '16', '24'], valid: value => /^\d+$/.test(value) },
   ],
   render: renderSequence,
 });

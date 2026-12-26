@@ -4,7 +4,7 @@ import { registerDiagramType, px, unquote, fitText } from './DiagramCore.js';
 import { PALETTE_SIZE } from './MemoryDiagram.js';
 import {
   DATA_VALUE, TICK_GAP, SWATCH, LEGEND_GAP, SMALL,
-  colorClass, title, isOn, numberProp, formatter, niceScale, renderLegend, assignColors, svgOf,
+  colorClass, title, isOn, numberProp, isNumberProp, formatter, niceScale, renderLegend, assignColors, svgOf,
 } from './DataCore.js';
 
 // ─── Chart (```diagram:chart) ─────────────────────────────────────────────────
@@ -749,23 +749,24 @@ const typeIs = (...types) => props => types.includes(props.type || 'bar');
 registerDiagramType({
   id: 'chart',
   properties: [
+    // in the order of the diagram editor fields
     { name: 'type', values: CHART_TYPES },
     { name: 'orientation', values: ['vertical', 'horizontal'], when: typeIs('bar') },
-    { name: 'stacked', values: ['on', 'percent'], when: typeIs('bar', 'area') },
-    { name: 'values', values: ['on', 'off', 'percent'] },
-    { name: 'unit', values: ['ms', 's', 'MB', '%', '€'] },
-    { name: 'min', hasValue: true, when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
-    { name: 'max', hasValue: true, when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
-    { name: 'format', values: ['full', 'short'] },
-    { name: 'grid', values: ['on', 'off'], when: typeIs('bar', 'line', 'area', 'radar') },
-    { name: 'legend', values: ['bottom', 'right', 'off'], when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
-    { name: 'height', values: ['200', '300', '400'], when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
-    { name: 'points', values: ['on', 'off'], when: typeIs('line', 'area') },
+    { name: 'stacked', flag: true, values: ['on', 'percent'], when: typeIs('bar', 'area') },
     { name: 'curve', values: ['straight', 'smooth'], when: typeIs('line', 'area') },
-    { name: 'donut', values: ['40', '55', '70'], when: typeIs('pie') },
+    { name: 'points', values: ['on', 'off'], when: typeIs('line', 'area') },
+    { name: 'donut', flag: true, hasValue: true, values: ['40', '55', '70'], valid: value => value === 'on' || (isNumberProp(value) && numberProp(value) >= 0 && numberProp(value) <= 90), when: typeIs('pie') },
     { name: 'total', when: typeIs('pie') },
     { name: 'sort', values: ['none', 'desc'], when: typeIs('pie') },
-    { name: 'others', values: ['2', '5', '10'], when: typeIs('pie') },
+    { name: 'others', hasValue: true, values: ['2', '5', '10'], valid: isNumberProp, when: typeIs('pie') },
+    { name: 'values', values: ['on', 'off', 'percent'] },
+    { name: 'unit', hasValue: true, values: ['ms', 's', 'MB', '%', '€'] },
+    { name: 'format', values: ['full', 'short'] },
+    { name: 'min', hasValue: true, valid: isNumberProp, form: { range: 'axis' }, when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
+    { name: 'max', hasValue: true, valid: isNumberProp, form: { range: 'axis' }, when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
+    { name: 'grid', values: ['on', 'off'], when: typeIs('bar', 'line', 'area', 'radar') },
+    { name: 'legend', values: ['bottom', 'right', 'off'], when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
+    { name: 'height', hasValue: true, values: ['200', '300', '400'], valid: value => numberProp(value) > 0, when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
   ],
   render: renderChart,
 });

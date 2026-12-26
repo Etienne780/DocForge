@@ -2240,20 +2240,16 @@ entry of the project, 800 ms after the last change and only for entries whose co
 depends only on the text of an entry: add it to `CHECKS`. `diagram`: `findDiagramProblems()` (`diagrams/DiagramCheck.js`),
 new diagram types need nothing extra. `properties`: `findPropertyProblems()` (`markdownParser/PropertyCheck.js`) warns about
 properties without effect in property blocks (code, tree, table with its col / row / cell entries, `[toc]`, list, section,
-embed alone on its line) and in front of inline embeds / inline code: unknown names, col / row / cell entries outside tables,
-blocks above no element with properties. The known names come from the parser modules that read them (`CODE_BLOCK_PROPS` /
-`INLINE_CODE_PROPS` in `CodeBlocks.js`, `TREE_PROPS`, `TABLE_PROPS` / `TABLE_TARGET_PROPS`, `TOC_PROPS`, `LIST_PROPS`,
-`SECTION_PROPS`): a new property of an element goes into the list next to the code that reads it. `PropertyElements.js`
-joins them (`ELEMENT_PROPS`) and finds the element below a property block (`getFenceElementType(lang)`,
-`getLineElementType(line)`, line regexes); the property modal (`EditorStructures.js`) uses the same functions. Embeds are checked by their preview type (`resolveEmbedSourceType(rawTarget, props, project)` in `Embeds.js`,
-`getEmbedTypeProps()`): a property of another type gets `embedUnused` (`getEmbedTypeLabel()`, now in `EmbedTypes.js`, still
-re-exported by `@data/AssetImport.js`); without project or with a target that isn't found all embed properties count.
+embed alone on its line) and in front of inline embeds / inline code: `findPropertyIssues()` against the property definitions
+(§14 Property definitions: unknown names, missing / needless / invalid values), col / row / cell entries outside tables,
+blocks above no element with properties (`getPropertyElement()`). Embeds are checked by their preview type
+(`resolveEmbedSourceType(rawTarget, props, project)` in `Embeds.js`, `getEmbedTypeProperties()`): a property of another
+type gets `embedUnused` (`getEmbedTypeLabel()` in `EmbedTypes.js`, re-exported by `@data/AssetImport.js`); without project
+or with a target that isn't found all embed properties count (`getAllEmbedProperties()`).
 Comments are read like the parser does (`markComments()` in `Properties.js`, also used by `removeMeta()`): `<!-- {...} -->`
 on its own lines is checked as a property block, other comments are skipped; problem lines are mapped back to the entry.
 The checks get `(content, project)`; `startProblemChecks()` checks again when the assets change. Diagram blocks are left to their type.
-`findSimilarName(name, candidates)` (`Properties.js`) gives the name probably meant (edit distance with swapped neighbours
-<= 1, from 5 characters <= 2, or a common run of at least 3 characters and 60 % of the shorter name); used by both checks
-(`unknownSimilar` / `propUnknownSimilar`).
+Diagram properties are checked the same way by `DiagramCore._render()` (texts `structure.problems.*` with element `diagram`).
 
 ### Find & Replace
 
@@ -2338,7 +2334,8 @@ result removes the block. Unknown properties are kept.
   `helpers/diagramEditor/` (`createDiagramForm({ typeId, code, props, project })`, `code` null = new diagram with a type
   select; toolbar button / `Format:diagram` `Ctrl+Shift+M` -> `EditorStructureEdit.openNewDiagram()`, inserted at the
   cursor). The entries of the type as lists (`DiagramList`: fields per row, moved by its grip via `DragDropHelper` (`getScrollTop`: auto scroll below the sticky preview), insert / remove, selects of other
-  entries by key, `valid()` marks fields), the type's properties (`DiagramForms.js` `propertyFields`) and a live preview
+  entries by key, `valid()` marks fields), a field per registered property (common ones and the type's, from their
+  definition: `getPropertyFieldType()`, values, `valid`, `form`) and a live preview
   (`buildNodePreview` of the block in an iframe, a new frame replaces the old one once loaded). Applying writes the whole
   block again (`_applyDiagram`: property block to the closing fence); the text comes from the type's editor model
   (`registerDiagramEdit(id, { read, write, empty })` in `diagrams/<Type>Edit.js`; ids are references by key, so a rename
@@ -2646,8 +2643,9 @@ console (§12), `checkDiagram(typeId, code, props)` returns them without drawing
 (gets `class="diagram__svg"`, `font-family`, `font-size`), `figcaption.diagram__caption` (`caption`),
 `button.diagram__problems` (only with `ctx.lineAnchors` and `ctx.nodeId`, i.e. the doc editor preview: it has problems, a click
 opens the console) and `details.diagram__source` (`source`);
-`svg: null` shows the text as `pre.diagram__fallback`. Common properties `DIAGRAM_COMMON_PROPERTIES`,
-`getDiagramProperties(typeId)` for the completion. Cached in `codeBlockCache` (type, width, font, preview, props, text).
+`svg: null` shows the text as `pre.diagram__fallback`. Properties: `DiagramProperty` = `PropertyDef` (§14 Property
+definitions), common ones `DIAGRAM_COMMON_PROPERTIES`, `getDiagramProperties(typeId)` (common + type). Property warnings have
+`message` instead of a text key; show any problem with `diagramErrorText(error)`. Cached in `codeBlockCache` (type, width, font, preview, props, text).
 Text in the doc editor: `registerDiagramSyntax(id, { tokenize(line), complete(context) })` (`DiagramSyntax.js`, one
 `<Type>Syntax.js` per type). `tokenize` -> `[[type, text], ...]` (`keyword`, `name`, `number`, `operator`, `text`, null = plain),
 the texts joined must be the line (`tokenizeGroups()`: from a regex whose groups cover it); `#` lines are handled by
@@ -2719,11 +2717,11 @@ missing, a unit after a number is ignored, `CHART_VALUE`). `type=` picks the dra
 labels that don't fit go outside with a leader), `radar` (>= 3 rows), `heatmap` (rows x series, `fill-opacity` by value,
 color of the first series with `color=`), `funnel` (first value per row). Series colors as with memory groups
 (`assignColors()`); overlapping areas (line/area, radar) are drawn by `layer=` then series order (`layerOrder()`); keys: series `s<i>` (bars, lines, legend), pie pieces `p<i>`, funnel steps `f<i>`. Classes
-`.dg-chart-*`, legend swatches solid (`.dg-legend-item--solid`). A registered property (`DiagramProperty`) can have
+`.dg-chart-*`, legend swatches solid (`.dg-legend-item--solid`). A registered property can have
 `when(props)`: it only has an effect with these properties, e.g. `donut` only for `type=pie`. Set without effect it gets
-the warning `propUnused`, a property the type doesn't know `propUnknown` (both added to every render result by `DiagramCore._render()`), and the diagram editor hides its field
-(and drops its value).
-Neighbouring fields with the same `range` (e.g. `min-x` / `max-x`) share one row "from … to" (label `diagramEditor.ranges.<range>`);
+a warning (added to every render result by `DiagramCore._render()`), and the diagram editor hides its field
+(and drops its value). The registry order is the field order of the diagram editor.
+Neighbouring properties with the same `form.range` (e.g. `min-x` / `max-x`) share one row "from … to" (label `diagramEditor.ranges.<range>`);
 the row is shown or hidden by the `when` of the first one.
 
 Sections (`::: Title` ... `:::`): collapsible area around any other elements. `extractSections` (after `tocs`, before
@@ -2778,6 +2776,48 @@ transform puts a `\x01L<n>\x01` marker line in front of every block after a blan
 
 `getFencedCodeBlocks(source)` returns the fenced code blocks without rendering (`line`: 0-based line of the opening fence,
 `codeOffset`: lines from there to the first line of `code`, `properties`), blocks in comments left out.
+
+### Property definitions (`@core/markdownParser/PropertyDefs.js`)
+
+Every property (`{name=value}` above / in front of an element) is one object, defined next to the parser code that reads it.
+The property check (console), the completions, the property modal of diagrams and `PropertyValidator.js` are all built from it,
+nothing else lists property names.
+
+```js
+/** @typedef PropertyDef */
+{ name, values?,   // string[] | () => string[]: the values it takes (with hasValue / valid only suggestions)
+  hasValue?,       // takes any value (name=…), checked by valid if given
+  list?,           // comma list of values (hover=row,col)
+  valid?,          // value => boolean, best the parser's own function (e.g. parseTableWidth(v) !== null)
+  flag?,           // may also stand without a value (default: only when it takes no value at all)
+  when?,           // props => boolean: has an effect only with these other properties (diagrams)
+  form? }          // diagram editor: { grow } wide text field, { range } shares a "from … to" row
+
+getPropertyValues(def) / isFlagProperty(def) / getPropertyFieldType(def)   // 'check' | 'select' | 'text'
+checkPropertyValue(def, value)               // { kind: 'needsValue'|'noValue'|'invalid', ... } | null
+findPropertyIssues(props, defs, { skip })    // [{ name, kind: 'unknown'|'unused'|…, value?, values?, similar? }]
+formatPropertyIssue(issue, element)          // text, element = key of structure.problems.elements
+findSimilarName(name, candidates)            // typo: edit distance (swapped neighbours count 1) <= 1, from 5 chars <= 2,
+                                             // or a common run >= 3 chars and 60 % of the shorter name
+```
+
+Where the definitions live: `CODE_BLOCK_PROPERTIES` / `INLINE_CODE_PROPERTIES` (`CodeBlocks.js`), `TREE_PROPERTIES`
+(`CodeTree.js`), `TABLE_PROPERTIES` / `TABLE_TARGET_PROPERTIES` (`Tables.js`), `TOC_PROPERTIES`, `LIST_PROPERTIES`,
+`SECTION_PROPERTIES`; embeds `EMBED_COMMON_PROPERTIES` + `EmbedType.properties` (`EmbedTypes.js`); diagrams
+`DIAGRAM_COMMON_PROPERTIES` + `DiagramType.properties`. `PropertyElements.js` joins the element ones (`ELEMENT_PROPERTIES`) and
+finds the element a property block belongs to: `getPropertyElement(line)` -> `{ type, diagram?, embed? }` | null (line
+regexes, `getFenceElementType(lang)`, `getLineElementType(line)`; also used by `EditorStructures.js`, `EditorCompletions.js`).
+
+Adding a property:
+1. Definition next to the code that reads it (values / `valid` exactly as the parser takes them).
+2. Texts: `editorTools.completions.<element>.<name>`; diagrams also `diagramEditor.props.<name>` and for a select
+   `diagramEditor.values.<name>.<value>`.
+3. The format guide (`FormatGuideBuilder.js`) mentions it.
+4. Only for a modal field outside diagrams: the property modal of the element (`EditorStructures.js` / `StructureEdit*`).
+
+`validateProperties()` (`PropertyValidator.js`, dev builds, next to the text check in `AppLoaderView`) logs definitions with a
+wrong shape or a name twice (error), missing texts of 2. (error) and properties the format guide doesn't mention (warning).
+A new element with properties: its list in `ELEMENT_PROPERTIES`, its line in `getPropertyElement()`, `structure.problems.elements.<element>`.
 
 ### HtmlBuilder (`@core/htmlBuilder/HtmlBuilder.js`)
 

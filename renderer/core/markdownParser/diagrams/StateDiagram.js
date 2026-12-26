@@ -243,7 +243,7 @@ registerDiagramType({
   properties: [
     { name: 'direction', values: ['down', 'right'] },
     { name: 'edges', values: ['ortho', 'curved', 'straight'] },
-    { name: 'spacing', values: ['16', '24', '32', '48'] },
+    { name: 'spacing', hasValue: true, values: ['16', '24', '32', '48'], valid: value => /^\d+$/.test(value) },
   ],
   render: renderState,
 });

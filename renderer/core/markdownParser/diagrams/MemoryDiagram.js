@@ -354,11 +354,11 @@ function renderLegend(groups, sections, { y, W, fontSize, measure }) {
 registerDiagramType({
   id: 'memory',
   properties: [
-    { name: 'unit', values: ['B', 'bit', 'KB', 'MB', 'word'] },
+    { name: 'unit', hasValue: true, values: ['B', 'bit', 'KB', 'MB', 'word'] },
     { name: 'offsets', values: ['hex', 'dec', 'none'] },
     { name: 'scale', values: ['size', 'equal'] },
     { name: 'legend', values: ['on', 'off'] },
-    { name: 'wrap', values: ['8', '16', '32', '64'] },
+    { name: 'wrap', hasValue: true, values: ['8', '16', '32', '64'], valid: value => parseNumber(value) > 0, when: props => props.scale !== 'equal' },
   ],
   render: renderMemory,
 });

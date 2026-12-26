@@ -3,12 +3,11 @@ import { getLanguages, getPresetLanguages } from '@data/SyntaxDefinitionManager.
 import { getFootnoteLabels } from './ToolbarHelper.js';
 import { getTagCompletionItems } from '@common/TagExpressionInput.js';
 import { TAG_NAME_AT_END_REGEX } from '@core/tags/TagExpression.js';
-import {
-  TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, TOC_STYLES, LIST_BULLETS,
-  getEmbedTypeIds, getEmbedTypeProps, resolveEmbedTarget, resolveEmbedType, findEmbedsInLine,
-} from '@core/markdownParser/MarkdownParser.js';
+import { resolveEmbedTarget, resolveEmbedType, getEmbedTypeProperties } from '@core/markdownParser/MarkdownParser.js';
+import { ELEMENT_PROPERTIES, getPropertyElement } from '@core/markdownParser/PropertyElements.js';
+import { getPropertyValues, getPropertyFieldType } from '@core/markdownParser/PropertyDefs.js';
 import { getAssetPath } from '@data/AssetManager.js';
-import { DIAGRAM_PREFIX, getDiagramTypes, getDiagramTypeId, getDiagramProperties, getDiagramSyntax } from '@core/markdownParser/diagrams/Diagrams.js';
+import { DIAGRAM_PREFIX, getDiagramTypes, getDiagramProperties, getDiagramSyntax } from '@core/markdownParser/diagrams/Diagrams.js';
 import { getEmbedTypeLabel, detectAssetPreviewType } from '@data/AssetImport.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -55,70 +54,6 @@ import { t } from '@core/i18n/I18n.js';
  */
 
 const MAX_ITEMS = 50;
-
-// property definitions: values = suggested values, hasValue = 'name=' without suggestions, list = comma separated
-const TABLE_PROPERTIES = {
-  table: [
-    { name: 'hover',   values: TABLE_HOVER_TYPES, list: true, get detail() { return t('editorTools.completions.table.hover'); } },
-    { name: 'striped', values: TABLE_STRIPE_TYPES, list: true, get detail() { return t('editorTools.completions.table.striped'); } },
-  ],
-  row: [
-    { name: 'hl',   get detail() { return t('editorTools.completions.row.hl'); } },
-    { name: 'line', hasValue: true, get detail() { return t('editorTools.completions.row.line'); } },
-  ],
-  col: [
-    { name: 'hl',    get detail() { return t('editorTools.completions.col.hl'); } },
-    { name: 'line',  hasValue: true, get detail() { return t('editorTools.completions.col.line'); } },
-    { name: 'width', hasValue: true, get detail() { return t('editorTools.completions.col.width'); } },
-    { name: 'align', values: TABLE_ALIGNS, get detail() { return t('editorTools.completions.col.align'); } },
-  ],
-  cell: [
-    { name: 'hl',    get detail() { return t('editorTools.completions.cell.hl'); } },
-    { name: 'align', values: TABLE_ALIGNS, get detail() { return t('editorTools.completions.cell.align'); } },
-  ],
-};
-
-const CODE_PROPERTIES = [
-  { name: 'copy',    get detail() { return t('editorTools.completions.code.copy'); } },
-  { name: 'numbers', get detail() { return t('editorTools.completions.code.numbers'); } },
-  { name: 'label',   values: ['none'], get detail() { return t('editorTools.completions.code.label'); } },
-  { name: 'indent',  values: ['2', '4', 'tab'], get detail() { return t('editorTools.completions.code.indent'); } },
-];
-
-const TOC_PROPERTIES = [
-  { name: 'depth',    values: ['1', '2', '3', '4'], get detail() { return t('editorTools.completions.toc.depth'); } },
-  { name: 'title',    hasValue: true, get detail() { return t('editorTools.completions.toc.title'); } },
-  { name: 'style',    values: TOC_STYLES, get detail() { return t('editorTools.completions.toc.style'); } },
-  { name: 'numbered', get detail() { return t('editorTools.completions.toc.numbered'); } },
-];
-
-const TREE_PROPERTIES = [
-  { name: 'collapsible', get detail() { return t('editorTools.completions.tree.collapsible'); } },
-  { name: 'collapsed',   values: ['1', '2', '3'], get detail() { return t('editorTools.completions.tree.collapsed'); } },
-];
-
-const SECTION_PROPERTIES = [
-  { name: 'open', get detail() { return t('editorTools.completions.section.open'); } },
-];
-
-const LIST_PROPERTIES = [
-  { name: 'bullet', values: LIST_BULLETS, list: true, get detail() { return t('editorTools.completions.list.bullet'); } },
-];
-
-// embed properties by name (EMBED_COMMON_PROPS + the props of the types); others: name=
-const EMBED_PROPERTIES = {
-  width:   { name: 'width',   hasValue: true, get detail() { return t('editorTools.completions.embed.width'); } },
-  height:  { name: 'height',  hasValue: true, get detail() { return t('editorTools.completions.embed.height'); } },
-  align:   { name: 'align',   values: ['left', 'center', 'right'], get detail() { return t('editorTools.completions.embed.align'); } },
-  float:   { name: 'float',   values: ['left', 'right'], get detail() { return t('editorTools.completions.embed.float'); } },
-  caption: { name: 'caption', hasValue: true, get detail() { return t('editorTools.completions.embed.caption'); } },
-  display: { name: 'display', values: ['block', 'inline'], get detail() { return t('editorTools.completions.embed.display'); } },
-  as:      { name: 'as',      get values() { return getEmbedTypeIds(); }, get detail() { return t('editorTools.completions.embed.as'); } },
-  fit:     { name: 'fit',     values: ['contain', 'cover'], get detail() { return t('editorTools.completions.embed.fit'); } },
-  clip:    { name: 'clip',    hasValue: true, get detail() { return t('editorTools.completions.embed.clip'); } },
-  lines:   { name: 'lines',   values: ['all'], get detail() { return t('editorTools.completions.embed.lines'); } },
-  lang:    { name: 'lang',    hasValue: true, get detail() { return t('editorTools.completions.embed.lang'); } },
-};
 
 const TABLE_TARGETS = [
   { label: 'col',  insert: 'col ',  get detail() { return t('editorTools.completions.targets.col'); } },
@@ -266,28 +201,27 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
   // property blocks
   if (lineState.props) {
     const below = _lineBelowBlock(lines, lineIndex);
-    const embed = below === null ? null : _embedAlone(lines[below]);
-    return embed
-      ? _embedPropertyCompletion(column, before, embed, '', project)
-      : _propertyCompletion(column, before, below === null ? null : _elementType(lines[below]));
+    const element = below === null ? null : getPropertyElement(lines[below]);
+    return element?.type === 'embed'
+      ? _embedPropertyCompletion(column, before, element.embed.target, '', project)
+      : _propertyCompletion(column, before, element);
   }
 
   // '{' at the start of a line: properties of the element directly below; right after '{' also '#'
   // for an anchor {#name} (the only item when no element is below)
   const single = before.match(/^[ \t]*\{([^{}]*)$/);
   if (single && !single[1].startsWith('#')) {
-    const element = _elementType(lines[lineIndex + 1]);
-    const embed = _embedAlone(lines[lineIndex + 1]);
+    const element = getPropertyElement(lines[lineIndex + 1]);
     // closes the block: {#|} with the cursor before the '}'
     const anchorItem = single[1] === ''
       ? { label: '#', detail: t('editorTools.completions.snippets.anchor'), insert: after.startsWith('}') ? '#' : '#}', select: [1, 1], reopen: true }
       : null;
 
-    if (!element && !embed)
+    if (!element)
       return anchorItem ? _result(column, '', 0, [anchorItem]) : null;
 
-    const result = embed
-      ? _embedPropertyCompletion(column, single[1], embed, '', project)
+    const result = element.type === 'embed'
+      ? _embedPropertyCompletion(column, single[1], element.embed.target, '', project)
       : _propertyCompletion(column, single[1], element);
     if (result && anchorItem)
       result.items.push(anchorItem);
@@ -307,17 +241,15 @@ function _embedPropertyCompletion(column, text, targetText, close, project) {
   const target = resolveEmbedTarget(targetText, project);
   const type = resolveEmbedType(target, as ? { as } : {}, { project });
   const languages = _languageItems(project).map(item => item.label);
-  const definitions = getEmbedTypeProps(type).map(name => {
-    if (name === 'lang')
-      return { ...EMBED_PROPERTIES.lang, hasValue: false, values: languages };
-    return EMBED_PROPERTIES[name] ?? { name, hasValue: true };
-  });
-  return _propertyCompletion(column, text, 'embed', { definitions, close });
+  const definitions = _withDetails(getEmbedTypeProperties(type), 'embed')
+    .map(def => def.name === 'lang' ? { ...def, values: languages } : def);
+  return _propertyCompletion(column, text, { type: 'embed' }, { definitions, close });
 }
 
 /**
+ * @param {import('@core/markdownParser/PropertyElements.js').PropertyElement|null} element - below the block (null: unknown)
  * @param {Object} [options]
- * @param {Object[]} [options.definitions] - instead of the ones of the element
+ * @param {Object[]} [options.definitions] - instead of the ones of the element (_withDetails)
  * @param {string} [options.close] - added after a flag or a value (closes a block that misses its '}')
  */
 function _propertyCompletion(column, text, element, { definitions: own = null, close = '' } = {}) {
@@ -358,12 +290,12 @@ function _propertyCompletion(column, text, element, { definitions: own = null, c
     .map(d => ({
       label: d.name,
       detail: d.detail,
-      insert: d.values || d.hasValue ? `${d.name}=` : d.name + close,
+      insert: getPropertyFieldType(d) === 'check' ? d.name + close : `${d.name}=`,
       reopen: Boolean(d.values),
     }));
 
   // targets only at the start of an entry of a table block
-  if ((element === 'table' || element === null) && !targetType && !rest.slice(0, rest.length - query.length).trim())
+  if ((!element || element.type === 'table') && !targetType && !rest.slice(0, rest.length - query.length).trim())
     items.push(...TABLE_TARGETS);
 
   // a fresh position shows the list right away: after '{', ';' or a 'col 1:' target
@@ -410,32 +342,22 @@ function _diagramTypeItems() {
   }));
 }
 
-/** Properties of a ```diagram:<type> block (common ones + the type's). */
-function _diagramPropertyDefinitions(typeId) {
-  return getDiagramProperties(typeId).map(property => ({
-    ...property,
-    get detail() { return t(`editorTools.completions.diagram.${property.name}`); },
-  }));
+/**
+ * Definitions (PropertyDefs.js) with their values resolved and the text of the completion.
+ * @param {string} group - below editorTools.completions (element, col / row / cell, embed, diagram)
+ */
+function _withDetails(defs, group) {
+  return defs.map(def => ({ ...def, values: getPropertyValues(def), detail: t(`editorTools.completions.${group}.${def.name}`) }));
 }
 
 function _propertyDefinitions(element, targetType) {
-  if (element?.startsWith(DIAGRAM_PREFIX))
-    return _diagramPropertyDefinitions(element.slice(DIAGRAM_PREFIX.length));
   if (targetType)
-    return TABLE_PROPERTIES[targetType];
-  if (element === 'table')
-    return TABLE_PROPERTIES.table;
-  if (element === 'code')
-    return CODE_PROPERTIES;
-  if (element === 'toc')
-    return TOC_PROPERTIES;
-  if (element === 'tree')
-    return TREE_PROPERTIES;
-  if (element === 'list')
-    return LIST_PROPERTIES;
-  if (element === 'section')
-    return SECTION_PROPERTIES;
-  return [...TABLE_PROPERTIES.table, ...CODE_PROPERTIES];
+    return _withDetails(ELEMENT_PROPERTIES[targetType], targetType);
+  if (element?.type === 'diagram')
+    return _withDetails(getDiagramProperties(element.diagram), 'diagram');
+  if (element && ELEMENT_PROPERTIES[element.type])
+    return _withDetails(ELEMENT_PROPERTIES[element.type], element.type);
+  return [..._withDetails(ELEMENT_PROPERTIES.table, 'table'), ..._withDetails(ELEMENT_PROPERTIES.code, 'code')];
 }
 
 /** Index of the line below a multi-line property block that contains `lineIndex`, null if unclosed. */
@@ -446,35 +368,6 @@ function _lineBelowBlock(lines, lineIndex) {
     if (i > lineIndex && BLANK_REGEX.test(lines[i]))
       return null;
   }
-  return null;
-}
-
-/** Target of the embed when it is alone on the line (a property block above applies to it), else null. */
-function _embedAlone(line) {
-  const embeds = findEmbedsInLine(line ?? '', { links: true });
-  if (embeds.length !== 1 || !embeds[0].preview)
-    return null;
-  const [embed] = embeds;
-  return BLANK_REGEX.test(line.slice(0, embed.start)) && BLANK_REGEX.test(line.slice(embed.end)) ? embed.target : null;
-}
-
-/** @returns {'table'|'code'|'tree'|'diagram:<type>'|'toc'|'list'|'section'|null} */
-function _elementType(line) {
-  const diagram = getDiagramTypeId((line ?? '').match(/^[ \t]*`{3,}([\w:-]+)[ \t]*$/)?.[1]);
-  if (diagram)
-    return `${DIAGRAM_PREFIX}${diagram}`;
-  if (/^[ \t]*:::(?!:)[ \t]*\S/.test(line ?? ''))
-    return 'section';
-  if (/^[ \t]*\[toc\][ \t]*$/i.test(line ?? ''))
-    return 'toc';
-  if (/^[ \t]*`{3,}tree[ \t]*$/i.test(line ?? ''))
-    return 'tree';
-  if (/^[-*] /.test(line ?? ''))
-    return 'list';
-  if (/^[ \t]*\|/.test(line ?? ''))
-    return 'table';
-  if (/^[ \t]*`{3,}/.test(line ?? ''))
-    return 'code';
   return null;
 }
 

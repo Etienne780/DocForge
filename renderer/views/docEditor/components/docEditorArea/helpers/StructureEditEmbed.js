@@ -1,7 +1,7 @@
 import { escapeHTML } from '@common/Common.js';
 import { settingRowHTML, settingGroupHTML, checkRowHTML } from '@common/SettingRows.js';
 import {
-  resolveEmbedTarget, resolveEmbedType, getEmbedType, getEmbedTypeIds, getEmbedTypeProps, getEmbedTextLanguage,
+  resolveEmbedTarget, resolveEmbedType, getEmbedType, getEmbedTypeIds, getEmbedTypeProperties, getEmbedTextLanguage,
   parseEmbedLength, EMBED_TEXT_DEFAULT_LINES, EMBED_TEXT_ALL_LINES,
 } from '@core/markdownParser/MarkdownParser.js';
 import { closeModal } from '@core/ModalBuilder.js';
@@ -184,7 +184,7 @@ export function createEmbedForm({ embed, project, languages, overlayId }) {
   /** Properties the type doesn't use: kept in the text, can be removed here. */
   const _renderUnused = modal => {
     // without a type (target not found) nothing is marked
-    const known = new Set(getEmbedTypeProps(getEmbedType(state.typeId)));
+    const known = new Set(getEmbedTypeProperties(getEmbedType(state.typeId)).map(def => def.name));
     const unused = state.typeId ? Object.keys(state.props).filter(name => !known.has(name)) : [];
     const box = modal.querySelector('[data-embed-unused]');
     if (!unused.length) {

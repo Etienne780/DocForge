@@ -3,7 +3,7 @@ import { t } from '@core/i18n/I18n.js';
 import { getThemeValue } from '@data/DocThemeManager.js';
 import { getBodyFontStack } from '@core/htmlBuilder/ThemeFonts.js';
 import { getWarningIcon } from '@ui/Icon.js';
-import { findSimilarName } from '../Properties.js';
+import { findPropertyIssues, formatPropertyIssue } from '../PropertyDefs.js';
 
 // ─── Diagrams (```diagram:<type>) ─────────────────────────────────────────────
 // Every type registers itself (registerDiagramType) and turns the block text into an
@@ -12,12 +12,9 @@ import { findSimilarName } from '../Properties.js';
 // (DiagramCheck.js), the diagram only gets a small mark in the preview of the doc editor.
 
 /**
- * @typedef {Object} DiagramProperty
- * @property {string}   name
- * @property {string[]} [values]   - values for the completion
- * @property {boolean}  [hasValue] - takes a free value (name=)
- * @property {(props: Object) => boolean} [when] - only has an effect with these properties (e.g. donut only for type=pie):
- *   otherwise a warning, and the diagram editor hides the field
+ * Property of a diagram type: checked (warnings), completed and shown in the diagram editor from this
+ * definition alone; `when` false: a warning, and the diagram editor hides the field.
+ * @typedef {import('../PropertyDefs.js').PropertyDef} DiagramProperty
  */
 
 /**
@@ -25,6 +22,7 @@ import { findSimilarName } from '../Properties.js';
  * @property {number} line - 1-based line in the block
  * @property {string} key  - i18n key below diagrams.errors
  * @property {Object} [vars]
+ * @property {string} [message] - text instead of key (property warnings)
  * @property {'warning'} [severity] - nothing is missing in the drawing; default: error
  */
 
@@ -46,8 +44,8 @@ export const DIAGRAM_PREFIX = 'diagram:';
 
 /** Properties every diagram type has. */
 export const DIAGRAM_COMMON_PROPERTIES = Object.freeze([
-  { name: 'caption', hasValue: true },
-  { name: 'width', hasValue: true },
+  { name: 'caption', hasValue: true, form: { grow: true } },
+  { name: 'width', hasValue: true, valid: value => _parseWidth(value) !== null },
   { name: 'align', values: ['left', 'center', 'right'] },
   { name: 'source' },
 ]);
@@ -184,19 +182,15 @@ function _render(type, code, props, env) {
   }
 }
 
-/** Warnings for set properties without effect: unknown ones and those whose `when` is false. */
+/** Warnings for set properties without effect (findPropertyIssues). */
 function _propertyWarnings(type, props) {
-  const known = new Map([...DIAGRAM_COMMON_PROPERTIES, ...type.properties].map(property => [property.name, property]));
-  return Object.keys(props).flatMap(name => {
-    const property = known.get(name);
-    if (!property) {
-      const similar = findSimilarName(name, [...known.keys()]);
-      return [similar
-        ? { line: 0, key: 'propUnknownSimilar', vars: { name, similar }, severity: 'warning' }
-        : { line: 0, key: 'propUnknown', vars: { name }, severity: 'warning' }];
-    }
-    return property.when && !property.when(props) ? [{ line: 0, key: 'propUnused', vars: { name }, severity: 'warning' }] : [];
-  });
+  return findPropertyIssues(props, [...DIAGRAM_COMMON_PROPERTIES, ...type.properties])
+    .map(issue => ({ line: 0, key: 'property', message: formatPropertyIssue(issue, 'diagram'), severity: 'warning' }));
+}
+
+/** Text of a problem for the UI. @param {DiagramError} error */
+export function diagramErrorText(error) {
+  return error.message ?? t(`diagrams.errors.${error.key}`, error.vars);
 }
 
 /**

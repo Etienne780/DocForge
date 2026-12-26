@@ -1,7 +1,9 @@
 import { buildCheckMarkBox } from './Inline.js';
 
-/** Properties of a bullet list, as read below (PropertyCheck.js). */
-export const LIST_PROPS = Object.freeze(['bullet']);
+/** Properties of a bullet list, read below (see CODE_BLOCK_PROPERTIES). @type {import('./PropertyDefs.js').PropertyDef[]} */
+export const LIST_PROPERTIES = Object.freeze([
+  { name: 'bullet', values: () => LIST_BULLETS, list: true },
+]);
 
 // ─── Lists ────────────────────────────────────────────────────────────────────
 

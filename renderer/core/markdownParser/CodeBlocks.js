@@ -9,9 +9,20 @@ import { isTreeBlock, buildTreeHTML } from './CodeTree.js';
 import { isDiagramBlock, renderDiagramBlock } from './diagrams/Diagrams.js';
 import { parseIndentProperty, addIndentGuides } from './CodeIndentGuides.js';
 
-/** Properties of a code block / of inline code (`{lang=js}`code``), as read below (PropertyCheck.js). */
-export const CODE_BLOCK_PROPS = Object.freeze(['copy', 'numbers', 'label', 'indent']);
-export const INLINE_CODE_PROPS = Object.freeze(['lang']);
+/**
+ * Properties of a code block / of inline code (`{lang=js}`code``), read below; a new one also needs its
+ * texts (PropertyValidator.js lists the missing ones in dev builds).
+ * @type {import('./PropertyDefs.js').PropertyDef[]}
+ */
+export const CODE_BLOCK_PROPERTIES = Object.freeze([
+  { name: 'copy' },
+  { name: 'numbers' },
+  { name: 'label', hasValue: true, values: ['none'] },
+  { name: 'indent', flag: true, values: ['2', '4', 'tab'], valid: value => parseIndentProperty(value, 4) !== null },
+]);
+export const INLINE_CODE_PROPERTIES = Object.freeze([
+  { name: 'lang', hasValue: true },
+]);
 
 /** @type {((options: { langId: string, styleId: string, text: string }) => Promise<{html: string}>)|null} */
 let _codeHighlighter = null;

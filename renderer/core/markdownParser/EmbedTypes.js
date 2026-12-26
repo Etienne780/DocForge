@@ -31,13 +31,30 @@ import { renderCodeExcerpt } from './CodeBlocks.js';
 /**
  * @typedef {Object} EmbedType
  * @property {string}   id
- * @property {string[]} props  - own properties (besides the common ones)
+ * @property {import('./PropertyDefs.js').PropertyDef[]} properties - own properties (besides the common ones)
  * @property {(target: EmbedTarget, ctx: Object) => boolean} matches - detected for this target
  * @property {(env: EmbedRenderEnv) => string|Promise<string>|null} render - null: render as card
  */
 
-/** Properties every type takes: layout of the preview box. */
-export const EMBED_COMMON_PROPS = Object.freeze(['width', 'height', 'align', 'float', 'caption', 'display', 'as']);
+export const EMBED_ALIGNS = Object.freeze(['left', 'center', 'right']);
+export const EMBED_FLOATS = Object.freeze(['left', 'right']);
+export const EMBED_DISPLAYS = Object.freeze(['block', 'inline']);
+
+const isLength = value => parseEmbedLength(value) !== null;
+
+/**
+ * Properties every type takes: layout of the preview box (read in Embeds.js; see CODE_BLOCK_PROPERTIES).
+ * @type {import('./PropertyDefs.js').PropertyDef[]}
+ */
+export const EMBED_COMMON_PROPERTIES = Object.freeze([
+  { name: 'width', hasValue: true, valid: isLength },
+  { name: 'height', hasValue: true, valid: isLength },
+  { name: 'align', values: EMBED_ALIGNS },
+  { name: 'float', values: EMBED_FLOATS },
+  { name: 'caption', hasValue: true },
+  { name: 'display', values: EMBED_DISPLAYS },
+  { name: 'as', values: () => getEmbedTypeIds() },
+]);
 
 export const EMBED_CARD_TYPE = 'card';
 
@@ -89,9 +106,14 @@ export function getEmbedTypeLabel(id) {
   return hasString(key) ? t(key) : id;
 }
 
-/** Properties of an embed that its type uses (common + own). */
-export function getEmbedTypeProps(type) {
-  return [...EMBED_COMMON_PROPS, ...(type?.props ?? [])];
+/** Properties of an embed that its type uses (common + own). @returns {import('./PropertyDefs.js').PropertyDef[]} */
+export function getEmbedTypeProperties(type) {
+  return [...EMBED_COMMON_PROPERTIES, ...(type?.properties ?? [])];
+}
+
+/** Properties of every type (the common ones once). */
+export function getAllEmbedProperties() {
+  return [...EMBED_COMMON_PROPERTIES, ..._types.flatMap(type => type.properties ?? [])];
 }
 
 // ─── Lengths ─────────────────────────────────────────────────────────────────
@@ -378,19 +400,25 @@ export function buildAssetLinkAttrs(link) {
 _types.push(
   {
     id: 'image',
-    props: ['fit', 'clip'],
+    properties: [
+      { name: 'fit', values: ['contain', 'cover'] },
+      { name: 'clip', hasValue: true, valid: value => value.split(',').length === 4 && value.split(',').every(isLength) },
+    ],
     matches: target => _isImage(target),
     render: renderImage,
   },
   {
     id: 'text',
-    props: ['lines', 'lang'],
+    properties: [
+      { name: 'lines', hasValue: true, values: [EMBED_TEXT_ALL_LINES], valid: value => value.toLowerCase() === EMBED_TEXT_ALL_LINES || /^\d+$/.test(value) },
+      { name: 'lang', hasValue: true },
+    ],
     matches: (target, ctx) => target.kind === 'asset' && _isText(target, ctx),
     render: renderText,
   },
   {
     id: EMBED_CARD_TYPE,
-    props: [],
+    properties: [],
     matches: () => true,
     render: env => renderEmbedCard(env),
   },

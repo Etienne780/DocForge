@@ -3,7 +3,7 @@ import { registerDiagramType, px, unquote } from './DiagramCore.js';
 import { PALETTE_SIZE } from './MemoryDiagram.js';
 import {
   DATA_VALUE, TICK_GAP, SWATCH, LEGEND_GAP, SMALL,
-  colorClass, title, isOn, numberProp, formatter, niceScale, renderLegend, assignColors, svgOf,
+  colorClass, title, isOn, numberProp, isNumberProp, formatter, niceScale, renderLegend, assignColors, svgOf,
 } from './DataCore.js';
 
 // ─── Scatter (```diagram:scatter) ─────────────────────────────────────────────
@@ -302,19 +302,19 @@ function renderScatter(code, props, env) {
 registerDiagramType({
   id: 'scatter',
   properties: [
-    { name: 'x', hasValue: true },
-    { name: 'y', hasValue: true },
-    { name: 'quadrants', hasValue: true },
-    { name: 'min-x', hasValue: true },
-    { name: 'max-x', hasValue: true },
-    { name: 'min-y', hasValue: true },
-    { name: 'max-y', hasValue: true },
+    { name: 'x', hasValue: true, form: { grow: true } },
+    { name: 'y', hasValue: true, form: { grow: true } },
+    { name: 'quadrants', hasValue: true, form: { grow: true } },
+    { name: 'min-x', hasValue: true, valid: isNumberProp, form: { range: 'x' } },
+    { name: 'max-x', hasValue: true, valid: isNumberProp, form: { range: 'x' } },
+    { name: 'min-y', hasValue: true, valid: isNumberProp, form: { range: 'y' } },
+    { name: 'max-y', hasValue: true, valid: isNumberProp, form: { range: 'y' } },
     { name: 'labels', values: ['on', 'off'] },
     { name: 'trend' },
     { name: 'grid', values: ['on', 'off'] },
     { name: 'legend', values: ['bottom', 'right', 'off'] },
     { name: 'format', values: ['full', 'short'] },
-    { name: 'height', values: ['200', '300', '400'] },
+    { name: 'height', hasValue: true, values: ['200', '300', '400'], valid: value => numberProp(value) > 0 },
   ],
   render: renderScatter,
 });

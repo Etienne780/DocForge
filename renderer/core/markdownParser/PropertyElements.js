@@ -1,14 +1,16 @@
-import { CODE_BLOCK_PROPS, INLINE_CODE_PROPS } from './CodeBlocks.js';
-import { TREE_PROPS } from './CodeTree.js';
-import { TABLE_PROPS, TABLE_TARGET_PROPS } from './Tables.js';
-import { TOC_PROPS } from './Toc.js';
-import { LIST_PROPS } from './Lists.js';
-import { SECTION_PROPS } from './Sections.js';
+import { CODE_BLOCK_PROPERTIES, INLINE_CODE_PROPERTIES } from './CodeBlocks.js';
+import { TREE_PROPERTIES } from './CodeTree.js';
+import { TABLE_PROPERTIES, TABLE_TARGET_PROPERTIES } from './Tables.js';
+import { TOC_PROPERTIES } from './Toc.js';
+import { LIST_PROPERTIES } from './Lists.js';
+import { SECTION_PROPERTIES } from './Sections.js';
+import { findEmbedsInLine } from './Embeds.js';
 import { getDiagramType, getDiagramTypeId } from './diagrams/DiagramCore.js';
 
-// Elements that take a property block above them, as written in the Markdown: which element a line
-// starts and the properties of each. Used by the property check (PropertyCheck.js) and the property
-// modal of the doc editor (EditorStructures.js). Embeds and diagrams have their own registers.
+// Elements that take properties, as written in the Markdown: which element a line starts and the
+// property definitions of each. Used by the property check (PropertyCheck.js), the completions
+// (EditorCompletions.js) and the property modal (EditorStructures.js) of the doc editor.
+// Embeds and diagrams have their own registers (getEmbedTypeProperties, getDiagramProperties).
 
 /** Opening fence: indent, ticks, lang, rest of the line. */
 export const FENCE_LINE_REGEX = /^([ \t]*)(`{3,})([\w#+.-]+(?::[\w#+.-]+)?)?(.*)$/;
@@ -18,16 +20,19 @@ export const LIST_LINE_REGEX = /^[ \t]*[-*] /;
 /** ::: line: indent, title (empty: a closing line). */
 export const SECTION_LINE_REGEX = /^([ \t]*):::(?!:)[ \t]*(.*?)[ \t]*$/;
 
-/** Properties by element; table: also its col / row / cell entries. */
-export const ELEMENT_PROPS = Object.freeze({
-  code: CODE_BLOCK_PROPS,
-  tree: TREE_PROPS,
-  table: TABLE_PROPS,
-  ...TABLE_TARGET_PROPS,
-  toc: TOC_PROPS,
-  list: LIST_PROPS,
-  section: SECTION_PROPS,
-  inlineCode: INLINE_CODE_PROPS,
+/**
+ * Property definitions by element; table: also its col / row / cell entries.
+ * @type {Object<string, import('./PropertyDefs.js').PropertyDef[]>}
+ */
+export const ELEMENT_PROPERTIES = Object.freeze({
+  code: CODE_BLOCK_PROPERTIES,
+  tree: TREE_PROPERTIES,
+  table: TABLE_PROPERTIES,
+  ...TABLE_TARGET_PROPERTIES,
+  toc: TOC_PROPERTIES,
+  list: LIST_PROPERTIES,
+  section: SECTION_PROPERTIES,
+  inlineCode: INLINE_CODE_PROPERTIES,
 });
 
 /**
@@ -55,5 +60,35 @@ export function getLineElementType(line) {
     return 'section';
   if (LIST_LINE_REGEX.test(line))
     return 'list';
+  return null;
+}
+
+/**
+ * @typedef {Object} PropertyElement
+ * @property {'code'|'tree'|'diagram'|'table'|'toc'|'section'|'list'|'embed'} type
+ * @property {string} [diagram] - diagram: id of its type
+ * @property {import('./Embeds.js').EmbedSource} [embed] - embed: the embed alone on the line
+ */
+
+/**
+ * The element a property block directly above `line` belongs to.
+ * @param {string|undefined} line
+ * @returns {PropertyElement|null} null: none that takes properties
+ */
+export function getPropertyElement(line) {
+  if (line === undefined || !line.trim())
+    return null;
+  const fence = line.match(FENCE_LINE_REGEX);
+  if (fence) {
+    const type = getFenceElementType(fence[3]);
+    return type === 'diagram' ? { type, diagram: getDiagramTypeId(fence[3]) } : { type };
+  }
+  const type = getLineElementType(line);
+  if (type)
+    return { type };
+  // an embed alone on its line
+  const embeds = findEmbedsInLine(line);
+  if (embeds.length === 1 && !line.slice(0, embeds[0].start).trim() && !line.slice(embeds[0].end).trim())
+    return { type: 'embed', embed: embeds[0] };
   return null;
 }

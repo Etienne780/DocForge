@@ -26,8 +26,8 @@ export { LIST_BULLETS } from './Lists.js';
 export { ESCAPE_REGEX } from './ParserUtils.js';
 export { buildEmbedCss, findEmbedLanguages, resolveEmbedTarget, findEmbedsInLine } from './Embeds.js';
 export {
-  registerEmbedType, getEmbedType, getEmbedTypeIds, resolveEmbedType, getEmbedTypeProps,
-  EMBED_COMMON_PROPS, EMBED_TEXT_DEFAULT_LINES, EMBED_TEXT_ALL_LINES, getEmbedTextLanguage, parseEmbedLength, parseEmbedClip
+  registerEmbedType, getEmbedType, getEmbedTypeIds, resolveEmbedType,
+  EMBED_COMMON_PROPERTIES, getEmbedTypeProperties, getAllEmbedProperties, EMBED_TEXT_DEFAULT_LINES, EMBED_TEXT_ALL_LINES, getEmbedTextLanguage, parseEmbedLength, parseEmbedClip
 } from './EmbedTypes.js';
 
 /**
