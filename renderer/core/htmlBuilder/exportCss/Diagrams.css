@@ -397,6 +397,144 @@
   stroke-dasharray: 6 4;
 }
 
+/* -- timeline -- */
+.dg-timeline-axis {
+  stroke: var(--dg-line);
+  stroke-width: 1.5px;
+}
+
+.dg-timeline-tick {
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+}
+
+.dg-timeline-leader {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+  stroke-dasharray: 2 3;
+  opacity: 0.6;
+}
+
+.dg-timeline-event {
+  fill: var(--dg-c);
+  stroke: var(--dg-bg, var(--bg));
+  stroke-width: 2px;
+}
+
+.dg-timeline-event.dg-plain,
+.dg-timeline-period.dg-plain {
+  --dg-c: var(--dg-line);
+}
+
+.dg-timeline-event--milestone {
+  stroke: var(--dg-c);
+  stroke-width: 1px;
+}
+
+.dg-timeline-event:hover {
+  stroke: var(--dg-text);
+}
+
+.dg-timeline-period rect {
+  fill: color-mix(in srgb, var(--dg-c) 30%, var(--dg-bg, var(--bg)));
+  stroke: var(--dg-c);
+  stroke-width: 1px;
+}
+
+.dg-timeline-period--milestone rect {
+  stroke-width: 2px;
+}
+
+.dg-timeline-period:hover rect {
+  fill: color-mix(in srgb, var(--dg-c) 48%, var(--dg-bg, var(--bg)));
+}
+
+.diagram__svg .dg-timeline-label--milestone text:first-child {
+  font-weight: 700;
+}
+
+.diagram__svg .dg-timeline-note {
+  fill: var(--dg-line);
+}
+
+.dg-timeline-today {
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  stroke-dasharray: 4 3;
+}
+
+/* -- gantt -- */
+.dg-gantt-band {
+  fill: color-mix(in srgb, var(--dg-c) 7%, transparent);
+}
+
+.dg-gantt-weekend {
+  fill: var(--dg-line);
+  opacity: 0.08;
+}
+
+.diagram__svg .dg-gantt-section {
+  fill: var(--dg-c);
+  font-weight: 600;
+}
+
+.dg-gantt-task.dg-plain,
+.dg-gantt-milestone.dg-plain {
+  --dg-c: var(--dg-line);
+}
+
+.dg-gantt-bar {
+  fill: color-mix(in srgb, var(--dg-c) 30%, var(--dg-bg, var(--bg)));
+  stroke: var(--dg-c);
+  stroke-width: 1px;
+}
+
+.dg-gantt-progress {
+  fill: var(--dg-c);
+  opacity: 0.75;
+}
+
+.dg-gantt-task:hover .dg-gantt-bar {
+  fill: color-mix(in srgb, var(--dg-c) 48%, var(--dg-bg, var(--bg)));
+}
+
+.diagram__svg .dg-gantt-percent {
+  fill: var(--dg-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.dg-gantt-milestone {
+  fill: var(--dg-c);
+  stroke: var(--dg-bg, var(--bg));
+  stroke-width: 2px;
+}
+
+.dg-gantt-milestone:hover {
+  stroke: var(--dg-text);
+}
+
+.dg-gantt-dependency path {
+  fill: none;
+  stroke: var(--dg-line);
+  stroke-width: 1px;
+}
+
+.dg-gantt-dependency .dg-gantt-arrow {
+  fill: var(--dg-line);
+  stroke: none;
+}
+
+.dg-gantt-marker line {
+  stroke: var(--dg-text);
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+}
+
+.diagram__svg .dg-gantt-marker text {
+  font-weight: 600;
+}
+
 /* -- chart -- */
 .dg-chart-grid {
   fill: none;

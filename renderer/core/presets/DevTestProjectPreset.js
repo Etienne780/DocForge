@@ -10,7 +10,7 @@
 //    code properties (copy, numbers, label, indent), inline highlighted code
 //  - Sections (::: Title ... :::): collapsed / open, nested, unclosed, stray close
 //  - Lists (bullets, check marks, auto numbers), footnotes, trees, toc styles
-//  - Diagrams (memory, sequence, flow, state, chart, scatter) with every property and error cases
+//  - Diagrams (memory, sequence, flow, state, chart, scatter, timeline, gantt) with every property and error cases
 //  - Assets + embeds (image, text, card, clip, fit, float, inline, missing, remote)
 //  - Tags: project list, regions (nested, inline, invalid), node conditions
 //  - Export profiles (every format, scope and split)
@@ -792,6 +792,56 @@ P4: 45000, 95 g2
 Out: 90000, 200 g2
 \`\`\`
 
+## Timeline
+
+{today legend=off}
+\`\`\`diagram:timeline
+# comment
+group a color=2 Group A
+2025              Year only
+2026-02..2026-03  Period  a
+2026-04-10        Day  with text  a milestone
+2026-04-12        Close by
+2026-04-14        Close by too
+\`\`\`
+
+{orientation=vertical scale=week today=2026-03-01}
+\`\`\`diagram:timeline
+2026-02-02        Start
+2026-02-02..2026-03-15  Long period  milestone
+2026-02-20..2026-02-28  Overlap
+2026-03-20        End
+\`\`\`
+
+{scale=year}
+\`\`\`diagram:timeline
+2020  A
+2026  B
+\`\`\`
+
+## Gantt
+
+{weekends=skip today scale=day progress=on}
+\`\`\`diagram:gantt
+# comment
+free  Without section  2027-01-01  3d
+section One
+a  Task with a long text that gets cut  2027-01-04  1w  50%
+b  After a          after a     2d
+m  Milestone        after b     milestone
+section Two
+c  After m and a    after m, a  2027-01-29
+d  Short            2027-01-05  1d  0%
+marker 2027-01-15 "Marker"
+marker 2027-01-20
+\`\`\`
+
+{scale=month progress=off weekends=show}
+\`\`\`diagram:gantt
+x  Months  2027-01  2027-03  30%
+y  Weeks   after x  4w
+\`\`\`
+
 ## Errors
 
 \`\`\`diagram:memory
@@ -838,6 +888,38 @@ Bad size: 1, 2, -3
 Bad value: x, 2
 \`\`\`
 
+\`\`\`diagram:timeline
+group g color=0
+group g
+2026-13           Bad month
+2026-02-30        Bad day
+2026-05..2026-02  Backwards
+no date here
+\`\`\`
+
+{scale=hour today=tomorrow orientation=up}
+\`\`\`diagram:timeline
+2026  Invalid props
+\`\`\`
+
+\`\`\`diagram:gantt
+a  Twice  2027-01-01  1d
+a  Twice  2027-01-02  1d
+b  Unknown  after nope  1d
+c  Loop  after d  1d
+d  Loop  after c  1d
+e  Bad date  2027-02-30  1d
+f  Ends before  2027-03-01  2027-02-01
+g  Too much  2027-01-01  1d  150%
+marker 2027-13-01 "Bad marker"
+not a task
+\`\`\`
+
+{weekends=never progress=maybe}
+\`\`\`diagram:gantt
+a  Invalid props  2027-01-01  1d
+\`\`\`
+
 \`\`\`diagram:chart
 series A, B color=9 layer=x
 series again
@@ -877,6 +959,12 @@ Empty:
 \`\`\`
 
 \`\`\`diagram:scatter
+\`\`\`
+
+\`\`\`diagram:timeline
+\`\`\`
+
+\`\`\`diagram:gantt
 \`\`\`
 
 Unknown type (normal code block):

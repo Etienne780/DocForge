@@ -4,6 +4,9 @@ import { CHART_VALUE } from '@core/markdownParser/diagrams/ChartDiagram.js';
 import { STATE_KINDS } from '@core/markdownParser/diagrams/StateDiagram.js';
 import { SCATTER_VALUE_REGEX } from '@core/markdownParser/diagrams/ScatterDiagram.js';
 import { STATE_START } from '@core/markdownParser/diagrams/StateEdit.js';
+import { TIMELINE_DATE_REGEX, TIMELINE_MILESTONE } from '@core/markdownParser/diagrams/TimelineDiagram.js';
+import { parseDate } from '@core/markdownParser/diagrams/TimeCore.js';
+import { GANTT_ID_REGEX, GANTT_START_REGEX, GANTT_LENGTH_REGEX, GANTT_MILESTONE } from '@core/markdownParser/diagrams/GanttDiagram.js';
 import { t } from '@core/i18n/I18n.js';
 import { DiagramList } from './DiagramList.js';
 
@@ -31,12 +34,12 @@ const validId = items => (value, item) => ID_REGEX.test(value) && !items.some(ot
 const validKey = items => value => items.some(item => item.key === value);
 
 /**
- * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'} typeId
+ * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'|'timeline'|'gantt'} typeId
  * @param {Object} model - from getDiagramEdit(typeId).read()
  * @param {() => void} onChange
  */
 export function createDiagramTypeForm(typeId, model, onChange) {
-  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm, scatter: _scatterForm }[typeId](model, onChange);
+  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm, scatter: _scatterForm, timeline: _timelineForm, gantt: _ganttForm }[typeId](model, onChange);
 }
 
 /** Section title, list and add buttons. */
@@ -497,6 +500,141 @@ function _scatterForm(model, onChange) {
   return _form([
     _part(tx('scatter.points'), points, [{ label: tx('scatter.point'), create: () => newPoint(model.points.at(-1)) }]),
     _part(tx('scatter.groups'), groups, [{ label: tx('scatter.groupItem'), create: newGroup }]),
+  ], lists);
+}
+
+// ─── Timeline ────────────────────────────────────────────────────────────────
+
+function _timelineForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const date = value => TIMELINE_DATE_REGEX.test(value.trim()) && parseDate(value) !== null;
+  // two spaces end the title, a leading # would be a comment
+  const plain = value => !/\s{2,}/.test(value.trim()) && !value.trim().startsWith('#');
+  const colorOptions = () => [
+    { value: '', label: tx('memory.colorAuto') },
+    ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
+  ];
+  const groupOptions = () => [
+    { value: '', label: tx('timeline.noGroup') },
+    ...model.groups.map(group => ({ value: group.key, label: group.text.trim() || group.id || '…' })),
+  ];
+  const kindOptions = () => [
+    { value: '', label: tx('timeline.normal') },
+    { value: TIMELINE_MILESTONE, label: tx('timeline.milestone') },
+  ];
+  const newItem = after => ({ key: newEditKey(), from: after?.from ?? '2026-01', to: '', title: '', text: '', group: after?.group ?? '', milestone: '', comments: [] });
+  const newGroup = () => ({ key: newEditKey(), id: uniqueId(model.groups, 'g'), color: '', text: '', comments: [] });
+
+  const items = new DiagramList({
+    items: model.items,
+    empty: tx('timeline.noItems'),
+    fields: () => [
+      { key: 'from', type: 'text', label: tx('timeline.from'), size: 'short', valid: date },
+      { key: 'to', type: 'text', label: tx('timeline.to'), size: 'short', valid: value => !value.trim() || date(value) },
+      { key: 'title', type: 'text', label: tx('timeline.title'), size: 'id', valid: value => !!value.trim() && plain(value) },
+      { key: 'text', type: 'text', label: tx('timeline.text'), size: 'grow', valid: plain },
+      { key: 'group', type: 'select', label: tx('timeline.group'), options: groupOptions },
+      { key: 'milestone', type: 'select', label: tx('timeline.kind'), options: kindOptions },
+    ],
+    create: newItem,
+    onChange: changed,
+  });
+  const groups = new DiagramList({
+    items: model.groups,
+    empty: tx('timeline.noGroups'),
+    fields: () => [
+      { key: 'id', type: 'text', label: tx('id'), size: 'id', valid: (value, item) => /^[\w.-]+$/.test(value) && value !== TIMELINE_MILESTONE && !model.groups.some(other => other !== item && other.id === value) },
+      { key: 'color', type: 'select', label: tx('memory.color'), options: colorOptions },
+      { key: 'text', type: 'text', label: tx('scatter.groupText'), size: 'grow' },
+    ],
+    create: newGroup,
+    onRemove: group => {
+      model.items.forEach(item => { if (item.group === group.key) item.group = ''; });
+      items.render();
+    },
+    onChange: changed,
+  });
+  lists.push(items, groups);
+
+  return _form([
+    _part(tx('timeline.items'), items, [{ label: tx('timeline.item'), create: () => newItem(model.items.at(-1)) }]),
+    _part(tx('timeline.groups'), groups, [{ label: tx('timeline.groupItem'), create: newGroup }]),
+  ], lists);
+}
+
+// ─── Gantt ───────────────────────────────────────────────────────────────────
+
+function _ganttForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const date = value => TIMELINE_DATE_REGEX.test(value.trim()) && parseDate(value) !== null;
+  // a date or after with ids of other tasks
+  const start = (value, item) => {
+    const text = value.trim();
+    if (!GANTT_START_REGEX.test(text))
+      return false;
+    if (!/^after\s/i.test(text))
+      return date(text);
+    return text.replace(/^after\s+/i, '').split(',').every(id => model.tasks.some(task => task !== item && task.id === id.trim()));
+  };
+  const length = value => {
+    const text = value.trim();
+    return GANTT_LENGTH_REGEX.test(text) && (/^\d+\s*[dw]$/i.test(text) || text.toLowerCase() === GANTT_MILESTONE || date(text));
+  };
+  const sectionOptions = () => [
+    { value: '', label: tx('gantt.noSection') },
+    ...model.sections.map(section => ({ value: section.key, label: section.name.trim() || '…' })),
+  ];
+  const newTask = after => ({
+    key: newEditKey(), id: uniqueId(model.tasks, 't'), text: '', start: after ? `after ${after.id}` : '2027-01-04', length: '5d', progress: '', section: after?.section ?? '', comments: [],
+  });
+  const newSection = () => ({ key: newEditKey(), name: '', comments: [] });
+  const newMarker = () => ({ key: newEditKey(), date: model.tasks[0] && date(model.tasks[0].start) ? model.tasks[0].start : '2027-01-04', text: '', comments: [] });
+
+  const tasks = new DiagramList({
+    items: model.tasks,
+    empty: tx('gantt.noTasks'),
+    fields: () => [
+      { key: 'id', type: 'text', label: tx('id'), size: 'id', valid: (value, item) => GANTT_ID_REGEX.test(value) && !model.tasks.some(other => other !== item && other.id === value) },
+      { key: 'text', type: 'text', label: tx('gantt.text'), size: 'grow', valid: value => !!value.trim() && !value.trim().startsWith('#') },
+      { key: 'start', type: 'text', label: tx('gantt.start'), size: 'short', valid: start },
+      { key: 'length', type: 'text', label: tx('gantt.length'), size: 'short', valid: length },
+      { key: 'progress', type: 'text', label: tx('gantt.progress'), size: 'short', valid: value => !value.trim() || (/^\d+(\.\d+)?$/.test(value.trim()) && Number(value) <= 100) },
+      { key: 'section', type: 'select', label: tx('gantt.section'), options: sectionOptions },
+    ],
+    create: newTask,
+    onChange: changed,
+  });
+  const sections = new DiagramList({
+    items: model.sections,
+    empty: tx('gantt.noSections'),
+    fields: () => [
+      { key: 'name', type: 'text', label: tx('gantt.name'), size: 'grow', valid: value => !!value.trim() },
+    ],
+    create: newSection,
+    onRemove: section => {
+      model.tasks.forEach(task => { if (task.section === section.key) task.section = ''; });
+      tasks.render();
+    },
+    onChange: changed,
+  });
+  const markers = new DiagramList({
+    items: model.markers,
+    empty: tx('gantt.noMarkers'),
+    fields: () => [
+      { key: 'date', type: 'text', label: tx('gantt.date'), size: 'short', valid: date },
+      { key: 'text', type: 'text', label: tx('gantt.text'), size: 'grow', valid: value => !value.includes('"') },
+    ],
+    create: newMarker,
+    onChange: changed,
+  });
+  lists.push(tasks, sections, markers);
+
+  return _form([
+    _part(tx('gantt.tasks'), tasks, [{ label: tx('gantt.task'), create: () => newTask(model.tasks.at(-1)) }]),
+    _part(tx('gantt.sections'), sections, [{ label: tx('gantt.sectionItem'), create: newSection }]),
+    _part(tx('gantt.markers'), markers, [{ label: tx('gantt.marker'), create: newMarker }]),
   ], lists);
 }
 

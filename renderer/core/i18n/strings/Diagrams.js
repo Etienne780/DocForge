@@ -172,6 +172,68 @@ export default {
       de: 'Die Gruppe {id} ist schon festgelegt, nur die erste Zeile zählt.'
     },
 
+    timelineEmpty: {
+      en: 'No events yet. One per line: date, title and text, e.g. 2026-06  v2.5  Export profiles',
+      de: 'Noch keine Ereignisse. Eins pro Zeile: Datum, Titel und Text, z. B. 2026-06  v2.5  Export-Profile'
+    },
+
+    timelineLine: {
+      en: 'Not readable. Expected: date[..date] title [text] [group] [milestone] or group id [color=N] [text]',
+      de: 'Nicht lesbar. Erwartet: Datum[..Datum] Titel [Text] [Gruppe] [milestone] oder group id [color=N] [Text]'
+    },
+
+    timelineDate: {
+      vars: ['value'],
+      en: '{value} is not a date. Expected: YYYY, YYYY-MM or YYYY-MM-DD',
+      de: '{value} ist kein Datum. Erwartet: JJJJ, JJJJ-MM oder JJJJ-MM-TT'
+    },
+
+    timelineOrder: {
+      vars: ['from', 'to'],
+      en: 'The period ends ({to}) before it starts ({from}), it is drawn the other way round.',
+      de: 'Der Zeitraum endet ({to}), bevor er beginnt ({from}), er wird umgekehrt gezeichnet.'
+    },
+
+    ganttEmpty: {
+      en: 'No tasks yet. One per line: id, text, start, length, e.g. concept Concept 2027-01-04 5d',
+      de: 'Noch keine Aufgaben. Eine pro Zeile: id, Text, Start, Dauer, z. B. konzept Konzept 2027-01-04 5d'
+    },
+
+    ganttLine: {
+      en: 'Not readable. Expected: id text start length [N%] (start: a date or after id, length: 5d, 2w, a date or milestone), section name or marker date text',
+      de: 'Nicht lesbar. Erwartet: id Text Start Dauer [N%] (Start: Datum oder after id, Dauer: 5d, 2w, Datum oder milestone), section Name oder marker Datum Text'
+    },
+
+    ganttTwice: {
+      vars: ['id'],
+      en: 'The id {id} is already used by a task above, the line is left out.',
+      de: 'Die id {id} hat schon eine Aufgabe weiter oben, die Zeile wird weggelassen.'
+    },
+
+    ganttUnknown: {
+      vars: ['id'],
+      en: 'after {id}: there is no task {id}.',
+      de: 'after {id}: Es gibt keine Aufgabe {id}.'
+    },
+
+    ganttCycle: {
+      vars: ['id'],
+      en: 'The task {id} depends on itself (after in a circle), it is left out.',
+      de: 'Die Aufgabe {id} hängt von sich selbst ab (after im Kreis), sie wird weggelassen.'
+    },
+
+    ganttProgress: {
+      vars: ['value'],
+      en: 'Progress {value} % is more than 100 %, 100 % is shown.',
+      de: 'Fortschritt {value} % ist mehr als 100 %, gezeigt werden 100 %.'
+    },
+
+    ganttEnd: {
+      vars: ['id'],
+      en: 'The task {id} ends before it starts, it is drawn one day long.',
+      de: 'Die Aufgabe {id} endet, bevor sie beginnt, sie wird einen Tag lang gezeichnet.'
+    },
+
     chartEmpty: {
       en: 'No values yet. One category per line, e.g. Startup: 120, 340',
       de: 'Noch keine Werte. Eine Kategorie pro Zeile, z. B. Startup: 120, 340'

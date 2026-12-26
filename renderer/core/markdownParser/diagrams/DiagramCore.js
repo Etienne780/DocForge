@@ -1,5 +1,5 @@
 import { escapeHTML, hashString } from '@common/Common.js';
-import { t } from '@core/i18n/I18n.js';
+import { t, hasString } from '@core/i18n/I18n.js';
 import { getThemeValue } from '@data/DocThemeManager.js';
 import { getBodyFontStack } from '@core/htmlBuilder/ThemeFonts.js';
 import { getWarningIcon } from '@ui/Icon.js';
@@ -186,6 +186,23 @@ function _render(type, code, props, env) {
 function _propertyWarnings(type, props) {
   return findPropertyIssues(props, [...DIAGRAM_COMMON_PROPERTIES, ...type.properties])
     .map(issue => ({ line: 0, key: 'property', message: formatPropertyIssue(issue, 'diagram'), severity: 'warning' }));
+}
+
+/**
+ * i18n key of a text of a diagram property. The type's own text wins over the common one, for a property
+ * that means something else there (e.g. `scale` of memory and of timeline):
+ *   label:      diagramEditor.<type>.props.<name>               | diagramEditor.props.<name>
+ *   value:      diagramEditor.<type>.values.<name>.<value>      | diagramEditor.values.<name>.<value>
+ *   completion: editorTools.completions.diagram.<type>.<name>   | editorTools.completions.diagram.<name>
+ * @param {'label'|'value'|'completion'} kind
+ */
+export function diagramPropertyTextKey(typeId, kind, name, value) {
+  const [own, common] = {
+    label: [`diagramEditor.${typeId}.props.${name}`, `diagramEditor.props.${name}`],
+    value: [`diagramEditor.${typeId}.values.${name}.${value}`, `diagramEditor.values.${name}.${value}`],
+    completion: [`editorTools.completions.diagram.${typeId}.${name}`, `editorTools.completions.diagram.${name}`],
+  }[kind];
+  return hasString(own) ? own : common;
 }
 
 /** Text of a problem for the UI. @param {DiagramError} error */

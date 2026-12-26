@@ -4,7 +4,7 @@ import { settingRowHTML, settingGroupHTML, checkRowHTML } from '@common/SettingR
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getCurrentTheme } from '@data/DocThemeManager.js';
 import {
-  checkDiagram, getDiagramEdit, getDiagramType, getDiagramTypes, getDiagramProperties, diagramErrorText, DIAGRAM_COMMON_PROPERTIES, DIAGRAM_PREFIX,
+  checkDiagram, getDiagramEdit, getDiagramType, getDiagramTypes, getDiagramProperties, diagramErrorText, diagramPropertyTextKey, DIAGRAM_COMMON_PROPERTIES, DIAGRAM_PREFIX,
 } from '@core/markdownParser/diagrams/Diagrams.js';
 import { getPropertyFieldType, getPropertyValues, checkPropertyValue } from '@core/markdownParser/PropertyDefs.js';
 import { formatStructureProperties } from '../EditorStructures.js';
@@ -62,8 +62,8 @@ export function createDiagramForm({ typeId, code, props, project }) {
     modalElement.querySelector('[data-dg-lists]').replaceChildren(state.form.element);
     // a field per registered property: common ones, then those of the type
     const rows = defs => _rowFields(defs).map(group => group.length > 1
-      ? _rangeHTML(group, state.props)
-      : _propertyHTML(group[0], state.props[group[0].name])).join('');
+      ? _rangeHTML(group, state)
+      : _propertyHTML(group[0], state)).join('');
     const own = _typeProperties(state);
     modalElement.querySelector('[data-dg-props]').innerHTML = settingGroupHTML(tx('common'), rows(DIAGRAM_COMMON_PROPERTIES))
       + (own.length ? settingGroupHTML(tx('properties'), rows(own)) : '');
@@ -134,8 +134,9 @@ const _currentValue = value => value === true || value === undefined || value ==
 /** A value the property takes; `"` can't be written in a property block. */
 const _isValid = (def, value) => !value.includes('"') && !checkPropertyValue(def, value);
 
-function _propertyHTML(def, value) {
-  const label = escapeHTML(t(`diagramEditor.props.${def.name}`));
+function _propertyHTML(def, state) {
+  const value = state.props[def.name];
+  const label = escapeHTML(t(diagramPropertyTextKey(state.typeId, 'label', def.name)));
   const attrs = ` data-prop-field="${def.name}"`;
   const type = getPropertyFieldType(def);
   if (type === 'check')
@@ -148,7 +149,7 @@ function _propertyHTML(def, value) {
       label, attrs,
       control: `<select data-prop="${def.name}" aria-label="${label}">
         <option value="">${tx('default')}</option>
-        ${values.map(v => `<option value="${v}"${v === current ? ' selected' : ''}>${escapeHTML(t(`diagramEditor.values.${def.name}.${v}`))}</option>`).join('')}
+        ${values.map(v => `<option value="${v}"${v === current ? ' selected' : ''}>${escapeHTML(t(diagramPropertyTextKey(state.typeId, 'value', def.name, v)))}</option>`).join('')}
       </select>`,
     });
   }
@@ -175,9 +176,9 @@ function _rowFields(defs) {
 }
 
 /** One row "from … to" for the properties of a range (text fields; shown or hidden by the first one). */
-function _rangeHTML(defs, props) {
+function _rangeHTML(defs, { props, typeId }) {
   const inputs = defs.map(def => `<input class="form-input setting-row__number" data-prop="${def.name}" value="${escapeHTML(_currentValue(props[def.name]))}"
-      aria-label="${tx(`props.${def.name}`)}" placeholder="${tx('default')}" spellcheck="false" autocomplete="off">`);
+      aria-label="${escapeHTML(t(diagramPropertyTextKey(typeId, 'label', def.name)))}" placeholder="${tx('default')}" spellcheck="false" autocomplete="off">`);
   return settingRowHTML({
     label: tx(`ranges.${defs[0].form.range}`),
     attrs: ` data-prop-field="${defs[0].name}"`,

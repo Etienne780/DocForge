@@ -98,6 +98,16 @@ export default {
       en: 'Scatter plot / matrix',
       de: 'Streudiagramm / Matrix'
     },
+
+    timeline: {
+      en: 'Timeline',
+      de: 'Zeitstrahl'
+    },
+
+    gantt: {
+      en: 'Gantt chart',
+      de: 'Gantt-Diagramm'
+    },
   },
 
   list: {
@@ -151,8 +161,8 @@ export default {
     },
 
     scale: {
-      en: 'Width of the sections',
-      de: 'Breite der Abschnitte'
+      en: 'Time axis in',
+      de: 'Zeitachse in'
     },
 
     legend: {
@@ -309,6 +319,21 @@ export default {
       en: 'Trend line',
       de: 'Trendlinie'
     },
+
+    today: {
+      en: 'Mark today (on or a date)',
+      de: 'Heute markieren (on oder Datum)'
+    },
+
+    weekends: {
+      en: 'Weekends',
+      de: 'Wochenenden'
+    },
+
+    progress: {
+      en: 'Progress',
+      de: 'Fortschritt'
+    },
   },
 
   values: {
@@ -359,6 +384,57 @@ export default {
       equal: {
         en: 'All the same',
         de: 'Alle gleich'
+      },
+
+      auto: {
+        en: 'Automatic',
+        de: 'Automatisch'
+      },
+
+      day: {
+        en: 'Days',
+        de: 'Tage'
+      },
+
+      week: {
+        en: 'Weeks',
+        de: 'Wochen'
+      },
+
+      month: {
+        en: 'Months',
+        de: 'Monate'
+      },
+
+      year: {
+        en: 'Years',
+        de: 'Jahre'
+      },
+    },
+
+    weekends: {
+
+      show: {
+        en: 'Count as days',
+        de: 'Zählen mit'
+      },
+
+      skip: {
+        en: 'Skipped (work days only)',
+        de: 'Übersprungen (nur Arbeitstage)'
+      },
+    },
+
+    progress: {
+
+      on: {
+        en: 'Show',
+        de: 'Zeigen'
+      },
+
+      off: {
+        en: 'Hide',
+        de: 'Ausblenden'
       },
     },
 
@@ -578,6 +654,15 @@ export default {
   },
 
   memory: {
+
+    // own texts of properties that mean something else in other types (diagramPropertyTextKey)
+    props: {
+
+      scale: {
+        en: 'Width of the sections',
+        de: 'Breite der Abschnitte'
+      },
+    },
 
     sections: {
       en: 'Sections',
@@ -1269,6 +1354,197 @@ export default {
     groupText: {
       en: 'Text in the legend (default: the id)',
       de: 'Text in der Legende (Standard: die id)'
+    },
+  },
+
+  timeline: {
+
+    items: {
+      en: 'Events and periods',
+      de: 'Ereignisse und Zeiträume'
+    },
+
+    item: {
+      en: 'Event',
+      de: 'Ereignis'
+    },
+
+    noItems: {
+      en: 'No events yet.',
+      de: 'Noch keine Ereignisse.'
+    },
+
+    from: {
+      en: 'Date (YYYY, YYYY-MM or YYYY-MM-DD)',
+      de: 'Datum (JJJJ, JJJJ-MM oder JJJJ-MM-TT)'
+    },
+
+    to: {
+      en: 'Until (empty: an event)',
+      de: 'Bis (leer: ein Ereignis)'
+    },
+
+    title: {
+      en: 'Title',
+      de: 'Titel'
+    },
+
+    text: {
+      en: 'Text',
+      de: 'Text'
+    },
+
+    group: {
+      en: 'Group',
+      de: 'Gruppe'
+    },
+
+    noGroup: {
+      en: 'No group',
+      de: 'Keine Gruppe'
+    },
+
+    kind: {
+      en: 'Kind',
+      de: 'Art'
+    },
+
+    normal: {
+      en: 'Normal',
+      de: 'Normal'
+    },
+
+    milestone: {
+      en: 'Milestone',
+      de: 'Meilenstein'
+    },
+
+    groups: {
+      en: 'Groups (color and legend)',
+      de: 'Gruppen (Farbe und Legende)'
+    },
+
+    groupItem: {
+      en: 'Group',
+      de: 'Gruppe'
+    },
+
+    noGroups: {
+      en: 'No groups: all events in one color.',
+      de: 'Keine Gruppen: alle Ereignisse in einer Farbe.'
+    },
+
+    // own texts of properties that mean something else in other types (diagramPropertyTextKey)
+    props: {
+
+      orientation: {
+        en: 'Time runs',
+        de: 'Zeit läuft'
+      },
+    },
+
+    values: {
+
+      orientation: {
+
+        horizontal: {
+          en: 'To the right',
+          de: 'Nach rechts'
+        },
+
+        vertical: {
+          en: 'Downwards',
+          de: 'Nach unten'
+        },
+      },
+    },
+  },
+
+  gantt: {
+
+    tasks: {
+      en: 'Tasks',
+      de: 'Aufgaben'
+    },
+
+    task: {
+      en: 'Task',
+      de: 'Aufgabe'
+    },
+
+    noTasks: {
+      en: 'No tasks yet.',
+      de: 'Noch keine Aufgaben.'
+    },
+
+    text: {
+      en: 'Text',
+      de: 'Text'
+    },
+
+    start: {
+      en: 'Start: a date or after id, id',
+      de: 'Start: Datum oder after id, id'
+    },
+
+    length: {
+      en: 'Length: 5d, 2w, an end date or milestone',
+      de: 'Dauer: 5d, 2w, Enddatum oder milestone'
+    },
+
+    progress: {
+      en: 'Progress in %',
+      de: 'Fortschritt in %'
+    },
+
+    section: {
+      en: 'Section',
+      de: 'Abschnitt'
+    },
+
+    noSection: {
+      en: 'No section',
+      de: 'Kein Abschnitt'
+    },
+
+    sections: {
+      en: 'Sections (row groups with their own color)',
+      de: 'Abschnitte (Zeilengruppen mit eigener Farbe)'
+    },
+
+    sectionItem: {
+      en: 'Section',
+      de: 'Abschnitt'
+    },
+
+    noSections: {
+      en: 'No sections: all tasks in one color.',
+      de: 'Keine Abschnitte: alle Aufgaben in einer Farbe.'
+    },
+
+    name: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    markers: {
+      en: 'Markers (vertical lines)',
+      de: 'Markierungen (senkrechte Linien)'
+    },
+
+    marker: {
+      en: 'Marker',
+      de: 'Markierung'
+    },
+
+    noMarkers: {
+      en: 'No markers.',
+      de: 'Keine Markierungen.'
+    },
+
+    date: {
+      en: 'Date',
+      de: 'Datum'
     },
   },
 };

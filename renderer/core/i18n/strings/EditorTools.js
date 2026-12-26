@@ -335,6 +335,16 @@ export default {
         en: 'Numbers as bars, lines, pie, radar, heatmap or funnel',
         de: 'Zahlen als Balken, Linien, Kreis, Netz, Heatmap oder Trichter'
       },
+
+      timeline: {
+        en: 'Events and periods on a time axis, e.g. a roadmap',
+        de: 'Ereignisse und Zeiträume auf einer Zeitachse, z. B. eine Roadmap'
+      },
+
+      gantt: {
+        en: 'Project plan: tasks with dates, lengths and dependencies',
+        de: 'Projektplan: Aufgaben mit Datum, Dauer und Abhängigkeiten'
+      },
     },
 
     // inside a ```diagram:<type> block (more texts from diagramEditor.*)
@@ -369,6 +379,36 @@ export default {
       scatterGroup: {
         en: 'Color and legend text of a group of points',
         de: 'Farbe und Legendentext einer Gruppe von Punkten'
+      },
+
+      timelineGroup: {
+        en: 'Color and legend text of a group of events',
+        de: 'Farbe und Legendentext einer Gruppe von Ereignissen'
+      },
+
+      timelineMilestone: {
+        en: 'Highlights the event',
+        de: 'Hebt das Ereignis hervor'
+      },
+
+      ganttSection: {
+        en: 'Name of the tasks below, in their own color',
+        de: 'Name der Aufgaben darunter, in eigener Farbe'
+      },
+
+      ganttMarker: {
+        en: 'Vertical line at a date: marker 2027-02-01 "Text"',
+        de: 'Senkrechte Linie bei einem Datum: marker 2027-02-01 "Text"'
+      },
+
+      ganttAfter: {
+        en: 'Starts when these tasks end: after id, id',
+        de: 'Beginnt, wenn diese Aufgaben enden: after id, id'
+      },
+
+      ganttMilestone: {
+        en: 'A point in time without length (diamond)',
+        de: 'Ein Zeitpunkt ohne Dauer (Raute)'
       },
 
       stateStart: {
@@ -449,8 +489,8 @@ export default {
       },
 
       scale: {
-        en: 'size: width by length, equal: all the same width',
-        de: 'size: Breite nach Länge, equal: alle gleich breit'
+        en: 'Steps of the time axis: day, week, month, year or auto',
+        de: 'Schritte der Zeitachse: day, week, month, year oder auto'
       },
 
       legend: {
@@ -606,6 +646,43 @@ export default {
       others: {
         en: 'Joins pieces below N % into one',
         de: 'Fasst Stücke unter N % zusammen'
+      },
+
+      today: {
+        en: 'Line at today (alone or on) or at a date (YYYY-MM-DD)',
+        de: 'Linie bei heute (allein oder on) oder bei einem Datum (JJJJ-MM-TT)'
+      },
+
+      weekends: {
+        en: 'skip: lengths count only Monday to Friday, weekends shaded',
+        de: 'skip: Dauern zählen nur Montag bis Freitag, Wochenenden schattiert'
+      },
+
+      progress: {
+        en: 'off: hides the progress of the tasks',
+        de: 'off: blendet den Fortschritt der Aufgaben aus'
+      },
+
+      // own texts of a type for a property that means something else there (diagramPropertyTextKey)
+      memory: {
+
+        scale: {
+          en: 'size: width by length, equal: all the same width',
+          de: 'size: Breite nach Länge, equal: alle gleich breit'
+        },
+      },
+
+      timeline: {
+
+        orientation: {
+          en: 'Time to the right or downwards',
+          de: 'Zeit nach rechts oder nach unten'
+        },
+
+        legend: {
+          en: 'Legend of the groups',
+          de: 'Legende der Gruppen'
+        },
       },
     },
 

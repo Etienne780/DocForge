@@ -7,7 +7,7 @@ import { resolveEmbedTarget, resolveEmbedType, getEmbedTypeProperties } from '@c
 import { ELEMENT_PROPERTIES, getPropertyElement } from '@core/markdownParser/PropertyElements.js';
 import { getPropertyValues, getPropertyFieldType } from '@core/markdownParser/PropertyDefs.js';
 import { getAssetPath } from '@data/AssetManager.js';
-import { DIAGRAM_PREFIX, getDiagramTypes, getDiagramProperties, getDiagramSyntax } from '@core/markdownParser/diagrams/Diagrams.js';
+import { DIAGRAM_PREFIX, getDiagramTypes, getDiagramProperties, getDiagramSyntax, diagramPropertyTextKey } from '@core/markdownParser/diagrams/Diagrams.js';
 import { getEmbedTypeLabel, detectAssetPreviewType } from '@data/AssetImport.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -353,8 +353,11 @@ function _withDetails(defs, group) {
 function _propertyDefinitions(element, targetType) {
   if (targetType)
     return _withDetails(ELEMENT_PROPERTIES[targetType], targetType);
-  if (element?.type === 'diagram')
-    return _withDetails(getDiagramProperties(element.diagram), 'diagram');
+  if (element?.type === 'diagram') {
+    return getDiagramProperties(element.diagram).map(def => ({
+      ...def, values: getPropertyValues(def), detail: t(diagramPropertyTextKey(element.diagram, 'completion', def.name)),
+    }));
+  }
   if (element && ELEMENT_PROPERTIES[element.type])
     return _withDetails(ELEMENT_PROPERTIES[element.type], element.type);
   return [..._withDetails(ELEMENT_PROPERTIES.table, 'table'), ..._withDetails(ELEMENT_PROPERTIES.code, 'code')];

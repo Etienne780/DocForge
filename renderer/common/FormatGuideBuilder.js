@@ -398,6 +398,43 @@ New icons:   0.3, 0.2
 - \`group id [color=1…8] [text]\`: color and legend text of a group, optional.
 - \`#\` starts a comment line.
 
+\`diagram:timeline\`: events and periods on a time axis, e.g. a roadmap or a version history:
+
+\`\`\`\`md
+\`\`\`diagram:timeline
+group beta color=3 Beta
+2026-01-15        v2.0  First version with folder projects
+2026-03..2026-05  Beta phase  beta
+2026-06           v2.5  Export profiles
+2026-12           v3.0  Diagrams, tags  milestone
+\`\`\`
+\`\`\`\`
+
+- One per line: a date, a title and after two spaces an optional text. \`from..to\` is a period (a bar).
+  Dates are \`YYYY\`, \`YYYY-MM\` or \`YYYY-MM-DD\`, a date stands for its whole month / year.
+- At the end the id of a group (color and legend) and/or \`milestone\` (highlighted). Groups must be declared:
+  \`group id [color=1…8] [text]\`.
+- \`#\` starts a comment line.
+
+\`diagram:gantt\`: a project plan with tasks in rows, sections and dependencies:
+
+\`\`\`\`md
+\`\`\`diagram:gantt
+section Planning
+concept  Concept         2027-01-04        5d  100%
+review   Review          after concept     2d
+section Build
+impl     Implementation  after review      3w  40%
+release  Release         after impl        milestone
+marker 2027-02-01 "Feature freeze"
+\`\`\`
+\`\`\`\`
+
+- One task per line: \`id text start length [progress%]\`. Start: a date or \`after id[, id]\` (when the latest of
+  them ends, drawn as arrows). Length: \`5d\` days, \`2w\` weeks, an end date (inclusive) or \`milestone\` (a diamond).
+- \`section Name\`: the tasks below it form a row group in its own palette color.
+- \`marker date "text"\`: a vertical line with a text. \`#\` starts a comment line.
+
 \`diagram:state\`: states and transitions, laid out like \`diagram:flow\`:
 
 \`\`\`\`md
@@ -569,6 +606,24 @@ Diagram properties (every type):
 | \`labels=off\` | Hides the names next to the points. |
 | \`trend\` | Trend line (least squares), one per group. |
 | \`grid=off\`, \`legend=bottom\|right\|off\`, \`format=short\`, \`height=300\` | Grid lines, legend, short numbers, height in px. |
+
+\`diagram:timeline\` properties:
+
+| Property | Effect |
+|---|---|
+| \`scale=day\|week\|month\|year\|auto\` | Steps of the time axis (default \`auto\`: the finest that fits). |
+| \`orientation=horizontal\|vertical\` | Time to the right (default) or downwards. |
+| \`today\` / \`today=2026-12-26\` | Line at today or at a fixed date. |
+| \`legend=off\` | Hides the legend of the groups. |
+
+\`diagram:gantt\` properties:
+
+| Property | Effect |
+|---|---|
+| \`scale=day\|week\|month\|year\|auto\` | Steps of the time axis (default \`auto\`). |
+| \`weekends=skip\` | Lengths count only Monday to Friday, tasks start on the next work day, weekends are shaded. |
+| \`today\` / \`today=2027-01-20\` | Line at today or at a fixed date. |
+| \`progress=off\` | Hides the progress of the tasks. |
 
 \`diagram:chart\` properties:
 

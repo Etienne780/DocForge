@@ -2644,7 +2644,10 @@ console (§12), `checkDiagram(typeId, code, props)` returns them without drawing
 `button.diagram__problems` (only with `ctx.lineAnchors` and `ctx.nodeId`, i.e. the doc editor preview: it has problems, a click
 opens the console) and `details.diagram__source` (`source`);
 `svg: null` shows the text as `pre.diagram__fallback`. Properties: `DiagramProperty` = `PropertyDef` (§14 Property
-definitions), common ones `DIAGRAM_COMMON_PROPERTIES`, `getDiagramProperties(typeId)` (common + type). Property warnings have
+definitions), common ones `DIAGRAM_COMMON_PROPERTIES`, `getDiagramProperties(typeId)` (common + type). Their texts are
+shared by name; a type where a name means something else (e.g. `scale`) gets its own: `diagramPropertyTextKey(typeId,
+kind, name, value)` returns `diagramEditor.<type>.props|values.…` / `editorTools.completions.diagram.<type>.<name>` if it
+exists, else the common key. Property warnings have
 `message` instead of a text key; show any problem with `diagramErrorText(error)`. Cached in `codeBlockCache` (type, width, font, preview, props, text).
 Text in the doc editor: `registerDiagramSyntax(id, { tokenize(line), complete(context) })` (`DiagramSyntax.js`, one
 `<Type>Syntax.js` per type). `tokenize` -> `[[type, text], ...]` (`keyword`, `name`, `number`, `operator`, `text`, null = plain),
@@ -2700,6 +2703,27 @@ values are >= 0); `quadrants="…"` splits at the middle of both ranges into 4 t
 squares per group (or over all), clipped to the plot. Keys: point `p<i>` (`data-dg-of="g<j>"`), legend `g<j>`, label
 `data-dg-of="p<i>"`. Shared with chart in `DataCore.js`: `DATA_VALUE`, `niceScale()`, `formatter()`, `renderLegend()`,
 `assignColors()`, `svgOf()`.
+
+`diagram:timeline` (`TimelineDiagram.js`, `parseTimeline(code)` -> `{ items, groups, errors }`): items
+`date[..date] title[  text] [group] [milestone]` (two spaces split title and text; the last words: a declared group id,
+`milestone`; `raw` keeps the dates for the editor), groups `group id [color=N] [text]` (only declared ones, read first,
+so a plain last word stays text). A period is a bar, an event a dot (milestone: diamond, bold title). Horizontal: period
+bars in lanes above the axis (`.dg-chart-grid` behind them), event labels alternately above / below in rows that don't
+overlap, dotted leaders; vertical: time downwards, ticks left of the axis, period bars right of it, labels alternately
+right / left (periods right), pushed down so they don't overlap; the svg is only as wide as its labels need (left aligned). `today`: `.dg-timeline-today` line. Keys: item `i<n>`
+(`data-dg-of="g<j>"`), legend `g<j>`, label / leader `data-dg-of="i<n>"`. Time logic in `TimeCore.js` (shared with gantt):
+`parseDate()` -> `{ start, end, precision }` (UTC day numbers, `end` exclusive), `formatDay()`, `timeAxis(lo, hi, length,
+space, scale)` (finest step that fits, or a tick per unit of a chosen `scale` with every n-th labeled), `todayProp()`.
+
+`diagram:gantt` (`GanttDiagram.js`, `parseGantt(code, { skip })` -> `{ tasks, sections, markers, errors }`): tasks
+`id text start length [N%]` (start: a date or `after id[, id]`, the latest end; length `Nd` / `Nw`, an end date or
+`milestone`), `section name` (the tasks below it), `marker date ["text"]`. Dates resolve in dependency order (cycles and
+unknown ids are errors, the task is left out); `weekends=skip` counts Monday to Friday and moves starts to a work day.
+Rows: tasks without section, then per section a header row (`.dg-gantt-section`) and its tasks on a tinted band
+(`.dg-gantt-band`, palette by section order); task texts in a left column, the time axis above. Bars with the progress
+part (`.dg-gantt-progress`, percent inside the bar or behind it), milestones as diamonds, dependencies as orthogonal arrows
+from the end to the start (`.dg-gantt-dependency`, `data-dg-of="t<a> t<b>"`), markers and `today` as vertical lines.
+Keys: task `t<i>` (`data-dg-of="s<j>"`), section band `s<j>`, label `data-dg-of="t<i>"`.
 
 `diagram:state` (`StateDiagram.js`, `parseState(code)` -> the graph model plus `states` / `transitions` / `notes` for the
 diagram editor): transitions `a -> b -> c: label` (`-->` dashed), `[*]` at the start of a chain = start, at the end =

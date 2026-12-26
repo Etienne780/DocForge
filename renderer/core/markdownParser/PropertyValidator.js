@@ -3,7 +3,7 @@ import { buildFormatGuide } from '@common/FormatGuideBuilder.js';
 import { getPropertyFieldType, getPropertyValues } from './PropertyDefs.js';
 import { ELEMENT_PROPERTIES } from './PropertyElements.js';
 import { EMBED_COMMON_PROPERTIES, getEmbedTypeIds, getEmbedType } from './EmbedTypes.js';
-import { DIAGRAM_COMMON_PROPERTIES, getDiagramTypes } from './diagrams/Diagrams.js';
+import { DIAGRAM_COMMON_PROPERTIES, getDiagramTypes, diagramPropertyTextKey } from './diagrams/Diagrams.js';
 
 /**
  * Dev-only check of all property definitions (PropertyDefs.js), run by AppLoaderView on start, so a new
@@ -11,7 +11,8 @@ import { DIAGRAM_COMMON_PROPERTIES, getDiagramTypes } from './diagrams/Diagrams.
  *
  *   error   a definition has an unknown key, a wrong type or a name twice in the same element
  *   error   the text of its completion is missing (editorTools.completions.<element>.<name>)
- *   error   diagrams: the label of its field / of a select value / of a range is missing (diagramEditor.*)
+ *   error   diagrams: the label of its field / of a select value / of a range is missing (diagramEditor.*;
+ *           per type with diagramPropertyTextKey: the type's own text or the common one)
  *   warning the format guide (FormatGuideBuilder.js) doesn't mention it
  */
 
@@ -38,9 +39,8 @@ export function validateProperties() {
   groups.push({ label: 'embed', completions: 'embed', defs: EMBED_COMMON_PROPERTIES });
   for (const id of getEmbedTypeIds())
     groups.push({ label: `embed ${id}`, completions: 'embed', defs: [...EMBED_COMMON_PROPERTIES, ...(getEmbedType(id).properties ?? [])] });
-  groups.push({ label: 'diagram', completions: 'diagram', diagram: true, defs: DIAGRAM_COMMON_PROPERTIES });
   for (const type of getDiagramTypes())
-    groups.push({ label: `diagram:${type.id}`, completions: 'diagram', diagram: true, defs: [...DIAGRAM_COMMON_PROPERTIES, ...type.properties] });
+    groups.push({ label: `diagram:${type.id}`, diagram: type.id, defs: [...DIAGRAM_COMMON_PROPERTIES, ...type.properties] });
 
   let guide = '';
   try {
@@ -70,7 +70,7 @@ function _validateGroup({ label, completions, diagram, defs }, guide, log) {
     if (completions && !hasString(`editorTools.completions.${completions}.${def.name}`))
       log.error(`${at}: text editorTools.completions.${completions}.${def.name} is missing`);
     if (diagram)
-      _validateDiagramTexts(def, at, log);
+      _validateDiagramTexts(def, diagram, at, log);
     if (guide && !new RegExp(`\`${def.name.replace(/[-]/g, '\\-')}(?=[=\`\\s|])`).test(guide))
       log.warn(`${at}: not mentioned in the format guide (FormatGuideBuilder.js)`);
   }
@@ -109,15 +109,17 @@ function _validateShape(def, at, log) {
   return true;
 }
 
-/** Labels of the diagram editor field. */
-function _validateDiagramTexts(def, at, log) {
-  if (!hasString(`diagramEditor.props.${def.name}`))
-    log.error(`${at}: text diagramEditor.props.${def.name} is missing`);
+/** Completion and labels of the diagram editor field. */
+function _validateDiagramTexts(def, typeId, at, log) {
+  const check = key => {
+    if (!hasString(key))
+      log.error(`${at}: text ${key} is missing`);
+  };
+  check(diagramPropertyTextKey(typeId, 'completion', def.name));
+  check(diagramPropertyTextKey(typeId, 'label', def.name));
   if (getPropertyFieldType(def) === 'select') {
-    for (const value of getPropertyValues(def)) {
-      if (!hasString(`diagramEditor.values.${def.name}.${value}`))
-        log.error(`${at}: text diagramEditor.values.${def.name}.${value} is missing`);
-    }
+    for (const value of getPropertyValues(def))
+      check(diagramPropertyTextKey(typeId, 'value', def.name, value));
   }
   if (def.form?.range && !hasString(`diagramEditor.ranges.${def.form.range}`))
     log.error(`${at}: text diagramEditor.ranges.${def.form.range} is missing`);

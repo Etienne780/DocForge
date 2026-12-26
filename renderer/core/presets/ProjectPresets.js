@@ -1021,6 +1021,49 @@ Scene F: 35, 760 heavy
 \`\`\`
 `);
 
+  const timelineNode = createNode('Timeline', `# Timeline
+
+Groups take the palette colors in order, events without a group use diagram-line; the line at today uses the accent color.
+
+{today=2026-08-15}
+\`\`\`diagram:timeline
+group beta color=3 Beta
+group plan Planned
+2026-01-15        v2.0  First version with folder projects
+2026-03..2026-05  Beta phase  beta
+2026-06           v2.5  Export profiles
+2026-07..2026-09  Summer break  plan
+2026-12           v3.0  Diagrams, tags  milestone
+\`\`\`
+
+{orientation=vertical scale=month}
+\`\`\`diagram:timeline
+2026-02-01        Kickoff
+2026-02..2026-04  Concept  First drafts and reviews
+2026-05-15        Prototype  milestone
+2026-06..2026-08  Build
+2026-09-01        Release  milestone
+\`\`\`
+`);
+
+  const ganttNode = createNode('Gantt', `# Gantt
+
+Sections take the palette colors in order (bars and a light band), tasks without a section use diagram-line; markers use the diagram text color.
+
+{weekends=skip today=2027-01-20}
+\`\`\`diagram:gantt
+section Planning
+concept  Concept         2027-01-04         5d          100%
+review   Review          after concept      2d          100%
+section Build
+impl     Implementation  after review       3w          40%
+docs     Documentation   after review       2027-02-05  10%
+section Release
+release  Release         after impl, docs   milestone
+marker 2027-02-01 "Feature freeze"
+\`\`\`
+`);
+
   const chartNode = createNode('Chart', `# Chart
 
 Bars, lines, pieces and legends take the palette colors in order; grid lines and ticks use diagram-line.
@@ -1084,7 +1127,7 @@ Active: 180
 \`\`\`
 `);
 
-  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode, scatterNode);
+  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode, scatterNode, timelineNode, ganttNode);
 
   return project;
 }
