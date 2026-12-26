@@ -7,6 +7,7 @@ import { PALETTE_SIZE } from './MemoryDiagram.js';
 // Numbers as bars, lines, areas, pie, radar, heatmap or funnel (type=), all from the same text:
 //   series Release, Debug color=4     names of the value columns (+ palette color 1-8), optional
 //   Startup: 120, 340 "note"          one category per line: values by comma, empty = missing, note = tooltip
+//   Q4:                               a category without values (all missing)
 // A unit after a value is ignored (12ms), unit= is shown. `#` starts a comment line.
 // pie and funnel use the first value of a line, radar needs 3 categories, heatmap: lines = rows, series = columns.
 
@@ -80,7 +81,7 @@ export function parseChart(code) {
       body = body.slice(0, noteMatch.index);
     }
     const match = body.match(ROW_REGEX);
-    if (!match || !match[2].trim()) {
+    if (!match) {
       errors.push({ line, key: 'chartLine' });
       return;
     }

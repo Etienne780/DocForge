@@ -2215,6 +2215,8 @@ blocks of `main.global.css`, the active app theme overrides them on `<html>` (gr
 
 Bar below the editor and the preview (slot `console` of `DocEditorView`) with the number of errors, warnings and
 messages; pulled up or clicked it lists them, a click on a row opens the entry at the line. It never opens by itself.
+Right click (`openMenu()`): copy the row, go to its place, copy all shown rows (scope and severity filter applied), as
+plain text `[time] Severity: message (entry path, line N)`.
 `ConsoleManager` (`initConsole()` in the bootstrap) keeps the content of the open project and is filled only by events:
 `console:problems` (state: the list of a source for an entry, replaced every time, so fixed problems disappear) and
 `console:message` (log entry with time). Read with `getConsoleProblems(nodeId)` / `getConsoleMessages()`, `clearConsoleMessages()`.

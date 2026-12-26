@@ -48,4 +48,59 @@ export default {
     en: 'No problems found',
     de: 'Keine Probleme gefunden'
   },
+
+  // copied text of a row
+  severity: {
+
+    error: {
+      en: 'Error',
+      de: 'Fehler'
+    },
+
+    warning: {
+      en: 'Warning',
+      de: 'Warnung'
+    },
+
+    info: {
+      en: 'Message',
+      de: 'Meldung'
+    },
+  },
+
+  line: {
+    vars: ['line'],
+    en: 'line {line}',
+    de: 'Zeile {line}'
+  },
+
+  menu: {
+
+    copy: {
+      en: 'Copy',
+      de: 'Kopieren'
+    },
+
+    goTo: {
+      en: 'Go to the place',
+      de: 'Zur Stelle springen'
+    },
+
+    copyAll: {
+      en: 'Copy all shown',
+      de: 'Alle angezeigten kopieren'
+    },
+  },
+
+  copied: {
+    en: 'Copied',
+    de: 'Kopiert'
+  },
+
+  copiedAll: {
+    vars: ['count'],
+    plural: 'count',
+    en: { one: '{count} row copied', other: '{count} rows copied' },
+    de: { one: '{count} Zeile kopiert', other: '{count} Zeilen kopiert' }
+  },
 };

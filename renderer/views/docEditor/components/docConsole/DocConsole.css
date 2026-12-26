@@ -144,6 +144,7 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+  user-select: text;
 }
 
 .doc-console__place {

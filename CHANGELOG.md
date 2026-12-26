@@ -54,7 +54,7 @@
 - Folder projects can set up Git LFS for their images, videos and other large files with one click in the project settings
 - The backup manager can now delete all backups of a project at once
 - Diagrams drawn from plain text in code blocks: `diagram:memory` shows memory and file layouts as a bar of colored sections with offsets and a legend, `diagram:sequence` shows calls between participants over time with notes and frames for loops and alternatives, `diagram:flow` lays out boxes and arrows automatically, also in nested groups, `diagram:chart` draws numbers as bars, lines, areas, pie, radar, heatmap or funnel; the colors come from the doc theme, and a diagram editor with a live preview (toolbar or `Ctrl+Shift+M`) builds them without writing the text
-- New console below the doc editor that lists the problems of all diagrams in the project, click one to jump to its line
+- New console below the doc editor that lists the problems of all diagrams in the project
 
 ### Changes
 - The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed

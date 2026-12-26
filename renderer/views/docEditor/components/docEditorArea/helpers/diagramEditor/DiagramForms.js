@@ -383,7 +383,7 @@ function _chartForm(model, onChange) {
     empty: tx('chart.noRows'),
     fields: () => [
       { key: 'label', type: 'text', label: tx('chart.label'), size: 'id', valid: value => !!value.trim() && !/[:"]/.test(value) && !/^\s*(#|series\s)/i.test(value) },
-      { key: 'values', type: 'text', label: tx('chart.values'), size: 'grow', valid: value => !!value.trim() && value.split(',').every(part => !part.trim() || CHART_VALUE_REGEX.test(part.trim())) },
+      { key: 'values', type: 'text', label: tx('chart.values'), size: 'grow', valid: value => value.split(',').every(part => !part.trim() || CHART_VALUE_REGEX.test(part.trim())) },
       { key: 'note', type: 'text', label: tx('chart.note'), size: 'short' },
     ],
     create: newRow,
