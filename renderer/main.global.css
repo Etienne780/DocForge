@@ -2583,7 +2583,9 @@ pre {
   padding: 0px;
 }
 
+/* flex-shrink: an empty item would shrink to 0 in a scrolling flex list */
 .drag-placeholder {
+  flex-shrink: 0;
   width: 100%;
   background: var(--accent-color);
   opacity: 0.25;
