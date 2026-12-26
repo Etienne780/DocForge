@@ -288,6 +288,9 @@ Last updated: 03.11.2026
 - Statistics: words per entry / tab, last changed
 - Git status for folder projects (mark changed files)
 
+### PRIORITY 7 — Unified UI
+- Unify the UI across all views, modals and editors (same controls, lists, spacing and behavior everywhere)
+
 ## Version 4.0
 
 ### PRIORITY 1 — Markdown Parser Extensions  
