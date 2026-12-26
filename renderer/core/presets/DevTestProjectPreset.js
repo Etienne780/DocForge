@@ -1074,6 +1074,13 @@ b(x) = -sqrt(9 - x^2)
 point 0, 0  "Center"
 \`\`\`
 
+{x=-2pi..2pi y=-6..6}
+\`\`\`diagram:plot
+t(x) = 1/sin(x) * tan(x) + 1 + s(x)
+s(x) = cos(x) + sin(x)
+d(x) = s(2x) - s(x - 1)
+\`\`\`
+
 ## Errors
 
 \`\`\`diagram:memory
@@ -1247,6 +1254,15 @@ g(x) = n + 1
 point a, 1
 point 1
 nonsense
+\`\`\`
+
+\`\`\`diagram:plot
+a(x) = b(x) + 1
+b(x) = a(x / 2)
+c(x) = a(x) * 2
+d(x) = (x
+k(x) = d(x) + 1
+sin(x) = x
 \`\`\`
 
 {x=abc y=1..0 axes=none grid=maybe aspect=wide legend=no}

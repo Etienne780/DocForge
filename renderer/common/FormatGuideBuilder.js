@@ -540,6 +540,7 @@ point pi/2, 1  "Maximum"
 \`\`\`\`
 
 - One function per line: \`name(x) = formula ["label"]\`, the label replaces the formula in the legend.
+- A formula may call the other functions of the block with any value: \`t(x) = s(2x) + 1\`; the order doesn't matter, circles are left out.
 - \`point x, y ["text"]\`: a marked point, both values may be formulas like \`pi/2\`. \`#\` starts a comment line.
 
 \`diagram:state\`: states and transitions, laid out like \`diagram:flow\`:

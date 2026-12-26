@@ -2,7 +2,7 @@ import { escapeHTML } from '@common/Common.js';
 import { registerDiagramType, px } from './DiagramCore.js';
 import { PALETTE_SIZE } from './MemoryDiagram.js';
 import { TICK_GAP, SMALL, LEGEND_GAP, title, formatter, niceScale, renderLegend, svgOf } from './DataCore.js';
-import { parseFormula, evaluateFormula, constantValue, rangeValue, formulaLineError } from './FormulaCore.js';
+import { parseFormula, evaluateFormula, formulaCalls, constantValue, rangeValue, formulaLineError, FORMULA_FUNCTIONS, FORMULA_CONSTANTS } from './FormulaCore.js';
 import { sampleCurve, clipLines, linesPath, hoverColumns } from './CurveCore.js';
 
 // ─── Plot (```diagram:plot) ───────────────────────────────────────────────────
@@ -10,6 +10,7 @@ import { sampleCurve, clipLines, linesPath, hoverColumns } from './CurveCore.js'
 //   f(x) = x^2                       function: name(x) = formula ["label"]
 //   g(x) = 2(x - 1) + 1  "Tangent"
 //   point 1, 1  "Touch point"        point: x, y (numbers or formulas like pi/2) ["text"]
+// A formula may call the other functions of the block with any value: t(x) = s(2x) + 1 (order free, no circles).
 // Poles (1/x) and gaps (sqrt(-1)) break the line. `#` starts a comment line.
 // Properties: x=from..to, y=from..to|auto, axes=cross|box, grid=on|off, aspect=auto|equal, legend=on|off.
 
@@ -19,17 +20,21 @@ const POINT_REGEX = /^point\s+([^,"]+?)\s*,\s*([^"]+?)(?:\s+"([^"]*)")?\s*$/i;
 export const PLOT_NAME_REGEX = new RegExp(`^${ID}$`);
 const DEFAULT_X = { from: -10, to: 10 };
 const POINT_R = 4;
+/** Names other formulas can't call: built-in functions, constants, the variable. */
+const RESERVED = new Set([...FORMULA_FUNCTIONS, ...Object.keys(FORMULA_CONSTANTS), 'x']);
 const MIN_HEIGHT = 140;
 const MAX_HEIGHT = 560;
 
 /**
- * @returns {{ functions: { name, formula, label, tree (null: not readable), line, index }[], points: { x, y (numbers), raw: { x, y }, text, line }[], errors }}
+ * @returns {{ functions: { name, formula, label, tree (null: not readable or not computable), line, index }[], points: { x, y (numbers), raw: { x, y }, text, line }[], errors }}
  */
 export function parsePlot(code) {
   const functions = [];
   const points = [];
   const errors = [];
   const names = new Set();
+  // own functions callable from every formula of the block
+  const callable = code.split('\n').map(raw => raw.trim().match(FUNCTION_REGEX)?.[1]).filter(name => name && !RESERVED.has(name));
   code.split('\n').forEach((raw, i) => {
     const text = raw.trim();
     const line = i + 1;
@@ -52,21 +57,64 @@ export function parsePlot(code) {
       return;
     }
     const offset = raw.indexOf(fn[2], raw.indexOf('='));
-    const { tree, error } = parseFormula(fn[2], { variable: 'x' });
+    const { tree, error } = parseFormula(fn[2], { variable: 'x', functions: callable });
     if (error)
       errors.push(formulaLineError(error, line, offset));
     if (names.has(fn[1]))
       errors.push({ line, key: 'plotTwice', vars: { name: fn[1] }, severity: 'warning' });
+    if (RESERVED.has(fn[1]))
+      errors.push({ line, key: 'plotReserved', vars: { name: fn[1] }, severity: 'warning' });
     names.add(fn[1]);
     functions.push({ name: fn[1], formula: fn[2].trim(), label: fn[3] ?? '', tree, line, index: functions.length });
   });
+  checkCalls(functions, errors);
   return { functions, points, errors };
+}
+
+/** The first function of each name (a name defined twice: calls go to the first). */
+const functionsByName = functions => {
+  const byName = new Map();
+  for (const fn of functions) {
+    if (!byName.has(fn.name))
+      byName.set(fn.name, fn);
+  }
+  return byName;
+};
+
+/** Functions in a circle of calls or calling one that can't be computed get no tree (not drawn). */
+function checkCalls(functions, errors) {
+  const byName = functionsByName(functions);
+  const calls = new Map(functions.map(fn => [fn, fn.tree ? [...formulaCalls(fn.tree)].map(name => byName.get(name)).filter(Boolean) : []]));
+  const reaches = (from, target, seen = new Set()) => calls.get(from).some(fn => fn === target || (!seen.has(fn) && seen.add(fn) && reaches(fn, target, seen)));
+  const broken = new Set(functions.filter(fn => !fn.tree));
+  for (const fn of functions) {
+    if (fn.tree && reaches(fn, fn)) {
+      errors.push({ line: fn.line, key: 'plotCycle', vars: { name: fn.name } });
+      broken.add(fn);
+    }
+  }
+  // calling a broken function breaks the caller too, until nothing changes
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const fn of functions) {
+      const bad = !broken.has(fn) && calls.get(fn).find(other => broken.has(other));
+      if (bad) {
+        errors.push({ line: fn.line, key: 'plotCalls', vars: { name: bad.name } });
+        broken.add(fn);
+        changed = true;
+      }
+    }
+  }
+  for (const fn of broken)
+    fn.tree = null;
 }
 
 function renderPlot(code, props, env) {
   const parsed = parsePlot(code);
   const { points, errors } = parsed;
   const functions = parsed.functions.filter(fn => fn.tree);
+  const byName = functionsByName(parsed.functions);
+  const calls = Object.fromEntries([...byName].map(([name, fn]) => [name, x => fn.tree ? evaluateFormula(fn.tree, x, 10, calls) : NaN]));
   if (!functions.length && !points.length) {
     if (!errors.length)
       errors.push({ line: 0, key: 'plotEmpty', severity: 'warning' });
@@ -80,7 +128,7 @@ function renderPlot(code, props, env) {
   const grid = props.grid !== 'off';
   const equal = props.aspect === 'equal';
   const color = fn => `dg-c${(fn.index % PALETTE_SIZE) + 1}`;
-  const value = (fn, x) => evaluateFormula(fn.tree, x, 10);
+  const value = (fn, x) => evaluateFormula(fn.tree, x, 10, calls);
   const legendText = fn => fn.label || `${fn.name}(x) = ${fn.formula}`;
   const showLegend = props.legend !== 'off' && functions.length > 0;
   const legendItems = functions.map(fn => ({ text: legendText(fn), colorClass: color(fn), key: `f${fn.index}` }));

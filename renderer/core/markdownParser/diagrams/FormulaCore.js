@@ -4,6 +4,7 @@
 // e.g. `sin x^2` = sin(x^2)), `!` (factorial), `^` (right to left: 2^3^2 = 2^9), sign (-x^2 = -(x^2)),
 // * / and implicit multiplication (2n, n log n, 2(x+1), left to right: 8/2*4 = 16), + -.
 // Values outside the domain (log(0), sqrt(-1), 1/0) evaluate to NaN / ±Infinity: a gap, no error.
+// Own functions (plot: other functions of the block) take one value, built-in names win.
 
 const NUMBER_REGEX = /^(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/i;
 const NAME_REGEX = /^[A-Za-z_]\w*/;
@@ -100,10 +101,11 @@ class FormulaError extends Error {
 /**
  * Parses a formula.
  * @param {string} text
- * @param {{ variable?: string|null, logBase?: number }} [options] - variable: the one name besides the constants (null: none)
+ * @param {{ variable?: string|null, functions?: string[] }} [options] - variable: the one name besides the constants (null: none);
+ *   functions: own functions with one value, evaluated through `calls` of evaluateFormula
  * @returns {{ tree: Object|null, error: { key, at (index in the text), vars }|null }}
  */
-export function parseFormula(text, { variable = 'x' } = {}) {
+export function parseFormula(text, { variable = 'x', functions = [] } = {}) {
   if (!text.trim())
     return { tree: null, error: { key: 'formulaEmpty', at: 0, vars: {} } };
   const { tokens, error } = lex(text);
@@ -176,8 +178,9 @@ export function parseFormula(text, { variable = 'x' } = {}) {
       return inner;
     }
     if (token.type === 'name') {
-      if (FUNCTIONS[token.text]) {
-        const { count } = FUNCTIONS[token.text];
+      const own = !FUNCTIONS[token.text] && functions.includes(token.text);
+      if (FUNCTIONS[token.text] || own) {
+        const count = own ? 1 : FUNCTIONS[token.text].count;
         let args;
         if (isOp(peek(), '(')) {
           const open = next();
@@ -197,7 +200,7 @@ export function parseFormula(text, { variable = 'x' } = {}) {
         }
         if (args.length !== count)
           throw new FormulaError('formulaArgs', token.at, { name: token.text, count });
-        return { fn: token.text, args };
+        return own ? { call: token.text, args } : { fn: token.text, args };
       }
       if (token.text in FORMULA_CONSTANTS)
         return { value: FORMULA_CONSTANTS[token.text] };
@@ -230,15 +233,18 @@ export function parseFormula(text, { variable = 'x' } = {}) {
  * @param {Object} tree - from parseFormula
  * @param {number} value - of the variable
  * @param {number} [logBase] - base of `log`
+ * @param {Object<string, (value: number) => number>} [calls] - own functions by name
  * @returns {number} NaN / ±Infinity outside the domain
  */
-export function evaluateFormula(tree, value, logBase = 10) {
+export function evaluateFormula(tree, value, logBase = 10, calls = {}) {
   const run = node => {
     if ('value' in node)
       return node.value;
     if (node.variable)
       return value;
     const args = node.args.map(run);
+    if (node.call)
+      return calls[node.call] ? calls[node.call](args[0]) : NaN;
     if (node.fn)
       return node.fn === 'log' ? FUNCTIONS.log.fn(args[0], logBase) : FUNCTIONS[node.fn].fn(...args);
     switch (node.op) {
@@ -253,6 +259,18 @@ export function evaluateFormula(tree, value, logBase = 10) {
     }
   };
   return run(tree);
+}
+
+/** Names of the own functions a tree calls. */
+export function formulaCalls(tree) {
+  const names = new Set();
+  const walk = node => {
+    if (node.call)
+      names.add(node.call);
+    node.args?.forEach(walk);
+  };
+  walk(tree);
+  return names;
 }
 
 /** A formula without variable as a number (property values like x=-pi..pi), null if it isn't one. */
@@ -282,8 +300,13 @@ export function rangeValue(text) {
  */
 export const formulaLineError = (error, line, offset) => ({ line, key: error.key, vars: { ...error.vars, col: offset + error.at + 1 } });
 
-/** Highlighting tokens of a formula (DiagramSyntax tokens: their texts joined are the text). */
-export function tokenizeFormula(text) {
+/**
+ * Highlighting tokens of a formula (DiagramSyntax tokens: their texts joined are the text): built-in functions
+ * 'name', constants 'number', variable plain; other names 'keyword' with ownFunctions (calls), else plain.
+ * @param {string} text
+ * @param {{ variable?: string, ownFunctions?: boolean }} [options]
+ */
+export function tokenizeFormula(text, { variable = 'x', ownFunctions = false } = {}) {
   const tokens = [];
   let at = 0;
   while (at < text.length) {
@@ -296,7 +319,7 @@ export function tokenizeFormula(text) {
     else if (/^[\d.]/.test(part))
       type = 'number';
     else if (NAME_REGEX.test(part))
-      type = FUNCTIONS[part] ? 'keyword' : 'name';
+      type = FUNCTIONS[part] ? 'name' : part in FORMULA_CONSTANTS ? 'number' : part !== variable && ownFunctions ? 'keyword' : null;
     else
       type = 'operator';
     tokens.push([type, part]);

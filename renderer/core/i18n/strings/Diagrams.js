@@ -434,6 +434,24 @@ export default {
       de: '{value} ist keine Zahl, der Punkt wird weggelassen.'
     },
 
+    plotCycle: {
+      vars: ['name'],
+      en: '{name} calls itself in a circle of functions, it is left out.',
+      de: '{name} ruft sich über einen Kreis von Funktionen selbst auf, sie wird weggelassen.'
+    },
+
+    plotCalls: {
+      vars: ['name'],
+      en: 'Uses {name}, which can not be computed, it is left out.',
+      de: 'Verwendet {name}, die nicht berechnet werden kann, sie wird weggelassen.'
+    },
+
+    plotReserved: {
+      vars: ['name'],
+      en: '{name} is a built-in name, other formulas can not call this function.',
+      de: '{name} ist ein eingebauter Name, andere Formeln können diese Funktion nicht aufrufen.'
+    },
+
     plotTwice: {
       vars: ['name'],
       en: 'The function {name} is defined twice, both are drawn.',

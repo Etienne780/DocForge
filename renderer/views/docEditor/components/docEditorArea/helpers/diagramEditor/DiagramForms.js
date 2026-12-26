@@ -892,7 +892,7 @@ function _plotForm(model, onChange) {
     empty: tx('plot.noFunctions'),
     fields: () => [
       { key: 'name', type: 'text', label: tx('plot.name'), size: 'id', valid: (value, item) => PLOT_NAME_REGEX.test(value) && !model.functions.some(other => other !== item && other.name === value) },
-      { key: 'formula', type: 'text', label: tx('plot.formula'), placeholder: 'sin x', size: 'grow', valid: value => validText(value) && !parseFormula(value, { variable: 'x' }).error },
+      { key: 'formula', type: 'text', label: tx('plot.formula'), placeholder: 'sin x', size: 'grow', valid: value => validText(value) && !parseFormula(value, { variable: 'x', functions: model.functions.map(fn => fn.name.trim()) }).error },
       { key: 'label', type: 'text', label: tx('plot.label'), size: 'short', valid: validText },
     ],
     create: newFunction,

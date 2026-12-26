@@ -385,6 +385,11 @@ export default {
         de: 'Funktion'
       },
 
+      formulaOwnFunction: {
+        en: 'Function of this diagram',
+        de: 'Funktion dieses Diagramms'
+      },
+
       formulaVariable: {
         en: 'Variable',
         de: 'Variable'

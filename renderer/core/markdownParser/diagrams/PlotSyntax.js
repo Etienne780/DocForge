@@ -13,24 +13,27 @@ function tokenize(line) {
   const fn = line.match(FUNCTION_REGEX);
   if (fn) {
     const [, indent, name, open, x, close, formula, label = '', end] = fn;
-    return [[null, indent], ['name', name], ['operator', open], ['name', x], ['operator', close], ...tokenizeFormula(formula), ['text', label], [null, end]]
+    // own functions in the keyword color, like their calls (tokenizeFormula)
+    return [[null, indent], ['keyword', name], ['operator', open], [null, x], ['operator', close], ...tokenizeFormula(formula, { ownFunctions: true }), ['text', label], [null, end]]
       .filter(([, value]) => value);
   }
   const point = /^\s*point\s/i.test(line) && line.match(POINT_REGEX);
   if (point) {
     const [, indent, keyword, gap, x, comma, y, text = '', end] = point;
-    return [[null, indent], ['keyword', keyword], [null, gap], ...tokenizeFormula(x), ['operator', comma], ...tokenizeFormula(y), ['text', text], [null, end]]
+    return [[null, indent], ['keyword', keyword], [null, gap], ...tokenizeFormula(x, { variable: null }), ['operator', comma], ...tokenizeFormula(y, { variable: null }), ['text', text], [null, end]]
       .filter(([, value]) => value);
   }
   return [[null, line]];
 }
 
-function complete({ before }) {
+function complete({ before, lines }) {
   const start = before.match(/^\s*([a-z]*)$/i);
   if (start)
     return { query: start[1], minQuery: 1, items: [{ label: 'point', detail: tx('plotPoint'), insert: 'point ' }] };
   const word = before.match(/(?:=|^\s*point\s).*?([A-Za-z_]\w*)$/i);
-  return word ? formulaCompletion(word[1], 'x') : null;
+  // the functions of the block can be called
+  const own = [...new Set(lines.map(line => line.match(FUNCTION_REGEX)?.[2]).filter(Boolean))];
+  return word ? formulaCompletion(word[1], 'x', own) : null;
 }
 
 registerDiagramSyntax('plot', { tokenize, complete });

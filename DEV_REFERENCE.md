@@ -2767,7 +2767,9 @@ base 2 in complexity, base 10 in plot. `CurveCore.js`: `sampleCurve()` (adaptive
 `linesPath()`, `hoverColumns()` (invisible `rect.dg-curve-hover` columns with a `<title>` of all values), `spreadLabels()`,
 `curveLabel()`. complexity: `Name: formula` (`O(…)` stripped), linear y up to `max` or 4 × the second steepest curve,
 `y=log` with powers of ten, `marker=N` line with values, names at the curve ends or `labels=legend`. plot:
-`name(x) = formula ["label"]`, `point x, y ["text"]` (values may be formulas), `y=auto` from the 2–98 % quantiles,
+`name(x) = formula ["label"]`, `point x, y ["text"]` (values may be formulas); formulas call the other functions
+of the block (`parseFormula` option `functions` -> `{ call }` nodes, evaluated through `calls` of `evaluateFormula`,
+`formulaCalls()`), circles (`plotCycle`) and callers of broken functions (`plotCalls`) get `tree: null`; `y=auto` from the 2–98 % quantiles,
 `axes=cross|box`, `aspect=equal` changes a range so both units have the same length. Keys: curve / function `c<i>` /
 `f<i>`.
 
