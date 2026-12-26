@@ -10,7 +10,7 @@
 //    code properties (copy, numbers, label, indent), inline highlighted code
 //  - Sections (::: Title ... :::): collapsed / open, nested, unclosed, stray close
 //  - Lists (bullets, check marks, auto numbers), footnotes, trees, toc styles
-//  - Diagrams (memory, sequence, flow, state, chart) with every property and error cases
+//  - Diagrams (memory, sequence, flow, state, chart, scatter) with every property and error cases
 //  - Assets + embeds (image, text, card, clip, fit, float, inline, missing, remote)
 //  - Tags: project list, regions (nested, inline, invalid), node conditions
 //  - Export profiles (every format, scope and split)
@@ -770,6 +770,28 @@ Step 2: 120
 Step 3: 30
 \`\`\`
 
+## Scatter
+
+{x="Effort" y="Value" quadrants="Quick, Big, Later, Drop" labels=on}
+\`\`\`diagram:scatter
+# comment
+group cloud color=5 Cloud services
+A: 0.2, 0.8
+B: 0.85, 0.9, 30 cloud
+C: 0.7, 0.65, 10 cloud
+D: 0.3, 0.2, 5 local
+Ratio a:b: 0.5, 0.5
+\`\`\`
+
+{trend legend=right format=short min-x=0 max-x=50000 min-y=-10 max-y=100 grid=off labels=off height=220}
+\`\`\`diagram:scatter
+P1: 1000, 10 g1
+P2: 12000, 30 g1
+P3: 30000ms, 70 g2
+P4: 45000, 95 g2
+Out: 90000, 200 g2
+\`\`\`
+
 ## Errors
 
 \`\`\`diagram:memory
@@ -808,6 +830,14 @@ state Open {
 c -> d
 \`\`\`
 
+\`\`\`diagram:scatter
+group a color=9
+group a
+Only x: 1
+Bad size: 1, 2, -3
+Bad value: x, 2
+\`\`\`
+
 \`\`\`diagram:chart
 series A, B color=9 layer=x
 series again
@@ -838,6 +868,9 @@ Empty:
 \`\`\`
 
 \`\`\`diagram:state
+\`\`\`
+
+\`\`\`diagram:scatter
 \`\`\`
 
 Unknown type (normal code block):

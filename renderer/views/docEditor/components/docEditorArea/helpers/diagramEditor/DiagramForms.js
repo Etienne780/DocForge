@@ -2,6 +2,7 @@ import { escapeHTML } from '@common/Common.js';
 import { newEditKey } from '@core/markdownParser/diagrams/Diagrams.js';
 import { CHART_TYPES, CHART_VALUE } from '@core/markdownParser/diagrams/ChartDiagram.js';
 import { STATE_KINDS } from '@core/markdownParser/diagrams/StateDiagram.js';
+import { SCATTER_VALUE_REGEX } from '@core/markdownParser/diagrams/ScatterDiagram.js';
 import { STATE_START } from '@core/markdownParser/diagrams/StateEdit.js';
 import { t } from '@core/i18n/I18n.js';
 import { DiagramList } from './DiagramList.js';
@@ -30,12 +31,12 @@ const validId = items => (value, item) => ID_REGEX.test(value) && !items.some(ot
 const validKey = items => value => items.some(item => item.key === value);
 
 /**
- * @param {'memory'|'sequence'|'flow'|'chart'|'state'} typeId
+ * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'} typeId
  * @param {Object} model - from getDiagramEdit(typeId).read()
  * @param {() => void} onChange
  */
 export function createDiagramTypeForm(typeId, model, onChange) {
-  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm }[typeId](model, onChange);
+  return { memory: _memoryForm, sequence: _sequenceForm, flow: _flowForm, chart: _chartForm, state: _stateForm, scatter: _scatterForm }[typeId](model, onChange);
 }
 
 /** Section title, list and add buttons. */
@@ -462,6 +463,74 @@ function _stateForm(model, onChange) {
     { name: 'direction', type: 'select', values: ['down', 'right'] },
     { name: 'edges', type: 'select', values: ['ortho', 'curved', 'straight'] },
     { name: 'spacing', type: 'text', suggestions: ['16', '24', '32', '48'], valid: value => /^\d+$/.test(value) },
+  ]);
+}
+
+// ─── Scatter ─────────────────────────────────────────────────────────────────
+
+function _scatterForm(model, onChange) {
+  const lists = [];
+  const changed = _changeHandler(lists, onChange);
+  const number = value => SCATTER_VALUE_REGEX.test(value.trim());
+  const colorOptions = () => [
+    { value: '', label: tx('memory.colorAuto') },
+    ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
+  ];
+  const groupOptions = () => [
+    { value: '', label: tx('scatter.noGroup') },
+    ...model.groups.map(group => ({ value: group.key, label: group.text.trim() || group.id || '…' })),
+  ];
+  const newPoint = after => ({ key: newEditKey(), label: '', x: after?.x ?? '0', y: after?.y ?? '0', size: '', group: after?.group ?? '', comments: [] });
+  const newGroup = () => ({ key: newEditKey(), id: uniqueId(model.groups, 'g'), color: '', text: '', comments: [] });
+
+  const points = new DiagramList({
+    items: model.points,
+    empty: tx('scatter.noPoints'),
+    fields: () => [
+      { key: 'label', type: 'text', label: tx('scatter.label'), size: 'id', valid: value => !!value.trim() && !/^\s*#/.test(value) },
+      { key: 'x', type: 'text', label: tx('scatter.x'), size: 'short', valid: number },
+      { key: 'y', type: 'text', label: tx('scatter.y'), size: 'short', valid: number },
+      { key: 'size', type: 'text', label: tx('scatter.size'), size: 'short', valid: value => !value.trim() || (number(value) && parseFloat(value) > 0) },
+      { key: 'group', type: 'select', label: tx('scatter.group'), options: groupOptions },
+    ],
+    create: newPoint,
+    onChange: changed,
+  });
+  const groups = new DiagramList({
+    items: model.groups,
+    empty: tx('scatter.noGroups'),
+    fields: () => [
+      { key: 'id', type: 'text', label: tx('id'), size: 'id', valid: (value, item) => /^[\w.-]+$/.test(value) && !model.groups.some(other => other !== item && other.id === value) },
+      { key: 'color', type: 'select', label: tx('memory.color'), options: colorOptions },
+      { key: 'text', type: 'text', label: tx('scatter.groupText'), size: 'grow' },
+    ],
+    create: newGroup,
+    onRemove: group => {
+      model.points.forEach(point => { if (point.group === group.key) point.group = ''; });
+      points.render();
+    },
+    onChange: changed,
+  });
+  lists.push(points, groups);
+
+  const numberField = name => ({ name, type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value) });
+  return _form([
+    _part(tx('scatter.points'), points, [{ label: tx('scatter.point'), create: () => newPoint(model.points.at(-1)) }]),
+    _part(tx('scatter.groups'), groups, [{ label: tx('scatter.groupItem'), create: newGroup }]),
+  ], lists, [
+    { name: 'x', type: 'text', grow: true, valid: value => !value.includes('"') },
+    { name: 'y', type: 'text', grow: true, valid: value => !value.includes('"') },
+    { name: 'quadrants', type: 'text', grow: true, valid: value => !value.includes('"') },
+    numberField('min-x'),
+    numberField('max-x'),
+    numberField('min-y'),
+    numberField('max-y'),
+    { name: 'labels', type: 'select', values: ['on', 'off'] },
+    { name: 'trend', type: 'check' },
+    { name: 'grid', type: 'select', values: ['on', 'off'] },
+    { name: 'legend', type: 'select', values: ['bottom', 'right', 'off'] },
+    { name: 'format', type: 'select', values: ['full', 'short'] },
+    { name: 'height', type: 'text', suggestions: ['200', '300', '400'], valid: value => /^\d+$/.test(value) },
   ]);
 }
 

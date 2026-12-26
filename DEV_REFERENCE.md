@@ -2667,6 +2667,15 @@ as paths, self loops on the right. Keys: node `n<i>` (`data-dg-of` its groups), 
 group `g<i>` (`.dg-c<N>`), label `data-dg-of="e<i>"`; `.dg-flow-hit` invisible wide line. An edge end can also be a
 group (`graphKey()` gives `n<i>` / `g<i>`), ports are spread per node or group and side.
 
+`diagram:scatter` (`ScatterDiagram.js`, `parseScatter(code)` -> `{ points, groups, errors }`): points
+`name: x, y[, size] [group]` (the last `:` ends the name, `raw` keeps the values as written for the editor), groups
+`group id [color=N] [text]` (or created by their first point). Axes from `niceScale()` with 5 % room (from 0 when all
+values are >= 0); `quadrants="…"` splits at the middle of both ranges into 4 tinted fields (`.dg-scatter-field`, palette
+1-4, key `q<i>`), hides ticks and grid. Bubble radius by `sqrt(size / max)`, larger ones drawn first. `trend`: least
+squares per group (or over all), clipped to the plot. Keys: point `p<i>` (`data-dg-of="g<j>"`), legend `g<j>`, label
+`data-dg-of="p<i>"`. Shared with chart in `DataCore.js`: `DATA_VALUE`, `niceScale()`, `formatter()`, `renderLegend()`,
+`assignColors()`, `svgOf()`.
+
 `diagram:state` (`StateDiagram.js`, `parseState(code)` -> the graph model plus `states` / `transitions` / `notes` for the
 diagram editor): transitions `a -> b -> c: label` (`-->` dashed), `[*]` at the start of a chain = start, at the end =
 end (one start / end node per block), `state id ["text"] [{]`, `choice|fork|join id`, `note id: text`, a bare `id`, `}`.

@@ -150,6 +150,28 @@ export default {
       de: 'Ein Übergang zwischen einem zusammengesetzten Zustand und einem Zustand darin wird nicht gezeichnet.'
     },
 
+    scatterEmpty: {
+      en: 'No points yet. One point per line, e.g. Dark Mode: 0.2, 0.8',
+      de: 'Noch keine Punkte. Ein Punkt pro Zeile, z. B. Dark Mode: 0.2, 0.8'
+    },
+
+    scatterLine: {
+      en: 'Not readable. Expected: name: x, y[, size] [group] or group id [color=N] [text]',
+      de: 'Nicht lesbar. Erwartet: Name: x, y[, Größe] [Gruppe] oder group id [color=N] [Text]'
+    },
+
+    scatterSize: {
+      vars: ['value'],
+      en: 'The size {value} must be greater than 0, the point is drawn without it.',
+      de: 'Die Größe {value} muss größer als 0 sein, der Punkt wird ohne sie gezeichnet.'
+    },
+
+    scatterGroupTwice: {
+      vars: ['id'],
+      en: 'The group {id} is already declared, only the first line counts.',
+      de: 'Die Gruppe {id} ist schon festgelegt, nur die erste Zeile zählt.'
+    },
+
     chartEmpty: {
       en: 'No values yet. One category per line, e.g. Startup: 120, 340',
       de: 'Noch keine Werte. Eine Kategorie pro Zeile, z. B. Startup: 120, 340'

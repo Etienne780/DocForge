@@ -996,6 +996,31 @@ note Idle: waits for input
 \`\`\`
 `);
 
+  const scatterNode = createNode('Scatter', `# Scatter
+
+Groups take the palette colors in order, points without a group use diagram-line; the fields of a matrix use palette colors 1 to 4.
+
+{x="Effort" y="Value" quadrants="Quick wins, Big projects, Later, Drop"}
+\`\`\`diagram:scatter
+group cloud color=2 Cloud
+Dark mode:   0.2, 0.8
+Sync server: 0.85, 0.9, 30 cloud
+Plugin API:  0.7, 0.65, 18 cloud
+New icons:   0.3, 0.2
+Tooltips:    0.12, 0.55
+\`\`\`
+
+{x="Frame time (ms)" y="Memory (MB)" trend legend=right}
+\`\`\`diagram:scatter
+Scene A: 8, 210 light
+Scene B: 12, 260 light
+Scene C: 15, 300 light
+Scene D: 22, 520 heavy
+Scene E: 28, 610 heavy
+Scene F: 35, 760 heavy
+\`\`\`
+`);
+
   const chartNode = createNode('Chart', `# Chart
 
 Bars, lines, pieces and legends take the palette colors in order; grid lines and ticks use diagram-line.
@@ -1059,7 +1084,7 @@ Active: 180
 \`\`\`
 `);
 
-  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode);
+  diagramTab.nodes.push(memoryNode, sequenceNode, flowNode, stateNode, chartNode, scatterNode);
 
   return project;
 }

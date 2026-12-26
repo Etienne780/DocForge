@@ -381,6 +381,23 @@ Parse:   45, 90 "slow in debug"
 - \`series A, B\`: names of the value columns (legend), \`color=1\`…\`8\` after a name sets its palette color, \`layer=N\` (default 0) puts it above lower layers where series overlap (same layer: later on top). Without it: one row of values, no legend.
 - \`pie\` and \`funnel\` use the first value of a line, \`radar\` needs 3 categories, \`heatmap\`: lines are rows, series are columns.
 
+\`diagram:scatter\`: points with x and y, as a scatter plot or a matrix with 4 labeled fields:
+
+\`\`\`\`md
+{x="Effort" y="Value" quadrants="Quick wins, Big projects, Later, Drop"}
+\`\`\`diagram:scatter
+group cloud color=2 Cloud
+Dark mode:   0.2, 0.8
+Sync server: 0.9, 0.9, 30 cloud
+New icons:   0.3, 0.2
+\`\`\`
+\`\`\`\`
+
+- One point per line: \`name: x, y\`. A third value is the size (bubble), a group id at the end gives the color and a legend entry.
+  A unit behind a value is ignored (\`12ms\`).
+- \`group id [color=1…8] [text]\`: color and legend text of a group, optional.
+- \`#\` starts a comment line.
+
 \`diagram:state\`: states and transitions, laid out like \`diagram:flow\`:
 
 \`\`\`\`md
@@ -541,6 +558,17 @@ Diagram properties (every type):
 | \`spacing=32\` | Space between the boxes in px. |
 
 \`diagram:state\` properties: the same as \`diagram:flow\` (\`direction\`, \`edges\`, \`spacing\`).
+
+\`diagram:scatter\` properties:
+
+| Property | Effect |
+|---|---|
+| \`x="…"\`, \`y="…"\` | Titles of the axes. |
+| \`quadrants="a, b, c, d"\` | Splits into 4 labeled fields (top left, top right, bottom left, bottom right), without numbers and grid. |
+| \`min-x\`, \`max-x\`, \`min-y\`, \`max-y\` | Range of the axes (default: from the values). |
+| \`labels=off\` | Hides the names next to the points. |
+| \`trend\` | Trend line (least squares), one per group. |
+| \`grid=off\`, \`legend=bottom\|right\|off\`, \`format=short\`, \`height=300\` | Grid lines, legend, short numbers, height in px. |
 
 \`diagram:chart\` properties:
 

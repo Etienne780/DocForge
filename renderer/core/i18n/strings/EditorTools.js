@@ -321,6 +321,11 @@ export default {
         de: 'Kästen und Pfeile, automatisch angeordnet'
       },
 
+      scatter: {
+        en: 'Points with x / y, bubbles or a matrix with 4 fields',
+        de: 'Punkte mit x / y, Blasen oder eine Matrix mit 4 Feldern'
+      },
+
       state: {
         en: 'States and transitions, laid out automatically',
         de: 'Zustände und Übergänge, automatisch angeordnet'
@@ -359,6 +364,11 @@ export default {
       chartSeries: {
         en: 'Names of the value columns, e.g. series Release, Debug',
         de: 'Namen der Wertespalten, z. B. series Release, Debug'
+      },
+
+      scatterGroup: {
+        en: 'Color and legend text of a group of points',
+        de: 'Farbe und Legendentext einer Gruppe von Punkten'
       },
 
       stateStart: {
@@ -466,6 +476,51 @@ export default {
       spacing: {
         en: 'Space between the lines or boxes in px',
         de: 'Abstand zwischen den Zeilen oder Kästen in px'
+      },
+
+      x: {
+        en: 'Title of the x axis',
+        de: 'Titel der x-Achse'
+      },
+
+      y: {
+        en: 'Title of the y axis',
+        de: 'Titel der y-Achse'
+      },
+
+      quadrants: {
+        en: '4 fields: "top left, top right, bottom left, bottom right"',
+        de: '4 Felder: "oben links, oben rechts, unten links, unten rechts"'
+      },
+
+      'min-x': {
+        en: 'Start of the x axis (default: from the values)',
+        de: 'Anfang der x-Achse (Standard: aus den Werten)'
+      },
+
+      'max-x': {
+        en: 'End of the x axis (default: from the values)',
+        de: 'Ende der x-Achse (Standard: aus den Werten)'
+      },
+
+      'min-y': {
+        en: 'Start of the y axis (default: from the values)',
+        de: 'Anfang der y-Achse (Standard: aus den Werten)'
+      },
+
+      'max-y': {
+        en: 'End of the y axis (default: from the values)',
+        de: 'Ende der y-Achse (Standard: aus den Werten)'
+      },
+
+      labels: {
+        en: 'Names next to the points',
+        de: 'Namen neben den Punkten'
+      },
+
+      trend: {
+        en: 'Trend line, per group',
+        de: 'Trendlinie, pro Gruppe'
       },
 
       direction: {

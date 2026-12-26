@@ -67,6 +67,11 @@ export default {
       en: 'State diagram',
       de: 'Zustandsdiagramm'
     },
+
+    scatter: {
+      en: 'Scatter plot / matrix',
+      de: 'Streudiagramm / Matrix'
+    },
   },
 
   list: {
@@ -232,6 +237,51 @@ export default {
     height: {
       en: 'Height (px)',
       de: 'Höhe (px)'
+    },
+
+    x: {
+      en: 'Title of the x axis',
+      de: 'Titel der x-Achse'
+    },
+
+    y: {
+      en: 'Title of the y axis',
+      de: 'Titel der y-Achse'
+    },
+
+    quadrants: {
+      en: 'Fields (top left, top right, bottom left, bottom right)',
+      de: 'Felder (oben links, oben rechts, unten links, unten rechts)'
+    },
+
+    'min-x': {
+      en: 'Minimum x',
+      de: 'Minimum x'
+    },
+
+    'max-x': {
+      en: 'Maximum x',
+      de: 'Maximum x'
+    },
+
+    'min-y': {
+      en: 'Minimum y',
+      de: 'Minimum y'
+    },
+
+    'max-y': {
+      en: 'Maximum y',
+      de: 'Maximum y'
+    },
+
+    labels: {
+      en: 'Names at the points',
+      de: 'Namen an den Punkten'
+    },
+
+    trend: {
+      en: 'Trend line',
+      de: 'Trendlinie'
     },
   },
 
@@ -475,6 +525,19 @@ export default {
     },
 
     grid: {
+
+      on: {
+        en: 'Show',
+        de: 'Zeigen'
+      },
+
+      off: {
+        en: 'Hide',
+        de: 'Ausblenden'
+      },
+    },
+
+    labels: {
 
       on: {
         en: 'Show',
@@ -1112,6 +1175,74 @@ export default {
         en: 'Note next to a state',
         de: 'Notiz neben einem Zustand'
       },
+    },
+  },
+
+  scatter: {
+
+    points: {
+      en: 'Points',
+      de: 'Punkte'
+    },
+
+    point: {
+      en: 'Point',
+      de: 'Punkt'
+    },
+
+    noPoints: {
+      en: 'No points yet.',
+      de: 'Noch keine Punkte.'
+    },
+
+    label: {
+      en: 'Name',
+      de: 'Name'
+    },
+
+    x: {
+      en: 'x',
+      de: 'x'
+    },
+
+    y: {
+      en: 'y',
+      de: 'y'
+    },
+
+    size: {
+      en: 'Size (bubble)',
+      de: 'Größe (Blase)'
+    },
+
+    group: {
+      en: 'Group',
+      de: 'Gruppe'
+    },
+
+    noGroup: {
+      en: 'No group',
+      de: 'Keine Gruppe'
+    },
+
+    groups: {
+      en: 'Groups (color and legend)',
+      de: 'Gruppen (Farbe und Legende)'
+    },
+
+    groupItem: {
+      en: 'Group',
+      de: 'Gruppe'
+    },
+
+    noGroups: {
+      en: 'No groups: all points in one color.',
+      de: 'Keine Gruppen: alle Punkte in einer Farbe.'
+    },
+
+    groupText: {
+      en: 'Text in the legend (default: the id)',
+      de: 'Text in der Legende (Standard: die id)'
     },
   },
 };
