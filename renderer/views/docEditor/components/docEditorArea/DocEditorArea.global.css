@@ -485,10 +485,13 @@
   flex: 1 1 200px;
 }
 
+/* long lists scroll on their own, the parts below stay reachable */
 .dg-list {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xxs);
+  max-height: 320px;
+  overflow-y: auto;
 }
 
 .dg-list__empty {
@@ -498,6 +501,7 @@
 
 .dg-list__row {
   display: flex;
+  flex-shrink: 0;
   flex-direction: row;
   align-items: flex-start;
   gap: var(--spacing-xs);
