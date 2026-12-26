@@ -1,5 +1,6 @@
 import { escapeHTML, debounce, setIframeContent } from '@common/Common.js';
 import { isCheckedBoxActive } from '@common/UIUtils.js';
+import { settingRowHTML, settingGroupHTML, checkRowHTML } from '@common/SettingRows.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getCurrentTheme } from '@data/DocThemeManager.js';
 import { checkDiagram, getDiagramEdit, getDiagramTypes, DIAGRAM_PREFIX } from '@core/markdownParser/diagrams/Diagrams.js';
@@ -45,19 +46,17 @@ export function createDiagramForm({ typeId, code, props, project }) {
 
   const html = () => `
     <div class="dg-edit">
-      ${isNew ? `
-        <div class="form-group">
-          <label class="form-label">${tx('type')}</label>
-          <select class="structure-edit__select" data-dg-type>
-            ${getDiagramTypes().map(type => `<option value="${type.id}"${type.id === typeId ? ' selected' : ''}>${tx(`types.${type.id}`)}</option>`).join('')}
-          </select>
-        </div>` : ''}
+      ${isNew ? settingGroupHTML('', settingRowHTML({
+        label: tx('type'),
+        control: `<select data-dg-type aria-label="${tx('type')}">
+          ${getDiagramTypes().map(type => `<option value="${type.id}"${type.id === typeId ? ' selected' : ''}>${tx(`types.${type.id}`)}</option>`).join('')}
+        </select>`,
+      })) : ''}
       <div class="structure-edit__hint dg-edit__warning hidden" data-dg-warning></div>
       <div class="dg-edit__preview" data-dg-preview></div>
       <div class="structure-edit__hint dg-edit__warning hidden" data-dg-problems></div>
       <div data-dg-lists></div>
-      <div class="structure-edit__section">${tx('properties')}</div>
-      <div class="structure-edit__row structure-edit__row--wrap dg-edit__props" data-dg-props></div>
+      <div data-dg-props></div>
     </div>`;
 
   let modalElement = null;
@@ -66,8 +65,12 @@ export function createDiagramForm({ typeId, code, props, project }) {
   const mountType = () => {
     state.form = createDiagramTypeForm(state.typeId, state.model, preview);
     modalElement.querySelector('[data-dg-lists]').replaceChildren(state.form.element);
-    modalElement.querySelector('[data-dg-props]').innerHTML = [...COMMON_FIELDS, ...state.form.propertyFields]
-      .map(field => _propertyHTML(field, state.props[field.name])).join('');
+    // common properties, then those of the type
+    const rows = fields => _rowFields(fields).map(group => group.length > 1
+      ? _rangeHTML(group, state.props)
+      : _propertyHTML(group[0], state.props[group[0].name])).join('');
+    modalElement.querySelector('[data-dg-props]').innerHTML = settingGroupHTML(tx('common'), rows(COMMON_FIELDS))
+      + (state.form.propertyFields.length ? settingGroupHTML(tx('properties'), rows(state.form.propertyFields)) : '');
     _updateFieldVisibility(modalElement, state);
 
     const warning = modalElement.querySelector('[data-dg-warning]');
@@ -127,32 +130,54 @@ export function createDiagramForm({ typeId, code, props, project }) {
 
 function _propertyHTML(field, value) {
   const label = escapeHTML(t(`diagramEditor.props.${field.name}`));
-  if (field.type === 'check') {
-    return `
-      <div class="structure-edit__check" data-prop-field="${field.name}">
-        <button class="checkbox-element" data-checkbox="${value ? 'true' : 'false'}" data-prop="${field.name}" aria-label="${label}"></button>
-        <span>${label}</span>
-      </div>`;
-  }
+  const attrs = ` data-prop-field="${field.name}"`;
+  if (field.type === 'check')
+    return checkRowHTML({ label, attrs, checked: Boolean(value), checkAttrs: ` data-prop="${field.name}"` });
+
   const current = value === true || value === undefined || value === null ? '' : String(value);
   if (field.type === 'select') {
-    return `
-      <label class="structure-edit__field" data-prop-field="${field.name}">
-        <span class="structure-edit__hint">${label}</span>
-        <select class="structure-edit__select" data-prop="${field.name}">
-          <option value="">${tx('default')}</option>
-          ${field.values.map(v => `<option value="${v}"${v === current ? ' selected' : ''}>${escapeHTML(t(`diagramEditor.values.${field.name}.${v}`))}</option>`).join('')}
-        </select>
-      </label>`;
+    return settingRowHTML({
+      label, attrs,
+      control: `<select data-prop="${field.name}" aria-label="${label}">
+        <option value="">${tx('default')}</option>
+        ${field.values.map(v => `<option value="${v}"${v === current ? ' selected' : ''}>${escapeHTML(t(`diagramEditor.values.${field.name}.${v}`))}</option>`).join('')}
+      </select>`,
+    });
   }
   const list = field.suggestions ? `<datalist id="dg-prop-${field.name}">${field.suggestions.map(s => `<option value="${s}"></option>`).join('')}</datalist>` : '';
-  return `
-    <label class="structure-edit__field${field.grow ? ' dg-edit__prop--grow' : ''}" data-prop-field="${field.name}">
-      <span class="structure-edit__hint">${label}</span>
-      <input class="form-input${field.grow ? '' : ' structure-edit__number'}" data-prop="${field.name}" value="${escapeHTML(current)}"
-        placeholder="${tx('default')}"${field.suggestions ? ` list="dg-prop-${field.name}"` : ''} spellcheck="false" autocomplete="off">
-      ${list}
-    </label>`;
+  return settingRowHTML({
+    label, attrs, wide: Boolean(field.grow),
+    control: `<input class="form-input${field.grow ? '' : ' setting-row__number'}" data-prop="${field.name}" value="${escapeHTML(current)}" aria-label="${label}"
+      placeholder="${tx('default')}"${field.suggestions ? ` list="dg-prop-${field.name}"` : ''} spellcheck="false" autocomplete="off">${list}`,
+  });
+}
+
+/** Fields of one row each: neighbours with the same `range` together. */
+function _rowFields(fields) {
+  const groups = [];
+  for (const field of fields) {
+    const last = groups.at(-1);
+    if (field.range && last?.[0].range === field.range)
+      last.push(field);
+    else
+      groups.push([field]);
+  }
+  return groups;
+}
+
+/** One row "from … to" for the fields of a range (text fields; shown or hidden by the first one). */
+function _rangeHTML(fields, props) {
+  const inputs = fields.map(field => {
+    const value = props[field.name];
+    const current = value === true || value === undefined || value === null ? '' : String(value);
+    return `<input class="form-input setting-row__number" data-prop="${field.name}" value="${escapeHTML(current)}"
+      aria-label="${tx(`props.${field.name}`)}" placeholder="${tx('default')}" spellcheck="false" autocomplete="off">`;
+  });
+  return settingRowHTML({
+    label: tx(`ranges.${fields[0].range}`),
+    attrs: ` data-prop-field="${fields[0].name}"`,
+    control: inputs.join(`<span class="setting-row__unit">${tx('rangeTo')}</span>`),
+  });
 }
 
 function _fields(state) {

@@ -1,4 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
+import { addDragEscape } from '@common/DragDropHelper.js';
+import { getGripIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
 const ALIGN_CYCLE = [null, 'left', 'center', 'right'];
@@ -9,11 +11,19 @@ const ARROW_STEPS = {
   ArrowLeft:  { row: 0,  col: -1 },
   ArrowRight: { row: 0,  col: 1 },
 };
+const AUTO_SCROLL_EDGE = 32; // px from the edge of the grid where a drag scrolls it
+const AUTO_SCROLL_STEP = 12;
+
+/** Index map of moving one item from `from` to `to` (0-based). */
+const moveMap = (from, to) => index => index === from ? to
+  : from < to ? (index > from && index <= to ? index - 1 : index)
+  : (index >= to && index < from ? index + 1 : index);
 
 /**
  * TableGridEditor - edits a Markdown table as a grid of inputs (inside the table property modal).
  *
- * Body rows can be moved, inserted and deleted, columns moved, inserted, deleted and aligned.
+ * Body rows can be dragged, inserted and deleted, columns dragged, inserted, deleted and aligned.
+ * A drag starts at the grip in the row / column head, Escape cancels it.
  * The grid scrolls inside its own box; after a change the scroll position stays and the
  * affected row / column is scrolled into view.
  *
@@ -47,6 +57,12 @@ export class TableGridEditor {
       const button = event.target.closest('[data-grid-action]');
       if (button)
         this._handleAction(button.dataset.gridAction, Number(button.dataset.row), Number(button.dataset.col));
+    });
+
+    container.addEventListener('pointerdown', event => {
+      const grip = event.target.closest('[data-grid-drag]');
+      if (grip && event.button === 0)
+        this._startDrag(event, grip.dataset.gridDrag, Number(grip.dataset.index));
     });
 
     container.addEventListener('input', event => {
@@ -104,17 +120,6 @@ export class TableGridEditor {
     let focus = null;
 
     switch (action) {
-      case 'row-up':
-      case 'row-down': {
-        const target = action === 'row-up' ? row - 1 : row + 1;
-        if (target < 0 || target >= this._rows.length)
-          return;
-        [this._rows[row], this._rows[target]] = [this._rows[target], this._rows[row]];
-        // property rows are body index + 1
-        rowMap = index => index === row + 1 ? target + 1 : index === target + 1 ? row + 1 : index;
-        focus = { row: target, col: 0 };
-        break;
-      }
       case 'row-insert':
       case 'row-append': {
         const at = action === 'row-append' ? this._rows.length : row + 1;
@@ -129,17 +134,6 @@ export class TableGridEditor {
         focus = this._rows.length ? { row: Math.min(row, this._rows.length - 1), col: 0 } : null;
         break;
 
-      case 'col-left':
-      case 'col-right': {
-        const target = action === 'col-left' ? col - 1 : col + 1;
-        if (target < 0 || target >= columns)
-          return;
-        for (const cells of [this._header, this._aligns, ...this._rows])
-          [cells[col], cells[target]] = [cells[target], cells[col]];
-        colMap = index => index === col ? target : index === target ? col : index;
-        focus = { row: -1, col: target };
-        break;
-      }
       case 'col-insert':
       case 'col-append': {
         const at = action === 'col-append' ? columns : col + 1;
@@ -168,10 +162,91 @@ export class TableGridEditor {
         return;
     }
 
+    this._apply(focus, rowMap !== identity || colMap !== identity ? { row: rowMap, col: colMap } : null);
+  }
+
+  /** After a change: renders, focuses and tells the targets how the indices moved. */
+  _apply(focus, maps) {
     this._changed = true;
     this._render(focus);
-    if (rowMap !== identity || colMap !== identity)
-      this._onReorder({ row: rowMap, col: colMap });
+    if (maps)
+      this._onReorder(maps);
+  }
+
+  /** Moves body row / column `from` to the gap `slot` (0 = before the first). */
+  _move(kind, from, slot) {
+    const to = slot > from ? slot - 1 : slot;
+    if (to === from)
+      return;
+    const move = cells => cells.splice(to, 0, cells.splice(from, 1)[0]);
+    const map = moveMap(from, to);
+    if (kind === 'row') {
+      move(this._rows);
+      // property rows are body index + 1
+      this._apply({ row: to, col: 0 }, { row: index => index === 0 ? 0 : map(index - 1) + 1, col: index => index });
+    } else {
+      [this._header, this._aligns, ...this._rows].forEach(move);
+      this._apply({ row: -1, col: to }, { row: index => index, col: map });
+    }
+  }
+
+  // ─── Drag ──────────────────────────────────────────────────────────────────
+
+  /** Drags a body row or a column by its grip: a line shows the gap, Escape or a cancelled pointer restores. */
+  _startDrag(event, kind, from) {
+    const scroll = this._scroll;
+    const items = kind === 'row'
+      ? [...scroll.querySelectorAll('tr[data-grid-row]')]
+      : [...scroll.querySelectorAll('th[data-grid-col]')];
+    if (items.length < 2)
+      return;
+    event.preventDefault();
+
+    const cellsOf = index => kind === 'row' ? [items[index]] : [...scroll.querySelectorAll(`[data-grid-col="${index}"]`)];
+    const dropClasses = [`table-grid__${kind}--drop-before`, `table-grid__${kind}--drop-after`];
+    const clearDrop = () => scroll.querySelectorAll(dropClasses.map(c => `.${c}`).join(',')).forEach(el => el.classList.remove(...dropClasses));
+    let slot = null;
+
+    cellsOf(from).forEach(el => el.classList.add('table-grid__dragging'));
+    scroll.classList.add('table-grid__scroll--dragging');
+
+    const onMove = moveEvent => {
+      const pos = kind === 'row' ? moveEvent.clientY : moveEvent.clientX;
+      const box = scroll.getBoundingClientRect();
+      const [start, end] = kind === 'row' ? [box.top, box.bottom] : [box.left, box.right];
+      const step = pos < start + AUTO_SCROLL_EDGE ? -AUTO_SCROLL_STEP : pos > end - AUTO_SCROLL_EDGE ? AUTO_SCROLL_STEP : 0;
+      if (step)
+        scroll[kind === 'row' ? 'scrollTop' : 'scrollLeft'] += step;
+
+      const index = items.findIndex(item => {
+        const rect = item.getBoundingClientRect();
+        return pos < (kind === 'row' ? rect.top + rect.height / 2 : rect.left + rect.width / 2);
+      });
+      slot = index < 0 ? items.length : index;
+      clearDrop();
+      if (slot === from || slot === from + 1)
+        return;
+      const after = slot === items.length;
+      cellsOf(after ? slot - 1 : slot).forEach(el => el.classList.add(dropClasses[after ? 1 : 0]));
+    };
+
+    const finish = commit => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      removeEscape();
+      clearDrop();
+      cellsOf(from).forEach(el => el.classList.remove('table-grid__dragging'));
+      scroll.classList.remove('table-grid__scroll--dragging');
+      if (commit && slot !== null)
+        this._move(kind, from, slot);
+    };
+    const onUp = () => finish(true);
+    const onCancel = () => finish(false);
+    const removeEscape = addDragEscape(onCancel);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
   }
 
   // ─── Rendering ─────────────────────────────────────────────────────────────
@@ -185,31 +260,33 @@ export class TableGridEditor {
       const text = escapeHTML(Array.isArray(title) ? t(`structure.grid.${title[0]}`, title[1]) : t(`structure.grid.${title}`));
       return `<button class="table-grid__button" data-grid-action="${action}" ${data} title="${text}" aria-label="${text}">${label}</button>`;
     };
+    const grip = (kind, index) => {
+      const text = escapeHTML(t(`structure.grid.${kind === 'row' ? 'dragRow' : 'dragCol'}`));
+      return `<span class="table-grid__grip table-grid__grip--${kind}" data-grid-drag="${kind}" data-index="${index}" title="${text}">${getGripIcon()}</span>`;
+    };
 
     const columnHeads = this._header.map((_, col) => {
       const data = `data-col="${col}"`;
       const align = this._aligns[col];
       return `
-        <th class="table-grid__col-head">
-          ${button('col-left', '‹', 'moveColLeft', data)}
+        <th class="table-grid__col-head" data-grid-col="${col}">
+          ${columns > 1 ? grip('col', col) : ''}
           ${button('col-align', ALIGN_LABEL[align] ?? '–', ['alignment', { align: align ? t(`structure.table.aligns.${align}`) : t('structure.grid.alignDefault') }], data)}
-          ${button('col-right', '›', 'moveColRight', data)}
           ${button('col-insert', '+', 'insertCol', data)}
           ${columns > 1 ? button('col-delete', '✕', 'deleteCol', data) : ''}
         </th>`;
     }).join('');
 
     const cells = (values, row) => values.map((value, col) => `
-      <td><input class="table-grid__cell${row < 0 ? ' table-grid__cell--header' : ''} table-grid__cell--${this._aligns[col] ?? 'default'}"
+      <td data-grid-col="${col}"><input class="table-grid__cell${row < 0 ? ' table-grid__cell--header' : ''} table-grid__cell--${this._aligns[col] ?? 'default'}"
         data-cell data-row="${row}" data-col="${col}" value="${escapeHTML(value)}" spellcheck="false"></td>`).join('');
 
     const bodyRows = this._rows.map((values, row) => {
       const data = `data-row="${row}"`;
       return `
-        <tr>
+        <tr data-grid-row="${row}">
           <td class="table-grid__row-head">
-            ${button('row-up', '↑', 'moveRowUp', data)}
-            ${button('row-down', '↓', 'moveRowDown', data)}
+            ${this._rows.length > 1 ? grip('row', row) : ''}
             ${button('row-insert', '+', 'insertRow', data)}
             ${button('row-delete', '✕', 'deleteRow', data)}
           </td>

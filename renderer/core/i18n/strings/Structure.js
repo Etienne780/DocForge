@@ -699,9 +699,9 @@ export default {
 
   grid: {
 
-    moveColLeft: {
-      en: 'Move column left',
-      de: 'Spalte nach links verschieben'
+    dragCol: {
+      en: 'Drag to move the column',
+      de: 'Ziehen, um die Spalte zu verschieben'
     },
 
     alignment: {
@@ -715,11 +715,6 @@ export default {
       de: 'Standard'
     },
 
-    moveColRight: {
-      en: 'Move column right',
-      de: 'Spalte nach rechts verschieben'
-    },
-
     insertCol: {
       en: 'Insert column to the right',
       de: 'Spalte rechts einfügen'
@@ -730,14 +725,9 @@ export default {
       de: 'Spalte löschen'
     },
 
-    moveRowUp: {
-      en: 'Move row up',
-      de: 'Zeile nach oben verschieben'
-    },
-
-    moveRowDown: {
-      en: 'Move row down',
-      de: 'Zeile nach unten verschieben'
+    dragRow: {
+      en: 'Drag to move the row',
+      de: 'Ziehen, um die Zeile zu verschieben'
     },
 
     insertRow: {

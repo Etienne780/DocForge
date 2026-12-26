@@ -10,6 +10,11 @@ export default {
     de: 'Typ'
   },
 
+  common: {
+    en: 'General',
+    de: 'Allgemein'
+  },
+
   properties: {
     en: 'Properties',
     de: 'Eigenschaften'
@@ -18,6 +23,27 @@ export default {
   default: {
     en: 'Default',
     de: 'Standard'
+  },
+
+  // a row "from … to" of two properties (DiagramForms.js `range`)
+  ranges: {
+    axis: {
+      en: 'Axis range',
+      de: 'Achsenbereich'
+    },
+    x: {
+      en: 'Range x',
+      de: 'Bereich x'
+    },
+    y: {
+      en: 'Range y',
+      de: 'Bereich y'
+    },
+  },
+
+  rangeTo: {
+    en: 'to',
+    de: 'bis'
   },
 
   preview: {

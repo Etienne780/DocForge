@@ -1,6 +1,7 @@
 import { buildStandardModal, openModal, closeModal, onModalClose } from '@core/ModalBuilder.js';
 import { escapeHTML } from '@common/Common.js';
 import { isCheckedBoxActive, toggleCheckBox } from '@common/UIUtils.js';
+import { settingRowHTML, settingGroupHTML, checkRowHTML, bindCheckRows } from '@common/SettingRows.js';
 import { TABLE_ALIGNS, TOC_STYLES, LIST_BULLETS } from '@core/markdownParser/MarkdownParser.js';
 import { TableGridEditor } from './TableGridEditor.js';
 import { createEmbedForm } from './StructureEditEmbed.js';
@@ -74,21 +75,18 @@ export function openStructureEditModal({ type, properties, lang = '', title = ''
     },
   });
 
-  // the grid and the properties scroll on their own, the body doesn't (DocEditorArea.css)
-  if (type === 'table')
-    modal.querySelector('.modal')?.classList.add('structure-edit-modal--table');
-
   if (type === 'table' && table) {
     grid = new TableGridEditor(modal.querySelector('[data-table-grid]'), table, {
       onReorder: maps => _remapTargets(modal, maps),
     });
   }
 
-  // a click on the text of a checkbox row toggles its checkbox
+  // a click on the text of a checkbox (row) toggles it
+  bindCheckRows(modal);
   modal.addEventListener('click', event => {
-    const row = event.target.closest('.structure-edit__check');
-    if (row && !event.target.closest('.checkbox-element'))
-      toggleCheckBox(row.querySelector('.checkbox-element'));
+    const check = event.target.closest('.structure-edit__check');
+    if (check && !event.target.closest('.checkbox-element'))
+      toggleCheckBox(check.querySelector('.checkbox-element'));
   });
 
   if (type === 'table')
@@ -113,29 +111,21 @@ function _tocHTML({ props }, overlayId) {
   const depth = TOC_DEPTHS.some(d => d.value === props.depth) ? props.depth : '4';
   const title = typeof props.title === 'string' ? props.title : '';
 
-  return `
-    <div class="form-group">
-      <label class="form-label" for="${overlayId}-title">${tx('title')}</label>
-      <input id="${overlayId}-title" class="form-input" data-field="title" value="${escapeHTML(title)}"
-        placeholder="${tx('toc.noTitle')}" spellcheck="false" autocomplete="off">
-    </div>
-
-    <div class="form-group form-group--spaced">
-      <label class="form-label" for="${overlayId}-style">${tx('toc.look')}</label>
-      <select id="${overlayId}-style" class="structure-edit__select" data-field="style">
-        ${TOC_STYLES.map(s => `<option value="${s}"${s === style ? ' selected' : ''}>${tx(`toc.styles.${s}`)}</option>`).join('')}
-      </select>
-    </div>
-
-    <div class="form-group form-group--spaced">
-      <label class="form-label" for="${overlayId}-depth">${tx('toc.headings')}</label>
-      <select id="${overlayId}-depth" class="structure-edit__select" data-field="depth">
-        ${TOC_DEPTHS.map(d => `<option value="${d.value}"${d.value === depth ? ' selected' : ''}>${escapeHTML(d.label)}</option>`).join('')}
-      </select>
-    </div>
-
-    <div class="structure-edit__section">${tx('display')}</div>
-    ${_check('numbered', t('structure.toc.numbered'), props.numbered)}`;
+  return settingGroupHTML('', settingRowHTML({
+    label: tx('title'), forId: `${overlayId}-title`, wide: true,
+    control: `<input id="${overlayId}-title" class="form-input" data-field="title" value="${escapeHTML(title)}"
+      placeholder="${tx('toc.noTitle')}" spellcheck="false" autocomplete="off">`,
+  }) + settingRowHTML({
+    label: tx('toc.look'), forId: `${overlayId}-style`,
+    control: `<select id="${overlayId}-style" data-field="style">
+      ${TOC_STYLES.map(s => `<option value="${s}"${s === style ? ' selected' : ''}>${tx(`toc.styles.${s}`)}</option>`).join('')}
+    </select>`,
+  }) + settingRowHTML({
+    label: tx('toc.headings'), forId: `${overlayId}-depth`,
+    control: `<select id="${overlayId}-depth" data-field="depth">
+      ${TOC_DEPTHS.map(d => `<option value="${d.value}"${d.value === depth ? ' selected' : ''}>${escapeHTML(d.label)}</option>`).join('')}
+    </select>`,
+  })) + settingGroupHTML(tx('display'), _checkRow('numbered', t('structure.toc.numbered'), props.numbered));
 }
 
 function _readToc(modal, { props, targets }) {
@@ -169,18 +159,13 @@ function _treeHTML({ props }, overlayId) {
   const collapsed = props.collapsed === true ? '1' : String(props.collapsed ?? '');
   const selected = TREE_COLLAPSED.some(c => c.value === collapsed) ? collapsed : '';
 
-  return `
-    <div class="structure-edit__section">${tx('behavior')}</div>
-    ${_check('collapsible', t('structure.tree.collapsible'), props.collapsible)}
-
-    <div class="form-group form-group--spaced">
-      <label class="form-label" for="${overlayId}-collapsed">${tx('tree.atStart')}</label>
-      <select id="${overlayId}-collapsed" class="structure-edit__select" data-field="collapsed">
+  return settingGroupHTML(tx('behavior'), _checkRow('collapsible', t('structure.tree.collapsible'), props.collapsible)
+    + settingRowHTML({
+      label: tx('tree.atStart'), forId: `${overlayId}-collapsed`,
+      control: `<select id="${overlayId}-collapsed" data-field="collapsed">
         ${TREE_COLLAPSED.map(c => `<option value="${c.value}"${c.value === selected ? ' selected' : ''}>${escapeHTML(c.label)}</option>`).join('')}
-      </select>
-    </div>
-
-    <div class="structure-edit__hint">${hint('tree.hint')}</div>`;
+      </select>`,
+    }), hint('tree.hint'));
 }
 
 function _readTree(modal, { props, targets }) {
@@ -198,17 +183,11 @@ function _readTree(modal, { props, targets }) {
 // ─── Section (::: Title) ──────────────────────────────────────────────────────
 
 function _sectionHTML({ props }, title, overlayId) {
-  return `
-    <div class="form-group">
-      <label class="form-label" for="${overlayId}-section-title">${tx('title')}</label>
-      <input id="${overlayId}-section-title" class="form-input" data-field="section-title" value="${escapeHTML(title)}"
-        placeholder="${tx('section.titlePlaceholder')}" spellcheck="false" autocomplete="off">
-    </div>
-
-    <div class="structure-edit__section">${tx('behavior')}</div>
-    ${_check('open', t('structure.section.open'), props.open)}
-
-    <div class="structure-edit__hint">${hint('section.hint')}</div>`;
+  return settingGroupHTML('', settingRowHTML({
+    label: tx('title'), forId: `${overlayId}-section-title`, wide: true,
+    control: `<input id="${overlayId}-section-title" class="form-input" data-field="section-title" value="${escapeHTML(title)}"
+      placeholder="${tx('section.titlePlaceholder')}" spellcheck="false" autocomplete="off">`,
+  })) + settingGroupHTML(tx('behavior'), _checkRow('open', t('structure.section.open'), props.open), hint('section.hint'));
 }
 
 function _readSection(modal, { props, targets }) {
@@ -233,23 +212,19 @@ const DEFAULT_BULLETS = ['disc', 'circle', 'square'];
 function _listHTML({ props }, overlayId) {
   const styles = typeof props.bullet === 'string' ? props.bullet.split(',') : [];
 
-  const select = level => {
+  const row = level => {
     const current = LIST_BULLETS.includes(styles[level]) ? styles[level] : '';
     const empty = tx(level === 0 ? 'list.defaultPerLevel' : 'list.likeLevel1');
-    return `
-      <div class="form-group${level ? ' form-group--spaced' : ''}">
-        <label class="form-label" for="${overlayId}-bullet-${level}">${tx('list.level', { level: level + 1 })}</label>
-        <select id="${overlayId}-bullet-${level}" class="structure-edit__select" data-bullet-level="${level}">
-          <option value=""${current ? '' : ' selected'}>${empty}</option>
-          ${LIST_BULLETS.map(s => `<option value="${s}"${s === current ? ' selected' : ''}>${tx(`list.bulletNames.${s}`)}</option>`).join('')}
-        </select>
-      </div>`;
+    return settingRowHTML({
+      label: tx('list.level', { level: level + 1 }), forId: `${overlayId}-bullet-${level}`,
+      control: `<select id="${overlayId}-bullet-${level}" data-bullet-level="${level}">
+        <option value=""${current ? '' : ' selected'}>${empty}</option>
+        ${LIST_BULLETS.map(s => `<option value="${s}"${s === current ? ' selected' : ''}>${tx(`list.bulletNames.${s}`)}</option>`).join('')}
+      </select>`,
+    });
   };
 
-  return `
-    <div class="structure-edit__section">${tx('list.bullets')}</div>
-    ${Array.from({ length: LIST_LEVELS }, (_, level) => select(level)).join('')}
-    <div class="structure-edit__hint">${tx('list.hint')}</div>`;
+  return settingGroupHTML(tx('list.bullets'), Array.from({ length: LIST_LEVELS }, (_, level) => row(level)).join(''), tx('list.hint'));
 }
 
 function _readList(modal, { props, targets }) {
@@ -276,45 +251,35 @@ function _codeHTML({ props }, lang, languages, overlayId) {
   const indent = props.indent === true ? '4' : props.indent;
   const indentMode = indent === 'tab' ? 'tab' : /^\d+$/.test(indent ?? '') ? 'spaces' : 'off';
 
-  return `
-    <div class="form-group">
-      <label class="form-label" for="${overlayId}-lang">${tx('code.language')}</label>
-      <input id="${overlayId}-lang" class="form-input" data-field="lang" list="${overlayId}-languages"
-        value="${escapeHTML(lang)}" placeholder="${tx('code.languagePlaceholder')}" spellcheck="false" autocomplete="off">
-      <datalist id="${overlayId}-languages">
-        ${languages.map(name => `<option value="${escapeHTML(name)}"></option>`).join('')}
-      </datalist>
-    </div>
-
-    <div class="structure-edit__section">${tx('display')}</div>
-    ${_check('copy', t('structure.code.copy'), props.copy)}
-    ${_check('numbers', t('structure.code.numbers'), props.numbers)}
-
-    <div class="form-group form-group--spaced">
-      <label class="form-label">${tx('code.tag')}</label>
-      <div class="structure-edit__row">
-        <select class="structure-edit__select" data-field="tag-mode">
-          <option value="language"${tagMode === 'language' ? ' selected' : ''}>${tx('code.tagLanguage')}</option>
-          <option value="custom"${tagMode === 'custom' ? ' selected' : ''}>${tx('code.tagCustom')}</option>
-          <option value="none"${tagMode === 'none' ? ' selected' : ''}>${tx('code.tagHidden')}</option>
-        </select>
-        <input class="form-input${tagMode === 'custom' ? '' : ' hidden'}" data-field="label"
-          value="${escapeHTML(tagMode === 'custom' ? label : '')}" placeholder="${tx('code.tagText')}">
-      </div>
-    </div>
-
-    <div class="form-group form-group--spaced">
-      <label class="form-label">${tx('code.indent')}</label>
-      <div class="structure-edit__row">
-        <select class="structure-edit__select" data-field="indent-mode">
-          <option value="off"${indentMode === 'off' ? ' selected' : ''}>${tx('code.indentOff')}</option>
-          <option value="spaces"${indentMode === 'spaces' ? ' selected' : ''}>${tx('code.indentSpaces')}</option>
-          <option value="tab"${indentMode === 'tab' ? ' selected' : ''}>${tx('code.indentTabs')}</option>
-        </select>
-        <input class="form-input${indentMode === 'spaces' ? '' : ' hidden'}" data-field="indent" type="number"
-          min="1" max="16" value="${indentMode === 'spaces' ? escapeHTML(indent) : '4'}">
-      </div>
-    </div>`;
+  return settingGroupHTML('', settingRowHTML({
+    label: tx('code.language'), forId: `${overlayId}-lang`, wide: true,
+    control: `<input id="${overlayId}-lang" class="form-input" data-field="lang" list="${overlayId}-languages"
+      value="${escapeHTML(lang)}" placeholder="${tx('code.languagePlaceholder')}" spellcheck="false" autocomplete="off">
+    <datalist id="${overlayId}-languages">
+      ${languages.map(name => `<option value="${escapeHTML(name)}"></option>`).join('')}
+    </datalist>`,
+  })) + settingGroupHTML(tx('display'), _checkRow('copy', t('structure.code.copy'), props.copy)
+    + _checkRow('numbers', t('structure.code.numbers'), props.numbers)
+    + settingRowHTML({
+      label: tx('code.tag'), wide: true,
+      control: `<select data-field="tag-mode" aria-label="${tx('code.tag')}">
+        <option value="language"${tagMode === 'language' ? ' selected' : ''}>${tx('code.tagLanguage')}</option>
+        <option value="custom"${tagMode === 'custom' ? ' selected' : ''}>${tx('code.tagCustom')}</option>
+        <option value="none"${tagMode === 'none' ? ' selected' : ''}>${tx('code.tagHidden')}</option>
+      </select>
+      <input class="form-input${tagMode === 'custom' ? '' : ' hidden'}" data-field="label"
+        value="${escapeHTML(tagMode === 'custom' ? label : '')}" placeholder="${tx('code.tagText')}">`,
+    })
+    + settingRowHTML({
+      label: tx('code.indent'),
+      control: `<select data-field="indent-mode" aria-label="${tx('code.indent')}">
+        <option value="off"${indentMode === 'off' ? ' selected' : ''}>${tx('code.indentOff')}</option>
+        <option value="spaces"${indentMode === 'spaces' ? ' selected' : ''}>${tx('code.indentSpaces')}</option>
+        <option value="tab"${indentMode === 'tab' ? ' selected' : ''}>${tx('code.indentTabs')}</option>
+      </select>
+      <input class="form-input setting-row__number${indentMode === 'spaces' ? '' : ' hidden'}" data-field="indent" type="number"
+        min="1" max="16" value="${indentMode === 'spaces' ? escapeHTML(indent) : '4'}">`,
+    }));
 }
 
 function _bindCode(modal) {
@@ -382,20 +347,18 @@ function _tableHTML({ props, targets }) {
     : String(props.striped ?? '').split(',').map(s => s.trim()).filter(Boolean);
 
   return `
-    <div class="structure-edit__section">${tx('table.grid')}</div>
+    <div class="setting-group__title">${tx('table.grid')}</div>
     <div class="structure-edit__grid" data-table-grid></div>
 
-    <div class="structure-edit__section">${tx('table.properties')}</div>
-    <!-- own scroll box: the grid above stays in view -->
+    <div class="setting-group__title">${tx('table.properties')}</div>
     <div class="structure-edit__props">
-      <div class="structure-edit__row structure-edit__row--wrap">
-        <span class="structure-edit__label">${tx('table.striped')}</span>
-        ${STRIPE_TYPES.map(s => _check(`striped-${s.id}`, s.name, striped.includes(s.id))).join('')}
-      </div>
-      <div class="structure-edit__row structure-edit__row--wrap">
-        <span class="structure-edit__label">${tx('table.hover')}</span>
-        ${HOVER_TYPES.map(h => _check(`hover-${h.id}`, h.name, hover.includes(h.id))).join('')}
-      </div>
+      ${settingGroupHTML('', settingRowHTML({
+        label: tx('table.striped'),
+        control: STRIPE_TYPES.map(s => _check(`striped-${s.id}`, s.name, striped.includes(s.id))).join(''),
+      }) + settingRowHTML({
+        label: tx('table.hover'),
+        control: HOVER_TYPES.map(h => _check(`hover-${h.id}`, h.name, hover.includes(h.id))).join(''),
+      }))}
 
       <div class="structure-edit__subsection">${tx('table.targets')}</div>
       <div class="structure-edit__hint">${tx('table.targetsHint')}</div>
@@ -591,6 +554,11 @@ function _check(name, label, checked) {
       <button class="checkbox-element" data-checkbox="${checked ? 'true' : 'false'}" data-check="${name}" aria-label="${escapeHTML(label)}"></button>
       <span>${escapeHTML(label)}</span>
     </div>`;
+}
+
+/** Setting row with one checkbox (`data-check`). */
+function _checkRow(name, label, checked) {
+  return checkRowHTML({ label: escapeHTML(label), checked, checkAttrs: ` data-check="${name}"` });
 }
 
 function _isChecked(container, name) {

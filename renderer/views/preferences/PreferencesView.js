@@ -10,6 +10,7 @@ import { exportSettings, importSettings, exportShortcuts, importShortcuts } from
 import { getFlashMixColor } from '@common/ColorFlash.js';
 import { PREFERENCE_SECTIONS } from '@common/PreferencesNav.js';
 import { setCheckBox, isCheckedBoxActive, addCheckboxEventListener } from '@common/UIUtils.js';
+import { settingRowHTML } from '@common/SettingRows.js';
 import { closeColorPicker } from '@common/ColorPicker.js';
 import { openMenu } from '@common/MenuManager.js';
 import { askChoice } from '@common/BaseModals.js';
@@ -192,7 +193,7 @@ export class PreferencesView extends BaseView {
       .map(({ id, label }) => `
         <section class="preferences__section" data-section-id="${id}">
           <h2 class="preferences__section-title">${escapeHTML(label)}</h2>
-          ${SECTION_DESCRIPTIONS[id] ? `<div class="preferences__description">${escapeHTML(SECTION_DESCRIPTIONS[id])}</div>` : ''}
+          ${SECTION_DESCRIPTIONS[id] ? `<div class="setting-row__description">${escapeHTML(SECTION_DESCRIPTIONS[id])}</div>` : ''}
           <div class="preferences__section-body" data-section-body="${id}"></div>
         </section>`)
       .join('');
@@ -307,15 +308,14 @@ export class PreferencesView extends BaseView {
 
   _rowHTML({ id, label, name = '', description = '', controlHTML, changed = false, conflict = '' }) {
     const search = `${label} ${name} ${description}`.toLowerCase();
-    return `
-      <div class="preferences__row${changed ? ' preferences__row--changed' : ''}" data-row="${escapeHTML(id)}" data-search="${escapeHTML(search)}">
-        <div class="preferences__text">
-          <div class="preferences__label">${escapeHTML(label)}${name ? `<span class="preferences__name">${escapeHTML(name)}</span>` : ''}</div>
-          ${description ? `<div class="preferences__description">${escapeHTML(description)}</div>` : ''}
-          ${conflict ? `<div class="preferences__conflict">${escapeHTML(conflict)}</div>` : ''}
-        </div>
-        <div class="preferences__control">${controlHTML}</div>
-      </div>`;
+    return settingRowHTML({
+      label: escapeHTML(label) + (name ? `<span class="setting-row__name">${escapeHTML(name)}</span>` : ''),
+      description: escapeHTML(description),
+      extra: conflict ? `<div class="preferences__conflict">${escapeHTML(conflict)}</div>` : '',
+      control: controlHTML,
+      className: `preferences__row${changed ? ' preferences__row--changed' : ''}`,
+      attrs: ` data-row="${escapeHTML(id)}" data-search="${escapeHTML(search)}"`,
+    });
   }
 
   // ─── Simple settings (one state key) ───────────────────────────────────────
@@ -435,7 +435,7 @@ export class PreferencesView extends BaseView {
   _controlHTML(setting) {
     const range = NUMBER_RANGES[setting.key] ?? {};
     const unitText = _settingUnit(setting);
-    const unit = unitText ? `<span class="preferences__unit">${escapeHTML(unitText)}</span>` : '';
+    const unit = unitText ? `<span class="setting-row__unit">${escapeHTML(unitText)}</span>` : '';
     const ariaLabel = escapeHTML(_settingLabel(setting));
 
     switch (setting.type) {
@@ -445,10 +445,10 @@ export class PreferencesView extends BaseView {
         return `<select data-control aria-label="${ariaLabel}">${_settingOptions(setting)
           .map(([value, label]) => `<option value="${escapeHTML(value)}">${escapeHTML(label)}</option>`).join('')}</select>`;
       case 'number':
-        return `<input type="number" class="form-input preferences__number" data-control min="${range.min ?? ''}" max="${range.max ?? ''}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">${unit}`;
+        return `<input type="number" class="form-input setting-row__number" data-control min="${range.min ?? ''}" max="${range.max ?? ''}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">${unit}`;
       case 'range':
         return `<input type="range" class="range-input preferences__range" data-control-range min="${range.min ?? 0}" max="${range.max ?? 100}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">`
-          + `<input type="number" class="form-input preferences__number" data-control min="${range.min ?? ''}" max="${range.max ?? ''}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">${unit}`;
+          + `<input type="number" class="form-input setting-row__number" data-control min="${range.min ?? ''}" max="${range.max ?? ''}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">${unit}`;
       default:
         return '';
     }

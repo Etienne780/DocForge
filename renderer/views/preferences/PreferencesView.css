@@ -113,61 +113,12 @@
 
 /* ── One setting ────────────────────────────────────────────── */
 
-.preferences__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--spacing-s);
-  padding: var(--spacing-xs) var(--spacing-xxs);
-  border-bottom: 1px solid var(--border-color);
-}
-
 .preferences__row:hover {
   background: var(--background-elevated);
 }
 
-.preferences__label {
-  color: var(--text-primary);
-  font-size: var(--font-size-s);
-}
-
-.preferences__name {
-  margin-left: var(--spacing-xs);
-  color: var(--text-muted);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-}
-
-.preferences__description {
-  margin-top: 2px;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.preferences__control {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--spacing-xs);
-}
-
-.preferences__control select {
-  min-width: 160px;
-}
-
-.preferences__number {
-  width: 90px;
-}
-
 .preferences__range {
   width: 160px;
-}
-
-.preferences__unit {
-  min-width: 28px;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
 }
 
 /* narrow: the control moves below the label and description */
@@ -179,8 +130,8 @@
       "control";
   }
 
-  .preferences__text    { grid-area: text; }
-  .preferences__control { grid-area: control; justify-content: flex-start; }
+  .preferences__row .setting-row__text    { grid-area: text; }
+  .preferences__row .setting-row__control { grid-area: control; justify-content: flex-start; }
 }
 
 /* ── Theme editor: highlight preview ────────────────────────── */

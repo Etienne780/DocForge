@@ -82,6 +82,8 @@
 - `Escape` while dragging now cancels it and puts everything back, whether you move entries in a list, resize a panel, pick a color or move the image clip
 - The CSS Reference template in the project hub was replaced by an example project that shows what DocForge can do, with diagrams, embedded images, tags and more
 - Opening a large project or one of its editors now shows a loading screen until it is ready instead of a frozen window
+- The property windows of code blocks, tables, lists, sections and other elements in the doc editor now have a tidier look, like the preferences
+- Rows and columns in the table window of the doc editor are now moved by dragging them instead of with arrow buttons
 
 ### Fixes
 - Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview
@@ -115,6 +117,7 @@
 - Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/` (`defineTutorial()`), state key `tutorialsSeen`, texts in the new i18n file `Tutorial.js`; `OverviewModal` and the state key `hasViewedOverview` removed
 - Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`, `rewriteTagMarkers()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`, `renameTagInProject()` / `removeTagFromProject()`), `setProjectTags()`, `@common/TagColors.js`, texts in the new i18n file `Tags.js`
 - New editor highlighting token `tag` (`--editor-color-tag`)
+- Shared setting rows `@common/SettingRows.js` (`.setting-row*` / `.setting-group*`) for the preferences, the project settings and the property modal
 - Diagrams: `core/markdownParser/diagrams/` (`registerDiagramType()`, `renderDiagramBlock()`, shared graph layout `GraphLayout.js`, shared data diagram parts `DataCore.js`), theme group `diagram`, `exportCss/Diagrams.css`, `initDiagramHover()`, diagram editor (`registerDiagramEdit()`, `helpers/diagramEditor/`), editor highlighting and completions (`registerDiagramSyntax()`), texts in the new i18n files `Diagrams.js` and `DiagramEditor.js`; font stacks moved to `htmlBuilder/ThemeFonts.js`
 - Console: `DocConsole`, `@data/ConsoleManager.js` (events `console:problems`, `console:message`, `console:change`, `console:open`), `@data/ProblemCheck.js`, `line` in `editor:open-node`, state keys `docConsoleOpen` / `docConsoleHeight`, `collapsedSize` in `ResizeController`, `getFencedCodeBlocks()`
 - Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()` / `getExportWarnings()` (`exportLinks` on the export copies), `collectTagIssues()`, `removeLinksLostByFilter()`, export profiles `@data/ExportProfileManager.js` (`project.exportProfiles`, `exportProfile` envelopes, `EXPORT_PROFILE_SCHEMA_VERSION` 1, folder projects: `docforge.exports.json`), `setModalCloseGuard()` / `setModalSaveHandler()` in `ModalBuilder.js`, `@common/ItemMenu.js` (examples, export profiles), new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed

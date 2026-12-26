@@ -8,6 +8,7 @@ import { ProjectSettingsTags } from './ProjectSettingsTags.js';
 import { getProjectTabSize, normalizeTabSize, TAB_SIZE_RANGE } from '@common/Common.js';
 import { buildFormatGuide } from '@common/FormatGuideBuilder.js';
 import { setCheckBox, isCheckedBoxActive } from '@common/UIUtils.js';
+import { settingRowHTML } from '@common/SettingRows.js';
 import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
@@ -53,45 +54,36 @@ export function buildProjectSettingsModal() {
         <div class="project-settings__content" data-settings-content>
           <section class="project-settings__section" data-section-id="editor">
             <h3 class="project-settings__section-title">${tx('editor')}</h3>
-            <div class="project-settings__row">
-              <div>
-                <label class="project-settings__label" for="${tabSizeId}">${tx('tabSize')}</label>
-                <div class="project-settings__description">${tx('tabSizeHint')}</div>
-              </div>
-              <input id="${tabSizeId}" type="number" class="form-input project-settings__number"
-                min="${TAB_SIZE_RANGE.min}" max="${TAB_SIZE_RANGE.max}" step="1">
-            </div>
+            ${settingRowHTML({
+              label: tx('tabSize'), description: tx('tabSizeHint'), forId: tabSizeId,
+              control: `<input id="${tabSizeId}" type="number" class="form-input setting-row__number"
+                min="${TAB_SIZE_RANGE.min}" max="${TAB_SIZE_RANGE.max}" step="1">`,
+            })}
           </section>
           <section class="project-settings__section" data-section-id="tags">
             <h3 class="project-settings__section-title">${escapeHTML(t('tags.settings.title'))}</h3>
-            <div class="project-settings__description">${escapeHTML(t('tags.settings.hint'))}</div>
+            <div class="setting-row__description">${escapeHTML(t('tags.settings.hint'))}</div>
             <div id="${tagsId}"></div>
           </section>
           <section class="project-settings__section" data-section-id="assets">
             <h3 class="project-settings__section-title">${tx('assets')}</h3>
-            <div class="project-settings__row">
-              <div class="project-settings__label" id="${assetsCountId}"></div>
-              <button id="${assetsId}" class="button button--secondary">${tx('manageAssets')}</button>
-            </div>
-            <div class="project-settings__row" data-git-lfs>
-              <div>
-                <div class="project-settings__label">${tx('gitLfsLabel')}</div>
-                <div class="project-settings__description">${tx('gitLfsHint')}</div>
-              </div>
-              <button id="${gitLfsId}" class="button button--secondary">${tx('gitLfs')}</button>
-            </div>
+            ${settingRowHTML({
+              label: `<span id="${assetsCountId}"></span>`,
+              control: `<button id="${assetsId}" class="button button--secondary">${tx('manageAssets')}</button>`,
+            })}
+            ${settingRowHTML({
+              label: tx('gitLfsLabel'), description: tx('gitLfsHint'), attrs: ' data-git-lfs',
+              control: `<button id="${gitLfsId}" class="button button--secondary">${tx('gitLfs')}</button>`,
+            })}
           </section>
           <section class="project-settings__section" data-section-id="formatGuide">
             <h3 class="project-settings__section-title">${tx('formatGuide')}</h3>
-            <div class="project-settings__row">
-              <div>
-                <div class="project-settings__label">${tx('generate', { file: FORMAT_GUIDE_FILE })}</div>
-                <div class="project-settings__description">${tx('generateHint')}</div>
-              </div>
-              <button id="${guideEnabledId}" class="checkbox-element" data-checkbox="true"></button>
-            </div>
+            ${settingRowHTML({
+              label: tx('generate', { file: FORMAT_GUIDE_FILE }), description: tx('generateHint'),
+              control: `<button id="${guideEnabledId}" class="checkbox-element" data-checkbox="true"></button>`,
+            })}
             <div class="project-settings__block">
-              <label class="project-settings__label" for="${guidePreferencesId}">${tx('preferences')}</label>
+              <label class="setting-row__label" for="${guidePreferencesId}">${tx('preferences')}</label>
               <textarea id="${guidePreferencesId}" class="form-input project-settings__textarea" rows="8"
                 placeholder="${tx('preferencesPlaceholder')}"></textarea>
             </div>

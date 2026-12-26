@@ -934,31 +934,11 @@
   font-weight: 600;
 }
 
-.project-settings__row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--spacing-s);
-  padding: var(--spacing-xs) var(--spacing-xxs);
-  border-bottom: 1px solid var(--border-color);
-}
-
 .project-settings__block {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xxs);
   padding: var(--spacing-xs) var(--spacing-xxs);
-}
-
-.project-settings__label {
-  color: var(--text-primary);
-  font-size: var(--font-size-s);
-}
-
-.project-settings__description {
-  margin-top: 2px;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
 }
 
 .project-settings__actions {
@@ -973,10 +953,6 @@
   font-family: var(--font-family-base);
   line-height: 1.5;
   user-select: text;
-}
-
-.project-settings__number {
-  width: 90px;
 }
 
 /* tag list (ProjectSettingsTags.js): "⋯" per row, with Shift held the quick actions instead */

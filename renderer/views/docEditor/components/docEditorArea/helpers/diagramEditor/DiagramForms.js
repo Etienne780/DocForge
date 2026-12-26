@@ -9,7 +9,8 @@ import { DiagramList } from './DiagramList.js';
 
 // Lists of the diagram editor per type: createDiagramTypeForm(typeId, model, onChange)
 //   -> { element, validate(): HTMLElement|null, propertyFields }
-// propertyFields: the type's own properties in the properties part (StructureEditDiagram.js).
+// propertyFields: the type's own properties in the properties part (StructureEditDiagram.js);
+// fields next to each other with the same `range` share one row ("from … to").
 
 const tx = key => t(`diagramEditor.${key}`);
 const ID_REGEX = /^[\w.]+$/;
@@ -43,7 +44,7 @@ export function createDiagramTypeForm(typeId, model, onChange) {
 function _part(title, list, buttons) {
   const part = document.createElement('div');
   part.className = 'dg-edit__part';
-  part.innerHTML = `<div class="structure-edit__section">${escapeHTML(title)}</div>`;
+  part.innerHTML = `<div class="setting-group__title">${escapeHTML(title)}</div>`;
   part.append(list.element);
   const row = document.createElement('div');
   row.className = 'dg-edit__add';
@@ -513,7 +514,7 @@ function _scatterForm(model, onChange) {
   });
   lists.push(points, groups);
 
-  const numberField = name => ({ name, type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value) });
+  const numberField = (name, range) => ({ name, range, type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value) });
   return _form([
     _part(tx('scatter.points'), points, [{ label: tx('scatter.point'), create: () => newPoint(model.points.at(-1)) }]),
     _part(tx('scatter.groups'), groups, [{ label: tx('scatter.groupItem'), create: newGroup }]),
@@ -521,10 +522,10 @@ function _scatterForm(model, onChange) {
     { name: 'x', type: 'text', grow: true, valid: value => !value.includes('"') },
     { name: 'y', type: 'text', grow: true, valid: value => !value.includes('"') },
     { name: 'quadrants', type: 'text', grow: true, valid: value => !value.includes('"') },
-    numberField('min-x'),
-    numberField('max-x'),
-    numberField('min-y'),
-    numberField('max-y'),
+    numberField('min-x', 'x'),
+    numberField('max-x', 'x'),
+    numberField('min-y', 'y'),
+    numberField('max-y', 'y'),
     { name: 'labels', type: 'select', values: ['on', 'off'] },
     { name: 'trend', type: 'check' },
     { name: 'grid', type: 'select', values: ['on', 'off'] },
@@ -588,8 +589,8 @@ function _chartForm(model, onChange) {
     { name: 'values', type: 'select', values: ['on', 'off', 'percent'] },
     { name: 'unit', type: 'text', suggestions: ['ms', 's', 'MB', '%', '€'] },
     { name: 'format', type: 'select', values: ['full', 'short'] },
-    { name: 'min', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value), when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
-    { name: 'max', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value), when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
+    { name: 'min', range: 'axis', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value), when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
+    { name: 'max', range: 'axis', type: 'text', valid: value => /^-?\d+(\.\d+)?$/.test(value), when: typeIs('bar', 'line', 'area', 'radar', 'heatmap') },
     { name: 'grid', type: 'select', values: ['on', 'off'], when: typeIs('bar', 'line', 'area', 'radar') },
     { name: 'legend', type: 'select', values: ['bottom', 'right', 'off'], when: typeIs('bar', 'line', 'area', 'pie', 'radar') },
     { name: 'height', type: 'text', suggestions: ['200', '300', '400'], valid: value => /^\d+$/.test(value), when: typeIs('bar', 'line', 'area', 'pie', 'radar') },

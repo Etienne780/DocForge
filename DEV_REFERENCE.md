@@ -1726,6 +1726,19 @@ await askChoice({ title, message, choices: [{ id, label, style? }], cancelId = '
 // -> id of the clicked button, cancelId when closed otherwise
 ```
 
+Setting rows (`@common/SettingRows.js`, CSS `.setting-row*` / `.setting-group*` in `main.global.css`): label and description
+left, control right. One look for the preferences, the project settings and the property modal (`StructureEditModal`,
+embed and diagram form); build such rows with these helpers instead of own row CSS.
+
+```js
+settingRowHTML({ label, control, description?, extra?, forId?, wide?, className?, attrs? })  // label/description: escaped HTML
+checkRowHTML({ label, checked, checkAttrs?, ...row })   // row with one checkbox, class setting-row--check
+settingGroupHTML(title, rowsHTML, hint?, attrs?)        // title ('' = none) above, hint below
+checkboxHTML(checked, label, attrs?)                    // .checkbox-element
+bindCheckRows(container)                                // a click on a check row toggles its checkbox; -> remove fn
+// control classes: setting-row__number (narrow number field), setting-row__unit; wide: text field / select fill the row
+```
+
 ---
 
 ## 10. DocTheme System
@@ -2319,10 +2332,9 @@ result removes the block. Unknown properties are kept.
 - Bullet list (consecutive `-` / `*` lines, type `'list'`): bullet style for level 1-3, written as `bullet=a,b,c` up to the
   last chosen level (levels in between get the default, or level 1's style); nothing chosen = left out.
 - Code block: language (with suggestions), `copy`, `numbers`, language tag (language name / custom `label` / `label=none`), indent guides (off / `indent=N` / `indent=tab`).
-- Table: a grid of the content (`helpers/TableGridEditor.js`) above the properties (Alt + arrow keys move between cells): body rows move up / down,
-  rows and columns can be inserted and deleted, columns moved and their alignment (separator row) cycled. The modal
-  is at most 680px high and its body doesn't scroll (`.structure-edit-modal--table`): the grid (rest of the height)
-  and the properties (max 160px) share it and scroll in their own boxes; after a change the scroll position stays and the
+- Table: a grid of the content (`helpers/TableGridEditor.js`) above the properties (Alt + arrow keys move between cells): body rows and columns are dragged by the grip in their
+  head (pointer events, a line marks the gap, Escape cancels), inserted and deleted, the alignment of a column (separator row)
+  is cycled. Only the grid scrolls (at most 360px high), the properties below don't; after a change the scroll position stays and the
   changed row / column is scrolled into view. Properties: `striped` (row, col; only rows is written as plain `striped`), `hover` (cell, row, col) and a list of
   `col` / `row` / `cell` targets with `hl`, `align`, `width`, `line` (only the fields of the type are shown, the
   index is validated). Targets follow moved / inserted / deleted rows and columns (`onReorder` index maps, cells that
@@ -2694,6 +2706,8 @@ color of the first series with `color=`), `funnel` (first value per row). Series
 (`assignColors()`); overlapping areas (line/area, radar) are drawn by `layer=` then series order (`layerOrder()`); keys: series `s<i>` (bars, lines, legend), pie pieces `p<i>`, funnel steps `f<i>`. Classes
 `.dg-chart-*`, legend swatches solid (`.dg-legend-item--solid`). Diagram editor fields can depend on other properties:
 `when(props)` in a type's `propertyFields` hides the field (and drops its value), e.g. `donut` only for `type=pie`.
+Neighbouring fields with the same `range` (e.g. `min-x` / `max-x`) share one row "from … to" (label `diagramEditor.ranges.<range>`);
+the row is shown or hidden by the `when` of the first one.
 
 Sections (`::: Title` ... `:::`): collapsible area around any other elements. `extractSections` (after `tocs`, before
 `escape-html`) replaces a line `::: Title` by `\x06S<i>\x06Title` (`ctx.sections[i] = { open }`, `open` from the property

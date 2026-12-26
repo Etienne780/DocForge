@@ -2319,6 +2319,114 @@ pre {
   background-color: var(--accent-color);
 }
 
+/* ── Setting rows (SettingRows.js) ────────────────────────── */
+/* label + description left, control right: preferences, project settings, property modal */
+
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-s);
+  padding: var(--spacing-xs) var(--spacing-xxs);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.setting-row:last-child {
+  border-bottom: none;
+}
+
+/* text fields: the control takes the larger part */
+.setting-row--wide {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.setting-row__label {
+  display: block;
+  color: var(--text-primary);
+  font-size: var(--font-size-s);
+}
+
+.setting-row__name {
+  margin-left: var(--spacing-xs);
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+.setting-row__description {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.setting-row__description code {
+  font-family: var(--font-family-mono);
+}
+
+.setting-row__control {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.setting-row__control select {
+  width: auto;
+  min-width: 160px;
+}
+
+.setting-row__control > .form-input {
+  width: 200px;
+}
+
+.setting-row--wide .setting-row__control > .form-input,
+.setting-row--wide .setting-row__control > select {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.setting-row__control > .setting-row__number {
+  width: 90px;
+}
+
+.setting-row__unit {
+  min-width: 28px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.setting-row--check {
+  cursor: pointer;
+  user-select: none;
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-group__title {
+  margin-bottom: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.setting-group__hint {
+  margin-top: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.setting-group__hint code {
+  font-family: var(--font-family-mono);
+}
+
 /* ── Checkbox ─────────────────────────────────────────────── */
 
 .checkbox-element {
