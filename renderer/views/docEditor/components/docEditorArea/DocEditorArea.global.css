@@ -505,7 +505,8 @@
   flex-direction: row;
   align-items: flex-start;
   gap: var(--spacing-xs);
-  padding: var(--spacing-xxs) var(--spacing-xs);
+  /* no padding on the left: the grip has it, so it is wider to grab */
+  padding: var(--spacing-xxs) var(--spacing-xs) var(--spacing-xxs) 0;
   border: 1px solid var(--border-color);
   border-radius: var(--spacing-xxs);
 }
@@ -567,6 +568,7 @@ input.dg-list__field--short {
   align-items: center;
   flex-shrink: 0;
   height: 24px;
+  padding-left: var(--spacing-xs);
   color: var(--text-muted);
   cursor: grab;
   opacity: 0.6;
