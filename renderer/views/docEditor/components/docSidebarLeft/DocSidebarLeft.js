@@ -105,7 +105,7 @@ export default class DocSidebarLeft extends Component {
     // Tab:manager / Tab:next / Tab:previous shortcuts
     this.subscribe('editor:tab-manager:open', () => this._openTabManagerModal());
     // Tab:new (Ctrl+Shift+N) / command: create dialog, then the new tab opens
-    this.subscribe('editor:new-tab', () => this._openTabCreation(true));
+    this.subscribe('editor:new-tab', () => this._openTabCreation());
     this.subscribe('editor:tab-step', ({ direction }) => this._stepTab(direction));
     // Entry:new (Ctrl+N): child of the open entry, top level of the tab without one
     this.subscribe('editor:new-entry', () => {
@@ -783,12 +783,11 @@ export default class DocSidebarLeft extends Component {
           created = createTab(value, p);
         }, 'tabs');
         closeModal(this._tabCreationModal);
-        this._tabManager?.render();
-        // Tab:new / command: open the new tab (the tab manager keeps the current one)
-        if (this._openCreatedTab && created) {
+        if (created) {
           session.set('activeTabId', created.id);
           session.set('activeNodeId', null);
         }
+        this._tabManager?.render();
         eventBus.emit('toast:show', { message: t('sidebar.tabCreated', { name: value }), type: 'success' });
       }
     });
@@ -836,7 +835,7 @@ export default class DocSidebarLeft extends Component {
       doneCallback: () => { eventBus.emit('save:request'); },
     });
 
-    document.getElementById(createBtnId)?.addEventListener('click', () => this._openTabCreation(false));
+    document.getElementById(createBtnId)?.addEventListener('click', () => this._openTabCreation());
 
     // Create TabManager once the container exists in the DOM
     const contentEl = document.getElementById(contentId);
@@ -869,8 +868,8 @@ export default class DocSidebarLeft extends Component {
       if (tabId)
         this._confirmDeleteTab(tabId);
     });
-    // like the + button: the tab manager stays open with the current tab
-    this.subscribe('tabManager:create', () => this._openTabCreation(false));
+    // like the + button: the tab manager stays open
+    this.subscribe('tabManager:create', () => this._openTabCreation());
     this.subscribe('tabManager:done', () => this._tabManagerModal.querySelector('[data-modal-primary]')?.click());
   }
 
@@ -940,14 +939,10 @@ export default class DocSidebarLeft extends Component {
     openModal(this._deleteModal);
   }
 
-  /**
-   * Opens the create tab dialog.
-   * @param {boolean} openCreated - switch to the new tab afterwards (Tab:new), not from the tab manager
-   */
-  _openTabCreation(openCreated) {
+  /** Opens the create tab dialog, the new tab becomes the active one. */
+  _openTabCreation() {
     if (!this._activeProject)
       return;
-    this._openCreatedTab = openCreated;
     const input = document.getElementById(this.elementId('tab-creation-input'));
     if (input)
       input.value = '';
