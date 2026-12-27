@@ -272,7 +272,9 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   // ─── Folder write ───────────────────────────────────────────────────────
 
   async _writeFolder(folderPath, jsonString, assetFiles = []) {
-    const { project, themes, languages, exportProfiles, __nodeContents, __deletedTabFolders, __deletedNodeFiles, __formatGuide, __assetNames } = JSON.parse(jsonString);
+    const { project, themes, languages, exportProfiles, __nodeContents, __deletedTabFolders, __deletedNodeFiles, __formatGuide, __assetNames, __unreadNodes = {} } = JSON.parse(jsonString);
+    // '<folder>/<file>' of entries that couldn't be read when loading: never written, moved or deleted
+    const keptFiles = new Set(Object.values(__unreadNodes));
 
     await window.electronAPI.mkdir(folderPath);
 
@@ -285,10 +287,10 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
     // tab/node that got renamed to reuse a just-deleted name still ends up
     // correct: the old content is removed first, then the new content for
     // that name is (re)written fresh by _writeTabFolders.
-    allOk = await this._deleteExplicit(folderPath, __deletedTabFolders ?? [], __deletedNodeFiles ?? []) && allOk;
+    allOk = await this._deleteExplicit(folderPath, __deletedTabFolders ?? [], __deletedNodeFiles ?? [], keptFiles) && allOk;
 
     const tabs = (isEnvelope(project) ? project.data?.tabs : project.tabs) ?? [];
-    allOk = await this._writeTabFolders(folderPath, tabs, __nodeContents ?? {}) && allOk;
+    allOk = await this._writeTabFolders(folderPath, tabs, __nodeContents ?? {}, __unreadNodes) && allOk;
     allOk = await this._writeFormatGuide(folderPath, __formatGuide ?? null) && allOk;
     allOk = await this._writeExportProfiles(folderPath, exportProfiles ?? null) && allOk;
     allOk = await this._writeAssets(folderPath, assetFiles, __assetNames ?? []) && allOk;
@@ -377,22 +379,22 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
    * @param {string} folderPath
    * @param {string[]} deletedTabFolders - tab folder names to remove entirely.
    * @param {{tabFolderName: string, fileName: string}[]} deletedNodeFiles
+   * @param {Set<string>} keptFiles
    * @returns {Promise<boolean>}
    */
-  async _deleteExplicit(folderPath, deletedTabFolders, deletedNodeFiles) {
+  async _deleteExplicit(folderPath, deletedTabFolders, deletedNodeFiles, keptFiles) {
     const tabsDirPath = await window.electronAPI.joinPath(folderPath, TABS_DIR);
     let allOk = true;
   
     for (const folderName of deletedTabFolders) {
       if (!folderName)
         continue;
-      const tabDirPath = await window.electronAPI.joinPath(tabsDirPath, folderName);
-      allOk = (await window.electronAPI.removePath(tabDirPath, { recursive: true })).ok && allOk;
+      allOk = await this._removeTabFolder(tabsDirPath, folderName, keptFiles) && allOk;
     }
   
     for (const entry of deletedNodeFiles) {
       const { tabFolderName, fileName } = entry ?? {};
-      if (!tabFolderName || !fileName)
+      if (!tabFolderName || !fileName || keptFiles.has(`${tabFolderName}/${fileName}`.toLowerCase()))
         continue;
       const tabDirPath = await window.electronAPI.joinPath(tabsDirPath, tabFolderName);
       const filePath = await window.electronAPI.joinPath(tabDirPath, `${fileName}.md`);
@@ -458,12 +460,13 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
     return allOk;
   }
 
-  async _writeTabFolders(folderPath, tabs, nodeContentsByTab) {
+  async _writeTabFolders(folderPath, tabs, nodeContentsByTab, unreadNodes = {}) {
     const tabsDirPath = await window.electronAPI.joinPath(folderPath, TABS_DIR);
     await window.electronAPI.mkdir(tabsDirPath);
 
     let allOk = true;
     const currentFolderNames = new Set(tabs.map(tab => tab.folderName));
+    const keptFiles = new Set(Object.values(unreadNodes));
 
     for (const tab of tabs) {
       const tabDirPath = await window.electronAPI.joinPath(tabsDirPath, tab.folderName);
@@ -473,15 +476,17 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
       const currentFileNames = new Set(Object.keys(tabNodeContents));
 
       for (const [fileName, { name, content, id, updatedAt }] of Object.entries(tabNodeContents)) {
+        if (id in unreadNodes)
+          continue;
         const filePath = await window.electronAPI.joinPath(tabDirPath, `${fileName}.md`);
         const written = (await window.electronAPI.writeFile(filePath, _buildFrontmatter({ id, name, updatedAt }, toFolderAssetLinks(content)))).ok;
         allOk = allOk && written;
       }
 
-      allOk = await this._removeOrphanedFiles(tabDirPath, currentFileNames, '.md') && allOk;
+      allOk = await this._removeOrphanedFiles(tabDirPath, currentFileNames, '.md', name => keptFiles.has(`${tab.folderName}/${name}`.toLowerCase())) && allOk;
     }
 
-    allOk = await this._removeOrphanedTabFolders(tabsDirPath, currentFolderNames) && allOk;
+    allOk = await this._removeOrphanedTabFolders(tabsDirPath, currentFolderNames, keptFiles) && allOk;
     return allOk;
   }
 
@@ -501,9 +506,10 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
    * @param {string} dirPath
    * @param {Set<string>} currentFileNames
    * @param {string} extension - e.g. '.md', '.dflang' (with leading dot)
+   * @param {(fileName: string) => boolean} [isKept] - files to leave alone
    * @returns {Promise<boolean>}
    */
-  async _removeOrphanedFiles(dirPath, currentFileNames, extension) {
+  async _removeOrphanedFiles(dirPath, currentFileNames, extension, isKept = () => false) {
     const dirResult = await window.electronAPI.readDir(dirPath);
     if (!dirResult.ok) 
         return true;
@@ -515,7 +521,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
       if (entry.isDirectory || !entry.name.endsWith(extension)) 
           continue;
 
-      if (currentNames.has(entry.name)) 
+      if (currentNames.has(entry.name) || isKept(entry.name.slice(0, -extension.length))) 
           continue;
 
       if (await this._fixNameCase(dirPath, entry.name, currentNames, dirResult.entries))
@@ -558,9 +564,10 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
    *
    * @param {string} tabsDirPath
    * @param {Set<string>} currentTabNames
+   * @param {Set<string>} keptFiles
    * @returns {Promise<boolean>}
    */
-  async _removeOrphanedTabFolders(tabsDirPath, currentTabNames) {
+  async _removeOrphanedTabFolders(tabsDirPath, currentTabNames, keptFiles) {
     const dirResult = await window.electronAPI.readDir(tabsDirPath);
     if (!dirResult.ok) 
       return true;
@@ -577,12 +584,24 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
       if (await this._fixNameCase(tabsDirPath, entry.name, currentTabNames, dirResult.entries))
         continue;
 
-      const tabDirPath = await window.electronAPI.joinPath(tabsDirPath, entry.name);
-      const removed = (await window.electronAPI.removePath(tabDirPath, { recursive: true })).ok;
-      allOk = allOk && removed;
+      allOk = await this._removeTabFolder(tabsDirPath, entry.name, keptFiles) && allOk;
     }
 
     return allOk;
+  }
+
+  /**
+   * Deletes a tab folder. With kept files in it only the other files go.
+   * @param {string} tabsDirPath
+   * @param {string} folderName
+   * @param {Set<string>} keptFiles
+   * @returns {Promise<boolean>}
+   */
+  async _removeTabFolder(tabsDirPath, folderName, keptFiles) {
+    const tabDirPath = await window.electronAPI.joinPath(tabsDirPath, folderName);
+    if (![...keptFiles].some(path => path.startsWith(`${folderName.toLowerCase()}/`)))
+      return (await window.electronAPI.removePath(tabDirPath, { recursive: true })).ok;
+    return this._removeOrphanedFiles(tabDirPath, new Set(), '.md', name => keptFiles.has(`${folderName}/${name}`.toLowerCase()));
   }
 }
 

@@ -3141,6 +3141,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
     // desktop folder-project bookkeeping, consumed by the next save:
     deletedTabIds:  {},  // { [tabId]: folderName }
     deletedNodeIds: {},  // { [nodeId]: { tabFolderName, fileName } }
+    unreadNodes: {},     // { [nodeId]: '<folder>/<file>' } file couldn't be read when loading, see §15 Saving
     renamedTabIds:  {},  // { [tabId]: oldFolderName }
     renamedNodeIds: {},  // { [nodeId]: { tabFolderName, fileName } }
     deletedThemeIds:    {},  // { [themeId]: true }
@@ -3382,6 +3383,8 @@ updatedAt: 2026-01-01T10:00:00.000Z
 
 **Saving** (`saveDocument()`):
 1. `_absorbNewDiskContent()` re-reads the folder and pulls in tabs, nodes, themes and languages that were added on disk outside the app. It skips anything that has a pending delete or rename. A missing or broken config file doesn't stop this (`read(ref, 'folder', { knownTabs })`), the save writes a new one.
+   Entries in `session.unreadNodes` (empty because their file couldn't be read when loading) get their content if the file is readable now (clears the undo steps); otherwise
+   their file is neither written nor deleted, also after a rename or move. An edited entry is saved as usual.
 2. `serializeProject()` recomputes the slugs and writes everything.
 3. The adapter deletes the explicitly deleted folders/files listed in `session.deleted*`, then removes any orphaned `.md`/`.dflang`/`.dftheme` files and tab folders. Names that only differ in upper / lower case are renamed instead (Windows / macOS keep the old one), reading a folder ignores the case. Files that can't be read are never removed as orphans, a broken `docforge.exports.json` is only replaced once the project has profiles.
 4. `__formatGuide` (from `buildFormatGuide()`, or `null` when disabled) is written to `docforge.README.md`.

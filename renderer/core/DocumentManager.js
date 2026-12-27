@@ -7,6 +7,7 @@ import {
   EXPORT_PROFILE_SCHEMA_VERSION,
 } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
+import { session } from '@core/SessionState.js';
 import {
   wrapEntity,
   unwrapEntity,
@@ -20,7 +21,8 @@ import { isPlatformWeb } from '@core/Platform.js';
 import { watcherAPI } from '@core/PlatformFiles.js';
 import { ElectronDocumentIOAdapter } from '@core/documentIO/ElectronDocumentIOAdapter.js';
 import { WebDocumentIOAdapter } from '@core/documentIO/WebDocumentIOAdapter.js';
-import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId, getOpenProject } from '@data/ProjectManager.js';
+import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId, getOpenProject, flattenNodes, createProjectSession } from '@data/ProjectManager.js';
+import { findNodeInProject } from '@data/LinkManager.js';
 import { stripUnusedNodeTypeFields, normalizeNodeUpdatedAt } from '@data/NodeTypes.js';
 import { stripDefaultNodeTagFields } from '@data/TagManager.js';
 import { buildFormatGuide, isFormatGuideEnabled } from '@common/FormatGuideBuilder.js';
@@ -271,7 +273,7 @@ export async function saveDocument(project) {
     }
 
     if (project.sourceKind === 'folder') {
-      const payload = JSON.stringify(serializeProject(project, 'folder'), null, 2);
+      const payload = JSON.stringify({ ...serializeProject(project, 'folder'), __unreadNodes: project.session?.unreadNodes ?? {} }, null, 2);
       const unsaved = await loadAssetBlobs(project, getUnsavedAssets(project));
       const assetFiles = unsaved.map(({ asset, blob }) => ({ name: asset.name, blob }));
       ok = await documentIO.write(project.sourcePath, 'folder', payload, { assetFiles });
@@ -389,6 +391,7 @@ async function _absorbNewDiskContent(project) {
   disk.languages = (disk.languages ?? []).map(entry => unwrapNestedEntity(entry, migrateSyntaxDefinition, SYNTAX_DEFINITION_SCHEMA_VERSION)).filter(Boolean);
 
   const nodeContentsByFolder = disk.__nodeContents ?? {};
+  _restoreUnreadNodes(project, nodeContentsByFolder);
 
   const pendingDeletedFolders = new Set(Object.values(project.session?.deletedTabIds ?? {}));
   const pendingRenamedFolders = new Set(Object.values(project.session?.renamedTabIds ?? {}));
@@ -472,6 +475,68 @@ function _unpackExportProfiles(file) {
   if (!isEnvelope(file) || !Array.isArray(file.data?.profiles))
     return [];
   return file.data.profiles.map(profile => wrapEntity('exportProfile', file.storageVersion, profile));
+}
+
+/**
+ * Remembers the entries whose file couldn't be read (e.g. locked): they are empty, but the save
+ * must not overwrite or delete their file.
+ * @param {Object} project - just loaded
+ * @param {string[]} unreadableFiles - of the folder read
+ */
+function _markUnreadNodes(project, unreadableFiles) {
+  const unreadable = new Set(unreadableFiles.map(path => path.toLowerCase()));
+  if (!unreadable.size)
+    return;
+
+  project.session ??= createProjectSession();
+  for (const tab of project.tabs ?? []) {
+    for (const node of flattenNodes(tab.nodes)) {
+      const path = `${tab.folderName}/${node.fileName}`.toLowerCase();
+      if (!node.content && (unreadable.has(`${PROJECT_TABS_DIR}/${tab.folderName}`.toLowerCase()) || unreadable.has(`${PROJECT_TABS_DIR}/${path}.md`)))
+        project.session.unreadNodes[node.id] = path;
+    }
+  }
+}
+
+/**
+ * Before a save: entries that couldn't be read when loading get their content now if their file is
+ * readable again. Edited or deleted ones are saved like any other.
+ * @param {Object} project - mutated in place
+ * @param {Object} nodeContentsByFolder - as on disk, the files of these entries are taken out
+ */
+function _restoreUnreadNodes(project, nodeContentsByFolder) {
+  const unread = project.session?.unreadNodes ?? {};
+  let isRestored = false;
+
+  for (const [nodeId, path] of Object.entries(unread)) {
+    const node = findNodeInProject(project, nodeId)?.node;
+    if (!node || node.content) {
+      delete unread[nodeId];
+      continue;
+    }
+
+    const folderName = Object.keys(nodeContentsByFolder).find(name => path.startsWith(`${name.toLowerCase()}/`));
+    const folder = nodeContentsByFolder[folderName];
+    const fileName = Object.keys(folder ?? {}).find(name => `${folderName}/${name}`.toLowerCase() === path);
+    if (fileName !== undefined) {
+      node.content = folder[fileName].content;
+      node.updatedAt = normalizeNodeUpdatedAt(folder[fileName].updatedAt);
+      delete folder[fileName];
+      delete unread[nodeId];
+      isRestored = true;
+    }
+    // the old folder of a renamed tab is no new tab
+    if (folder && !Object.keys(folder).length && !project.tabs.some(tab => tab.folderName === folderName))
+      delete nodeContentsByFolder[folderName];
+  }
+
+  if (!isRestored)
+    return;
+  // the undo steps still have the empty content
+  project.session.history = null;
+  eventBus.emit('history:change', { project });
+  if (project === getOpenProject())
+    session.notify('openProject', { value: project, previousValue: project }, 'tabs:nodes');
 }
 
 function _collectFileNames(nodes) {
@@ -704,7 +769,9 @@ function _deserializeProject(parsed, kind) {
   if (!config || typeof config !== 'object')
     return null;
 
-  return migrateProject(_reconcileFolderProject({ ...parsed, project: config }), storedVersion);
+  const project = migrateProject(_reconcileFolderProject({ ...parsed, project: config }), storedVersion);
+  _markUnreadNodes(project, parsed.__unreadableFiles ?? []);
+  return project;
 }
 
 /**

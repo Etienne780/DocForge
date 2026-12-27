@@ -239,6 +239,7 @@ export function createProjectSession() {
     renamedNodeIds: {}, // { [nodeId]: { tabFolderName, fileName } }
     deletedThemeIds: {},    // { [themeId]: true }
     deletedLanguageIds: {}, // { [langId]: true }
+    unreadNodes: {},    // { [nodeId]: '<folder>/<file>' } lower case, file couldn't be read when loading (DocumentManager)
     version: 0,        // unique id of the current state, new on every tracked change (notifyProjectChange)
     savedVersion: 0,   // version at the last save, unsaved changes if they differ
     history: null,     // undo / redo steps (@data/ProjectHistory.js), created on the first change
