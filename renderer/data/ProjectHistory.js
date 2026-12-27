@@ -299,7 +299,7 @@ export function replaceProjectContent(project, data) {
 /** Tells every view that the whole project content changed (after replaceProjectContent). */
 export function notifyProjectReplaced(project) {
   rebuildLinkUsages(project);
-  _dropMissingSelection(project);
+  dropMissingSelection(project);
   _notifyAll(project);
 }
 
@@ -478,14 +478,14 @@ function _selectInDocEditor(project, target, step) {
   const tabId = [target?.tabId, step?.tabId].find(id => (project.tabs ?? []).some(tab => tab.id === id));
   if (tabId && session.get('activeTabId') !== tabId)
     session.set('activeTabId', tabId);
-  _dropMissingSelection(project);
+  dropMissingSelection(project);
 }
 
 /**
- * The open tab / entry may not exist in the restored state: the sidebar only selects the first entry
+ * The open tab / entry may not exist in a restored or reloaded state: the sidebar only selects the first entry
  * when none is set, a missing one would leave the editor empty.
  */
-function _dropMissingSelection(project) {
+export function dropMissingSelection(project) {
   const tabs = project.tabs ?? [];
   const nodeId = session.get('activeNodeId');
   const nodeTab = nodeId ? tabs.find(tab => _flatten(tab.nodes).some(node => node.id === nodeId)) : null;

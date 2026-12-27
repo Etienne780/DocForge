@@ -1,5 +1,6 @@
 import {
   PROJECT_SCHEMA_VERSION,
+  PROJECT_TABS_DIR,
   THEME_SCHEMA_VERSION,
   SYNTAX_DEFINITION_SCHEMA_VERSION,
   LANGUAGE_STYLE_SCHEMA_VERSION,
@@ -714,6 +715,7 @@ function _deserializeProject(parsed, kind) {
  *   keeps its `id` (and therefore its selection/session state etc.) even if
  *   its file was renamed on disk between reads, as long as the config still
  *   lists it
+ * - a node whose file was deleted is dropped, unless it still has children
  * - any node file that exists but isn't referenced anywhere in a tab's node
  *   tree is appended flat at the root of the tab it was found in. Its id is
  *   recovered from the file's frontmatter (`__nodeContents[...].id`) when
@@ -757,6 +759,10 @@ function _reconcileFolderProject(parsed) {
     const known = new Set(_collectFileNames(configTabsByFolder.get(folderName)?.nodes));
     return Object.entries(nodeContentsByFolder[folderName] ?? {}).filter(([fileName]) => !known.has(fileName)).map(([, file]) => file.id);
   }));
+  // files that are there but can't be read are not deleted; no tab folder at all: an incomplete copy, nothing is dropped
+  const unreadable = new Set((parsed.__unreadableFiles ?? []).map(path => path.toLowerCase()));
+  const isDeleted = (folderName, fileName) => Object.keys(nodeContentsByFolder).length > 0
+    && ![folderName, `${folderName}/${fileName}.md`].some(path => unreadable.has(`${PROJECT_TABS_DIR}/${path}`.toLowerCase()));
   const movedNodes = new Map(); // node ID -> config node whose file is in another tab folder now
 
   const tabs = Array.from(allFolderNames).map(folderName => {
@@ -784,7 +790,7 @@ function _reconcileFolderProject(parsed) {
 
       const children = mergeTree(node.children);
       // stays (empty) only as the parent of the entries that are still here
-      if (isMoved && !children.length)
+      if (!children.length && (isMoved || (!file && isDeleted(folderName, fileName))))
         return [];
 
       return {

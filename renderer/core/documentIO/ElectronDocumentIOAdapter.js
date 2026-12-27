@@ -239,8 +239,10 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
 
       const tabDirPath = await window.electronAPI.joinPath(tabsDirPath, entry.name);
       const dirResult = await window.electronAPI.readDir(tabDirPath);
-      if (!dirResult.ok) 
+      if (!dirResult.ok) {
+        unreadable.push(`${TABS_DIR}/${entry.name}`);
         continue;
+      }
 
       const tabNodeContents = {};
       for (const fileEntry of dirResult.entries) {

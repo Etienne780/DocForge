@@ -107,7 +107,7 @@
 - The app no longer freezes when a line in an entry starts with many spaces
 - Doc themes and languages of a folder project whose files can't be read, e.g. after a Git conflict, are no longer deleted on save
 - Entries added directly in the folder of a project are no longer deleted on save when the config file of the project is damaged
-- Copying, renaming or moving entries and tabs directly in the folder of a project now works correctly instead of leaving empty or mixed up entries
+- Copying, renaming, moving or deleting entries and tabs directly in the folder of a project now works correctly instead of leaving empty or mixed up entries
 - On macOS the window can be opened again from the dock after closing it, and `Cmd+Q` quits the app instead of only closing the window
 - Reloading the app with `Ctrl+Shift+R` now asks about unsaved changes instead of discarding them
 - The messages after undo and redo are now also shown in German when the app is set to German

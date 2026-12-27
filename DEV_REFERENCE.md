@@ -3373,6 +3373,7 @@ updatedAt: 2026-01-01T10:00:00.000Z
 - A `.md` file that isn't referenced in the tab's tree is appended at the tab's root. Its ID comes from the frontmatter if present, and a new one is generated otherwise.
   If that ID is already in use (file or tab folder copied outside the app), it gets a new ID and is named after the file.
 - A node whose file is missing takes the unreferenced file of its tab with the same ID (renamed outside the app), including the new name. If that file is in another tab folder, the node moves there with its ID, type and tags; it only stays as an empty node with a new ID while it still has children in the old tab.
+- A node whose file was deleted is dropped; with children left it stays as an empty node. Nothing is dropped for files / folders in `__unreadableFiles` or if there is no tab folder at all (incomplete copy).
 - A tab whose folder is missing takes the unknown folder with most of its files (renamed outside the app), including the new name.
 - Files that can't be read (e.g. invalid JSON after a Git conflict) are skipped and listed in `__unreadableFiles`; `openDocument()` shows them in a toast. A broken config file still fails the whole load. A BOM is ignored.
 - An unknown subfolder of `tabs/` becomes a new tab named after the folder.

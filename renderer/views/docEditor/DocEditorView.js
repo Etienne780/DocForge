@@ -6,6 +6,7 @@ import { shortcutManager } from '@core/ShortcutManager';
 import { isPlatformWeb } from '@core/Platform.js';
 import { watcherAPI } from '@core/PlatformFiles.js';
 import { getOpenProject, updateProjectLastOpenedAt, hasUnsavedChanges } from '@data/ProjectManager.js';
+import { dropMissingSelection } from '@data/ProjectHistory.js';
 import { revokeThemeCache, createTabId } from '@core/htmlBuilder/HtmlBuilder.js';
 import { rebuildLinkUsages } from '@data/LinkManager.js';
 import { reloadAssetFile } from '@data/AssetEdit.js';
@@ -204,6 +205,7 @@ export class DocEditorView extends BaseView {
     this._activeProject = project;
     _shownProjects.add(project);
     session.set('openProject', project);
+    dropMissingSelection(project);
     rebuildLinkUsages(project);
   }
 
