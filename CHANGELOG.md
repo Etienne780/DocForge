@@ -102,6 +102,7 @@
 - Deeply nested entries are now indented correctly in the doc editor sidebar and in the navigation of an HTML export
 - A long entry path in the navigation bar no longer pushes the buttons on the right out of the window
 - Entries and tabs with a name that is reserved in Windows, like `CON` or `NUL`, no longer create files in folder projects that Git and other programs can't open
+- Restoring a backup of the open project no longer leaves the doc editor without a selected entry
 
 ### Technical Changes
 - Project schema changed: `PROJECT_SCHEMA_VERSION` 4 -> 5, `themes`, `languages` and `languagesStyles` are stored in their own envelope (`theme` / `language` / `highlightStyle`), `docforge.config.json` is a `project` envelope; tags: `settings.tags` (`{ id, name, color, description }`) and per entry `tagExpression`, `inheritTags`, `propagateTags`; `assets` (`@data/AssetManager.js`); `updatedAt` per entry (set by `notifyProjectChange()`, in the frontmatter of folder projects)

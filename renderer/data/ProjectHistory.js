@@ -299,6 +299,7 @@ export function replaceProjectContent(project, data) {
 /** Tells every view that the whole project content changed (after replaceProjectContent). */
 export function notifyProjectReplaced(project) {
   rebuildLinkUsages(project);
+  _dropMissingSelection(project);
   _notifyAll(project);
 }
 
@@ -477,6 +478,23 @@ function _selectInDocEditor(project, target, step) {
   const tabId = [target?.tabId, step?.tabId].find(id => (project.tabs ?? []).some(tab => tab.id === id));
   if (tabId && session.get('activeTabId') !== tabId)
     session.set('activeTabId', tabId);
+  _dropMissingSelection(project);
+}
+
+/**
+ * The open tab / entry may not exist in the restored state: the sidebar only selects the first entry
+ * when none is set, a missing one would leave the editor empty.
+ */
+function _dropMissingSelection(project) {
+  const tabs = project.tabs ?? [];
+  const nodeId = session.get('activeNodeId');
+  const nodeTab = nodeId ? tabs.find(tab => _flatten(tab.nodes).some(node => node.id === nodeId)) : null;
+  const tab = nodeTab ?? tabs.find(item => item.id === session.get('activeTabId')) ?? tabs[0] ?? null;
+
+  if (nodeId && !nodeTab)
+    session.set('activeNodeId', null);
+  if (session.get('activeTabId') !== (tab?.id ?? null))
+    session.set('activeTabId', tab?.id ?? null);
 }
 
 // ─── Describing a change ──────────────────────────────────────────────────────
