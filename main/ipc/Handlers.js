@@ -11,12 +11,11 @@ import { stepZoom } from '../window/SetupZoom.js';
 
 const { autoUpdater } = updater;
 
-export function registerIpcHandlers(mainWindow) {
-  if (!mainWindow) {
-    console.error('[Electron][Handlers] registerIpcHandlers: Failed to regiester ipc Handlers, main window was invalid!');
-    return;
-  }
-
+/**
+ * Once per app start, not per window (ipcMain allows one handler per channel).
+ * @param {() => BrowserWindow|null} getMainWindow
+ */
+export function registerIpcHandlers(getMainWindow) {
   ipcMain.handle('ping', () => 'pong');
 
   ipcMain.on('app:save-complete', () => {
@@ -61,10 +60,7 @@ export function registerIpcHandlers(mainWindow) {
       win.close();
   }); 
 
-  ipcMain.handle('window:isFullScreen', () => mainWindow.isFullScreen());
-
-  mainWindow.on('enter-full-screen', () => mainWindow.webContents.send('window:fullscreen-changed', true));
-  mainWindow.on('leave-full-screen', () => mainWindow.webContents.send('window:fullscreen-changed', false));
+  ipcMain.handle('window:isFullScreen', () => getMainWindow()?.isFullScreen() ?? false);
 
   // step: 1 in, -1 out, 0 reset (renderer shortcuts zoomIn / zoomOut / zoomReset) -> new factor
   ipcMain.handle('window:zoom', (event, step) => stepZoom(event.sender, step));
@@ -305,7 +301,7 @@ export function registerIpcHandlers(mainWindow) {
     }
   });
 
-  registerWatcherHandlers(mainWindow);
+  registerWatcherHandlers(getMainWindow);
   registerPdfHandlers();
   registerGitHandlers();
   registerFileOpenIpcHandlers();

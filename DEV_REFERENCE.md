@@ -3558,6 +3558,9 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 
 ### IPC Channels (`main/ipc/`)
 
+Registered once per app start (`registerIpcHandlers(getMainWindow)`), not per window: on macOS the app runs on without
+a window and `createWindow()` can run again. Don't keep a window in a handler, use `event.sender` or `getMainWindow()`.
+
 | Group | Channels |
 |---|---|
 | misc | `ping`, `file:getPendingFiles`, `app:save-complete` / `app:close-cancel` / `app:close-ack` (on), `app:before-close` (-> renderer), `file:open` (-> renderer), `zoom:changed` (-> renderer) |
