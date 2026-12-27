@@ -692,11 +692,14 @@
 
 .export-modal_tree {
   margin: 2px 0 0;
-  padding-left: var(--spacing-m);
+  padding: 0;
   list-style: none;
 }
 
+/* every name keeps 120px, deeper rows are flat */
 .export-modal_entry {
+  display: block;
+  padding-left: min(var(--spacing-m) * (var(--depth, 0) + 1), 100% - 120px);
   font-size: var(--font-size-s);
   color: var(--text-primary);
 }
@@ -1407,12 +1410,9 @@
   white-space: nowrap;
 }
 
-.project-statistics__name--depth-1 { padding-left: calc(var(--spacing-m) * 2); }
-.project-statistics__name--depth-2 { padding-left: calc(var(--spacing-m) * 3); }
-.project-statistics__name--depth-3 { padding-left: calc(var(--spacing-m) * 4); }
-.project-statistics__name--depth-4 { padding-left: calc(var(--spacing-m) * 5); }
-.project-statistics__name--depth-5 { padding-left: calc(var(--spacing-m) * 6); }
-.project-statistics__name--depth-6 { padding-left: calc(var(--spacing-m) * 7); }
+.project-statistics__name[data-depth]:not([data-depth="0"]) {
+  padding-left: min(var(--spacing-m) * (var(--depth) + 1), 100% - 120px);
+}
 
 .project-statistics__tab {
   margin-left: var(--spacing-xs);

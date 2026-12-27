@@ -7,6 +7,9 @@ import { FONT_STACKS, FONT_MONO_STACK } from './ThemeFonts.js';
 // line endings depend on the checkout (git autocrlf), the output must not
 const baseCss = normalizeLineEndings(EXPORT_CSS);
 
+/** Deepest data-depth with a rule (buildDepthCSS), more than fits in a navigation or on a page. */
+export const MAX_INDENT_DEPTH = 60;
+
 // ─── Theme -> CSS ──────────────────────────────────────────────────────────────
 
 const THEME_COLOR_MAP = {
@@ -256,10 +259,16 @@ function buildTabSizeCSS() {
   return `pre { tab-size: var(--code-tab-size, ${DEFAULT_TAB_SIZE}); }\n` + rules.join(' ');
 }
 
+/** --depth of the [data-depth] rows (navigation, PDF table of contents), without inline styles or a script. */
+function buildDepthCSS() {
+  return Array.from({ length: MAX_INDENT_DEPTH + 1 }, (_, depth) => `[data-depth="${depth}"] { --depth: ${depth}; }`).join(' ');
+}
+
 /** Static CSS of the export and the previews (exportCss/) with the generated rules filled in. */
 export function buildBaseCSS() {
   return baseCss
     .replace('/* @generated tab-size */', () => buildTabSizeCSS())
+    .replace('/* @generated depths */', () => buildDepthCSS())
     .replace('/* @generated table-lines */', () => buildTableLineCSS())
     .trim();
 }

@@ -17,6 +17,7 @@ import { MIME_TYPE } from '@core/MimeTypes.js';
 // of this folder: ThemeCss (theme -> CSS, exportCss/), StyleCache (theme /
 // language style blobs), DocumentLayout (HTML parts), DocumentScript (search
 // index, runtime scripts in runtime/).
+import { MAX_INDENT_DEPTH } from './ThemeCss.js';
 export { getThemeColorVar, buildThemeCSS, buildBaseCSS } from './ThemeCss.js';
 export {
   buildLanguageCssForProject, getCachedThemeStyleUrl, getCachedThemeStyleContent,
@@ -370,7 +371,7 @@ function _buildPrintToc(trees, title, withPages) {
   const walk = (nav, depth) => {
     for (const item of nav) {
       const name = escapeHTML(item.node.name);
-      const level = Math.min(depth, 6);
+      const level = Math.min(depth, MAX_INDENT_DEPTH);
       if (item.kind === 'page') {
         items.push(`<li class="print-toc__item" data-depth="${level}"><a href="#${item.node.id}">${name}</a>`
           + `<span class="print-toc__dots"></span><span class="print-toc__page" data-page-for="${item.node.id}"></span></li>`);

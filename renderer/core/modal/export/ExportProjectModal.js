@@ -10,7 +10,7 @@ import { exportProgress } from '@core/ExportProgress.js';
 import { removeLinksLostByFilter } from '@data/LinkManager.js';
 import { escapeHTML, setIframeContent } from '@common/Common.js';
 import { PdfPreview } from '@common/PdfPreview.js';
-import { addCheckboxEventListener, createLoadingOverlay, createLoadingStatus, setCheckBox } from '@common/UIUtils.js';
+import { addCheckboxEventListener, applyTreeDepth, createLoadingOverlay, createLoadingStatus, setCheckBox } from '@common/UIUtils.js';
 import { askChoice } from '@common/BaseModals.js';
 import { getSaveDiskIcon, getPlusIcon, getFileTextIcon, getWarningIcon } from '@ui/Icon.js';
 import {
@@ -1031,9 +1031,9 @@ class ExportProjectDialog {
   /** Tabs and entries that are exported (project / folder). */
   _renderOverview(project) {
     let count = 0;
-    const list = nodes => `<ul class="export-modal_tree">${nodes.map(node => {
+    const list = (nodes, depth = 0) => `<ul class="export-modal_tree">${nodes.map(node => {
       count++;
-      return `<li><span class="export-modal_entry">${escapeHTML(node.name)}</span>${node.children?.length ? list(node.children) : ''}</li>`;
+      return `<li><span class="export-modal_entry" data-depth="${depth}">${escapeHTML(node.name)}</span>${node.children?.length ? list(node.children, depth + 1) : ''}</li>`;
     }).join('')}</ul>`;
 
     const tabs = project.tabs.map(tab => `
@@ -1045,6 +1045,7 @@ class ExportProjectDialog {
     this._overview.innerHTML = `
       <p class="export-modal_hint">${tx('project.overviewCount', { count })}</p>
       ${tabs}`;
+    applyTreeDepth(this._overview);
   }
 
   // ─── Export ───────────────────────────────────────────────────────────────

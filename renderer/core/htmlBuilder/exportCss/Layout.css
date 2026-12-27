@@ -238,7 +238,8 @@
   gap: var(--sp-xxs);
   margin-left: var(--sp-xxs);
   padding: var(--sp-xxs) 0;
-  padding-left: var(--indent, var(--sp-m));
+  /* every name keeps 100px, deeper rows are flat */
+  padding-left: max(var(--indent-spacing), min(var(--indent-spacing) * (var(--depth, 0) + 1), 100% - 100px));
   padding-right: var(--sp-xxs, var(--sp-xxs));
   border-bottom: unset;
   border-radius: var(--sp-xxs);

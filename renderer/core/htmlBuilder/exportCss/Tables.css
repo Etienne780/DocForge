@@ -121,23 +121,3 @@ table .tbl-align-right {
 }
 
 /* @generated table-lines */
-
-.indent-0 {
-  --indent: calc(var(--indent-spacing) * 1)
-}
-
-.indent-1 {
-  --indent: calc(var(--indent-spacing) * 2)
-}
-
-.indent-2 {
-  --indent: calc(var(--indent-spacing) * 3)
-}
-
-.indent-3 {
-  --indent: calc(var(--indent-spacing) * 4)
-}
-
-.indent-4 {
-  --indent: calc(var(--indent-spacing) * 5)
-}

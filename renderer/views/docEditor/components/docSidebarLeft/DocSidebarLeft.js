@@ -9,6 +9,7 @@ import { inputManager } from '@core/InputManager.js';
 import { ResizeController } from '@core/ResizeController.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { escapeHTML, debounce } from '@common/Common.js'
+import { applyTreeDepth } from '@common/UIUtils.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { getCreateNodeIcon, getExpandAllIcon, getCollapseAllIcon } from '@ui/Icon.js';
 import { openMenu, toggleMenu } from '@common/MenuManager.js';
@@ -54,7 +55,7 @@ export default class DocSidebarLeft extends Component {
     this._resize = new ResizeController(this.container, {
       initialSize: 200,
       minSize: 150,
-      maxSize: 500,
+      maxSize: 750,
       keepRatio: false,
       direction: 'right',
     });
@@ -447,6 +448,7 @@ export default class DocSidebarLeft extends Component {
       tagOverlay: Boolean(settings.get('docEditorTagOverlayEnabled')),
       cutNodeId: this._getCutNodeId(),
     });
+    applyTreeDepth(treeContainer);
 
     this._teardownDragAndDrop = setupDragAndDrop(treeContainer, (draggedId, targetId, position) => {
       this._reorderNodes(draggedId, targetId, position);

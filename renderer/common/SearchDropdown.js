@@ -76,7 +76,7 @@ export class SearchDropdown extends Dropdown {
         row.classList.add('popup-row--selectable');
       }
       if (item.depth)
-        row.style.paddingLeft = `calc(var(--spacing-s) + ${Math.min(item.depth, 10)} * var(--spacing-m))`;
+        row.style.paddingLeft = `min(var(--spacing-s) + ${item.depth} * var(--spacing-m), 100% - 120px)`;
       row.innerHTML = `<span class="popup-row__name">${escapeHTML(item.label)}</span>`
         + (item.hint ? `<span class="popup-row__hint${item.hintError ? ' text-error' : ''}">${escapeHTML(item.hint)}</span>` : '');
       if (this._isSelected(item))

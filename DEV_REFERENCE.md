@@ -2967,7 +2967,7 @@ buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true
 | Module | Content |
 |---|---|
 | `ThemeCss.js` | theme -> CSS variables, `buildBaseCSS()` (fills the generated rules into the static CSS) |
-| `exportCss/*.css` | static CSS of the export and the previews, one file per element (`Base`, `Layout`, `Text`, `CodeBlocks`, `Toc`, `Lists`, `Footnotes`, `Tree`, `Sections`, `Tables`, `Embeds`, `Search`, `Print`); `/* @generated ... */` placeholders. `exportCss/ExportCss.js` loads them with `?raw` and joins them in order (`EXPORT_CSS`); no `@import`, the CSS is written into the export / preview iframes. A new file must be added to that list. `npm run check:css` (`scripts/CheckCss.js`, also before `npm run build`) warns about duplicates: a selector with more than one block with real properties, or a custom property set twice for the same selector (same `@media` context); blocks that only set custom properties don't count, `/* allow-duplicate */` before a rule excludes it; also reports files missing in `ExportCss.js`. It also checks all `*.global.css` of the app together (a selector alone in more than one block, the same selector list twice, a custom property twice; see Scoped CSS in §8) |
+| `exportCss/*.css` | static CSS of the export and the previews, one file per element (`Base`, `Layout`, `Text`, `CodeBlocks`, `Toc`, `Lists`, `Footnotes`, `Tree`, `Sections`, `Tables`, `Embeds`, `Search`, `Print`); `/* @generated ... */` placeholders (tab sizes, table lines, `--depth` of `[data-depth]` rows up to `MAX_INDENT_DEPTH`). `exportCss/ExportCss.js` loads them with `?raw` and joins them in order (`EXPORT_CSS`); no `@import`, the CSS is written into the export / preview iframes. A new file must be added to that list. `npm run check:css` (`scripts/CheckCss.js`, also before `npm run build`) warns about duplicates: a selector with more than one block with real properties, or a custom property set twice for the same selector (same `@media` context); blocks that only set custom properties don't count, `/* allow-duplicate */` before a rule excludes it; also reports files missing in `ExportCss.js`. It also checks all `*.global.css` of the app together (a selector alone in more than one block, the same selector list twice, a custom property twice; see Scoped CSS in §8) |
 | `StyleCache.js` | theme and language style blobs, `revokeThemeCache()`, generated embed CSS (`buildEmbedStyleLink()`) |
 | `DocumentLayout.js` | HTML parts (head, header, sidebar, tab nav, toc, page templates) |
 | `DocumentScript.js` | search index, script blobs; wraps the runtime files into an IIFE |
@@ -3554,6 +3554,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 ```js
 createActionMenu([{ name, description?, danger?, action }], { title? })   // "⋯" button, opens its items via MenuManager
 deselectAllTabs({ element, isParent, condition }) / selectTab({ element, tabAction, isParent })
+applyTreeDepth(root)              // [data-depth] -> CSS variable --depth, for indentation of any depth
 addWheelScrollX(element)          // mouse wheel scrolls a tab bar sideways
 addCheckboxEventListener / removeCheckboxEventListener / isCheckedBoxActive / toggleCheckBox / setCheckBox / setCheckboxDisabled
 addTabIndenting(input) / addLineBreakIndenting(input)

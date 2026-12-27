@@ -98,6 +98,8 @@
 - Clicking a search result in an HTML export now scrolls to the found text instead of only opening the page
 - The sidebar width of the doc theme now sets the width of the whole sidebar in exported documents
 - Applying changes in the property window of a table or code block in the doc editor no longer makes the editor jump to another scroll position
+- Deeply nested entries are now indented correctly in the doc editor sidebar and in the navigation of an HTML export
+- A long entry path in the navigation bar no longer pushes the buttons on the right out of the window
 
 ### Technical Changes
 - Project schema changed: `PROJECT_SCHEMA_VERSION` 4 -> 5, `themes`, `languages` and `languagesStyles` are stored in their own envelope (`theme` / `language` / `highlightStyle`), `docforge.config.json` is a `project` envelope; tags: `settings.tags` (`{ id, name, color, description }`) and per entry `tagExpression`, `inheritTags`, `propagateTags`; `assets` (`@data/AssetManager.js`); `updatedAt` per entry (set by `notifyProjectChange()`, in the frontmatter of folder projects)

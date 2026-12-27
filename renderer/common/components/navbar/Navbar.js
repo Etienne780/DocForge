@@ -3,6 +3,7 @@ import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { getOpenProject, getActiveTab, getNodePath, findNode, hasUnsavedChanges } from '@data/ProjectManager.js';
 import { escapeHTML } from '@common/Common.js';
+import { addWheelScrollX } from '@common/UIUtils.js';
 import { getEditorBackRoute } from '@common/EditorLeaveGuard.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -30,14 +31,7 @@ export default class Navbar extends Component {
   }
 
   _setupElementEvents() {
-    const navbar = this.element('navbar');
-    navbar.addEventListener('wheel', (e) => {
-      if (e.deltaY === 0)
-        return;
-
-      e.preventDefault(); // prevent vertical scroll
-      navbar.scrollBy({ left: e.deltaY, behavior: 'smooth' });
-    }, { passive: false });
+    addWheelScrollX(this.element('navbar'));
   }
 
   // ─── Segment builders ─────────────────────────────────────────────────────
@@ -98,6 +92,12 @@ export default class Navbar extends Component {
 
     this._bindSegmentClicks(navbar);
     this._renderActions(this._actions.filter(a => a.view === view));
+
+    // another path: show its end, the current entry
+    const pathKey = JSON.stringify([view, segments.map(seg => seg.nodeId ?? seg.label)]);
+    if (pathKey !== this._pathKey)
+      navbar.scrollLeft = navbar.scrollWidth;
+    this._pathKey = pathKey;
   }
 
   _renderSegment(seg, isCurrent) {

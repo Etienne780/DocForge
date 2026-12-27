@@ -16,11 +16,14 @@
   gap: 0;
   height: 100%;
   padding: 0 var(--spacing-s);
-  min-width: 250px;
+  min-width: 0; /* a long path scrolls instead of pushing the actions out */
   font-size: var(--font-size-s);
-  flex-shrink: 0;
   overflow-y: hidden;
   overflow-x: auto;
+}
+
+.app__navbar::-webkit-scrollbar {
+  height: calc(var(--scrollbar-size) / 2);
 }
 
 .app__navbar_placeholder {

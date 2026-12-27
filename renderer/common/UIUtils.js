@@ -191,6 +191,11 @@ export function selectTab({ element = null, tabAction, isParent = false }) {
   });
 }
 
+/** Gives every [data-depth] element its depth as CSS variable --depth (the CSP blocks style attributes in HTML). */
+export function applyTreeDepth(root) {
+  root.querySelectorAll('[data-depth]').forEach(el => el.style.setProperty('--depth', el.dataset.depth));
+}
+
 /** Lets the mouse wheel scroll a tab bar sideways. */
 export function addWheelScrollX(element) {
   element.addEventListener('wheel', event => {

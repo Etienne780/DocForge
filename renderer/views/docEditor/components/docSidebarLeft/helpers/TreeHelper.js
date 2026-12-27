@@ -44,7 +44,7 @@ export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, p
  *
  * Note: children are rendered as flat siblings after their parent's own
  * row, not nested inside a wrapper element - indentation is purely visual
- * (via depthClass / padding). The drag & drop layer does not rely on DOM
+ * (data-depth, applyTreeDepth()). The drag & drop layer does not rely on DOM
  * nesting for anything; it works off node ids and the pointer position
  * over a row, which is why this flat markup is fine as-is.
  *
@@ -82,11 +82,11 @@ function renderNode(node, depth, options, exportContext, ancestors) {
   const title = exportContext.embedded ? t('sidebar.mergedTitle', { name: node.name }) : node.name;
 
   const displayName = escapeHTML(node.name);
-  const depthClass = `project-manager-tree-node--depth-${Math.min(depth, 10)}`;
 
   let html = `
     <div
-      class="project-manager-tree-node-element project-manager-tree-node${rootClass}${activeClass}${sectionClass}${excludedClass}${cutClass}${tagClass} ${depthClass}"${tagAttribute}
+      class="project-manager-tree-node-element project-manager-tree-node${rootClass}${activeClass}${sectionClass}${excludedClass}${cutClass}${tagClass}"${tagAttribute}
+      data-depth="${depth}"
       draggable="true"
       data-node-id="${node.id}"
       data-action="select"

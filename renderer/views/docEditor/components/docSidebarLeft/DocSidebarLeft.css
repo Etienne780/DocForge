@@ -96,7 +96,6 @@
 
 .project-manager-tree-node-element {
   color: var(--text-primary);
-  padding-left: var(--indent, var(--spacing-xs));
 }
 
 .project-manager-tree-node-placeholder {
@@ -218,18 +217,10 @@
   line-height: 1.5;
 }
 
-.project-manager-tree-node-element { padding-left: 8px; }
-
-.project-manager-tree-node--depth-1  { padding-left: calc(8px + var(--tree-indenting)); }
-.project-manager-tree-node--depth-2  { padding-left: calc(8px + var(--tree-indenting) * 2); }
-.project-manager-tree-node--depth-3  { padding-left: calc(8px + var(--tree-indenting) * 3); }
-.project-manager-tree-node--depth-4  { padding-left: calc(8px + var(--tree-indenting) * 4); }
-.project-manager-tree-node--depth-5  { padding-left: calc(8px + var(--tree-indenting) * 5); }
-.project-manager-tree-node--depth-6  { padding-left: calc(8px + var(--tree-indenting) * 6); }
-.project-manager-tree-node--depth-7  { padding-left: calc(8px + var(--tree-indenting) * 7); }
-.project-manager-tree-node--depth-8  { padding-left: calc(8px + var(--tree-indenting) * 8); }
-.project-manager-tree-node--depth-9  { padding-left: calc(8px + var(--tree-indenting) * 9); }
-.project-manager-tree-node--depth-10 { padding-left: calc(8px + var(--tree-indenting) * 10); }
+/* --depth: applyTreeDepth(); every name keeps 120px, deeper rows are flat until the sidebar is wider */
+.project-manager-tree-node-element {
+  padding-left: max(var(--spacing-xs), min(var(--spacing-xs) + var(--tree-indenting) * var(--depth, 0), 100% - 120px));
+}
 
 /* ── Node types ──────────────────────────────────────────────── */
 

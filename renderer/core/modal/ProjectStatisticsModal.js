@@ -2,12 +2,11 @@ import { buildDoneModal, openModal, closeModal, isModalOpen } from '@core/ModalB
 import { eventBus } from '@core/EventBus.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { getProjectStatistics } from '@data/ProjectStatistics.js';
+import { applyTreeDepth } from '@common/UIUtils.js';
 import { escapeHTML, formatTimeString } from '@common/Common.js';
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
 
 const tx = key => escapeHTML(t(`projectModals.statistics.${key}`));
-
-const MAX_INDENT = 6;
 
 /** Columns; `compare` sorts the entries of all tabs, null: tree order grouped by tab. */
 const COLUMNS = [
@@ -40,6 +39,7 @@ export function buildProjectStatisticsModal() {
     }
     const scrollTop = container.querySelector('.project-statistics__table')?.scrollTop ?? 0;
     container.innerHTML = _buildHTML(getProjectStatistics(project), sortId, collapsedTabs);
+    applyTreeDepth(container);
     container.querySelector('.project-statistics__table').scrollTop = scrollTop;
   };
 
@@ -137,11 +137,10 @@ function _rowsHTML(tabs, sortId, collapsedTabs) {
 }
 
 function _entryHTML(entry) {
-  const indent = Math.min(entry.depth, MAX_INDENT);
   const tab = entry.tabName !== undefined ? `<span class="project-statistics__tab">${escapeHTML(entry.tabName)}</span>` : '';
   return `
     <button class="project-statistics__row project-statistics__row--entry" data-open-node="${escapeHTML(entry.id)}">
-      <span class="project-statistics__name project-statistics__name--depth-${indent}">${escapeHTML(entry.name)}${tab}</span>
+      <span class="project-statistics__name" data-depth="${entry.depth}">${escapeHTML(entry.name)}${tab}</span>
       ${_valuesHTML(entry)}
     </button>`;
 }
