@@ -20,7 +20,7 @@ import { buildAssetEmbed, findAsset } from '@data/AssetManager.js';
 import { setAssetFileHandler } from '@core/FileImportManager.js';
 import { openAssetTextModal } from './helpers/AssetTextModal.js';
 import { openDiagramDownloadMenu } from './helpers/DiagramDownload.js';
-import { debounce, setIframeContent, getProjectTabSize, escapeHTML } from '@common/Common.js'
+import { debounce, setIframeContent, getProjectTabSize, escapeHTML, countWords } from '@common/Common.js'
 import { addTabIndenting, addLineBreakIndenting } from '@common/UIUtils.js';
 import { closeMenu } from '@common/MenuManager.js';
 import {
@@ -941,9 +941,8 @@ export default class DocEditorArea extends Component {
   }
 
   _updateStats(markdown) {
-    const words = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
     eventBus.emit('editor:stats-updated', {
-      wordCount: words,
+      wordCount: countWords(markdown),
       charCount: markdown.length,
     });
   }

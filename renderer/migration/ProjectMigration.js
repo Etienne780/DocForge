@@ -6,7 +6,7 @@ import {
   createProjectSession,
   createNode
 } from '@data/ProjectManager.js';
-import { normalizeNodeType, normalizeNodeMergeMode } from '@data/NodeTypes.js';
+import { normalizeNodeType, normalizeNodeMergeMode, normalizeNodeUpdatedAt } from '@data/NodeTypes.js';
 import { normalizeNodeTagFields, normalizeTagList } from '@data/TagManager.js';
 import { removeUnknownProperties, normalizeLineEndings, normalizeTabSize, DEFAULT_TAB_SIZE } from '@common/Common.js';
 import { migrateTheme } from './ThemeMigration.js';
@@ -201,6 +201,7 @@ export function migrateNode(node) {
     type: normalizeNodeType(node.type),
     mergeDescendants: normalizeNodeMergeMode(node.mergeDescendants),
     ...normalizeNodeTagFields(node),
+    updatedAt: normalizeNodeUpdatedAt(node.updatedAt),
     children: Array.isArray(node.children)
       ? node.children.map(child => migrateNode(child))
       : []

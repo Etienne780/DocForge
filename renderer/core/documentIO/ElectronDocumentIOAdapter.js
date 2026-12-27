@@ -101,7 +101,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   //     project: { name, settings, tabs: [{ id, name, folderName, nodes: [{id,name,fileName,children}] }] },
   //     themes:    [wrapEntity('theme', ...), ...],     (as stored, migrated by migrateProject)
   //     languages: [wrapEntity('language', ...), ...],
-  //     __nodeContents: { [folderName]: { [fileName]: { name, content, id } } }
+  //     __nodeContents: { [folderName]: { [fileName]: { name, content, id, updatedAt } } }
   //     __assetFiles: [name, ...]   (files in assets/, read lazily by AssetManager)
   //   }
   //
@@ -220,7 +220,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
 
   /**
    * Reads every tab folder present under `tabs/` and returns a flat
-   * { [folderName]: { [fileName]: { name, content, id } } } map. `folderName`
+   * { [folderName]: { [fileName]: { name, content, id, updatedAt } } } map. `folderName`
    * is used as the tab name by the caller when it doesn't match any tab
    * already known from the config file - that's how a manually created
    * folder becomes a new tab.
@@ -256,7 +256,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
         const { frontmatter, content } = _splitFrontmatter(normalizeLineEndings(fileResult.data));
         const id = frontmatter.id || generateNodeId();
         const name = frontmatter.name || fileName;
-        tabNodeContents[fileName] = { name, content: fromFolderAssetLinks(content), id };
+        tabNodeContents[fileName] = { name, content: fromFolderAssetLinks(content), id, updatedAt: frontmatter.updatedAt ?? null };
       }
 
       nodeContents[entry.name] = tabNodeContents;
@@ -464,9 +464,9 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
       const tabNodeContents = nodeContentsByTab[tab.folderName] ?? {};
       const currentFileNames = new Set(Object.keys(tabNodeContents));
 
-      for (const [fileName, { name, content, id }] of Object.entries(tabNodeContents)) {
+      for (const [fileName, { name, content, id, updatedAt }] of Object.entries(tabNodeContents)) {
         const filePath = await window.electronAPI.joinPath(tabDirPath, `${fileName}.md`);
-        const written = (await window.electronAPI.writeFile(filePath, _buildFrontmatter(id, name, toFolderAssetLinks(content)))).ok;
+        const written = (await window.electronAPI.writeFile(filePath, _buildFrontmatter({ id, name, updatedAt }, toFolderAssetLinks(content)))).ok;
         allOk = allOk && written;
       }
 
@@ -566,10 +566,12 @@ function _asEnvelope(raw, kind) {
 // Node files store `id` and `name` in a small YAML-ish frontmatter block so
 // a node's identity/display name survives even when it isn't referenced by
 // the config file's node tree (see the orphan-node handling in
-// DocumentManager._reconcileFolderProject).
+// DocumentManager._reconcileFolderProject). `updatedAt` (last change of the content,
+// ISO time) is left out while it is unknown.
 
-function _buildFrontmatter(id, name, content) {
-  return `---\nid: ${id}\nname: ${_escapeFrontmatterValue(name)}\n---\n\n${content}`;
+function _buildFrontmatter({ id, name, updatedAt }, content) {
+  const changed = updatedAt ? `\nupdatedAt: ${new Date(updatedAt).toISOString()}` : '';
+  return `---\nid: ${id}\nname: ${_escapeFrontmatterValue(name)}${changed}\n---\n\n${content}`;
 }
 
 function _escapeFrontmatterValue(value) {

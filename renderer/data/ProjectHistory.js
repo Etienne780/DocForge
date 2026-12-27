@@ -574,8 +574,8 @@ export function describeChange(a, b) {
       renamed.push(id);
     if (before.node.content !== after.node.content)
       edited.push(id);
-    const { content: _c1, children: _k1, name: _n1, ...restA } = before.node;
-    const { content: _c2, children: _k2, name: _n2, ...restB } = after.node;
+    const { content: _c1, children: _k1, name: _n1, updatedAt: _u1, ...restA } = before.node;
+    const { content: _c2, children: _k2, name: _n2, updatedAt: _u2, ...restB } = after.node;
     if (!_same(restA, restB))
       retyped.push(id);
   }

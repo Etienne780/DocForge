@@ -192,12 +192,13 @@ They must be unique in the project.`;
 function _buildEntryFiles() {
   return `## Entry files
 
-Every entry file starts with a frontmatter block that holds its id and name, followed by the content:
+Every entry file starts with a frontmatter block that holds its id, name and last change, followed by the content:
 
 \`\`\`md
 ---
 id: node_lf3k2def4
 name: Getting started
+updatedAt: 2026-01-31T09:30:00.000Z
 ---
 
 # Getting started
@@ -207,6 +208,7 @@ Content in Markdown…
 
 - \`id\` must be the same as the \`id\` of the entry in the config. Without an id, ${APP_NAME} assigns a new one.
 - \`name\` is the display name and wins over the name in the config. Keep it on one line.
+- \`updatedAt\` (optional) is the time of the last content change (ISO 8601).
 - Everything after the frontmatter is the entry content.
 - Entries in the config without a file are kept as empty entries.
 - Files that are not in the config are added at the end of their tab (top level).
@@ -894,7 +896,8 @@ function _buildRecipes() {
 ${APP_NAME} reloads the project when files change while it is open. Unsaved changes in ${APP_NAME}
 overwrite the files on the next save, so make external changes while the project is saved.
 
-- **Edit content:** change the Markdown below the frontmatter. Keep the frontmatter as it is.
+- **Edit content:** change the Markdown below the frontmatter. In the frontmatter only set
+  \`updatedAt\` to the current time, or remove that line if you don't know the time.
 - **Add an entry at the end of a tab:** create \`${PROJECT_TABS_DIR}/<tab folder>/<Name>.md\` with a frontmatter
   that only has \`name\` (or none). ${APP_NAME} adds it and assigns an id.
 - **Add an entry at a specific position or as a child:** create the file with a new unique id in the

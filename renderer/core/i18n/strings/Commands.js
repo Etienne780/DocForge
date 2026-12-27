@@ -219,6 +219,11 @@ export default {
       de: 'Projekt: Assets'
     },
 
+    statistics: {
+      en: 'Project: statistics',
+      de: 'Projekt: Statistik'
+    },
+
     save: {
       en: 'Project: save',
       de: 'Projekt: speichern'

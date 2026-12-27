@@ -19,7 +19,7 @@ import { isPlatformWeb, isDevelopment } from '@core/Platform.js';
 import { openFolder, showInFolder, trashPath, pathExists } from '@core/PlatformFiles.js';
 import { combinePath } from '@core/Path.js';
 import { getPresetDocThemes } from '@data/DocThemeManager.js';
-import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
+import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields, stripUnknownNodeUpdatedAt } from '@data/NodeTypes.js';
 import { normalizeNodeTagFields, stripDefaultNodeTagFields, normalizeTagList, getProjectTags, renameTagInProject, removeTagFromProject } from '@data/TagManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
@@ -95,7 +95,7 @@ export function createProject(name) {
  */ 
 export function createDefaultTab() {
   const nodeName = t('data.project.defaultEntry');
-  return { id: generateTabId(), name: t('data.project.defaultTab'), nodes: [ createNode(nodeName, `# ${nodeName}\n\n`) ] };
+  return { id: generateTabId(), name: t('data.project.defaultTab'), nodes: [ { ...createNode(nodeName, `# ${nodeName}\n\n`), updatedAt: Date.now() } ] };
 }
 
 /**
@@ -131,6 +131,7 @@ export function createNode(name, content = '', children = [], { type, mergeDesce
     type: normalizeNodeType(type),
     mergeDescendants: normalizeNodeMergeMode(mergeDescendants),
     ...normalizeNodeTagFields(tagFields),
+    updatedAt: null, // set by notifyProjectChange
     children,
   };
 }
@@ -363,7 +364,7 @@ export function cleanExportProject(project) {
 }
 
 function _cleanNode(node) {
-  const rest = stripDefaultNodeTagFields(stripUnusedNodeTypeFields(node));
+  const rest = stripUnknownNodeUpdatedAt(stripDefaultNodeTagFields(stripUnusedNodeTypeFields(node)));
 
   return {
     ...rest,
@@ -372,12 +373,12 @@ function _cleanNode(node) {
 }
 
 /**
- * A node with its children as stored, without its files (fileName), e.g. for the clipboard.
+ * A node with its children as stored, without its file (fileName) and last change, e.g. for the clipboard.
  * @param {Object} node
  * @returns {Object}
  */
 export function cleanCopyNode(node) {
-  const { fileName, children, ...rest } = _cleanNode(node);
+  const { fileName, updatedAt, children, ...rest } = _cleanNode(node);
   return { ...rest, children: (node.children ?? []).map(child => cleanCopyNode(child)) };
 }
 
@@ -670,10 +671,12 @@ export function notifyProjectChange(project, mutateFn, extension = null, { track
   const historyStep = trackChange && project === getOpenProject()
     ? prepareHistoryStep(project, extension, history)
     : null;
+  const previousNodes = trackChange ? _snapshotNodeContents(project) : null;
 
   mutateFn(project);
 
   if (trackChange) {
+    _stampChangedNodes(project, previousNodes);
     project.session.version = _nextProjectVersion();
     commitHistoryStep(project, historyStep);
   }
@@ -681,6 +684,25 @@ export function notifyProjectChange(project, mutateFn, extension = null, { track
   session.notify('openProject', { value: project, previousValue: previousProject }, (extension ? extension : ''));
   _emitUnsavedChange(project, wasUnsaved);
   return true;
+}
+
+/** @returns {Map<string, { content: string, updatedAt: number|null }>} by node id */
+function _snapshotNodeContents(project) {
+  const nodes = (project.tabs ?? []).flatMap(tab => flattenNodes(tab.nodes));
+  return new Map(nodes.map(node => [node.id, { content: node.content, updatedAt: node.updatedAt ?? null }]));
+}
+
+/** Sets updatedAt of new entries and of entries with changed content, unless the change set it itself (backup). */
+function _stampChangedNodes(project, previousNodes) {
+  const now = Date.now();
+  for (const node of (project.tabs ?? []).flatMap(tab => flattenNodes(tab.nodes))) {
+    const previous = previousNodes.get(node.id);
+    const changed = previous
+      ? previous.content !== node.content && previous.updatedAt === (node.updatedAt ?? null)
+      : !node.updatedAt;
+    if (changed)
+      node.updatedAt = now;
+  }
 }
 
 // versions are unique (not counted per project), so a state that undo brings back
@@ -931,7 +953,7 @@ export function getPresetAssetPrefix(presetId) {
 
 /**
  * Saves a copy of the project as a user template (state.projectPresets).
- * Everything is kept except ids, paths and session data (see cleanExportProject).
+ * Everything is kept except ids, paths, session data (see cleanExportProject) and the last changes.
  * The asset bytes are stored as blobs (getPresetAssetPrefix).
  * @param {Object} project
  * @param {Object} options
@@ -940,12 +962,15 @@ export function getPresetAssetPrefix(presetId) {
  * @returns {Promise<Object>} the new preset entry
  */
 export async function createProjectPreset(project, { name, description = '' }) {
+  const stored = JSON.parse(JSON.stringify(wrapStoredProject(cleanExportProject(project))));
+  stored.data.tabs.flatMap(tab => flattenNodes(tab.nodes)).forEach(node => delete node.updatedAt);
+
   const preset = {
     id: generateId(),
     name,
     description,
     createdAt: Date.now(),
-    project: JSON.parse(JSON.stringify(wrapStoredProject(cleanExportProject(project)))),
+    project: stored,
   };
 
   await copyAssetsToStorage(project, getPresetAssetPrefix(preset.id));

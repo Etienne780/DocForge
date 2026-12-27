@@ -366,6 +366,7 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `ImportLanguageModal` | `show:modal:importLanguage` | `{ projectId?, data?, filePath? }` | `application-import_language-modal` |
 | `ImportLanguageStyleModal` | `show:modal:importLanguageStyle` | `{ projectId?, langId?, data?, filePath? }` | `application-import_language_style-modal` |
 | `AssetManagerModal` | `show:modal:assetManager` | `{ assetId?, onClose?({ leave }) }` (leave: an entry was opened) | `application-asset_manager-modal` |
+| `ProjectStatisticsModal` | `show:modal:projectStatistics` | `{}` | `application-project_statistics-modal` |
 | `ImportAssetsModal` | `show:modal:importAssets` | `{ items: AssetImportItem[], resolve({ insert } \| null) }` (items changed in place: `previewType`, `lang`) | `application-import_assets-modal` |
 
 The theme/language/style import modals let the user pick the target project (open project + recents,
@@ -475,6 +476,8 @@ notifyProjectChange(project, mutateFn, extension = null, { trackChange = true, h
 // Every tracked change gives project.session.version a new unique number and is an undo
 // step of the open project (see Undo / Redo). Pass trackChange: false for changes the user
 // didn't make (rebuildLinkUsages, lastOpenedAt), they never count as unsaved and can't be undone.
+// Tracked changes set node.updatedAt of new entries and of entries whose content changed
+// (not if the change set updatedAt itself, e.g. restoring a backup).
 // history: { key } - changes with the same key in quick succession are one undo step
 // (DocEditorArea: 'content:<nodeId>' for typing).
 setProjectVersion(project, version)          // used by undo / redo, emits project:unsavedChange
@@ -555,6 +558,8 @@ resolveExportTree(nodes)   // -> { nav, pages, aliases } - what the export shows
 //   aliases: { [nodeId]: { pageId, anchor } }  nodes without an own page -> page (+ section to scroll to)
 getChildExportContext(node, context)   // context of the children ({ embedded, embedAll }), root: ROOT_EXPORT_CONTEXT
 stripUnusedNodeTypeFields(node)         // drops mergeDescendants unless merged - used by cleanSaveProject/cleanExportProject and the folder config
+normalizeNodeUpdatedAt(value)           // ms or ISO string -> ms | null
+stripUnknownNodeUpdatedAt(node)         // drops updatedAt while it is null, for saving
 getNodeExportRole(path)                // -> { type, embedded, mergedInto } for the last node of getNodePath()
 ```
 
@@ -833,6 +838,14 @@ cache.isMissing(id)                         // loaded already and not found
 await cache.load(id, priority = needed)     // -> { url, blob } | null; raises the priority of a queued load
 cache.prioritize(ids, priority = entry) / cache.preloadAll() / cache.invalidate(id) / cache.dispose()
 answerAssetRequest(event, project)          // 'assets:pending' of a preview iframe -> true if it was one (§14 Embeds)
+```
+
+### Statistics (`@data/ProjectStatistics.js`)
+
+```js
+getProjectStatistics(project)
+// -> { words, entryCount, updatedAt, tabs: [{ id, name, words, updatedAt, entries: [{ id, name, depth, words, updatedAt }] }] }
+// entries in tree order, words without child entries; updatedAt: newest known one, null = unknown
 ```
 
 ### Undo / Redo (`@data/ProjectHistory.js`)
@@ -1328,7 +1341,7 @@ an image / text preview; code files without a registered MIME type are detected 
 is the one extension helper, `getMimeTypeByFileName(name)` / `getExtensionByMimeType(mime)` map between both.
 
 Small helpers in `@common/Common.js`: `clamp(value, min, max)` (min wins if min > max),
-`toHexColor(r, g, b, a?)` ('#rrggbb', alpha only below 1). `escapeHTML` / `escapeRegex` live in the
+`toHexColor(r, g, b, a?)` ('#rrggbb', alpha only below 1). `escapeHTML` / `escapeRegex` / `countWords` live in the
 dependency-free `@common/StringUtils.js` (re-exported by Common.js; import from there in I18n, workers).
 
 ### Other singletons
@@ -3151,6 +3164,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
   inheritTags:   true,           // also needs the parent's condition
   propagateTags: true,           // children may inherit this condition
   // the three tag fields are only saved when not default
+  updatedAt: 1767261600000,      // last change of the content (ms), null = unknown (not saved); see notifyProjectChange()
   children: [ /* Node, ... */ ],
 }
 ```
@@ -3326,12 +3340,13 @@ their names, made filesystem-safe with `uniqueSlug()` (collisions become
       <node fileName>.md     flat, one file per node regardless of tree depth
 ```
 
-Node files carry `id` and `name` in frontmatter:
+Node files carry `id`, `name` and `updatedAt` (ISO time, left out while unknown, not in the config) in frontmatter:
 
 ```md
 ---
 id: node_lf3k2def4
 name: display
+updatedAt: 2026-01-01T10:00:00.000Z
 ---
 
 # display

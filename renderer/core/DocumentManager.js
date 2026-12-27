@@ -20,7 +20,7 @@ import { watcherAPI } from '@core/PlatformFiles.js';
 import { ElectronDocumentIOAdapter } from '@core/documentIO/ElectronDocumentIOAdapter.js';
 import { WebDocumentIOAdapter } from '@core/documentIO/WebDocumentIOAdapter.js';
 import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId, getOpenProject } from '@data/ProjectManager.js';
-import { stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
+import { stripUnusedNodeTypeFields, normalizeNodeUpdatedAt } from '@data/NodeTypes.js';
 import { stripDefaultNodeTagFields } from '@data/TagManager.js';
 import { buildFormatGuide, isFormatGuideEnabled } from '@common/FormatGuideBuilder.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
@@ -406,6 +406,7 @@ async function _absorbNewDiskContent(project) {
       name: file.name,
       fileName,
       content: file.content ?? '',
+      updatedAt: normalizeNodeUpdatedAt(file.updatedAt),
       children: [],
     }));
 
@@ -431,6 +432,7 @@ async function _absorbNewDiskContent(project) {
         name: file.name,
         fileName,
         content: file.content ?? '',
+        updatedAt: normalizeNodeUpdatedAt(file.updatedAt),
         children: [],
       });
     }
@@ -565,7 +567,7 @@ export function serializeProject(project, kind) {
   const stripContent = (nodes, tabFolderName, usedNodeNames) => (nodes ?? []).map(node => {
     const fileName = uniqueSlug(node.name, usedNodeNames);
     node.fileName = fileName;
-    nodeContents[tabFolderName][fileName] = { id: node.id, name: node.name, content: node.content ?? '' };
+    nodeContents[tabFolderName][fileName] = { id: node.id, name: node.name, content: node.content ?? '', updatedAt: node.updatedAt ?? null };
     const { type, mergeDescendants } = stripUnusedNodeTypeFields(node);
     const { tagExpression, inheritTags, propagateTags } = stripDefaultNodeTagFields(node);
     return {
@@ -703,6 +705,7 @@ function _reconcileFolderProject(parsed) {
         tagExpression: node.tagExpression,
         inheritTags: node.inheritTags,
         propagateTags: node.propagateTags,
+        updatedAt: file?.updatedAt,
         children: mergeTree(node.children),
       };
     });
@@ -718,6 +721,7 @@ function _reconcileFolderProject(parsed) {
         name: file.name,
         fileName,
         content: file.content,
+        updatedAt: file.updatedAt,
         children: [],
       });
     }

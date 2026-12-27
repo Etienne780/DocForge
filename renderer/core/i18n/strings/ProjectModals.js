@@ -391,4 +391,44 @@ export default {
       de: 'Vorlage \'{name}\' erstellt.'
     },
   },
+
+  statistics: {
+
+    title: {
+      en: 'Statistics',
+      de: 'Statistik'
+    },
+
+    entry: {
+      en: 'Entry',
+      de: 'Eintrag'
+    },
+
+    words: {
+      en: 'Words',
+      de: 'Wörter'
+    },
+
+    lastChanged: {
+      en: 'Last changed',
+      de: 'Zuletzt geändert'
+    },
+
+    entries: {
+      en: 'Entries',
+      de: 'Einträge'
+    },
+
+    entryCount: {
+      vars: ['count'],
+      plural: 'count',
+      en: { one: '{count} entry', other: '{count} entries' },
+      de: { one: '{count} Eintrag', other: '{count} Einträge' }
+    },
+
+    empty: {
+      en: 'This project has no entries.',
+      de: 'Dieses Projekt hat keine Einträge.'
+    },
+  },
 };

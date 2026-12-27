@@ -205,6 +205,16 @@ export default {
       en: 'Images and other files of the project: rename, replace, delete',
       de: 'Bilder und andere Dateien des Projekts: umbenennen, ersetzen, löschen'
     },
+
+    statistics: {
+      en: 'Statistics',
+      de: 'Statistik'
+    },
+
+    statisticsDescription: {
+      en: 'Words and last change of every entry and tab',
+      de: 'Wörter und letzte Änderung jedes Eintrags und Tabs'
+    },
   },
 
   help: {

@@ -144,6 +144,13 @@ export const EDIT_DROP_DOWN_ITEMS = [
     views: ['docEditor'],
     action: (view) => { eventBus.emit('show:modal:assetManager'); },
   },
+  {
+    name: tr('edit.statistics'),
+    description: tr('edit.statisticsDescription'),
+    platform: 'any',
+    views: ['docEditor'],
+    action: (view) => { eventBus.emit('show:modal:projectStatistics'); },
+  },
 ];
 
 export const HELP_DROP_DOWN_ITEMS = [
