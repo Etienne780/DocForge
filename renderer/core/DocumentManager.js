@@ -477,6 +477,38 @@ function _collectFileNames(nodes) {
   return (nodes ?? []).flatMap(node => [node.fileName ?? node.name, ..._collectFileNames(node.children)]);
 }
 
+/**
+ * The tabs of the config by their folder. A tab without a folder takes the unknown folder with
+ * most of its files (renamed outside the app), including the new name.
+ * @param {Object[]} configTabs
+ * @param {Object} nodeContentsByFolder
+ * @returns {Map<string, Object>}
+ */
+function _matchTabFolders(configTabs, nodeContentsByFolder) {
+  const folderOf = tab => tab.folderName ?? tab.name;
+  const known = new Set(configTabs.map(folderOf));
+  const free = new Set(Object.keys(nodeContentsByFolder).filter(folderName => !known.has(folderName)));
+
+  return new Map(configTabs.map(tab => {
+    if (nodeContentsByFolder[folderOf(tab)])
+      return [folderOf(tab), tab];
+
+    const ids = new Set(_collectNodeIds(tab.nodes));
+    let folderName = null;
+    let most = 0;
+    for (const candidate of free) {
+      const count = Object.values(nodeContentsByFolder[candidate]).filter(file => ids.has(file.id)).length;
+      if (count > most)
+        [folderName, most] = [candidate, count];
+    }
+    if (!folderName)
+      return [folderOf(tab), tab];
+
+    free.delete(folderName);
+    return [folderName, { ...tab, name: folderName, folderName }];
+  }));
+}
+
 function _collectNodeIds(nodes) {
   return (nodes ?? []).flatMap(node => [node.id, ..._collectNodeIds(node.children)]);
 }
@@ -690,7 +722,8 @@ function _deserializeProject(parsed, kind) {
  *   frontmatter id, e.g. hand-created on disk) get a freshly generated one,
  *   and copies of another file (its id is already in use)
  * - a node whose file is missing takes the unreferenced file of its tab with
- *   the same id (renamed outside the app)
+ *   the same id (renamed outside the app); if that file is in another tab, the
+ *   node moves there
  * - any tab folder that exists on disk but isn't in the config file's tab
  *   list becomes a new tab (folder name used as name, fresh id generated)
  * - `themes` / `languages` are taken as-is from their own files, never from
@@ -712,9 +745,7 @@ function _deserializeProject(parsed, kind) {
 function _reconcileFolderProject(parsed) {
   const nodeContentsByFolder = parsed.__nodeContents ?? {};
   const configTabs = parsed.project.tabs ?? [];
-  const configTabsByFolder = new Map(
-    configTabs.map(tab => [tab.folderName ?? tab.name, tab])
-  );
+  const configTabsByFolder = _matchTabFolders(configTabs, nodeContentsByFolder);
 
   // Every folder found on disk (incl. ones the config file doesn't know
   // about yet) drives the tab list - not just what's listed in the config.
@@ -722,13 +753,19 @@ function _reconcileFolderProject(parsed) {
 
   const usedIds = new Set();
 
+  const newFileIds = new Set([...allFolderNames].flatMap(folderName => {
+    const known = new Set(_collectFileNames(configTabsByFolder.get(folderName)?.nodes));
+    return Object.entries(nodeContentsByFolder[folderName] ?? {}).filter(([fileName]) => !known.has(fileName)).map(([, file]) => file.id);
+  }));
+  const movedNodes = new Map(); // node ID -> config node whose file is in another tab folder now
+
   const tabs = Array.from(allFolderNames).map(folderName => {
     const configTab = configTabsByFolder.get(folderName);
     const folderContents = nodeContentsByFolder[folderName] ?? {};
 
     const usedFileNames = new Set(_collectFileNames(configTab?.nodes));
     const newFileNames = Object.keys(folderContents).filter(fileName => !usedFileNames.has(fileName));
-    const mergeTree = (nodes) => (nodes ?? []).map(node => {
+    const mergeTree = (nodes) => (nodes ?? []).flatMap(node => {
       let fileName = node.fileName ?? node.name;
       let file = folderContents[fileName];
       const renamed = file ? undefined : newFileNames.find(name => folderContents[name].id === node.id && !usedFileNames.has(name));
@@ -737,9 +774,19 @@ function _reconcileFolderProject(parsed) {
         file = { ...folderContents[renamed], name: _nameFromFile(renamed, folderContents[renamed]) };
         usedFileNames.add(renamed);
       }
+
+      const isMoved = !file && newFileIds.has(node.id);
+      if (isMoved)
+        movedNodes.set(node.id, node);
       // older versions could save the same ID twice
-      const id = usedIds.has(node.id) ? generateNodeId() : node.id;
+      const id = isMoved || usedIds.has(node.id) ? generateNodeId() : node.id;
       usedIds.add(id);
+
+      const children = mergeTree(node.children);
+      // stays (empty) only as the parent of the entries that are still here
+      if (isMoved && !children.length)
+        return [];
+
       return {
         id,
         name: file?.name ?? node.name,
@@ -751,7 +798,7 @@ function _reconcileFolderProject(parsed) {
         inheritTags: node.inheritTags,
         propagateTags: node.propagateTags,
         updatedAt: file?.updatedAt,
-        children: mergeTree(node.children),
+        children,
       };
     });
 
@@ -767,8 +814,11 @@ function _reconcileFolderProject(parsed) {
   // Node files not referenced anywhere in the tree -> flat at the tab root. After all
   // trees, so that a copy in an earlier tab doesn't take the ID of its original.
   for (const tab of tabs) {
-    for (const fileName of tab.newFileNames)
-      tab.nodes.push(_createNodeFromFile(fileName, nodeContentsByFolder[tab.folderName][fileName], usedIds));
+    for (const fileName of tab.newFileNames) {
+      const node = _createNodeFromFile(fileName, nodeContentsByFolder[tab.folderName][fileName], usedIds);
+      const { type, mergeDescendants, tagExpression, inheritTags, propagateTags } = movedNodes.get(node.id) ?? {};
+      tab.nodes.push({ ...node, type, mergeDescendants, tagExpression, inheritTags, propagateTags });
+    }
     delete tab.newFileNames;
   }
 

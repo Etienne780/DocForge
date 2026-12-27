@@ -920,7 +920,8 @@ Zoom shortcuts (`InitHotkeys.js`, global): `zoomIn` (`Ctrl++`, combo `ctrl+plus`
 `plus` in combos because `+` separates the parts), `zoomInAlt` (`Ctrl+=`), `zoomOut` (`Ctrl+-`), `zoomReset`
 (no key). They call `zoomWindow(step)` (`@core/Platform.js` -> `electronAPI.zoom`); in the web version they
 return false and the browser zooms. The main process handles no keys itself: `main/window/SetupAppMenu.js`
-sets Electron's default menu without the zoom items, whose accelerators would react to unhandled keys.
+sets Electron's default menu without the zoom items, whose accelerators would react to unhandled keys,
+and without the reload items, which would not ask about unsaved changes (`Ctrl+R` / `Ctrl+Shift+R`: `InitStorage.js`).
 
 Shortcuts (`InitHotkeys.js`, global): `Edit:undo` (`Ctrl+Z`), `Edit:redo` (`Ctrl+Y`), `Edit:redoAlt`
 (`Ctrl+Shift+Z`). They do nothing (browser undo) while a text field has the focus (`input` text types,
@@ -3369,7 +3370,8 @@ updatedAt: 2026-01-01T10:00:00.000Z
 - The config file only supplies the hierarchy and display names. Node files are matched to it by `folderName`/`fileName`, not by ID.
 - A `.md` file that isn't referenced in the tab's tree is appended at the tab's root. Its ID comes from the frontmatter if present, and a new one is generated otherwise.
   If that ID is already in use (file or tab folder copied outside the app), it gets a new ID and is named after the file.
-- A node whose file is missing takes the unreferenced file of its tab with the same ID (renamed outside the app), including the new name.
+- A node whose file is missing takes the unreferenced file of its tab with the same ID (renamed outside the app), including the new name. If that file is in another tab folder, the node moves there with its ID, type and tags; it only stays as an empty node with a new ID while it still has children in the old tab.
+- A tab whose folder is missing takes the unknown folder with most of its files (renamed outside the app), including the new name.
 - Files that can't be read (e.g. invalid JSON after a Git conflict) are skipped and listed in `__unreadableFiles`; `openDocument()` shows them in a toast. A broken config file still fails the whole load. A BOM is ignored.
 - An unknown subfolder of `tabs/` becomes a new tab named after the folder.
 - Every `*.dftheme` / `*.dflang` file is loaded in full. The filename doesn't matter because the ID is stored inside the file.
