@@ -3,6 +3,7 @@ import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js
 import { DragDropHelper } from '@common/DragDropHelper.js';
 import { escapeHTML } from '@common/Common.js'
 import { startInlineRename } from '@common/InlineRename.js';
+import { getGripIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
 export class TabManager {
@@ -52,7 +53,7 @@ export class TabManager {
       return `
         <div class="project-manager-tab-element${active ? ' project-manager-tab-element--active' : ''}"
              draggable="true" data-tab-id="${tab.id}">
-          <div class="project-manager-tab-element__Drag${active ? ' project-manager-tab-element__Drag--active' : ''}">||</div>
+          <div class="project-manager-tab-element__Drag${active ? ' project-manager-tab-element__Drag--active' : ''}" title="${escapeHTML(t('sidebar.drag'))}"><span class="drag-grip" aria-hidden="true">${getGripIcon()}</span></div>
           <span class="project-manager-tab-element__name">${escapeHTML(tab.name)}</span>
           <div class="project-manager-tab-element__actions">
             <button class="action-button action-button--danger"

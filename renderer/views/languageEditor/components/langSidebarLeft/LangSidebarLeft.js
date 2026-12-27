@@ -257,7 +257,7 @@ export default class LangSidebarLeft extends Component {
       <div class="lang-tree__row lang-tree__row--rule ${selected ? 'is-selected' : ''} ${isCut ? 'is-cut' : ''}" draggable="true"
            role="treeitem" aria-selected="${selected}" tabindex="${selected ? 0 : -1}"
            data-row-id="rule:${escapeHTML(state.id)}:${escapeHTML(rule.id)}" data-state-id="${escapeHTML(state.id)}" data-rule-id="${escapeHTML(rule.id)}">
-        <span class="lang-tree__grip" title="${tx('drag')}" aria-hidden="true">${getGripIcon()}</span>
+        <span class="drag-grip lang-tree__grip" title="${tx('drag')}" aria-hidden="true">${getGripIcon()}</span>
         <span class="lang-badge lang-badge--${badge.modifier}" title="${escapeHTML(badge.title)}">${escapeHTML(badge.text)}</span>
         <span class="lang-tree__name">${this._highlight(rule.name)}</span>
         ${this._hitsHTML(rule)}

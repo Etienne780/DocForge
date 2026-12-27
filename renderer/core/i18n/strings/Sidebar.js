@@ -250,6 +250,11 @@ export default {
     de: 'Verschieben'
   },
 
+  drag: {
+    en: 'Drag to move',
+    de: 'Ziehen zum Verschieben'
+  },
+
   createTabTitle: {
     en: 'Create Tab',
     de: 'Tab erstellen'

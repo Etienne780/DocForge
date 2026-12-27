@@ -67,6 +67,7 @@
 }
 
 .project-manager-tab-element__Drag {
+  display: flex;
   padding: var(--spacing-xs); 
   margin-right: var(--spacing-xs); 
   border-right: 2px solid var(--border-color);

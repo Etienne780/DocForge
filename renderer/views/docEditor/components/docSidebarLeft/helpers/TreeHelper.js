@@ -2,7 +2,7 @@ import { DragDropHelper } from '@common/DragDropHelper.js';
 import { escapeHTML } from '@common/Common.js'
 import { nodeMatchesSearch } from '@data/ProjectManager.js';
 import { NODE_TYPE, NODE_TYPE_INFO, ROOT_EXPORT_CONTEXT, getNodeType, getChildExportContext } from '@data/NodeTypes.js';
-import { getFolderIcon, getMergedPageIcon, getSettingsIcon, getTagIcon } from '@ui/Icon.js';
+import { getFolderIcon, getGripIcon, getMergedPageIcon, getSettingsIcon, getTagIcon } from '@ui/Icon.js';
 import { normalizeNodeTagFields, isNodeIncluded, getShownTagExpression } from '@data/TagManager.js';
 import { getEntryGitStatus } from '@data/GitStatus.js';
 import { parseTagExpression } from '@core/tags/TagExpression.js';
@@ -94,6 +94,7 @@ function renderNode(node, depth, options, exportContext, ancestors) {
       title="${escapeHTML(title)}"
     >
       ${tagBar}
+      <span class="drag-grip project-manager-tree-node__grip" title="${tx('drag')}" aria-hidden="true">${getGripIcon()}</span>
       <span class="${toggleClass}" data-node-id="${node.id}" data-action="toggle">${toggleChar}</span>
       ${typeIcon}
       ${tagsIcon}

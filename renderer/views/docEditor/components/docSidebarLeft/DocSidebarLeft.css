@@ -142,6 +142,17 @@
   min-width: 0; 
 }
 
+/* at the left edge of every row, right of the tag bar */
+.project-manager-tree-node__grip {
+  position: absolute;
+  left: var(--spacing-xxxs);
+  opacity: 0;
+}
+
+.project-manager-tree-node:hover .project-manager-tree-node__grip {
+  opacity: 0.7;
+}
+
 /* inline rename (_startRenameNode, base: .inline-rename) */
 .project-manager-tree-node .inline-rename {
   height: 22px;
@@ -149,6 +160,7 @@
   font-size: var(--font-size-s);
 }
 
+.project-manager-tree-node.is-renaming .project-manager-tree-node__grip,
 .project-manager-tree-node.is-renaming .project-manager-tree-node__actions {
   display: none !important;
 }
@@ -211,9 +223,10 @@
   line-height: 1.5;
 }
 
-/* --depth: applyTreeDepth(); every name keeps 120px, deeper rows are flat until the sidebar is wider */
+/* the free space on the left is for the drag handle
+   --depth: applyTreeDepth(); every name keeps 120px, deeper rows are flat until the sidebar is wider */
 .project-manager-tree-node-element {
-  padding-left: max(var(--spacing-xs), min(var(--spacing-xs) + var(--tree-indenting) * var(--depth, 0), 100% - 120px));
+  padding-left: max(var(--spacing-m), min(var(--spacing-m) + var(--tree-indenting) * var(--depth, 0), 100% - 120px));
 }
 
 /* ── Node types ──────────────────────────────────────────────── */

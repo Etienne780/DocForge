@@ -2696,6 +2696,23 @@ pre {
 }
 
 /* flex-shrink: an empty item would shrink to 0 in a scrolling flex list */
+/* drag handle of a list row (getGripIcon()), the row decides where and when it shows */
+.drag-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 14px;
+  height: var(--icon-button-size-xs);
+  color: var(--text-muted);
+  cursor: grab;
+}
+
+.drag-grip svg {
+  width: 12px;
+  height: 12px;
+}
+
 .drag-placeholder {
   flex-shrink: 0;
   width: 100%;
