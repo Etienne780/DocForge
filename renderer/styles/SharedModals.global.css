@@ -173,7 +173,7 @@
 .backup-manager-slot-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   flex: 1;
 }
 
@@ -230,7 +230,7 @@
 
   display: flex;
   flex-direction: row;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   width: 100%;
   text-align: left;
   border-radius: var(--spacing-xxs);
@@ -306,7 +306,7 @@
 .backup-manager-detail-header__left {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
 }
 
 .backup-manager-section-tabs {
@@ -691,7 +691,7 @@
 }
 
 .export-modal_tree {
-  margin: 2px 0 0;
+  margin: var(--spacing-xxxs) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -806,7 +806,7 @@
 
 .tag-select_link {
   flex-shrink: 0;
-  padding: 2px var(--spacing-xxs);
+  padding: var(--spacing-xxxs) var(--spacing-xxs);
   border-radius: var(--spacing-xxs);
   font-size: var(--font-size-s);
   color: var(--text-muted);
@@ -888,7 +888,7 @@
 .project-settings__nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   padding: var(--spacing-s) var(--spacing-xs);
   border-right: 1px solid var(--border-color);
 }
@@ -1117,7 +1117,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   min-height: 0;
   overflow-y: auto;
 }
@@ -1126,7 +1126,7 @@
 .asset-manager__usage {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   width: 100%;
   padding: var(--spacing-xxs) var(--spacing-xs);
   border: 1px solid transparent;
@@ -1291,7 +1291,7 @@
 .asset-manager__usages {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
 }
 
 /* ── Project Statistics Modal ───────────────────────────────────── */

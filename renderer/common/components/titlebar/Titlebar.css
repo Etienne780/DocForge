@@ -62,7 +62,7 @@
 .topbar__tabs {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   margin-left: var(--spacing-xxs);
 }
 
@@ -219,7 +219,7 @@ body.is-app-loading .window-controls {
   background: transparent;
   color: var(--text-primary);
 
-  font-size: 12px;
+  font-size: var(--font-size-s);
   cursor: pointer;
   user-select: none;
 
@@ -231,7 +231,7 @@ body.is-app-loading .window-controls {
 }
 
 .window-controls button:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--background-raised);
 }
 
 .window-controls__maximize {

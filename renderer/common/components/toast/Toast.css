@@ -18,11 +18,11 @@
   padding: var(--spacing-xs) var(--spacing-m);
   border-radius: var(--spacing-xs);
   font-size: var(--font-size-s);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-family-mono);
   background: var(--background-raised);
   border: 1px solid var(--border-color);
   color: var(--text-primary);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 24px var(--modal-shadow-color);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
@@ -71,20 +71,20 @@
 }
 
 .toast--warning {
-  --toast-color: #fbbf24;
-  border-color: #fbbf24;
+  --toast-color: var(--text-warning);
+  border-color: var(--text-warning);
 }
 
 .toast--warning .toast__icon {
-  color: #fbbf24;
+  color: var(--text-warning);
 }
 
 .toast--error {
-  --toast-color: #e05050;
-  border-color: #e05050;
+  --toast-color: var(--background-danger);
+  border-color: var(--background-danger);
 }
 .toast--error .toast__icon { 
-  color: #e05050; 
+  color: var(--background-danger); 
 }
 
 .toast__icon {

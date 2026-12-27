@@ -51,7 +51,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--spacing-xxs);
-  height: 20px;
+  height: var(--icon-button-size-xs);
   padding: 0 var(--spacing-xxs);
   border-radius: var(--spacing-xxs);
   font-size: var(--font-size-xs);
@@ -123,7 +123,7 @@
   align-items: flex-start;
   gap: var(--spacing-xs);
   width: 100%;
-  padding: 3px var(--spacing-s);
+  padding: var(--spacing-xxs) var(--spacing-s);
   font-size: var(--font-size-s);
   line-height: 1.4;
   text-align: left;
@@ -137,7 +137,7 @@
 
 .doc-console__icon {
   flex-shrink: 0;
-  padding-top: 2px;
+  padding-top: var(--spacing-xxxs);
 }
 
 .doc-console__message {

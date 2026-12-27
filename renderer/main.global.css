@@ -103,6 +103,7 @@ a {
   /* distance of dropdowns and select pickers to the window edge (also read by MenuManager) */
   --dropdown-viewport-margin: 12px;
   --min-sidebar-width: 200px;
+  --icon-button-size-xs: 20px;   /* dense rows and tables */
   --icon-button-size-small: 24px;
   --icon-button-size: 30px;
   --icon-button-size-large: 36px;
@@ -114,6 +115,7 @@ a {
   --modal-width-xl: 980px;
   --modal-width-xxl: 1280px;
 
+  --spacing-xxxs: calc(var(--spacing-xxs) / 2);  /* 2px  */
   --spacing-xxs:  4px;
   --spacing-xs:   calc(var(--spacing-xxs) * 2);  /* 8px  */
   --spacing-s:    calc(var(--spacing-xxs) * 3);  /* 12px */
@@ -216,6 +218,7 @@ a {
   --accent-bg-lighter:   #276255;
   --accent-bg:           #264740;
   --popup-shadow-color:  #00000041;
+  --modal-shadow-color:  #00000080;
   --backdrop-color:      rgba(0, 0, 0, 0.55);
   --tutorial-dim-color:  rgba(0, 0, 0, 0.8);
   --accent-bg-darker:    #041c16;
@@ -300,6 +303,7 @@ a {
   --accent-bg-lighter:   #547d74;
   --accent-bg:           #7cb1a5;
   --popup-shadow-color:  #00000029;
+  --modal-shadow-color:  #00000080;
   --backdrop-color:      rgba(0, 0, 0, 0.55);
   --tutorial-dim-color:  rgba(0, 0, 0, 0.8);
   --accent-bg-darker:    #bee6dc;
@@ -482,7 +486,7 @@ option {
   overflow-x: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  padding: calc(var(--spacing-xxs) / 2) calc(var(--input-padding-x) / 2);
+  padding: var(--spacing-xxxs) calc(var(--input-padding-x) / 2);
   margin: var(--spacing-xxs) calc(var(--input-padding-x) / 2);
   border-radius: var(--spacing-xxs);
   font-size: var(--input-font-size);
@@ -609,7 +613,7 @@ select::picker-icon {
   flex-shrink: 0;
   align-items: center;
   gap: var(--spacing-xs);
-  padding: calc(var(--spacing-xxs) / 2) var(--spacing-s);
+  padding: var(--spacing-xxxs) var(--spacing-s);
   border: none;
   border-radius: var(--spacing-xxs);
   background: none;
@@ -780,7 +784,7 @@ select::picker-icon {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: calc(var(--spacing-xxs) / 2) var(--spacing-xs);
+  padding: var(--spacing-xxxs) var(--spacing-xs);
   border-radius: var(--spacing-xxs);
   background: var(--accent-bg);
   color: var(--accent-color);
@@ -907,7 +911,7 @@ pre {
   font-size: var(--text-code-font-size);
   background: var(--code-background);
   color: var(--code-text);
-  padding: 2px var(--spacing-xxs);
+  padding: var(--spacing-xxxs) var(--spacing-xxs);
   border-radius: var(--spacing-xxs);
 }
 
@@ -1127,7 +1131,7 @@ pre {
   padding: 0.2rem 0.8rem;
   min-height: 30px;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--font-size-m);
   font-weight: 500;
   background: var(--background);
   border: 1px solid var(--border-color);
@@ -1169,7 +1173,7 @@ pre {
 .button-group-hor .button.small {
   padding: 0.1rem 0.6rem;
   min-height: 24px;
-  font-size: 0.75rem;
+  font-size: var(--font-size-s);
 }
 
 @media (max-width: 500px) {
@@ -1212,7 +1216,7 @@ pre {
 .icon-button--small {
   width: var(--icon-button-size-small);
   height: var(--icon-button-size-small);
-  font-size: var(--font-size-xxs);
+  font-size: var(--font-size-s);
 }
 .icon-button--small svg {
   width: calc(var(--icon-button-size-small) * 0.75);
@@ -1253,7 +1257,7 @@ pre {
 }
 
 .icon-button--danger:hover {
-  color: var(--background-danger-darker);
+  color: var(--background-danger);
 }
 
 .icon-button-group-hor {
@@ -1445,7 +1449,7 @@ pre {
 
 .segmented {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   padding: calc(var(--spacing-xxs) * 0.5);
   border: 1px solid var(--border-color);
   border-radius: var(--input-radius);
@@ -1484,7 +1488,7 @@ pre {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
-  margin: calc(var(--spacing-xxs) / 2) 0px;
+  margin: var(--spacing-xxxs) 0px;
 }
 
 .form-top-row {
@@ -1492,7 +1496,7 @@ pre {
   flex-direction: row;
   align-items: center;
   gap: var(--spacing-xs);
-  margin: calc(var(--spacing-xxs) / 2) 0px;
+  margin: var(--spacing-xxxs) 0px;
 }
 
 .form-top-row span {
@@ -1566,7 +1570,7 @@ pre {
   right: var(--spacing-xs);
   padding: 0;
   cursor: pointer;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--accent-color);
   opacity: 0.6;
   line-height: 1;
@@ -1707,7 +1711,7 @@ pre {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 20px 60px var(--modal-shadow-color);
 }
 .modal--wide-m {
   width: var(--modal-width-m);
@@ -2354,7 +2358,7 @@ pre {
 }
 
 .setting-row__description {
-  margin-top: 2px;
+  margin-top: var(--spacing-xxxs);
   color: var(--text-muted);
   font-size: var(--font-size-xs);
 }
@@ -2698,10 +2702,6 @@ pre {
   background: var(--accent-color);
   opacity: 0.25;
   border-radius: var(--spacing-xxs);
-}
-
-.export-nav__item {
-  padding-left: var(--indent, var(--spacing-m));
 }
 
 /* ── Search field (.search-wrapper) ────────────────────────────

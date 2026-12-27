@@ -3631,7 +3631,7 @@ override them). Only use variables that exist: there is no `--danger` and no `--
 | Accent | `--accent-color` (text, borders), `--accent-bg` (selected item), `--accent-bg-lighter` / `-darker`, `--focus-ring` |
 | Borders | `--border-color`, `--border-color-secondary` |
 | Links / code | `--link-color`, `--link-underline`, `--code-background`, `--code-text` |
-| Sizes | `--spacing-xxs` (4px) … `--spacing-xxxl` (40px), `--font-size-xs` (10) / `-s` (12, UI default) / `-m` (14) / `-l` (18), `--modal-width-s/m/l/xl/xxl` |
+| Sizes | `--icon-button-size-xs` (20px, dense rows and tables) / `-small` (24) / default (30) / `-large` (36), `--spacing-xxxs` (2px), `--spacing-xxs` (4px) … `--spacing-xxxl` (40px), `--font-size-xs` (10) / `-s` (12, UI default) / `-m` (14) / `-l` (18), `--modal-width-s/m/l/xl/xxl` |
 
 **Shared looks**
 - Settings-like windows look like the preferences view (`PreferencesView.css`): table of contents on the left

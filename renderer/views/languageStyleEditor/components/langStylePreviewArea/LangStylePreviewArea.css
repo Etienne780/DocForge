@@ -188,7 +188,7 @@
 
 /* tokens of the selected row */
 .lang-preview__lines .is-marked {
-  border-radius: 2px;
+  border-radius: var(--spacing-xxxs);
   background: color-mix(in srgb, var(--accent-color) 18%, transparent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-color) 55%, transparent);
 }

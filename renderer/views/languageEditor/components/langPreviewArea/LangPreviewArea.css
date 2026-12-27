@@ -327,7 +327,7 @@
 .lang-preview__drawer-style {
   max-width: 120px;
   padding: 1px var(--spacing-xs);
-  border-radius: 9px;
+  border-radius: var(--spacing-s);
   font-size: var(--font-size-xs);
   background: var(--background-surface);
   white-space: nowrap;
@@ -416,8 +416,8 @@ summary.lang-preview__drawer-section {
 }
 
 .lang-preview__fmt-button {
-  width: 22px;
-  height: 22px;
+  width: var(--icon-button-size-xs);
+  height: var(--icon-button-size-xs);
   border-radius: var(--spacing-xxs);
   font-family: Georgia, serif;
   font-size: var(--font-size-xs);
@@ -426,6 +426,7 @@ summary.lang-preview__drawer-section {
 
 .lang-preview__fmt-button:hover:not(:disabled) {
   background: var(--background-raised);
+  color: var(--text-primary);
 }
 
 .lang-preview__fmt-button.is-on {
@@ -676,15 +677,15 @@ summary.lang-preview__drawer-section {
 .lang-debug__steps {
   display: flex;
   gap: 1px;
-  padding: 2px;
+  padding: var(--spacing-xxxs);
   border-radius: var(--spacing-xs);
   background: var(--background-dark);
   border: 1px solid var(--border-color);
 }
 
 .lang-debug__step-button {
-  width: 28px;
-  height: 26px;
+  width: var(--icon-button-size-small);
+  height: var(--icon-button-size-small);
 }
 
 .lang-debug__step-button svg {
@@ -790,7 +791,7 @@ summary.lang-preview__drawer-section {
 
 .lang-debug__current {
   position: relative;
-  border-radius: 2px;
+  border-radius: var(--spacing-xxxs);
   background: color-mix(in srgb, var(--text-warning) 14%, transparent);
   box-shadow: 0 0 0 1px var(--text-warning);
 }
@@ -805,7 +806,7 @@ summary.lang-preview__drawer-section {
   padding: 0 var(--spacing-xs);
   border-radius: var(--spacing-xxs);
   font-family: var(--font-family-base, inherit);
-  font-size: 10.5px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;
@@ -991,7 +992,7 @@ summary.lang-preview__drawer-section {
 .lang-debug__token {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   min-width: 60px;
   padding: var(--spacing-xxs) var(--spacing-xs);
   border-radius: var(--spacing-xxs);
@@ -1112,14 +1113,14 @@ button.lang-debug__frame:focus-visible {
 .lang-debug__frame-count {
   padding: 0 var(--spacing-xxs);
   border-radius: var(--spacing-xs);
-  font-size: 10.5px;
+  font-size: var(--font-size-xs);
   line-height: 15px;
   background: var(--background-raised);
 }
 
 .lang-debug__frame-level {
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: var(--font-size-xs);
 }
 
 .lang-debug__frame--global {
@@ -1137,8 +1138,8 @@ button.lang-debug__frame:focus-visible {
 .lang-debug__symbols {
   display: flex;
   flex-direction: column;
-  margin: 0 0 var(--spacing-xxs) 11px;
-  padding: 2px 0 2px var(--spacing-xs);
+  margin: 0 0 var(--spacing-xxs) var(--spacing-s);
+  padding: var(--spacing-xxxs) 0 var(--spacing-xxxs) var(--spacing-xs);
   border-left: 1px solid var(--border-color);
 }
 
@@ -1170,7 +1171,7 @@ button.lang-debug__frame:focus-visible {
 .lang-debug__symbol-tag {
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
 

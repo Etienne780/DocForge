@@ -59,7 +59,7 @@
   padding: 0 var(--spacing-xs);
   border-radius: var(--spacing-xxs);
   font-size: var(--font-size-s);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-family-mono);
   color: var(--text-muted);
   transition: background 0.1s, color 0.1s;
   white-space: nowrap;
@@ -89,7 +89,7 @@
   background: var(--background-raised);
   border: 1px solid var(--border-color);
   border-radius: var(--spacing-xxs);
-  padding: 2px;
+  padding: var(--spacing-xxxs);
   gap: 1px;
   flex-shrink: 0;
 }
@@ -100,7 +100,7 @@
   justify-content: center;
   width: var(--icon-button-size-small);
   height: var(--icon-button-size-small);
-  padding: calc(var(--spacing-xxs) / 2);
+  padding: var(--spacing-xxxs);
   border-radius: var(--spacing-xxs);
   font-size: var(--font-size-s);
   color: var(--text-muted);
@@ -112,7 +112,7 @@
 .editor-mode-button--active {
   background: var(--background-elevated);
   color: var(--accent-color);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px var(--popup-shadow-color);
 }
 
 /* ── Split Pane ──────────────────────────────────────────────── */
@@ -288,7 +288,7 @@
 }
 
 .editor-highlight__tag--text {
-  border-radius: 2px;
+  border-radius: var(--spacing-xxxs);
   background: color-mix(in srgb, var(--tag-color, var(--editor-color-tag)) 20%, transparent);
 }
 
@@ -307,7 +307,7 @@
 
 .editor-highlight__mark {
   position: absolute;
-  border-radius: 2px;
+  border-radius: var(--spacing-xxxs);
 }
 
 .editor-highlight__mark--range {

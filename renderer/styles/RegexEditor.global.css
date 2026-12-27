@@ -93,8 +93,8 @@
   right: var(--spacing-xxs);
   z-index: 1;
   display: flex;
-  gap: 2px;
-  padding: 2px;
+  gap: var(--spacing-xxxs);
+  padding: var(--spacing-xxxs);
   border: 1px solid var(--border-color);
   border-radius: var(--input-radius);
   background: var(--background-elevated);
@@ -274,7 +274,7 @@
 }
 
 .regex-editor__source-mark {
-  border-radius: 2px;
+  border-radius: var(--spacing-xxxs);
   background: var(--editor-color-search-active);
 }
 
@@ -293,7 +293,7 @@
 .regex-editor__issues {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   max-height: 76px;
   margin: 0;
   padding: 0;
@@ -354,7 +354,7 @@
 .regex-editor__nav {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   margin-left: auto;
 }
 
@@ -490,7 +490,7 @@
 
 /* matches: alternating shade, so neighbors stay apart */
 .regex-editor__mark {
-  border-radius: 2px;
+  border-radius: var(--spacing-xxxs);
   background: var(--regex-match-bg);
   box-shadow: inset 0 -1px 0 var(--regex-match-border);
 }
@@ -548,7 +548,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
-  gap: 2px var(--spacing-s);
+  gap: var(--spacing-xxxs) var(--spacing-s);
   padding: var(--spacing-xxs) var(--spacing-xs);
   font-size: var(--font-size-xs);
   color: var(--text-primary);
@@ -604,7 +604,7 @@
   max-width: 100%;
   overflow: hidden;
   padding: 0 var(--spacing-xxs);
-  border-radius: 2px;
+  border-radius: var(--spacing-xxxs);
 }
 
 .regex-editor__group--1 { background: var(--regex-group-1); }
@@ -757,7 +757,7 @@
 
 /* example: the range from the start to the position and a cursor bar (no width, the text stays) */
 .regex-debug__range {
-  border-radius: 2px;
+  border-radius: var(--spacing-xxxs);
   background: var(--editor-color-selection);
 }
 
@@ -1031,8 +1031,8 @@
 
   .regex-debug__bar {
     min-height: 34px;
-    padding-top: 2px;
-    padding-bottom: 2px;
+    padding-top: var(--spacing-xxxs);
+    padding-bottom: var(--spacing-xxxs);
   }
 
   .regex-debug__info {

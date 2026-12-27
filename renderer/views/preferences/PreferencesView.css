@@ -13,7 +13,7 @@
   flex-shrink: 0;
   width: 190px;
   padding: var(--spacing-s) var(--spacing-xs);
-  gap: 2px;
+  gap: var(--spacing-xxxs);
   background-color: var(--background-elevated);
   border-right: 1px solid var(--border-color);
 }
@@ -186,7 +186,7 @@
   width: 10px;
   height: 10px;
   border: 1px solid var(--border-color);
-  border-radius: 2px;
+  border-radius: var(--spacing-xxxs);
   background: var(--flash-swatch);
 }
 

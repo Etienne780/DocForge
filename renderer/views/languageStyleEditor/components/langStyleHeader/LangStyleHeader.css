@@ -63,8 +63,8 @@
 .lang-style-header__language {
   flex-shrink: 0;
   max-width: 160px;
-  padding: 2px var(--spacing-s);
-  border-radius: 10px;
+  padding: var(--spacing-xxxs) var(--spacing-s);
+  border-radius: var(--spacing-s);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   color: var(--text-primary);

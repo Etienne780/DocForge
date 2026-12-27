@@ -99,15 +99,15 @@
 }
 
 .theme-cards_active-badge {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--accent-color);
 }
 
 .button--tiny {
-  font-size: 10px;
-  padding: 2px var(--spacing-xs);
-  height: 20px;
+  font-size: var(--font-size-xs);
+  padding: var(--spacing-xxxs) var(--spacing-xs);
+  height: var(--icon-button-size-xs);
 }
 
 .theme-cards_accent-dot {
@@ -120,7 +120,7 @@
 .theme-cards_name {
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
+  font-size: var(--font-size-s);
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -128,7 +128,7 @@
 }
 
 .theme-cards_meta {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
 
@@ -197,7 +197,7 @@
 }
 
 .theme-cards_group-title {
-  font-size: 13px;
+  font-size: var(--font-size-m);
   font-weight: 600;
   color: var(--text-primary);
 }

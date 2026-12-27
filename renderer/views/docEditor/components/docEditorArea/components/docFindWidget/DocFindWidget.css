@@ -53,7 +53,7 @@
   flex-direction: row;
   align-items: center;
   min-width: 0;
-  gap: 2px;
+  gap: var(--spacing-xxxs);
 }
 
 /* the field takes the free width and shrinks first, but never below its option buttons + some text */
@@ -63,8 +63,8 @@
   align-items: center;
   flex: 1;
   min-width: min-content;
-  height: 24px;
-  padding-right: 2px;
+  height: var(--icon-button-size-small);
+  padding-right: var(--spacing-xxxs);
   border: 1px solid var(--input-border);
   border-radius: var(--input-radius);
   background: var(--input-bg);
@@ -88,19 +88,19 @@
   border: none;
   outline: none;
   background: transparent;
-  font-family: 'JetBrains Mono', 'Fira Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-s);
   color: var(--input-color);
 }
 
 .doc-find-widget__option {
   flex-shrink: 0;
-  min-width: 20px;
-  height: 18px;
+  min-width: var(--icon-button-size-xs);
+  height: var(--icon-button-size-xs);
   padding: 0 var(--spacing-xxs);
   border: 1px solid transparent;
   border-radius: var(--spacing-xxs);
-  font-family: 'JetBrains Mono', 'Fira Mono', monospace;
+  font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
@@ -132,8 +132,8 @@
 
 .doc-find-widget__button {
   flex-shrink: 0;
-  min-width: 22px;
-  height: 22px;
+  min-width: var(--icon-button-size-small);
+  height: var(--icon-button-size-small);
   padding: 0 var(--spacing-xxs);
   border-radius: var(--spacing-xxs);
   color: var(--text-muted);
@@ -166,7 +166,7 @@
   flex: 1;
   min-width: 0;
   max-width: 140px;
-  height: 22px;
+  height: var(--icon-button-size-small);
   font-size: var(--font-size-s);
 }
 

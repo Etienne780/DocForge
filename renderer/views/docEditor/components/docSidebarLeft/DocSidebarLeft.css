@@ -19,7 +19,7 @@
   border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
   font-size: var(--font-size-xs);
-  font-family: 'JetBrains Mono', monospace;
+  font-family: var(--font-family-mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
@@ -198,16 +198,10 @@
 }
 
 .project-manager-tree-node__actions .icon-button {
-  width: 20px;
-  height: 20px;
+  width: var(--icon-button-size-xs);
+  height: var(--icon-button-size-xs);
   font-size: var(--font-size-s);
   border-radius: var(--spacing-xxs);
-}
-.project-manager-tree-node__actions .icon-button--delete {
-  color: #e05050;
-}
-.project-manager-tree-node__actions .icon-button--delete:hover {
-  background: rgba(224, 80, 80, 0.15);
 }
 
 .project-manager-tree-empty {
