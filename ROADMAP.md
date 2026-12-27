@@ -281,7 +281,7 @@ Last updated: 03.11.2026
 - Export scope (whole project, without some tabs, one tab, one entry) and split (one file / per tab / per entry, several files as ZIP) for HTML and PDF [Fin]
 - Export profiles saved in the project [Fin]
 
-### PRIORITY 6 — Project Quality
+### PRIORITY 6 — Project Quality [Fin]
 - Project check in the console: empty entries, missing files, broken links, unused anchors, tag problems [Fin]
 - Tag overlay: toggle that highlights each tag section in the entry (in the tag's color), so you can see exactly where tags are used [Fin]
 - Tag view: select active tags; entries in the left doc sidebar that are hidden with these tags are grayed out, and inside each entry the tag sections that don't match the current selection are grayed out too [Fin]
