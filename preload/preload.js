@@ -144,6 +144,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   /** Moves a file or folder to the OS trash / recycle bin. Returns { ok, error }. */
   trashPath: (targetPath) => ipcRenderer.invoke('fs:trash', targetPath),
 
+  // ─── Git ─────────────────────────────────────────────────────
+  /** Changed files below folderPath/subFolder: [{ path, status: 'new'|'changed' }], null without repository or git. */
+  gitStatus: (folderPath, subFolder) => ipcRenderer.invoke('git:status', folderPath, subFolder),
+
   // ─── PDF ─────────────────────────────────────────────────────
   /** Prints a standalone HTML document to PDF (main/ipc/PdfHandler.js). Returns a Uint8Array. */
   printToPDF: (html, options) => ipcRenderer.invoke('pdf:print', html, options),

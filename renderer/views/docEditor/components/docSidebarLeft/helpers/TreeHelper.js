@@ -4,6 +4,7 @@ import { nodeMatchesSearch } from '@data/ProjectManager.js';
 import { NODE_TYPE, NODE_TYPE_INFO, ROOT_EXPORT_CONTEXT, getNodeType, getChildExportContext } from '@data/NodeTypes.js';
 import { getFolderIcon, getMergedPageIcon, getSettingsIcon, getTagIcon } from '@ui/Icon.js';
 import { normalizeNodeTagFields, isNodeIncluded, getShownTagExpression } from '@data/TagManager.js';
+import { getEntryGitStatus } from '@data/GitStatus.js';
 import { parseTagExpression } from '@core/tags/TagExpression.js';
 import { checkTagExpression } from '@common/TagExpressionInput.js';
 import { t } from '@core/i18n/I18n.js';
@@ -114,6 +115,41 @@ function renderNode(node, depth, options, exportContext, ancestors) {
   }
 
   return html;
+}
+
+/**
+ * Marks new / changed entries (git) in the rendered tree; collapsed entries also get a dot for changes
+ * below them. In place, so a running rename or drag is not interrupted.
+ * @param {HTMLElement} container
+ * @param {Object|null} tab
+ */
+export function updateGitMarks(container, tab) {
+  container.querySelectorAll('.project-manager-tree-node__git').forEach(mark => mark.remove());
+
+  const rows = new Map([...container.querySelectorAll('.project-manager-tree-node')].map(row => [row.dataset.nodeId, row]));
+  const hasChange = node => Boolean(getEntryGitStatus(tab, node)) || node.children.some(hasChange);
+
+  const walk = nodes => nodes.forEach(node => {
+    const row = rows.get(node.id);
+    if (!row)
+      return;
+    const status = getEntryGitStatus(tab, node);
+    const isCollapsed = node.children.length > 0 && !node.children.some(child => rows.has(child.id));
+    if (status)
+      _addGitMark(row, status, status === 'new' ? 'N' : 'M');
+    else if (isCollapsed && node.children.some(hasChange))
+      _addGitMark(row, 'inside', '●');
+    walk(node.children);
+  });
+  walk(tab?.nodes ?? []);
+}
+
+function _addGitMark(row, kind, text) {
+  const mark = document.createElement('span');
+  mark.className = `project-manager-tree-node__git project-manager-tree-node__git--${kind}`;
+  mark.textContent = text;
+  mark.title = t(`sidebar.git.${kind}`);
+  row.querySelector('.project-manager-tree-node__label').after(mark);
 }
 
 /**

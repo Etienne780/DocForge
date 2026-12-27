@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { registerWatcherHandlers } from './ProjectHandler.js';
 import { registerPdfHandlers } from './PdfHandler.js';
+import { registerGitHandlers } from './GitHandler.js';
 import { registerFileOpenIpcHandlers } from '../fs/FileOpenManager.js';
 import { tempFileManager } from '../fs/TempFileManager.js';
 import { stepZoom } from '../window/SetupZoom.js';
@@ -297,5 +298,6 @@ export function registerIpcHandlers(mainWindow) {
 
   registerWatcherHandlers(mainWindow);
   registerPdfHandlers();
+  registerGitHandlers();
   registerFileOpenIpcHandlers();
 }

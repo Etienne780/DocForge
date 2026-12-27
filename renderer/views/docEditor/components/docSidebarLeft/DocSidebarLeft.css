@@ -259,6 +259,23 @@
   color: var(--background-danger);
 }
 
+/* git: N new, M changed, dot: changes below a collapsed entry (updateGitMarks) */
+.project-manager-tree-node__git {
+  flex-shrink: 0;
+  padding: 0 var(--spacing-xs) 0 var(--spacing-xxs);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-warning);
+}
+
+.project-manager-tree-node__git--new {
+  color: var(--accent-color);
+}
+
+.project-manager-tree-node__git--inside {
+  opacity: 0.6;
+}
+
 /* tag overlay: color of the entry's (or inherited) condition (@common/TagColors.js) */
 .project-manager-tree-node--tagged > .project-manager-tree-node__tags:not(.project-manager-tree-node__tags--invalid) {
   color: var(--tag-color, var(--editor-color-tag));

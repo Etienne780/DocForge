@@ -22,7 +22,7 @@ import {
   renameNodeById, renameTabById,
   moveNodeToTab, flattenNodes, getOpenProject,
 } from '@data/ProjectManager.js';
-import { renderTree, setupDragAndDrop, findAdjacentTreeNode } from './helpers/TreeHelper.js';
+import { renderTree, updateGitMarks, setupDragAndDrop, findAdjacentTreeNode } from './helpers/TreeHelper.js';
 import { TabManager } from './helpers/TabManagerHelper.js';
 import { NodeSettingsModal } from './helpers/NodeSettingsModalHelper.js';
 import { EntryPicker } from '@common/EntryPicker.js';
@@ -94,6 +94,7 @@ export default class DocSidebarLeft extends Component {
     this.subscribe('session:change:openProject:tabs:nodes:type',    () => this._refreshTree());
     this.subscribe('session:change:openProject:settings',           () => this._refreshTree()); // tag list
     this.subscribe('session:change:previewTagFilter',         () => this._refreshTree());
+    this.subscribe('git:statusChange', () => updateGitMarks(this.element('tree-container'), getActiveTab()));
     this.subscribe('settings:change:docEditorTagOverlayEnabled', () => this._refreshTree());
 
     this.subscribe('session:change:activeTabId',              refresh);
@@ -449,6 +450,7 @@ export default class DocSidebarLeft extends Component {
       cutNodeId: this._getCutNodeId(),
     });
     applyTreeDepth(treeContainer);
+    updateGitMarks(treeContainer, tab);
 
     this._teardownDragAndDrop = setupDragAndDrop(treeContainer, (draggedId, targetId, position) => {
       this._reorderNodes(draggedId, targetId, position);

@@ -299,6 +299,16 @@ export async function getUserDataPath() {
   warnNotSupportedInWeb('getUserDataPath');
 }
 
+/**
+ * Changed and new files of a folder in a git repository (saved state on disk, read only).
+ * @param {string} folderPath
+ * @param {string} subFolder - only files below it
+ * @returns {Promise<{ path: string, status: 'new'|'changed' }[]|null>} paths relative to folderPath; null: no repository, no git, web
+ */
+export async function getGitStatus(folderPath, subFolder) {
+  return await window.electronAPI?.gitStatus?.(folderPath, subFolder) ?? null;
+}
+
 export const watcherAPI = {
   watchProject(project) {
     if(window.watcherAPI) {

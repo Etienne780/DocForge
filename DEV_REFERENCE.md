@@ -261,6 +261,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `console:problems` | `{ source, nodeId, items: [{ severity, message, line? }] }` (`severity`: `'error'` \| `'warning'` \| `'info'`, line 1-based) | `@data/ProblemCheck.js`, see Console in §12 | `ConsoleManager` (replaces the problems of this source and entry, `[]` = none) |
 | `console:message` | `{ severity, message, link?: { nodeId, line? } }` | anywhere | `ConsoleManager` (stays until cleared) |
 | `console:change` | `{}` | `ConsoleManager` | `DocConsole`, `DocEditorArea` (marks the lines) |
+| `git:statusChange` | - | `GitStatus` | `DocSidebarLeft` (marks the entries) |
 | `console:open` | `{ scope?: 'entry' \| 'project' }` | `DocEditorArea` (mark of a diagram in the preview) | `DocConsole` |
 | `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `DocSidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
 | `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `DocSidebarLeft` |
@@ -848,6 +849,18 @@ getProjectStatistics(project)
 // entries in tree order, words without child entries; updatedAt: newest known one, null = unknown
 ```
 
+### Git status (`@data/GitStatus.js`)
+
+Desktop, folder projects in a git repository: the tree marks entries whose saved `.md` file differs from the last
+commit (`updateGitMarks()` in `TreeHelper.js`: N new, M changed, dot = changes below a collapsed entry). Read when the
+project is opened, reloaded or saved and when the window gets the focus.
+
+```js
+initGitStatus()                 // bootstrap
+refreshGitStatus()              // emits 'git:statusChange' if something changed
+getEntryGitStatus(tab, node)    // -> 'new' | 'changed' | null
+```
+
 ### Undo / Redo (`@data/ProjectHistory.js`)
 
 Every tracked `notifyProjectChange()` of the open project is recorded: `prepareHistoryStep()` runs
@@ -969,7 +982,7 @@ await exportProjectAsFolder(project, targetFolderPath)
 await readFolderProjectData(folderPath)  // migrated project; throws NewerFileVersionError (see §16)
 getSaveCapabilities(project)   // -> { canSave, canSaveAs, canSaveAsFolder }
 serializeProject(project, kind)
-slugify(name) / uniqueSlug(name, usedNames)  // filesystem-safe names (collision -> "Name (2)")
+slugify(name) / uniqueSlug(name, usedNames)  // filesystem-safe names (collision -> "Name (2)", Windows device names: CON -> "CON_")
 // .dfproj (ZIP, see @core/ProjectArchive.js) and assets
 await buildProjectFile(project, storedProject)   // -> Uint8Array with every asset
 await readProjectFile(bytes)                     // -> { parsed: project envelope, assetFiles: Map<name, bytes> }; throws if invalid
@@ -3515,6 +3528,7 @@ openDialog(options)          // { type: 'file'|'folder'|'both', filters, default
 saveDialog(options)
 openFolder(path) / showInFolder(path)
 trashPath(path)              // moves to the OS trash -> { ok, error }
+gitStatus(path, subFolder)   // -> [{ path, status: 'new'|'changed' }] | null, see git:status
 printToPDF(html, options)    // -> Uint8Array, see pdf:print
 onPdfProgress(cb)            // cb({ id, fraction }) of pdf:print with options.progressId; returns unsubscribe
 cancelPdf(progressId)        // stops that pdf:print (it rejects)
@@ -3542,6 +3556,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 | fs | `fs:write`, `fs:read`, `fs:writeBinary`, `fs:readBinary`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
 | updater | `updater:checkForUpdates`, `updater:download`, `updater:installNow` (+ events `updater:checking/available/notAvailable/progress/downloaded/error`) |
+| git | `git:status` (`GitHandler.js`, `main/fs/GitStatus.js`): `(folderPath, subFolder)` -> new / changed files (`null`: no repository or git). Read only, no network; uses the git in `PATH` and switches off programs set in the repository's own config (`core.fsmonitor`, hooks, filters), so opening a downloaded project runs nothing |
 | pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages, refPages, bookmarks })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` / `refPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) looks up the named destination of every `[data-page-for]` id of the page (page of every entry), the numbers are filled into the TOC / after the links, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer), `pdf:cancel` (progressId) stops it. With `bookmarks` (default) a tagged PDF with bookmarks from the headings (`generateTaggedPDF` + `generateDocumentOutline`, about twice the size). Packaging leaves out everything of `pdfjs-dist` but `legacy/build/pdf.mjs` + `pdf.worker.mjs` (`build.files` in package.json); the renderer bundles its own copy. With `sendFirstPass` the progress event carries `firstPass` (PDF before the TOC page numbers). Print.css replaces the gradient layers of table stripes / highlights (Tables.css) by background colors: Chromium prints gradients as images (very slow). `@page { background: var(--bg) }` (Print.css) fills the page margins too |
 | watcher | `watcher:watch-project`, `watcher:unwatch-project`, `watcher:ignore-next-change`, `watcher:ignore-path-tree`, `watcher:release-path-tree`, `watcher:is-path-ignored`, `watcher:is-watching` (+ events `watcher:file-changed`, `watcher:error`) |
 

@@ -131,6 +131,24 @@ export default {
     de: '{name} (in die übergeordnete Seite eingefügt)'
   },
 
+  git: {
+
+    new: {
+      en: 'New since the last commit (Git)',
+      de: 'Neu seit dem letzten Commit (Git)'
+    },
+
+    changed: {
+      en: 'Changed since the last commit (Git)',
+      de: 'Geändert seit dem letzten Commit (Git)'
+    },
+
+    inside: {
+      en: 'Contains new or changed entries (Git)',
+      de: 'Enthält neue oder geänderte Einträge (Git)'
+    },
+  },
+
   newChild: {
     en: 'New child entry',
     de: 'Neuer Untereintrag'

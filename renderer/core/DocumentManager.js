@@ -503,6 +503,9 @@ function _collectFileNames(nodes) {
 
 const INVALID_FS_CHARS = /[<>:"/\\|?*\x00-\x1f]/g;
 
+/** Device names on Windows, also with an extension (CON.md): git and other programs can't open such files. */
+const RESERVED_FS_NAME = /^(con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9¹²³])(?=\s*(?:\.|$))/i;
+
 /**
  * Turns an arbitrary tab/node/theme/language name into a filesystem-safe
  * base name. Falls back to a generic name if nothing usable remains (e.g. a
@@ -514,7 +517,8 @@ export function slugify(name) {
   const cleaned = (name ?? '')
     .replace(INVALID_FS_CHARS, '')
     .trim()
-    .replace(/\.+$/, ''); // trailing dots are invalid/stripped on Windows
+    .replace(/\.+$/, '') // trailing dots are invalid/stripped on Windows
+    .replace(RESERVED_FS_NAME, '$1_');
 
   return cleaned || 'Unnamed';
 }
