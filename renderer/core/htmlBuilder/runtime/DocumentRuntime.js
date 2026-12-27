@@ -638,7 +638,7 @@ window.addEventListener('message', function (e) {
   }
 });
 
-// Direkter Zugriff, falls contentWindow verfügbar ist
+// Direct access if contentWindow is available
 window.docNav = {
   navigate: function (opts) { handleExternalNavigate(opts || {}); },
   getLocation: getLocationPayload

@@ -422,7 +422,7 @@ createRecentProject(project)   // -> RecentProject (platform-dependent shape, se
 ```js
 openProject(project, { addToRecents = true })   // sets session.openProject, emits navigate:docEditor
 openProjectInEditor(project, { addToRecents })
-openRecentProject(projectId)                    // async - reloads from sourcePath (desktop) or snapshot (web)
+openRecentProject(projectId)                    // async - reloads from sourcePath (desktop) or snapshot (web); a failed open keeps the entry
 closeProject()                                  // emits navigate:projectHub (does not save the project)
 // web: openProject() opens cloneProject(project); the recents entry keeps the saved state until saveOpenProject()
 revealOpenProject() / revealRecentProject(id)   // show in OS file explorer
@@ -3507,7 +3507,7 @@ Read slot projects with `getSlotProject(slot)`, which also migrates them.
 
 Removal: `removeSlot(fileId, slotId)` (the last one removes the project), `removeProject(fileId)` (all backups,
 backup manager ✕ on the project row) and `removeBackupsOf(projectOrRecentsEntry)` (Hub "Remove" of a recent project).
-A recent project that is dropped because its file is gone keeps its backups (maybe the only copy). On start,
+A recent project that is dropped because of the limit keeps its backups (maybe the only copy). On start,
 `init()` removes the backups of projects not in `recentProjects` whose `lastBackupAt` is older than 30 days.
 
 ---

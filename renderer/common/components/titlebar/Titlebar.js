@@ -413,7 +413,7 @@ export default class Titlebar extends Component {
         if (!groupSlots.has(item.group)) {
           const slot = { __group: item.group, items: [] };
           groupSlots.set(item.group, slot);
-          result.push(slot); // placeholder an erster Stelle der Group
+          result.push(slot); // placeholder at the first position of the group
         }
         groupSlots.get(item.group).items.push(item);
       } else {

@@ -899,7 +899,7 @@ function _resolveSymbol(symbolScopes, name) {
 function _writeSymbol(symbolScopes, name, tokenType, scope, ruleId = null) {
   const targetIndex = (scope === RegisterScope.STATE)
     ? symbolScopes.length - 1
-    : 0; // RegisterScope.GLOBAL oder kein scope angegeben
+    : 0; // RegisterScope.GLOBAL or no scope given
   symbolScopes[targetIndex][name] = tokenType;
   _debug?.dirtyScopes.add(targetIndex);
   _recordSymbol(name, tokenType, scope, ruleId);

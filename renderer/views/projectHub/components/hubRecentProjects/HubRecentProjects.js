@@ -114,7 +114,7 @@ export default class HubRecentProjects extends Component {
     if (!Array.isArray(recentProjects)) {
       console.warn('recentProjects is not an array, resetting to empty array');
       state.set('recentProjects', []);
-      return; // oder setze sorted = []
+      return; // or set sorted = []
     }
 
     const searchQuery = session.get('projectHubSearchQuery');

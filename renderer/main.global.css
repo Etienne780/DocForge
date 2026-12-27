@@ -826,7 +826,7 @@ select::picker-icon {
 
 .view {
   position: absolute;
-  inset: 0;            /* top/right/bottom/left: 0 - füllt #app komplett */
+  inset: 0;            /* top/right/bottom/left: 0 - fills #app completely */
 }
 
 #toast-slot {

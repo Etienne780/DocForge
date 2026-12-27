@@ -225,6 +225,12 @@ export default {
       de: 'Das Projekt kann nicht geöffnet werden: ungültiger Eintrag.'
     },
 
+    sourceMissing: {
+      vars: ['path'],
+      en: 'Cannot open project: \'{path}\' was not found.',
+      de: 'Das Projekt kann nicht geöffnet werden: \'{path}\' wurde nicht gefunden.'
+    },
+
     openFailed: {
       vars: ['message'],
       en: 'Failed to open project: {message}',

@@ -231,7 +231,7 @@ window.addEventListener('message', e => {
   }
 });
 
-// Direkter Zugriff, falls contentWindow verfügbar ist (same-origin, kein sandbox)
+// Direct access if contentWindow is available (same-origin, no sandbox)
 window.docPreview = {
   setScrollPosition: applyScroll,
   getScrollPosition: getScrollPayload,

@@ -444,16 +444,12 @@ function _deleteRecentProjectAssets(entry) {
 }
 
 /**
- * Opens a project from der recent-projects list by id and navigates to the
- * DocEditor.
+ * Opens a project of the recents by id and navigates to the DocEditor.
  *
- * - Web-Einträge tragen den kompletten Projekt-Snapshot inline (`entry.project`)
- *   und werden 1:1 geöffnet, da es keine Datei zum Nachladen gibt.
- * - Desktop-Einträge tragen `sourcePath`/`sourceKind` und werden über
- *   DocumentManager.openDocument() erneut geöffnet - das navigiert bei Erfolg
- *   selbst und fügt einen bekannten Pfad nie erneut zu recents hinzu.
- * - Ein kaputter/veralteter Eintrag (fehlende Daten, oder Datei/Ordner lässt
- *   sich nicht mehr öffnen) wird aus recents entfernt statt still zu scheitern.
+ * - Web entries hold the whole project (`entry.project`).
+ * - Desktop entries hold `sourcePath`/`sourceKind` and are read again by openDocument().
+ * - If the file/folder can't be opened (e.g. drive not connected, Git conflict), a toast
+ *   shows why and the entry stays, only the user removes it (Hub).
  *
  * @param {string} projectId
  * @returns {Promise<void>}
@@ -479,21 +475,25 @@ export async function openRecentProject(projectId) {
   }
 
   try {
+    const { pathExists } = await import('@core/PlatformFiles.js');
+    if (!(await pathExists(entry.sourcePath))) {
+      eventBus.emit('toast:show', { message: t('data.project.sourceMissing', { path: entry.sourcePath }), type: 'error' });
+      return;
+    }
+
     const { openDocument } = await import('@core/DocumentManager.js');
 
     // openDocument navigates itself on success; reopening a known path never
     // re-adds it to recents.
     const result = await openDocument(entry.sourceKind || RECENT_PROJECT_SOURCE_TYPE_FILE, entry.sourcePath);
-    if (!result)
-      removeRecentProject(projectId);
-    else 
+    // null: openDocument has shown the error
+    if (result)
       result.id = projectId;
   } catch (error) {
     eventBus.emit('toast:show', {
       message: t('data.project.openFailed', { message: error.message }),
       type: 'error'
     });
-    removeRecentProject(projectId);
   }
 }
 

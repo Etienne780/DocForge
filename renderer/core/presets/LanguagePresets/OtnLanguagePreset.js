@@ -89,12 +89,11 @@ export function createOtnLanguage() {
   const strEscape = newState(def, 'string_escape');
   const blockComment = newState(def, 'block_comment');
 
-  // object_entries: erkennt Objekt-Header ("Name[N] {") und alles, was
-  // danach als lose Datenzeile herumsteht (Zahlen/Strings kommen bereits
-  // über "shared", Kommas/Semikola/Klammern ebenfalls - siehe unten).
-  // Wird von root UND objectBody per INCLUDE genutzt, damit Objekte
-  // sowohl innerhalb als auch AUSSERHALB eines "@object: {}"-Blocks
-  // erkannt werden.
+  // object_entries: matches object headers ("Name[N] {") and everything that
+  // stands after them as a plain data row (numbers / strings already come
+  // from "shared", commas / semicolons / brackets too, see below).
+  // Used by root AND objectBody via INCLUDE, so objects are matched inside
+  // and OUTSIDE of an "@object: {}" block.
   const objectEntries = newState(def, 'object_entries');
 
   const objectBody = newState(def, 'object_body');
@@ -165,10 +164,10 @@ export function createOtnLanguage() {
     r.innerStateId = strDouble.id;
   });
 
-  // Referenzen in 'any'-Werten (seit Version 2): "Name#index" oder
-  // "defTypeId#index", auch innerhalb von Listen. Muss vor "number"
-  // stehen, damit die @defType-ID nicht als Zahl eingefärbt wird; der
-  // Index nach "#" wird danach ganz normal von "number" getroffen.
+  // References in 'any' values (since version 2): "Name#index" or
+  // "defTypeId#index", also inside of lists. Must come before "number", so the
+  // @defType ID is not colored as a number; the index after "#" is then
+  // matched by "number" as usual.
   addRule(shared, 'any_reference_target', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -199,11 +198,10 @@ export function createOtnLanguage() {
     r.action = action(TokenType.LITERAL);
   });
 
-  // Generische Satzzeichen, die praktisch überall auftauchen können:
-  // Kommas/Semikola als Werte-Trenner, "[" "]" für Array-Literale in
-  // Datenzeilen (beliebig tief verschachtelt, z.B. "[[1, 2], [3]]" -
-  // da hier keine Tiefe gezählt werden muss, reicht ein Token pro
-  // Klammer völlig aus).
+  // Generic punctuation that can show up almost everywhere: commas /
+  // semicolons as value separators, "[" "]" for array literals in data rows
+  // (nested to any depth, e.g. "[[1, 2], [3]]"; no depth has to be counted
+  // here, so one token per bracket is enough).
   addRule(shared, 'comma', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -260,7 +258,7 @@ export function createOtnLanguage() {
     );
   });
 
-  // Fallback: falls @object mal ohne unmittelbar folgendem "{" auftaucht.
+  // Fallback: @object without a "{" right after it.
   addRule(shared, 'object_directive', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -269,7 +267,7 @@ export function createOtnLanguage() {
   });
 
   // ── object_entries ───────────────────────────────────────────────────
-  // Objekt-Header, z.B. "Weapon[3] {" oder "Enemies[2] {".
+  // Object header, e.g. "Weapon[3] {" or "Enemies[2] {".
   addRule(objectEntries, 'object_name', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -311,7 +309,7 @@ export function createOtnLanguage() {
   });
 
   // ── object_body ──────────────────────────────────────────────────────
-  // Schliessende "}" des GESAMTEN @object-Blocks -> zurück nach root.
+  // Closing "}" of the WHOLE @object block -> back to root.
   addRule(objectBody, 'object_close', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -328,9 +326,9 @@ export function createOtnLanguage() {
   });
 
   // ── object_fields ────────────────────────────────────────────────────
-  // Feld-Typ vor "/": Zahl, "Ref<Type>" oder Bezeichner, gefolgt von
-  // beliebig vielen "[]" (unendlich tief verschachtelbare Arrays, z.B.
-  // "Ref<Weapon>[][]/grid"), bevor der eigentliche Trenner "/" kommt.
+  // Field type before "/": number, "Ref<Type>" or identifier, followed by any
+  // number of "[]" (arrays nested to any depth, e.g. "Ref<Weapon>[][]/grid"),
+  // then the separator "/".
   addRule(objectFields, 'field_type', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -339,9 +337,8 @@ export function createOtnLanguage() {
     r.action = action(TokenType.TYPE);
   });
 
-  // Array-Marker "[]" nach dem Typ - matcht pro Aufruf ein Paar, wird bei
-  // mehrfachem Vorkommen ("[][][]" ...) einfach mehrfach hintereinander
-  // erneut getroffen, unterstützt also beliebige Verschachtelungstiefe.
+  // Array marker "[]" after the type: matches one pair per call and is hit again
+  // for each further one ("[][][]" ...), so any nesting depth works.
   addRule(objectFields, 'field_array', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -356,8 +353,8 @@ export function createOtnLanguage() {
     r.action = action(TokenType.OPERATOR);
   });
 
-  // Feldname direkt nach "/" - Bezeichner ODER numerischer Index
-  // (Referenz in die @defName-Tabelle, z.B. "1/0", "0/1").
+  // Field name right after "/": identifier OR numeric index (reference into
+  // the @defName table, e.g. "1/0", "0/1").
   addRule(objectFields, 'field_name', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -365,10 +362,9 @@ export function createOtnLanguage() {
     r.action = action(TokenType.VARIABLE);
   });
 
-  // Ende der Feld-Deklarationen: die Liste schliesst direkt mit "}"
-  // (KEIN ";" davor, z.B. "0/id, 0/level, 1/0\n};"). pop() zurück zu dem
-  // State, der objectFields gepusht hat (root ODER object_body - stack-
-  // basiert, funktioniert für beide automatisch richtig).
+  // End of the field declarations: the list closes directly with "}" (NO ";"
+  // before it, e.g. "0/id, 0/level, 1/0\n};"). pop() goes back to the state that
+  // pushed objectFields (root OR object_body, stack based, right for both).
   addRule(objectFields, 'field_close', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -401,8 +397,8 @@ export function createOtnLanguage() {
     r.action = action(TokenType.TYPE);
   });
 
-  // Objektnamen in @defType (seit Version 2, z.B. "Weapon = 3") - werden
-  // als Spaltentyp und in Referenzen genutzt, daher ebenfalls Typ-Farbe.
+  // Object names in @defType (since version 2, e.g. "Weapon = 3"): used as
+  // column type and in references, so they get the type color too.
   addRule(defType, 'definition_name', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.REGEX;
@@ -487,7 +483,7 @@ export function createOtnLanguage() {
     );
   });
 
-  // Root rules (nach object_block / include_object_entries).
+  // Root rules (after object_block / include_object_entries).
   addRule(root, 'include_shared', r => {
     r.type = RuleType.INCLUDE;
     r.includeStateId = shared.id;
@@ -500,8 +496,8 @@ export function createOtnLanguage() {
     r.action = action(TokenType.IDENTIFIER);
   });
 
-  // object_body braucht ebenfalls Zugriff auf "shared" (Zahlen, Strings,
-  // Kommentare, generische Satzzeichen für Datenzeilen).
+  // object_body needs access to "shared" too (numbers, strings, comments,
+  // generic punctuation for data rows).
   addRule(objectBody, 'include_shared', r => {
     r.type = RuleType.INCLUDE;
     r.includeStateId = shared.id;
@@ -527,27 +523,27 @@ export function createOtnLanguage() {
   "Alice", 100, 1;
   "Bob", 80, 3;
 
-  // Type/Name als numerische Referenzen auf @defType / @defName
+  // Type/Name as numeric references to @defType / @defName
   Enemies[2] {
     0/id, 0/1, 1/0
   };
   0, 20, 0;
   1, 20, 1;
 
-  // Beliebig tief verschachtelte Arrays, sowohl im Typ als auch als Daten
+  // Arrays nested to any depth, in the type and in the data
   Inventory[1] {
     int/owner, Ref<Weapon>[][]/weaponGrid
   };
   1, [[1, 2], [3]];
 
-  // Objekt-Spaltentyp über die @defType-ID (3 = Weapon)
+  // Object column type via the @defType ID (3 = Weapon)
   Shop[1] {
     String/name, 3[]/stock
   };
   "Smithy", [0, 2];
 
-  // 'any'-Werte können Zeilen anderer Objekte referenzieren:
-  // Name#index oder defTypeId#index, auch in Listen
+  // 'any' values can reference rows of other objects:
+  // Name#index or defTypeId#index, also in lists
   Loot[3] {
     int/id, any/content
   };
@@ -556,7 +552,7 @@ export function createOtnLanguage() {
   2, [Weapon#1, 50, "Gold"];
 };
 
-// Objekte funktionieren auch AUSSERHALB eines @object-Blocks
+// Objects also work OUTSIDE of an @object block
 Standalone[1] {
   int/value
 };

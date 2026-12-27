@@ -111,6 +111,7 @@
 - On macOS the window can be opened again from the dock after closing it, and `Cmd+Q` quits the app instead of only closing the window
 - Reloading the app with `Ctrl+Shift+R` now asks about unsaved changes instead of discarding them
 - The messages after undo and redo are now also shown in German when the app is set to German
+- A project that can't be opened now stays in the recent projects
 - Restoring a backup of the open project no longer leaves the doc editor without a selected entry
 
 ### Technical Changes

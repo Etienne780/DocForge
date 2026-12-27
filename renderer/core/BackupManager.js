@@ -382,7 +382,7 @@ class BackupManager {
   }
 
   /**
-   * Removes the backups of projects that are no longer in the recents (e.g. their file is gone)
+   * Removes the backups of projects that are no longer in the recents (dropped because of the limit)
    * once their newest backup is older than _PRUNE_AFTER_DAYS.
    */
   async _pruneOrphans() {

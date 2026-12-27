@@ -248,7 +248,7 @@ export function createTSqlLanguage() {
     r.action = action(TokenType.KEYWORD);
   });
 
-  // T-SQL-specific keywords (vollständig)
+  // T-SQL-specific keywords (complete)
   addRule(common, 'tsql_keywords', r => {
     r.type = RuleType.MATCH;
     r.patternType = PatternType.KEYWORDS;
