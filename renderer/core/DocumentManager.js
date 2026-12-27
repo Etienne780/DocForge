@@ -220,6 +220,15 @@ async function _openDocument(kind, directPath, options, onRead) {
   if (openInEditor)
     openProjectInEditor(project, { addToRecents });
 
+  const unreadable = parsed.__unreadableFiles ?? [];
+  if (unreadable.length) {
+    const more = unreadable.length > 3 ? t('data.history.more', { count: unreadable.length - 3 }) : '';
+    eventBus.emit('toast:show', {
+      message: t('data.document.unreadableFiles', { files: unreadable.slice(0, 3).join(', ') + more }),
+      type: 'warning'
+    });
+  }
+
   return project;
 }
 
@@ -363,7 +372,8 @@ async function _absorbNewDiskContent(project) {
 
   let disk;
   try {
-    disk = JSON.parse(await documentIO.read(project.sourcePath, 'folder'));
+    // also with a broken config: the save writes a new one, but must not delete new files
+    disk = JSON.parse(await documentIO.read(project.sourcePath, 'folder', { knownTabs: project.tabs ?? [] }));
   } catch {
     return project;
   }
@@ -395,20 +405,14 @@ async function _absorbNewDiskContent(project) {
 
   project.tabs = project.tabs ?? [];
   const knownFolderNames = new Set(project.tabs.map(tab => tab.folderName));
+  const usedIds = new Set(project.tabs.flatMap(tab => _collectNodeIds(tab.nodes)));
 
   // New tab folders found on disk that the project doesn't know about yet.
   for (const [folderName, folderContents] of Object.entries(nodeContentsByFolder)) {
     if (knownFolderNames.has(folderName) || pendingDeletedFolders.has(folderName) || pendingRenamedFolders.has(folderName))
       continue;
 
-    const nodes = Object.entries(folderContents).map(([fileName, file]) => ({
-      id: file.id ?? generateNodeId(),
-      name: file.name,
-      fileName,
-      content: file.content ?? '',
-      updatedAt: normalizeNodeUpdatedAt(file.updatedAt),
-      children: [],
-    }));
+    const nodes = Object.entries(folderContents).map(([fileName, file]) => _createNodeFromFile(fileName, file, usedIds));
 
     project.tabs.push({ id: generateTabId(), name: folderName, folderName, nodes });
   }
@@ -427,14 +431,7 @@ async function _absorbNewDiskContent(project) {
       if (knownFileNames.has(fileName) || pendingDeletedNodeKeys.has(key) || pendingRenamedNodeKeys.has(key))
         continue;
 
-      tab.nodes.push({
-        id: file.id ?? generateNodeId(),
-        name: file.name,
-        fileName,
-        content: file.content ?? '',
-        updatedAt: normalizeNodeUpdatedAt(file.updatedAt),
-        children: [],
-      });
+      tab.nodes.push(_createNodeFromFile(fileName, file, usedIds));
     }
   }
 
@@ -478,6 +475,36 @@ function _unpackExportProfiles(file) {
 
 function _collectFileNames(nodes) {
   return (nodes ?? []).flatMap(node => [node.fileName ?? node.name, ..._collectFileNames(node.children)]);
+}
+
+function _collectNodeIds(nodes) {
+  return (nodes ?? []).flatMap(node => [node.id, ..._collectNodeIds(node.children)]);
+}
+
+/** Name of an entry whose file was copied or renamed outside the app: its frontmatter still has the old one. */
+function _nameFromFile(fileName, file) {
+  return slugify(file.name) === fileName ? file.name : fileName;
+}
+
+/**
+ * Entry for a file the project doesn't know yet. A copy of a known file has its ID, it gets an own one.
+ * @param {string} fileName
+ * @param {Object} file - of `__nodeContents`
+ * @param {Set<string>} usedIds - every node ID of the project, the new one is added
+ * @returns {Object}
+ */
+function _createNodeFromFile(fileName, file, usedIds) {
+  const isCopy = usedIds.has(file.id);
+  const id = isCopy ? generateNodeId() : file.id ?? generateNodeId();
+  usedIds.add(id);
+  return {
+    id,
+    name: isCopy ? _nameFromFile(fileName, file) : file.name,
+    fileName,
+    content: file.content ?? '',
+    updatedAt: normalizeNodeUpdatedAt(file.updatedAt),
+    children: [],
+  };
 }
 
 // ─── Filesystem-safe naming ─────────────────────────────────────────────────
@@ -660,7 +687,10 @@ function _deserializeProject(parsed, kind) {
  *   recovered from the file's frontmatter (`__nodeContents[...].id`) when
  *   present, so it survives across reads instead of getting a new one every
  *   time the same orphan is re-discovered; only truly new files (no
- *   frontmatter id, e.g. hand-created on disk) get a freshly generated one
+ *   frontmatter id, e.g. hand-created on disk) get a freshly generated one,
+ *   and copies of another file (its id is already in use)
+ * - a node whose file is missing takes the unreferenced file of its tab with
+ *   the same id (renamed outside the app)
  * - any tab folder that exists on disk but isn't in the config file's tab
  *   list becomes a new tab (folder name used as name, fresh id generated)
  * - `themes` / `languages` are taken as-is from their own files, never from
@@ -690,17 +720,28 @@ function _reconcileFolderProject(parsed) {
   // about yet) drives the tab list - not just what's listed in the config.
   const allFolderNames = new Set([...configTabsByFolder.keys(), ...Object.keys(nodeContentsByFolder)]);
 
+  const usedIds = new Set();
+
   const tabs = Array.from(allFolderNames).map(folderName => {
     const configTab = configTabsByFolder.get(folderName);
     const folderContents = nodeContentsByFolder[folderName] ?? {};
 
-    const usedFileNames = new Set();
+    const usedFileNames = new Set(_collectFileNames(configTab?.nodes));
+    const newFileNames = Object.keys(folderContents).filter(fileName => !usedFileNames.has(fileName));
     const mergeTree = (nodes) => (nodes ?? []).map(node => {
-      const fileName = node.fileName ?? node.name;
-      usedFileNames.add(fileName);
-      const file = folderContents[fileName];
+      let fileName = node.fileName ?? node.name;
+      let file = folderContents[fileName];
+      const renamed = file ? undefined : newFileNames.find(name => folderContents[name].id === node.id && !usedFileNames.has(name));
+      if (renamed !== undefined) {
+        fileName = renamed;
+        file = { ...folderContents[renamed], name: _nameFromFile(renamed, folderContents[renamed]) };
+        usedFileNames.add(renamed);
+      }
+      // older versions could save the same ID twice
+      const id = usedIds.has(node.id) ? generateNodeId() : node.id;
+      usedIds.add(id);
       return {
-        id: node.id,
+        id,
         name: file?.name ?? node.name,
         fileName,
         content: file?.content ?? '',
@@ -714,29 +755,22 @@ function _reconcileFolderProject(parsed) {
       };
     });
 
-    const nodes = mergeTree(configTab?.nodes);
-
-    // Node files not referenced anywhere in the tree -> flat at the tab root.
-    for (const [fileName, file] of Object.entries(folderContents)) {
-      if (usedFileNames.has(fileName))
-        continue;
-      nodes.push({
-        id: file.id ?? generateNodeId(),
-        name: file.name,
-        fileName,
-        content: file.content,
-        updatedAt: file.updatedAt,
-        children: [],
-      });
-    }
-
     return {
       id: configTab?.id ?? generateTabId(),
       name: configTab?.name ?? folderName,
       folderName,
-      nodes,
+      nodes: mergeTree(configTab?.nodes),
+      newFileNames: newFileNames.filter(fileName => !usedFileNames.has(fileName)),
     };
   });
+
+  // Node files not referenced anywhere in the tree -> flat at the tab root. After all
+  // trees, so that a copy in an earlier tab doesn't take the ID of its original.
+  for (const tab of tabs) {
+    for (const fileName of tab.newFileNames)
+      tab.nodes.push(_createNodeFromFile(fileName, nodeContentsByFolder[tab.folderName][fileName], usedIds));
+    delete tab.newFileNames;
+  }
 
   // assets: the entries of the config whose file is there, plus a new one for every other file in assets/
   // (size, hash, image size: syncAssetInfo when the bytes load)

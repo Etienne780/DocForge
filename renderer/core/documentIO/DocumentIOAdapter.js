@@ -17,8 +17,14 @@ export class DocumentIOAdapter {
     throw new Error('not implemented');
   }
 
-  /** Reads again from an already known ref (e.g. reloading the last open project on app start), data like open() */
-  async read(ref, kind) { 
+  /**
+   * Reads again from an already known ref (e.g. reloading the last open project on app start), data like open()
+   * @param {string} ref
+   * @param {'file'|'folder'} kind
+   * @param {Object} [options]
+   * @param {Object[]} [options.knownTabs] - folder: tabs to use if the config is missing or broken (no error then, `project` is null)
+   */
+  async read(ref, kind, options = {}) { 
     throw new Error('not implemented');
   }
 

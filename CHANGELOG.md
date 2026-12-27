@@ -105,6 +105,9 @@
 - Entries and tabs with a name that is reserved in Windows, like `CON` or `NUL`, no longer create files in folder projects that Git and other programs can't open
 - Renaming a tab of a folder project from e.g. `setup` to `Setup` no longer deletes its entries on save
 - The app no longer freezes when a line in an entry starts with many spaces
+- Doc themes and languages of a folder project whose files can't be read, e.g. after a Git conflict, are no longer deleted on save
+- Entries added directly in the folder of a project are no longer deleted on save when the config file of the project is damaged
+- Copying or renaming the file of an entry directly in the folder of a project now works correctly instead of mixing up the two entries
 - Restoring a backup of the open project no longer leaves the doc editor without a selected entry
 
 ### Technical Changes

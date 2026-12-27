@@ -3368,14 +3368,17 @@ updatedAt: 2026-01-01T10:00:00.000Z
 **Loading is driven by what's on disk** (`ElectronDocumentIOAdapter._readFolder()` -> `DocumentManager._reconcileFolderProject()`):
 - The config file only supplies the hierarchy and display names. Node files are matched to it by `folderName`/`fileName`, not by ID.
 - A `.md` file that isn't referenced in the tab's tree is appended at the tab's root. Its ID comes from the frontmatter if present, and a new one is generated otherwise.
+  If that ID is already in use (file or tab folder copied outside the app), it gets a new ID and is named after the file.
+- A node whose file is missing takes the unreferenced file of its tab with the same ID (renamed outside the app), including the new name.
+- Files that can't be read (e.g. invalid JSON after a Git conflict) are skipped and listed in `__unreadableFiles`; `openDocument()` shows them in a toast. A broken config file still fails the whole load. A BOM is ignored.
 - An unknown subfolder of `tabs/` becomes a new tab named after the folder.
 - Every `*.dftheme` / `*.dflang` file is loaded in full. The filename doesn't matter because the ID is stored inside the file.
 - An asset of the config whose file is missing in `assets/` is dropped; every other file there becomes a new asset (name only, MIME from the extension). Size, hash and image size follow when its bytes load (`initAssetInfoSync()`, see AssetCache).
 
 **Saving** (`saveDocument()`):
-1. `_absorbNewDiskContent()` re-reads the folder and pulls in tabs, nodes, themes and languages that were added on disk outside the app. It skips anything that has a pending delete or rename.
+1. `_absorbNewDiskContent()` re-reads the folder and pulls in tabs, nodes, themes and languages that were added on disk outside the app. It skips anything that has a pending delete or rename. A missing or broken config file doesn't stop this (`read(ref, 'folder', { knownTabs })`), the save writes a new one.
 2. `serializeProject()` recomputes the slugs and writes everything.
-3. The adapter deletes the explicitly deleted folders/files listed in `session.deleted*`, then removes any orphaned `.md`/`.dflang`/`.dftheme` files and tab folders. Names that only differ in upper / lower case are renamed instead (Windows / macOS keep the old one), reading a folder ignores the case.
+3. The adapter deletes the explicitly deleted folders/files listed in `session.deleted*`, then removes any orphaned `.md`/`.dflang`/`.dftheme` files and tab folders. Names that only differ in upper / lower case are renamed instead (Windows / macOS keep the old one), reading a folder ignores the case. Files that can't be read are never removed as orphans, a broken `docforge.exports.json` is only replaced once the project has profiles.
 4. `__formatGuide` (from `buildFormatGuide()`, or `null` when disabled) is written to `docforge.README.md`.
    When it is `null`, an existing file is removed only if it starts with `FORMAT_GUIDE_MARKER`.
    The file watcher ignores this file.

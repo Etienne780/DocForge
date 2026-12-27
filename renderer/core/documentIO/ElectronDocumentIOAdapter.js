@@ -55,9 +55,9 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
     return { ref: path, kind, data };
   }
 
-  async read(ref, kind) {
+  async read(ref, kind, options = {}) {
     if (kind === RECENT_PROJECT_SOURCE_TYPE_FOLDER)
-      return this._readFolder(ref);
+      return this._readFolder(ref, options);
 
     const result = await window.electronAPI.readBinaryFile(ref);
     return result.ok ? result.data : null;
@@ -103,6 +103,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   //     languages: [wrapEntity('language', ...), ...],
   //     __nodeContents: { [folderName]: { [fileName]: { name, content, id, updatedAt } } }
   //     __assetFiles: [name, ...]   (files in assets/, read lazily by AssetManager)
+  //     __unreadableFiles: [path, ...]   (skipped, e.g. invalid JSON after a Git conflict)
   //   }
   //
   // A project can have several user-created themes - which one is active is
@@ -113,22 +114,31 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   // it is reconciled against what's actually on disk under tabs/ (incl. unknown
   // tab folders and node files not referenced anywhere) by
   // DocumentManager._reconcileFolderProject.
-  async _readFolder(folderPath) {
+  //
+  // With `knownTabs` a missing or broken config is no error (`project` is null),
+  // these tabs are used for the known names then.
+  async _readFolder(folderPath, { knownTabs = null } = {}) {
     const configPath = await window.electronAPI.joinPath(folderPath, CONFIG_FILE);
-    const configResult = await window.electronAPI.readFile(configPath);
-    if (!configResult.ok) 
+    const configResult = await _readText(configPath);
+    let config = null;
+    try {
+      if (!configResult.ok) 
         throw new Error(CONFIG_FILE + ' is missing or is inaccessible');
-    
-    const config = JSON.parse(configResult.data);
+      config = JSON.parse(configResult.data);
+    } catch (error) {
+      if (!knownTabs)
+        throw error;
+    }
 
-    const themes = await this._readThemes(folderPath);
-    const languages = await this._readLanguages(folderPath);
-    const tabs = (isEnvelope(config) ? config.data?.tabs : config.tabs) ?? [];
-    const __nodeContents = _useKnownCase(await this._readAllTabFolders(folderPath), tabs);
-    const exportProfiles = await this._readExportProfiles(folderPath);
+    const __unreadableFiles = [];
+    const themes = await this._readThemes(folderPath, __unreadableFiles);
+    const languages = await this._readLanguages(folderPath, __unreadableFiles);
+    const tabs = (isEnvelope(config) ? config.data?.tabs : config?.tabs) ?? knownTabs ?? [];
+    const __nodeContents = _useKnownCase(await this._readAllTabFolders(folderPath, __unreadableFiles), tabs);
+    const exportProfiles = await this._readExportProfiles(folderPath, __unreadableFiles);
     const __assetFiles = await this._listAssetFiles(folderPath);
 
-    return JSON.stringify({ project: config, themes, languages, exportProfiles, __nodeContents, __assetFiles });
+    return JSON.stringify({ project: config, themes, languages, exportProfiles, __nodeContents, __assetFiles, __unreadableFiles });
   }
 
   /** Names of the files in assets/ (no subfolders). */
@@ -141,14 +151,15 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   }
 
   /** docforge.exports.json as stored (envelope), null if missing or unreadable. */
-  async _readExportProfiles(folderPath) {
+  async _readExportProfiles(folderPath, unreadable) {
     const filePath = await window.electronAPI.joinPath(folderPath, PROJECT_EXPORTS_FILE);
-    const result = await window.electronAPI.readFile(filePath);
+    const result = await _readText(filePath);
     if (!result.ok)
       return null;
     try {
       return JSON.parse(result.data);
     } catch {
+      unreadable.push(PROJECT_EXPORTS_FILE);
       return null;
     }
   }
@@ -162,7 +173,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
    * actually called on disk. Returned as stored (envelope): the version check
    * and the migration happen in DocumentManager / migrateProject.
    */
-  async _readThemes(folderPath) {
+  async _readThemes(folderPath, unreadable) {
     const themesDirPath = await window.electronAPI.joinPath(folderPath, THEMES_DIR);
     const dirResult = await window.electronAPI.readDir(themesDirPath);
     if (!dirResult.ok) 
@@ -174,17 +185,11 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
           continue;
 
       const filePath = await window.electronAPI.joinPath(themesDirPath, entry.name);
-      const fileResult = await window.electronAPI.readFile(filePath);
-      if (!fileResult.ok) 
-          continue;
-
-      try {
-        const entity = _asEnvelope(JSON.parse(fileResult.data), 'theme');
-        if (entity)
-          themes.push(entity);
-      } catch {
-        // skip unreadable/corrupt theme file rather than fail the whole load
-      }
+      const entity = _parseEntityFile(await _readText(filePath), 'theme');
+      if (entity)
+        themes.push(entity);
+      else
+        unreadable.push(`${THEMES_DIR}/${entry.name}`);
     }
     return themes;
   }
@@ -192,7 +197,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   /**
    * Same as _readThemes - filename is cosmetic, matching is by `id`.
    */
-  async _readLanguages(folderPath) {
+  async _readLanguages(folderPath, unreadable) {
     const languagesDirPath = await window.electronAPI.joinPath(folderPath, LANGUAGES_DIR);
     const dirResult = await window.electronAPI.readDir(languagesDirPath);
     if (!dirResult.ok) 
@@ -204,17 +209,11 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
           continue;
 
       const filePath = await window.electronAPI.joinPath(languagesDirPath, entry.name);
-      const fileResult = await window.electronAPI.readFile(filePath);
-      if (!fileResult.ok) 
-          continue;
-
-      try {
-        const entity = _asEnvelope(JSON.parse(fileResult.data), 'language');
-        if (entity)
-          languages.push(entity);
-      } catch {
-        // skip unreadable/corrupt language file rather than fail the whole load
-      }
+      const entity = _parseEntityFile(await _readText(filePath), 'language');
+      if (entity)
+        languages.push(entity);
+      else
+        unreadable.push(`${LANGUAGES_DIR}/${entry.name}`);
     }
     return languages;
   }
@@ -226,7 +225,7 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
    * already known from the config file - that's how a manually created
    * folder becomes a new tab.
    */
-  async _readAllTabFolders(folderPath) {
+  async _readAllTabFolders(folderPath, unreadable) {
     const tabsDirPath = await window.electronAPI.joinPath(folderPath, TABS_DIR);
     const tabsDirResult = await window.electronAPI.readDir(tabsDirPath);
     if (!tabsDirResult.ok)
@@ -249,9 +248,11 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
           continue;
 
         const filePath = await window.electronAPI.joinPath(tabDirPath, fileEntry.name);
-        const fileResult = await window.electronAPI.readFile(filePath);
-        if (!fileResult.ok)
+        const fileResult = await _readText(filePath);
+        if (!fileResult.ok) {
+          unreadable.push(`${TABS_DIR}/${entry.name}/${fileEntry.name}`);
           continue;
+        }
 
         const fileName = fileEntry.name.replace(/\.md$/, '');
         const { frontmatter, content } = _splitFrontmatter(normalizeLineEndings(fileResult.data));
@@ -330,8 +331,12 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
     if (!file)
       return true;
     const filePath = await window.electronAPI.joinPath(folderPath, PROJECT_EXPORTS_FILE);
-    if (!file.data?.profiles?.length && !(await window.electronAPI.readFile(filePath)).ok)
-      return true;
+    if (!file.data?.profiles?.length) {
+      // a broken file stays, its profiles could not be loaded
+      const existing = await _readText(filePath);
+      if (!existing.ok || !_isJson(existing.data))
+        return true;
+    }
     return (await window.electronAPI.writeFile(filePath, JSON.stringify(file, null, 2))).ok;
   }
 
@@ -484,6 +489,8 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
    *
    * A file whose name only differs in upper / lower case is the current one on
    * Windows / macOS (written under its old name): it is renamed instead.
+   * A file that can't be read (e.g. invalid JSON after a Git conflict) stays: it
+   * was never loaded, so it is no leftover of the project.
    *
    * Must run after the current files have already been written, so a file is
    * never deleted and re-created in the same pass. Missing/empty directories
@@ -513,6 +520,10 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
           continue;
 
       const filePath = await window.electronAPI.joinPath(dirPath, entry.name);
+      const file = await _readText(filePath);
+      if (!file.ok || (extension !== '.md' && !_parseEntityFile(file)))
+          continue;
+
       const removed = (await window.electronAPI.removePath(filePath)).ok;
       allOk = allOk && removed;
     }
@@ -600,6 +611,30 @@ function _useKnownCase(nodeContents, tabs) {
 /** Files the OS puts into folders (.DS_Store, Thumbs.db, ...), never assets. */
 function _isSystemFile(name) {
   return name.startsWith('.') || /^(thumbs\.db|desktop\.ini)$/i.test(name);
+}
+
+/** readFile without the BOM some editors write, it breaks JSON and frontmatter. */
+async function _readText(filePath) {
+  const result = await window.electronAPI.readFile(filePath);
+  return result.ok ? { ...result, data: result.data.replace(/^\uFEFF/, '') } : result;
+}
+
+function _isJson(text) {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * @param {{ ok: boolean, data?: string }} file - from _readText
+ * @param {string} kind
+ * @returns {Object|null} the envelope of a theme/language file, null if unreadable
+ */
+function _parseEntityFile(file, kind) {
+  return file.ok && _isJson(file.data) ? _asEnvelope(JSON.parse(file.data), kind) : null;
 }
 
 /**

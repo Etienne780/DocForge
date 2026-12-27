@@ -266,6 +266,12 @@ export default {
       de: 'Nicht gespeichert: Der Projektordner enthält Dateien aus einer neueren Version von DocForge.'
     },
 
+    unreadableFiles: {
+      vars: ['files'],
+      en: 'Some files of the project could not be read: {files}',
+      de: 'Einige Dateien des Projekts konnten nicht gelesen werden: {files}'
+    },
+
     noLiveSave: {
       en: 'Saving to the original file is not supported here.',
       de: 'Das Speichern in die ursprüngliche Datei wird hier nicht unterstützt.'
