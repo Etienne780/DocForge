@@ -7,6 +7,19 @@ export default {
 
   history: {
 
+    // toasts after undo / redo, {label} is one of the texts below
+    undone: {
+      vars: ['label'],
+      en: 'Undo: {label}',
+      de: 'Rückgängig: {label}'
+    },
+
+    redone: {
+      vars: ['label'],
+      en: 'Redo: {label}',
+      de: 'Wiederholen: {label}'
+    },
+
     create: {
       vars: ['noun', 'name', 'more'],
       en: 'Create {noun} {name}{more}',

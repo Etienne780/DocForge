@@ -213,7 +213,7 @@ export function undoProjectChange(project = getOpenProject()) {
   _applyState(project, before, JSON.parse(current), step.version);
   _reveal(project, step.route, target, step).catch(error => console.error('[ProjectHistory] reveal failed:', error));
 
-  eventBus.emit('toast:show', { message: `Undo: ${label}`, type: 'info' });
+  eventBus.emit('toast:show', { message: t('data.history.undone', { label }), type: 'info' });
   eventBus.emit('history:change', { project });
   return true;
 }
@@ -247,7 +247,7 @@ export function redoProjectChange(project = getOpenProject()) {
   _applyState(project, JSON.parse(redo.state), JSON.parse(current), redo.version);
   _reveal(project, redo.route, redo.target, null).catch(error => console.error('[ProjectHistory] reveal failed:', error));
 
-  eventBus.emit('toast:show', { message: `Redo: ${redo.label}`, type: 'info' });
+  eventBus.emit('toast:show', { message: t('data.history.redone', { label: redo.label }), type: 'info' });
   eventBus.emit('history:change', { project });
   return true;
 }
