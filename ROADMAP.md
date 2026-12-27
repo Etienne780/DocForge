@@ -266,13 +266,13 @@ Last updated: 03.11.2026
 - Embeds as a new type in the structure edit modal (`StructureEditModal`): resolves the preview type like the builder and shows the common fields plus the fields of the type. Image: clip editor: `x`/`y`/`w`/`h` inputs above a preview of the whole image, draw / move / resize the clip rect on the image, inputs and rect stay in sync, px/% toggle, area outside the clip darkened [Fin]
 - Asset manager (own modal; File menu, command, project settings, button in the embed form): list with search and unused files, rename (links follow), shown as + syntax definition, replace the file, delete, usages with jump to the entry [Fin]
 
-### PRIORITY 4 — Diagrams
-- Code blocks with their own language (`diagram:<type>`) so they stay readable as text in other Markdown viewers
-- Settings via the `{...}` property system
-- `diagram:memory`: bar with colored sections (offset, length, group, text) and a legend
-- `diagram:sequence`: calls over time between participants, with labels
-- `diagram:flow`: boxes, arrows, labels and groups, automatic layout, `direction=down|right`
-- Colors through theme entries
+### PRIORITY 4 — Diagrams [Fin]
+- Code blocks with their own language (`diagram:<type>`) so they stay readable as text in other Markdown viewers [Fin]
+- Settings via the `{...}` property system [Fin]
+- `diagram:memory`: bar with colored sections (offset, length, group, text) and a legend [Fin]
+- `diagram:sequence`: calls over time between participants, with labels [Fin]
+- `diagram:flow`: boxes, arrows, labels and groups, automatic layout, `direction=down|right` [Fin]
+- Colors through theme entries [Fin]
 
 ### PRIORITY 5 — Export [Fin]
 - PDF export (page break per entry) [Fin]
