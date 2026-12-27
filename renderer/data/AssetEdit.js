@@ -104,7 +104,7 @@ export async function replaceAssetFile(project, assetId, { name, blob }) {
     return null;
 
   const hash = await hashBlob(blob);
-  if (hash && hash === asset.hash)
+  if (hash && hash === asset.hash && await getAssetBlob(project, asset))
     return 'same';
 
   const mime = getMimeTypeByFileName(name) || blob.type || asset.mime;
@@ -120,10 +120,11 @@ export async function replaceAssetFile(project, assetId, { name, blob }) {
   if (project !== getOpenProject() || !findAsset(project, assetId))
     return null;
 
+  // before the change event, views load the bytes right away
+  setAssetBlob(project, replaced.id, bytes);
   notifyOpenProjectChange(p => {
     p.assets.splice(p.assets.indexOf(asset), 1, replaced);
   }, 'assets');
-  setAssetBlob(project, replaced.id, bytes);
   markAssetsRemoved(project, [asset.id]);
   return 'replaced';
 }

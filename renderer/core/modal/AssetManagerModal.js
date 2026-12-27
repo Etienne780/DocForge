@@ -214,7 +214,14 @@ export function buildAssetManagerModal() {
     previewFrame = null;
   };
 
-  /** Image: the image; text: the first lines; else the extension badge. */
+  const _showPreviewError = box => {
+    const message = document.createElement('div');
+    message.className = 'list-message list-message--center is-error';
+    message.textContent = t('projectModals.assets.fileMissing');
+    box.replaceChildren(message);
+  };
+
+  /** Image: the image; text: the first lines; else the extension badge. A message if the file is missing. */
   const _renderPreview = async (project, asset, type, token) => {
     if (type !== 'image' && type !== 'text')
       return;
@@ -224,13 +231,17 @@ export function buildAssetManagerModal() {
     if (token !== renderToken || !box)
       return;
 
-    if (loaded) {
+    const badge = box.firstElementChild;
+    if (!loaded && !blob) {
+      _showPreviewError(box);
+    } else if (loaded) {
       const img = document.createElement('img');
       img.className = 'asset-manager__image';
       img.alt = asset.name;
+      img.addEventListener('error', () => box.replaceChildren(badge), { once: true });
       img.src = loaded.url;
       box.replaceChildren(img);
-    } else if (blob) {
+    } else {
       // first lines as a code block with the syntax definition of the asset, like the embed
       const text = (await blob.slice(0, 64 * 1024).text()).split(/\r\n?|\n/).slice(0, TEXT_PREVIEW_LINES).join('\n');
       const lang = typeof asset.meta?.lang === 'string' && /^[\w#+.-]+$/.test(asset.meta.lang) ? asset.meta.lang : '';

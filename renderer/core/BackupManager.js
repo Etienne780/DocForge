@@ -124,6 +124,14 @@ export function restoreBackupIntoOpenProject(slot) {
     return false;
 
   addBackupAssetSources(project, slot);
+  // the backup can have the same files under other ids
+  const current = [...(project.assets ?? [])];
+  const currentIds = new Set(current.map(asset => asset.id));
+  const otherIds = (backupProject.assets ?? []).map(asset => asset.id).filter(id => !currentIds.has(id));
+  if (current.length && otherIds.length) {
+    addAssetSource(project, { type: 'assets', assets: current });
+    markAssetsUnsaved(project, otherIds);
+  }
   notifyProjectChange(project, p => replaceProjectContent(p, cleanSaveProject(backupProject)), null, {
     history: { label: t('data.history.restoreBackup') },
   });

@@ -294,6 +294,11 @@ export default {
       de: 'Keine'
     },
 
+    fileMissing: {
+      en: 'The content of this file is missing. "Replace file..." adds it again.',
+      de: 'Der Inhalt dieser Datei fehlt. Mit „Datei ersetzen...“ fügst du ihn wieder hinzu.'
+    },
+
     shownAsHint: {
       en: 'How the embeds of this file are shown, unless an embed sets its own "Shown as".',
       de: 'Wie die Embeds dieser Datei angezeigt werden, außer ein Embed legt sein eigenes „Anzeigen als“ fest.'

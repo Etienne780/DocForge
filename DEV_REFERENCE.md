@@ -746,7 +746,7 @@ Images and other files of a project. Entries in `project.assets` (shape: §15 As
 |---|---|
 | `session.assetData` | `Map<assetId, Blob>`, loaded or added; a `.dfproj` loads all of them on open |
 | own source | file: the `.dfproj` (only in memory after open); folder: `<folder>/assets/<name>`; web: blob `assets:<projectId>:<assetId>` |
-| `session.assetSources` | `AssetSource[]` read after the own source: `{ type: 'storage', prefix }` (blobs `<prefix>:<assetId>`), `{ type: 'folder', path }`, `{ type: 'file', path }` (a .dfproj, read once) |
+| `session.assetSources` | `AssetSource[]` read after the own source: `{ type: 'storage', prefix }` (blobs `<prefix>:<assetId>`), `{ type: 'folder', path }`, `{ type: 'file', path }` (a .dfproj, read once), `{ type: 'assets', assets }` (earlier assets of the project: the same file under another id) |
 | `session.unsavedAssetIds` | bytes not at the own source yet: written by the next save |
 
 ```js
@@ -3486,6 +3486,7 @@ for the ack only 500 ms, then without a timeout) and, on web, `beforeunload` (br
 A slot stores the bytes of the project's unsaved assets as blobs `backupAssets:<fileId>:<assetId>`
 (`slot.assets = { prefix, ids }`, `assetIds` = all stored for the file, unused ones are removed when slots go).
 `restoreBackupIntoOpenProject()` / `addBackupAssetSources(project, slot, { asCopy })` let the project read them.
+Assets of the backup with another id than in the open project get their bytes from the equal file (hash, else name and size).
 
 `projectKey` (`getBackupProjectKey()`) is `<sourceKind>:<sourcePath>` on desktop, `id:<projectId>` on web.
 `resolvedAt` is set on save, "Don't save", reloading external changes and a declined recovery. If
