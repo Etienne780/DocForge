@@ -62,7 +62,7 @@
 }
 
 .lang-tree__row:hover {
-  background: var(--background-overlay);
+  background: var(--background-raised);
 }
 
 /* the row keeps the focus for its keys (F2, arrows), the selection marks it: no focus ring */
@@ -75,7 +75,7 @@
   background: var(--accent-bg-darker);
 }
 
-.lang-tree__row.is-selected::before {
+.lang-tree__row.is-selected:not(.drag-over-before)::before {
   content: "";
   position: absolute;
   left: 0;
@@ -218,6 +218,15 @@
 .lang-tree__actions .icon-button svg {
   width: 13px;
   height: 13px;
+}
+
+/* the row itself has the usual hover color */
+.lang-tree__row .icon-button:hover {
+  background: var(--border-color);
+}
+
+.lang-tree__row.is-selected .icon-button:hover {
+  background: var(--accent-bg);
 }
 
 /* states and rules: only "⋯", with Shift held the quick actions instead (like the doc editor sidebar) */

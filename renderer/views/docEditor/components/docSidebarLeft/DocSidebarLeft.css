@@ -65,8 +65,18 @@
   background: var(--background-raised);
 }
 .project-manager-tree-node--active {
-  background: var(--accent-bg) !important;
-  color: var(--accent-color);
+  background: var(--accent-bg-darker) !important;
+}
+/* selection bar, the tag bar and the drop line take its place */
+.project-manager-tree-node--active:not(.project-manager-tree-node--tagged, .drag-over-before)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--spacing-xxs);
+  bottom: var(--spacing-xxs);
+  width: 2px;
+  border-radius: var(--spacing-xxxs);
+  background: var(--accent-color);
 }
 .project-manager-tree-node--root > .project-manager-tree-node__label {
   font-weight: 600;
@@ -123,7 +133,7 @@
   background: var(--border-color);
 }
 .project-manager-tree-node--active .project-manager-tree-toggle:hover {
-  background: var(--accent-bg-lighter) !important;
+  background: var(--accent-bg);
 }
 .project-manager-tree-toggle.open {
   transform: rotate(90deg);
@@ -201,12 +211,16 @@
 }
 
 .project-manager-tree-node--active .project-manager-tree-node__actions {
-  background: var(--accent-bg) !important;
-  box-shadow: -9px 0px 4px -4px var(--accent-bg) !important;
+  background: var(--accent-bg-darker) !important;
+  box-shadow: -9px 0px 4px -4px var(--accent-bg-darker) !important;
 }
 
-.project-manager-tree-node--active .action-button {
-  background: var(--accent-bg) !important;
+/* the row itself has the usual hover color */
+.project-manager-tree-node .action-button:hover {
+  background: var(--border-color);
+}
+.project-manager-tree-node--active .action-button:hover {
+  background: var(--accent-bg);
 }
 
 .project-manager-tree-node__actions .icon-button {
