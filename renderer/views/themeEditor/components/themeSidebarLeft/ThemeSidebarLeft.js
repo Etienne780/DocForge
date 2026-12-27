@@ -3,7 +3,7 @@ import { eventBus } from '@core/EventBus.js';
 import { componentLoader } from '@core/ComponentLoader.js';
 import { ResizeController } from '@core/ResizeController';
 import { buildConfirmModal, openModal, closeModal  } from '@core/ModalBuilder.js';
-import { selectTab } from '@common/UIUtils.js';
+import { selectTab, addWheelScrollX } from '@common/UIUtils.js';
 import { openMenu } from '@common/MenuManager.js';
 import { findDocTheme, resetLanguageStyleIds, getSchemaEntry } from '@data/DocThemeManager.js';
 import { getOpenProject } from '@data/ProjectManager.js';
@@ -79,17 +79,7 @@ export default class ThemeSidebarLeft extends Component {
 
   _setupElementEvents() {
     // ── Tab elements ──────────────────────────────────────────────────────
-    const tabHeader = this.element('tab-element_container');
-    tabHeader.addEventListener('wheel', (e) => {
-      if (e.deltaY === 0)
-        return;
-    
-      e.preventDefault(); // prevent vertical scroll
-      tabHeader.scrollBy({
-        left: e.deltaY,
-        behavior: 'smooth'
-      });
-    }, { passive: false });
+    addWheelScrollX(this.element('tab-element_container'));
 
     this.element('tab-element_appearance').addEventListener('click', () => {
       this._selectContentTab('appearance');

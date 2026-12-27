@@ -191,6 +191,16 @@ export function selectTab({ element = null, tabAction, isParent = false }) {
   });
 }
 
+/** Lets the mouse wheel scroll a tab bar sideways. */
+export function addWheelScrollX(element) {
+  element.addEventListener('wheel', event => {
+    if (event.deltaY === 0)
+      return;
+    event.preventDefault();
+    element.scrollBy({ left: event.deltaY, behavior: 'smooth' });
+  }, { passive: false });
+}
+
 // ─── Inputs ────────────────────────────────────────────────────────────────
 
 /**

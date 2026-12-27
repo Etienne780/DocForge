@@ -6,7 +6,7 @@ import { ResizeController } from '@core/ResizeController';
 import { openModal, closeModal } from '@core/ModalBuilder.js';
 import { escapeHTML, debounce } from '@common/Common.js'
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
-import { createActionMenu } from '@common/UIUtils.js';
+import { createActionMenu, addWheelScrollX } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
 import { findNode, getOpenProject } from '@data/ProjectManager.js';
 import {
@@ -55,6 +55,7 @@ export default class DocSidebarRight extends Component {
     this._renderLinks();
 
     // ── Tabs ──────────────────────────────────────────────────────────────────
+    addWheelScrollX(this.element('tabs'));
     this.element('tabs').addEventListener('click', event => {
       const tab = event.target.closest('[data-tab-action]');
       if (tab)
@@ -174,6 +175,8 @@ export default class DocSidebarRight extends Component {
   _showPanel(name) {
     this.element('tabs').querySelectorAll('[data-tab-action]').forEach(tab => {
       tab.classList.toggle('active', tab.dataset.tabAction === name);
+      if (tab.dataset.tabAction === name)
+        tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     });
     this.element('panel-contents').classList.toggle('hidden', name !== 'contents');
     this.element('panel-links').classList.toggle('hidden', name !== 'links');

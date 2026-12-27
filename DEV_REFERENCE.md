@@ -3539,6 +3539,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 ```js
 createActionMenu([{ name, description?, danger?, action }], { title? })   // "⋯" button, opens its items via MenuManager
 deselectAllTabs({ element, isParent, condition }) / selectTab({ element, tabAction, isParent })
+addWheelScrollX(element)          // mouse wheel scrolls a tab bar sideways
 addCheckboxEventListener / removeCheckboxEventListener / isCheckedBoxActive / toggleCheckBox / setCheckBox / setCheckboxDisabled
 addTabIndenting(input) / addLineBreakIndenting(input)
 bindNoWhitespaceInput(input)   // space key types nothing, pasted whitespace becomes '-' (language names / aliases)

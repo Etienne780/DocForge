@@ -14,12 +14,23 @@
 .doc-sidebar-right__tabs {
   height: var(--panel-header-height);
   display: flex;
-  align-items: stretch;
   justify-content: center;
-  gap: var(--spacing-xs);
-  padding: 0 var(--spacing-xs);
+  align-items: center;
+  padding: var(--spacing-xs);
   border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.doc-sidebar-right__tabs::-webkit-scrollbar {
+  width: calc(var(--scrollbar-size) / 2);
+  height: calc(var(--scrollbar-size) / 2);
+}
+
+.doc-sidebar-right__tabs .tab-element {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .doc-sidebar-right__panel {
