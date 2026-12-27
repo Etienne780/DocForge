@@ -62,7 +62,7 @@ export class DiagramList {
       : null;
     this.element.innerHTML = this.items.length
       ? this.items.map((item, index) => this._rowHTML(item, index)).join('')
-      : `<div class="dg-list__empty">${escapeHTML(this.empty)}</div>`;
+      : `<div class="list-message">${escapeHTML(this.empty)}</div>`;
     if (focused?.field)
       this.element.querySelector(`[data-row="${focused.row ?? ''}"] [data-field="${focused.field}"]`)?.focus();
   }

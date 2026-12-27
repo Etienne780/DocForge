@@ -70,7 +70,7 @@ function _buildStyleGroupHTML(label, styles, emptyText = null, builtIn = false) 
     <div class="style-list_group" data-export-style-group>
       ${label ? `<div class="form-section-label">${escapeHTML(label)}</div>` : ''}
       <div class="form-tabel">
-        ${emptyText ? `<div class="row"><span class="form-tags-empty">${escapeHTML(emptyText)}</span></div>` : ''}
+        ${emptyText ? `<div class="list-message">${escapeHTML(emptyText)}</div>` : ''}
         ${rows}
       </div>
     </div>`;

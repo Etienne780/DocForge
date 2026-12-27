@@ -1,5 +1,6 @@
 import { Component } from '@core/Component.js';
 import { escapeHTML, isQueryMatchesBuiltIn } from '@common/Common.js';
+import { toggleNoMatch } from '@common/SearchField.js';
 import { t } from '@core/i18n/I18n.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
@@ -103,6 +104,7 @@ export default class AppearanceLanguageStyleCards extends Component {
       items.push(...sortCardList(own, sortAction), ...sortCardList(builtIn, sortAction));
     }
 
+    toggleNoMatch(this.element('styleContainer'), !items.length, { after: true });
     const counter = this.element('cardCounter');
     if (counter)
       counter.textContent = String(items.filter(item => !item.heading).length);

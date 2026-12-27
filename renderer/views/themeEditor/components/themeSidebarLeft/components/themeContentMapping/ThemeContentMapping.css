@@ -71,8 +71,3 @@
   color: var(--text-muted);
 }
 
-.theme-content-mapping_empty {
-  padding: var(--spacing-xs);
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-}

@@ -417,12 +417,12 @@ export default class DocSidebarLeft extends Component {
       const project = this._activeProject;
 
       if (!project) {
-        treeContainer.innerHTML = `<div class="project-manager-tree-empty">${escapeHTML(t('sidebar.empty.noProject'))}</div>`;
+        treeContainer.innerHTML = `<div class="list-message">${escapeHTML(t('sidebar.empty.noProject'))}</div>`;
         return;
       }
 
       if (project.tabs.length <= 0) {
-        treeContainer.innerHTML = `<div class="project-manager-tree-empty">${escapeHTML(t('sidebar.empty.noTab'))}</div>`;
+        treeContainer.innerHTML = `<div class="list-message">${escapeHTML(t('sidebar.empty.noTab'))}</div>`;
         return;
       }
 
@@ -430,7 +430,7 @@ export default class DocSidebarLeft extends Component {
     }
 
     if (!tab) {
-      treeContainer.innerHTML = `<div class="project-manager-tree-empty">${escapeHTML(t('sidebar.empty.noContent'))}</div>`;
+      treeContainer.innerHTML = `<div class="list-message">${escapeHTML(t('sidebar.empty.noContent'))}</div>`;
       return;
     }
 

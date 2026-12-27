@@ -198,7 +198,7 @@ export default class LangSidebarRight extends Component {
     this.element('kind').textContent = rule ? t('languageEditor.sidebar.rule') : t('languageEditor.sidebar.state');
 
     if (!lang || !state)
-      content.innerHTML = `<div class="lang-props__empty">${tx('nothingSelected')}</div>`;
+      content.innerHTML = `<div class="list-message">${tx('nothingSelected')}</div>`;
     else
       content.innerHTML = rule ? this._ruleHTML(lang, state, rule) : this._stateHTML(lang, state);
 
@@ -894,7 +894,7 @@ export default class LangSidebarRight extends Component {
             <span class="lang-keywords__word" title="${escapeHTML(word)}">${escapeHTML(word)}</span>
             <button type="button" class="icon-button icon-button--small icon-button--danger lang-keywords__remove" data-remove-word="${escapeHTML(word)}" title="${tx('removeKeyword')}" aria-label="${tx('removeKeyword')}">${getXIcon()}</button>
           </div>`).join('')
-      : `<div class="lang-keywords__empty">${tx(words.length ? 'keywordsNoMatch' : 'keywordsEmpty')}</div>`;
+      : `<div class="list-message">${tx(words.length ? 'keywordsNoMatch' : 'keywordsEmpty')}</div>`;
 
     return this._field(tr('keywords'), `
       <div class="lang-keywords">

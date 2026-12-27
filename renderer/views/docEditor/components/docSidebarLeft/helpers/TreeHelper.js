@@ -1,4 +1,5 @@
 import { DragDropHelper } from '@common/DragDropHelper.js';
+import { buildNoMatchHTML } from '@common/SearchField.js';
 import { escapeHTML } from '@common/Common.js'
 import { nodeMatchesSearch } from '@data/ProjectManager.js';
 import { NODE_TYPE, NODE_TYPE_INFO, ROOT_EXPORT_CONTEXT, getNodeType, getChildExportContext } from '@data/NodeTypes.js';
@@ -33,10 +34,10 @@ const TYPE_ICONS = {
 export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, project = null, activeTags = null, tagOverlay = false, cutNodeId = null }) {
   if (!nodes.length) {
     // **text** -> <b>text</b>
-    return `<div class="project-manager-tree-empty">${tx('empty.start').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</div>`;
+    return `<div class="list-message">${tx('empty.start').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</div>`;
   }
   const options = { activeNodeId, collapsedNodes, searchQuery, project, activeTags, tagOverlay, cutNodeId };
-  return nodes.map(node => renderNode(node, 0, options, ROOT_EXPORT_CONTEXT, [])).join('');
+  return nodes.map(node => renderNode(node, 0, options, ROOT_EXPORT_CONTEXT, [])).join('') || buildNoMatchHTML();
 }
 
 /**

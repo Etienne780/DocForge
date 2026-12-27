@@ -58,15 +58,13 @@ export function buildBackupManagerModal() {
         <div class="backup-manager__sidebar">
           <p class="form-section-label">${tx('savedBackups')}</p>
           <div class="backup-manager-slot-list" data-slot-list>
-            <span class="form-tags-empty">${tx('noBackups')}</span>
+            <span class="list-message">${tx('noBackups')}</span>
           </div>
         </div>
 
         <div class="backup-manager__detail">
 
-          <div class="backup-manager-detail-empty" data-detail-empty>
-            <span class="form-tags-empty">${tx('selectBackup')}</span>
-          </div>
+          <div class="list-message list-message--center" data-detail-empty>${tx('selectBackup')}</div>
 
           <div class="backup-manager-detail-content hidden" data-detail-content>
 
@@ -206,7 +204,7 @@ export function buildBackupManagerModal() {
 
     if (itemList.length === 0) {
       panel.innerHTML = `
-        <span class="form-tags-empty">
+        <span class="list-message">
           ${tx('noEntries')}
         </span>
       `;
@@ -357,7 +355,7 @@ export function buildBackupManagerModal() {
 
     if (projects.length === 0) {
       list.innerHTML = `
-        <span class="form-tags-empty">
+        <span class="list-message">
           ${tx('noBackups')}
         </span>
       `;

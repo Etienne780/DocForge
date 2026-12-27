@@ -207,7 +207,7 @@ export default class LangSidebarLeft extends Component {
     const active = document.activeElement;
     const focusedRowId = tree.contains(active) ? active.closest('.lang-tree__row')?.dataset.rowId ?? null : null;
 
-    tree.innerHTML = html || `<div class="lang-tree__empty">${tx(query ? 'noMatches' : 'empty')}</div>`;
+    tree.innerHTML = html || `<div class="list-message">${tx(query ? 'noMatches' : 'empty')}</div>`;
     this._markDebugRule();
 
     if (focusedRowId) {

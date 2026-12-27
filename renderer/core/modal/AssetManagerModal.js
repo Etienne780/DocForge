@@ -76,7 +76,7 @@ export function buildAssetManagerModal() {
           <span class="asset-manager__item-name" title="${escapeHTML(asset.name)}">${escapeHTML(asset.name)}</span>
           <span class="asset-manager__item-info">${escapeHTML(getEmbedTypeLabel(type))} · ${escapeHTML(formatAssetSize(asset.size))}${unused ? ` · <span class="asset-manager__unused">${tx('unused')}</span>` : ''}</span>
         </button>`;
-    }).join('') : `<span class="form-tags-empty">${assets.length ? tx('noMatch') : tx('empty')}</span>`;
+    }).join('') : `<span class="list-message">${assets.length ? tx('noMatch') : tx('empty')}</span>`;
 
     const unusedCount = assets.filter(asset => !usages.has(asset.name.toLowerCase())).length;
     removeUnused.textContent = t('projectModals.assets.removeUnused', { count: unusedCount });
@@ -87,7 +87,7 @@ export function buildAssetManagerModal() {
     const asset = findAsset(project, selectedId);
     const token = ++renderToken;
     if (!asset) {
-      detail.innerHTML = `<div class="asset-manager__detail-empty"><span class="form-tags-empty">${tx('empty')}</span></div>`;
+      detail.innerHTML = `<div class="list-message list-message--center">${tx('empty')}</div>`;
       return;
     }
 
@@ -140,7 +140,7 @@ export function buildAssetManagerModal() {
             <button class="asset-manager__usage" data-open-node="${escapeHTML(usage.nodeId)}" title="${tx('openEntry')}">
               <span class="asset-manager__usage-name">${escapeHTML(usage.name)}</span>
               <span class="asset-manager__usage-tab text-muted">${escapeHTML(usage.tabName)}</span>
-            </button>`).join('') : `<span class="form-tags-empty">${tx('notUsed')}</span>`}
+            </button>`).join('') : `<span class="list-message">${tx('notUsed')}</span>`}
         </div>
       </div>`;
 

@@ -3639,6 +3639,7 @@ override them). Only use variables that exist: there is no `--danger` and no `--
   (`--background-elevated` on `--background`, title with a bottom border), rows with label + small muted
   description on the left and the control on the right. Example: `ProjectSettingsModal` (`.project-settings*`).
 - Search fields: `buildSearchFieldHTML()` (`@common/SearchField.js`) or the same `.search-wrapper` markup in a view; `--flush` without margin. `Escape` clears a filled one first (`initSearchFields()`).
+- Empty list / no match / "not all shown": `.list-message` (`--center` for large areas); a search without a match: `buildNoMatchHTML()` or `toggleNoMatch()` (`SearchField.js`).
 - Drag handle of a list row: `.drag-grip` with `getGripIcon()` (`main.global.css`); the row sets its position and shows it on hover.
 - Selected entry of a list in a modal (asset manager): accent border + `--accent-bg-darker` + inset accent bar.
 - Global CSS: `main.global.css` (renderer root), shared modal CSS in `styles/SharedModals.global.css`;

@@ -227,12 +227,12 @@ export default class LangStyleSidebarLeft extends Component {
 
     const entries = advanced.length
       ? advanced.map(entry => this._row(entry.selection, entry.title, entry.sub, 'remove')).join('')
-      : `<p class="lss-empty">${tx(this._query ? 'noMatch' : 'noAdvanced')}</p>`;
+      : `<p class="list-message">${tx(this._query ? 'noMatch' : 'noAdvanced')}</p>`;
 
     const customRows = customs.length
       ? customs.map(entry => this._row(entry.selection, entry.title, entry.sub, 'remove')
         + (formRule?.id === entry.selection.customId ? this._customForm(formRule) : '')).join('')
-      : `<p class="lss-empty">${tx(this._query ? 'noMatch' : 'noCustom')}</p>`;
+      : `<p class="list-message">${tx(this._query ? 'noMatch' : 'noCustom')}</p>`;
     const disabled = this._readOnly ? ' disabled' : '';
 
     // panel at the bottom of the sidebar, opens upwards
@@ -259,7 +259,7 @@ export default class LangStyleSidebarLeft extends Component {
       this._initCustomForm(formRule, lang);
 
     this.element('body').innerHTML = !used.length && !other.length
-      ? `<p class="lss-empty">${tx('noMatch')}</p>`
+      ? `<p class="list-message">${tx('noMatch')}</p>`
       : `${usedSection}${otherSection}`;
     ['body', 'advanced'].forEach((name, i) => {
       const box = this._scrollBox(name);

@@ -209,14 +209,14 @@ export default class DocSidebarRight extends Component {
 
     if (result.error) {
       summary.textContent = t('links.invalidPattern');
-      container.innerHTML = `<div class="toc-empty">${escapeHTML(result.error)}</div>`;
+      container.innerHTML = `<div class="list-message">${escapeHTML(result.error)}</div>`;
       return;
     }
 
     const { groups, total } = result;
     summary.textContent = t('links.resultsSummary', { results: t('find.results', { count: total }), entries: t('links.entryCount', { count: groups.length }) });
     if (!total) {
-      container.innerHTML = `<div class="toc-empty">${escapeHTML(t('links.noResults'))}</div>`;
+      container.innerHTML = `<div class="list-message">${escapeHTML(t('links.noResults'))}</div>`;
       return;
     }
 
@@ -244,7 +244,7 @@ export default class DocSidebarRight extends Component {
     }
 
     if (shown < total)
-      html += `<div class="toc-empty">${escapeHTML(t('links.showingFirst', { shown, total }))}</div>`;
+      html += `<div class="list-message">${escapeHTML(t('links.showingFirst', { shown, total }))}</div>`;
     container.innerHTML = html;
   }
 
@@ -280,7 +280,7 @@ export default class DocSidebarRight extends Component {
     const headings = [...withoutCode.matchAll(headingPattern)];
 
     if (!headings.length) {
-      container.innerHTML = `<div class="toc-empty">${escapeHTML(t('links.tocEmpty'))}</div>`;
+      container.innerHTML = `<div class="list-message">${escapeHTML(t('links.tocEmpty'))}</div>`;
       return;
     }
 
@@ -356,7 +356,7 @@ export default class DocSidebarRight extends Component {
       : linkCount;
 
     if (!entries.length && !unknown.length) {
-      container.innerHTML = `<div class="toc-empty">${escapeHTML(t('links.noLinks'))}</div>`;
+      container.innerHTML = `<div class="list-message">${escapeHTML(t('links.noLinks'))}</div>`;
       return;
     }
 
@@ -376,7 +376,7 @@ export default class DocSidebarRight extends Component {
     });
 
     if (!visibleEntries.length && !visibleUnknown.length) {
-      container.innerHTML = `<div class="toc-empty">${escapeHTML(t('links.noMatching'))}</div>`;
+      container.innerHTML = `<div class="list-message">${escapeHTML(t('links.noMatching'))}</div>`;
       return;
     }
 

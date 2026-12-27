@@ -171,7 +171,7 @@ export default class DocConsole extends Component {
     // what the context menu copies (the rows know their index)
     this._shown = shown;
     const html = shown.map(_buildRow).join('')
-      || `<div class="doc-console__empty">${escapeHTML(t('console.empty'))}</div>`;
+      || `<div class="list-message">${escapeHTML(t('console.empty'))}</div>`;
     // unchanged: keeps the focus and the scroll position
     if (html !== this._listHtml) {
       this._listHtml = html;

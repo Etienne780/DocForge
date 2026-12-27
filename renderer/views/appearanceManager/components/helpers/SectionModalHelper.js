@@ -261,14 +261,10 @@ function _buildStyleListGroup(modalElement, label, styles, emptyText = null) {
   table.className = 'form-tabel';
 
   if (emptyText) {
-    const row = document.createElement('div');
-    row.className = 'row';
-
-    const empty = document.createElement('span');
-    empty.className = 'form-tags-empty';
+    const empty = document.createElement('div');
+    empty.className = 'list-message';
     empty.textContent = emptyText;
-    row.appendChild(empty);
-    table.appendChild(row);
+    table.appendChild(empty);
   }
 
   styles.forEach(style => table.appendChild(_buildStyleListRow(modalElement, style)));

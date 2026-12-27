@@ -105,12 +105,6 @@
   color: var(--text-muted);
 }
 
-.preferences__empty {
-  padding: var(--spacing-m) 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-s);
-}
-
 /* ── One setting ────────────────────────────────────────────── */
 
 .preferences__row:hover {

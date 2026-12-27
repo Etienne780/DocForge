@@ -19,6 +19,7 @@ import {
   trashRecentProjectSource
 } from '@data/ProjectManager.js';
 import { escapeHTML, formatTimeString } from '@common/Common.js'
+import { buildNoMatchHTML } from '@common/SearchField.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
@@ -106,7 +107,7 @@ export default class HubRecentProjects extends Component {
     const recentProjects = state.get('recentProjects');
 
     if (!recentProjects || recentProjects.length === 0) {
-      container.innerHTML = `<div class="hub-recent-projects__empty">${escapeHTML(t('hub.recent.empty'))}</div>`;
+      container.innerHTML = `<div class="list-message list-message--center">${escapeHTML(t('hub.recent.empty'))}</div>`;
       return;
     }
 
@@ -129,7 +130,7 @@ export default class HubRecentProjects extends Component {
       cardsHTML += this._createRecentCardHTML(entry);
     });
 
-    container.innerHTML = cardsHTML;
+    container.innerHTML = cardsHTML || buildNoMatchHTML();
     this._bindCardEvents(container);
   }
 

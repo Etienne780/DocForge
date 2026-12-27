@@ -1,7 +1,7 @@
 import { buildDoneModal, openModal, onModalClose } from '@core/ModalBuilder.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { escapeHTML } from '@common/Common.js';
-import { buildSearchFieldHTML } from '@common/SearchField.js';
+import { buildSearchFieldHTML, toggleNoMatch } from '@common/SearchField.js';
 import { askChoice } from '@common/BaseModals.js';
 import { t, getStringEntry } from '@core/i18n/I18n.js';
 import { UI_LANGUAGE_IDS } from '@core/i18n/Languages.js';
@@ -291,6 +291,7 @@ function _applySearch(list, value) {
     });
     group.classList.toggle('hidden', groupVisible === 0);
   });
+  toggleNoMatch(list, !list.querySelector('[data-group]:not(.hidden)'));
 }
 
 // ─── Recording a key ─────────────────────────────────────────────────────────

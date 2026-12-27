@@ -153,11 +153,6 @@
   background: var(--accent-bg);
 }
 
-.lang-props__empty {
-  padding: var(--spacing-m);
-  color: var(--text-muted);
-}
-
 /* ── sections ─────────────────────────────────────────────────── */
 
 .lang-props__section {
@@ -592,8 +587,3 @@
   height: 12px;
 }
 
-.lang-keywords__empty {
-  padding: var(--spacing-xs);
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-}

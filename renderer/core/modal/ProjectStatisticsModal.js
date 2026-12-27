@@ -110,7 +110,7 @@ function _buildHTML(statistics, sortId, collapsedTabs) {
     <div class="project-statistics__totals">${summary}</div>
     <div class="project-statistics__table">
       <div class="project-statistics__header">${header}</div>
-      ${statistics.entryCount ? _rowsHTML(statistics.tabs, sortId, collapsedTabs) : `<div class="project-statistics__empty">${tx('empty')}</div>`}
+      ${statistics.entryCount ? _rowsHTML(statistics.tabs, sortId, collapsedTabs) : `<div class="list-message list-message--center">${tx('empty')}</div>`}
     </div>`;
 }
 

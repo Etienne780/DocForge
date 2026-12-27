@@ -39,12 +39,12 @@ export class TabManager {
     this._dnd = null;
 
     if (!project) {
-      this._container.innerHTML = `<span class="project-manager-tab-element_scroll-no_tabs">${escapeHTML(t('sidebar.empty.noProject'))}</span>`;
+      this._container.innerHTML = `<span class="list-message">${escapeHTML(t('sidebar.empty.noProject'))}</span>`;
       return;
     }
 
     if (!project.tabs.length) {
-      this._container.innerHTML = `<span class="project-manager-tab-element_scroll-no_tabs">${escapeHTML(t('sidebar.empty.noTabs'))}</span>`;
+      this._container.innerHTML = `<span class="list-message">${escapeHTML(t('sidebar.empty.noTabs'))}</span>`;
       return;
     }
 

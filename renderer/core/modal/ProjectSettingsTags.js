@@ -156,7 +156,7 @@ export class ProjectSettingsTags {
     closeColorPicker();
 
     if (!this._tags.length) {
-      this._list.innerHTML = `<span class="body-label text-muted project-tags__empty">${tx('empty')}</span>`;
+      this._list.innerHTML = `<span class="list-message">${tx('empty')}</span>`;
       return;
     }
 

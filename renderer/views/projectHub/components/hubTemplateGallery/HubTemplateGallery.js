@@ -10,6 +10,7 @@ import {
   removeProjectPreset,
 } from '@data/ProjectManager.js';
 import { escapeHTML } from '@common/Common.js';
+import { buildNoMatchHTML } from '@common/SearchField.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
@@ -55,7 +56,7 @@ export default class HubTemplateGallery extends Component {
 
     const presets = getAllProjectPresets();
     if (!presets || presets.length === 0) {
-      container.innerHTML = `<div class="template-gallery__empty">${escapeHTML(t('hub.templates.empty'))}</div>`;
+      container.innerHTML = `<div class="list-message list-message--center">${escapeHTML(t('hub.templates.empty'))}</div>`;
       return;
     }
 
@@ -79,7 +80,7 @@ export default class HubTemplateGallery extends Component {
       cardsHTML += this._createPresetCardHTML(preset);
     });
 
-    container.innerHTML = cardsHTML;
+    container.innerHTML = cardsHTML || buildNoMatchHTML();
     this._bindCardEvents(container, sorted);
   }
 

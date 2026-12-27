@@ -483,11 +483,6 @@ tr.table-grid__row--drop-after > td {
   overflow-y: auto;
 }
 
-.dg-list__empty {
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
 .dg-list__row {
   display: flex;
   flex-shrink: 0;

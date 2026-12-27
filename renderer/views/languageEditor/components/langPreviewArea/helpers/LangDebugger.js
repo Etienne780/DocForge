@@ -419,7 +419,7 @@ export class LangDebugger {
 
     if (!step) {
       stateEl.textContent = '';
-      const notice = this._steps.length ? '' : `<div class="lang-debug__empty">${tx('empty')}</div>`;
+      const notice = this._steps.length ? '' : `<div class="list-message">${tx('empty')}</div>`;
       attemptsEl.innerHTML = notice;
       resultEl.innerHTML = '';
       this._renderStack();
@@ -428,7 +428,7 @@ export class LangDebugger {
 
     stateEl.textContent = this._stateName(step.stateId);
     attemptsEl.innerHTML = this._attemptsHTML(step)
-      + (this._truncated ? `<div class="lang-debug__empty">${tx('truncated', { max: MAX_STEPS })}</div>` : '');
+      + (this._truncated ? `<div class="list-message">${tx('truncated', { max: MAX_STEPS })}</div>` : '');
     resultEl.innerHTML = this._resultHTML(step);
     this._renderStack();
   }

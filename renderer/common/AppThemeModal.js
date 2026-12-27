@@ -2,7 +2,7 @@ import { buildDoneModal, buildStandardModal, openModal, closeModal, onModalClose
 import { eventBus } from '@core/EventBus.js';
 import { isDevelopment } from '@core/Platform.js';
 import { escapeHTML } from '@common/Common.js';
-import { buildSearchFieldHTML } from '@common/SearchField.js';
+import { buildSearchFieldHTML, toggleNoMatch } from '@common/SearchField.js';
 import { t } from '@core/i18n/I18n.js';
 import { askChoice, addModalEnterAction } from '@common/BaseModals.js';
 import { bindColorSwatch, setSwatchColor, closeColorPicker } from '@common/ColorPicker.js';
@@ -277,6 +277,7 @@ function _applySearch(list, value) {
     });
     group.classList.toggle('hidden', visible === 0);
   });
+  toggleNoMatch(list, !list.querySelector('[data-group]:not(.hidden)'));
 }
 
 // ─── Copy colors from another theme ───────────────────────────────────────────

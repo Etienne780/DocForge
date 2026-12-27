@@ -4,6 +4,7 @@ import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
 import { VALIDATION_TYPE } from '@common/Validations.js';
+import { toggleNoMatch } from '@common/SearchField.js';
 import { buildAppearanceCardModals } from '../helpers/AppearanceCardModals.js';
 import { createActionMenu } from '@common/UIUtils.js';
 import { addContextMenu } from '@common/MenuManager.js';
@@ -150,6 +151,7 @@ export default class AppearanceLanguageThemeCards extends Component {
     }
 
     counter.innerText = count || '0';
+    toggleNoMatch(this.element('languageThemeContainer'), !count, { after: true });
   }
 
   _setupRenderLangueThemeCards() {

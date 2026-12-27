@@ -623,16 +623,6 @@
   color: var(--text-muted);
 }
 
-.regex-editor__empty {
-  margin: 0;
-  padding: var(--spacing-xs);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-}
-
-.regex-editor__empty.is-error {
-  color: var(--background-danger);
-}
 
 .regex-editor__debug-toggle.is-active {
   color: var(--accent-color);
@@ -860,12 +850,6 @@
   min-height: 0;
   overflow-y: auto;
   padding-right: var(--spacing-xxs);
-}
-
-.regex-glossary__empty {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
 }
 
 .regex-glossary__category + .regex-glossary__category {

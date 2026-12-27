@@ -58,13 +58,6 @@
   text-overflow: ellipsis;
 }
 
-.template-card__empty {
-  color: var(--text-muted);
-  padding: var(--spacing-m);
-  text-align: center;
-  width: 100%;
-}
-
 /* ─── Responsive ─────────────────────────────────────────────────────────────── */
 
 @media (max-width: 800px) {

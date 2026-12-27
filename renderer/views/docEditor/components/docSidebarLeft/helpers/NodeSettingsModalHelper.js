@@ -274,7 +274,7 @@ export class NodeSettingsModal {
     const pagesHTML = tree.pages.length
       ? tree.pages.slice(0, PREVIEW_MAX_PAGES).map(page => this._renderPage(page, previewNode.id)).join('')
         + (tree.pages.length > PREVIEW_MAX_PAGES ? '<div class="node-type-preview_more">…</div>' : '')
-      : `<div class="node-type-preview_empty">${tx('noPages')}</div>`;
+      : `<div class="list-message">${tx('noPages')}</div>`;
 
     setHTML(this._preview, `
       ${hasChildren ? '' : `<div class="node-type-preview_note">${tx('exampleNote')}</div>`}

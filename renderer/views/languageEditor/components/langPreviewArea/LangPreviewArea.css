@@ -536,12 +536,6 @@ summary.lang-preview__drawer-section {
   color: var(--text-primary);
 }
 
-.lang-preview__card-empty {
-  padding: var(--spacing-s);
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-}
-
 .lang-preview__symbol-row {
   display: grid;
   grid-template-columns: 1fr 200px 28px;
@@ -883,12 +877,6 @@ summary.lang-preview__drawer-section {
   min-height: 0;
   overflow-y: auto;
   padding: var(--spacing-xxs) 0;
-}
-
-.lang-debug__empty {
-  padding: var(--spacing-xs) var(--spacing-s);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
 }
 
 /* rules tried */

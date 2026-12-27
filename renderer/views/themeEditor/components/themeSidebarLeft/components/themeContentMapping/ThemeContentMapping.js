@@ -114,7 +114,7 @@ export default class ThemeContentMapping extends Component {
       .sort((a, b) => a.name.localeCompare(b.name));
 
     if (!langs.length)
-      return `<div class="theme-content-mapping_empty">${escapeHTML(t(query ? 'themeEditor.mapping.noLanguagesMatch' : 'themeEditor.mapping.noLanguages'))}</div>`;
+      return `<div class="list-message">${escapeHTML(t(query ? 'themeEditor.mapping.noLanguagesMatch' : 'themeEditor.mapping.noLanguages'))}</div>`;
 
     return langs.map(lang => {
       const style = findHighlightStyle(project, getLanguageStyleId(project, this._activeTheme, lang));
@@ -137,7 +137,7 @@ export default class ThemeContentMapping extends Component {
     });
 
     if (!styles.length)
-      return `<div class="theme-content-mapping_empty">${escapeHTML(t(query ? 'themeEditor.mapping.noStylesMatch' : 'themeEditor.mapping.noStylesForLanguage'))}</div>`;
+      return `<div class="list-message">${escapeHTML(t(query ? 'themeEditor.mapping.noStylesMatch' : 'themeEditor.mapping.noStylesForLanguage'))}</div>`;
 
     return styles.map(style => {
       const isActive = style.id === activeId;

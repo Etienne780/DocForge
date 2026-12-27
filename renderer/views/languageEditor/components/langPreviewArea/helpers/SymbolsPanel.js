@@ -119,7 +119,7 @@ export class SymbolsPanel {
             })}
             <div class="lang-preview__symbol-row lang-preview__symbol-row--head">${this._sortHeadHTML('name')}${this._sortHeadHTML('tokenType')}<span></span></div>
             <div data-symbol-rows></div>`
-          : `<p class="lang-preview__card-empty">${tx('emptyPredefined')}</p>`}
+          : `<p class="list-message">${tx('emptyPredefined')}</p>`}
       </section>
 
       <section class="lang-preview__card">
@@ -131,7 +131,7 @@ export class SymbolsPanel {
         </header>
         ${registered.length
           ? `<div class="lang-preview__symbol-row lang-preview__symbol-row--read lang-preview__symbol-row--head"><span>${tx('name')}</span><span>${tx('tokenType')}</span><span>${tx('scope')}</span></div>${registeredRows}`
-          : `<p class="lang-preview__card-empty">${tx('emptyRegistered')}</p>`}
+          : `<p class="list-message">${tx('emptyRegistered')}</p>`}
       </section>
       </div>`;
 
@@ -183,7 +183,7 @@ export class SymbolsPanel {
           <div class="lang-preview__symbol-type" data-symbol-type></div>
           <button type="button" class="icon-button icon-button--small lang-preview__danger" data-symbol-action="delete" title="${tx('delete')}">${getTrashIcon()}</button>
         </div>`).join('')
-      : `<p class="lang-preview__card-empty">${tx('noMatches')}</p>`;
+      : `<p class="list-message">${tx('noMatches')}</p>`;
 
     container.querySelectorAll('[data-symbol-type]').forEach(host => {
       const index = Number(host.closest('[data-symbol-index]').dataset.symbolIndex);

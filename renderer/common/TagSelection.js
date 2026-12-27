@@ -1,5 +1,5 @@
 import { escapeHTML } from '@common/Common.js';
-import { buildSearchFieldHTML } from '@common/SearchField.js';
+import { buildSearchFieldHTML, toggleNoMatch } from '@common/SearchField.js';
 import { addCheckboxEventListener, setCheckBox } from '@common/UIUtils.js';
 import { getTagCompletionItems } from '@common/TagExpressionInput.js';
 import { normalizeTagName } from '@core/tags/TagExpression.js';
@@ -115,7 +115,7 @@ export class TagSelection {
     const items = getTagCompletionItems(this._getProject());
     this._box.classList.toggle('is-empty', !items.length);
     if (!items.length) {
-      this._list.innerHTML = `<span class="tag-select_empty">${tx('noTags')}</span>`;
+      this._list.innerHTML = `<span class="list-message">${tx('noTags')}</span>`;
       return;
     }
 
@@ -150,6 +150,7 @@ export class TagSelection {
     this._list.querySelectorAll('[data-row]').forEach(row => {
       row.classList.toggle('hidden', Boolean(query) && !row.dataset.search.includes(query));
     });
+    toggleNoMatch(this._list, Boolean(query) && !this._list.querySelector('[data-row]:not(.hidden)'));
   }
 
   /** All / none of the rows that match the search. */

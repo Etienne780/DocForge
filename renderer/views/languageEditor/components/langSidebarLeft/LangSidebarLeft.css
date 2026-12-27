@@ -274,12 +274,6 @@
   height: 12px;
 }
 
-.lang-tree__empty {
-  padding: var(--spacing-s);
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-}
-
 .lang-tree__match {
   color: var(--accent-color);
 }

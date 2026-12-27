@@ -275,7 +275,6 @@
   color: var(--text-muted);
 }
 
-.node-type-preview_empty,
 .node-type-preview_more {
   font-size: var(--font-size-s);
   color: var(--text-muted);

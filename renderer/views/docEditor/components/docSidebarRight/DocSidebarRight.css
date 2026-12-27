@@ -61,13 +61,6 @@
   display: none;
 }
 
-.toc-empty {
-  padding: var(--spacing-s);
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-  line-height: 1.55;
-}
-
 /* ── TOC items ───────────────────────────────────────────────── */
 
 .toc-item {

@@ -2705,6 +2705,29 @@ pre {
   height: 12px;
 }
 
+/* message in place of (or below) the rows of a list: nothing there, no match, not all shown */
+.list-message {
+  display: block;
+  margin: 0;
+  padding: var(--spacing-s);
+  font-size: var(--font-size-s);
+  line-height: var(--line-height-normal);
+  color: var(--text-muted);
+}
+.list-message.is-error {
+  color: var(--background-danger);
+}
+/* in the middle of a large empty area */
+.list-message--center {
+  display: flex;
+  flex: 1;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  text-align: center;
+}
+
 .drag-placeholder {
   flex-shrink: 0;
   width: 100%;

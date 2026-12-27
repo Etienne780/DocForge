@@ -119,14 +119,6 @@ summary.lss-section:hover {
   scrollbar-gutter: stable;
 }
 
-.lss-empty {
-  margin: 0;
-  padding: var(--spacing-xxs) var(--spacing-s) var(--spacing-xs);
-  font-size: var(--font-size-xs);
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
 /* ── Rows ────────────────────────────────────────────────────── */
 
 .lss-row {

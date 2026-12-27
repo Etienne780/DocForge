@@ -580,6 +580,11 @@ export default {
       en: 'Search entries',
       de: 'Einträge durchsuchen'
     },
+
+    noMatches: {
+      en: 'No matches.',
+      de: 'Keine Treffer.'
+    },
   },
 
   sort: {

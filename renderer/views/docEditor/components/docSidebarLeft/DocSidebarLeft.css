@@ -230,13 +230,6 @@
   border-radius: var(--spacing-xxs);
 }
 
-.project-manager-tree-empty {
-  padding: var(--spacing-m) var(--spacing-s);
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-  line-height: 1.5;
-}
-
 /* the free space on the left is for the drag handle
    --depth: applyTreeDepth(); every name keeps 120px, deeper rows are flat until the sidebar is wider */
 .project-manager-tree-node-element {

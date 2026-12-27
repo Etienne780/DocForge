@@ -280,13 +280,6 @@
   overflow-y: auto;
 }
 
-.backup-manager-detail-empty {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .backup-manager-detail-content {
   display: flex;
   flex-direction: column;
@@ -845,13 +838,6 @@
   color: var(--text-muted);
 }
 
-.tag-select_empty {
-  display: block;
-  padding: var(--spacing-s);
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-}
-
 /* ── Project Settings Modal ─────────────────────────────────── */
 
 /* same look as the preferences view: table of contents + sections as cards */
@@ -1167,13 +1153,6 @@
   overflow-y: auto;
 }
 
-.asset-manager__detail-empty {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-}
-
 .asset-manager__detail-wrapper {
   display: flex;
   flex-direction: column;
@@ -1405,8 +1384,3 @@
   white-space: nowrap;
 }
 
-.project-statistics__empty {
-  padding: var(--spacing-m);
-  text-align: center;
-  color: var(--text-muted);
-}

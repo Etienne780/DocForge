@@ -5,6 +5,7 @@ import { shortcutManager } from '@core/ShortcutManager.js';
 import { viewManager } from '@core/ViewManager.js';
 import { isPlatformWeb } from '@core/Platform.js';
 import { escapeHTML, clamp } from '@common/Common.js';
+import { toggleNoMatch } from '@common/SearchField.js';
 import { openHotkeysModal } from '@common/HotkeysModal.js';
 import { exportSettings, importSettings, exportShortcuts, importShortcuts } from '@common/SettingsTransferModal.js';
 import { getFlashMixColor } from '@common/ColorFlash.js';
@@ -305,6 +306,7 @@ export class PreferencesView extends BaseView {
       });
       section.classList.toggle('hidden', Boolean(query) && visible === 0);
     }
+    toggleNoMatch(content, Boolean(query) && !content.querySelector('[data-section-id]:not(.hidden)'));
   }
 
   // ─── Rows ──────────────────────────────────────────────────────────────────
@@ -330,7 +332,7 @@ export class PreferencesView extends BaseView {
       label: _settingLabel(setting),
       description: _settingDescription(setting),
       controlHTML: this._controlHTML(setting),
-    })).join('') || `<div class="preferences__empty">${escapeHTML(t('preferences.empty'))}</div>`;
+    })).join('') || `<div class="list-message list-message--center">${escapeHTML(t('preferences.empty'))}</div>`;
 
     for (const setting of settings) {
       const row = body.querySelector(`[data-row="${setting.key}"]`);

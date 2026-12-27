@@ -34,7 +34,7 @@ export class RegexGlossary {
       </div>
       ${buildSearchFieldHTML({ placeholder: tr('search'), className: 'search-wrapper--flush', attributes: 'data-glossary-search' })}
       <div class="regex-glossary__list" data-glossary-list>${this._listHTML()}</div>
-      <p class="regex-glossary__empty hidden" data-glossary-empty>${tx('empty')}</p>`;
+      <p class="list-message hidden" data-glossary-empty>${tx('empty')}</p>`;
 
     this._search = element.querySelector('[data-glossary-search]');
     this._entries = [...element.querySelectorAll('[data-entry]')].map(node => ({

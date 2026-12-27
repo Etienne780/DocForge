@@ -48,10 +48,3 @@
   color: var(--text-muted);
   margin-top: var(--spacing-xxs);
 }
-
-.hub-recent-projects__empty {
-  color: var(--text-muted);
-  padding: var(--spacing-m);
-  text-align: center;
-  width: 100%;
-}

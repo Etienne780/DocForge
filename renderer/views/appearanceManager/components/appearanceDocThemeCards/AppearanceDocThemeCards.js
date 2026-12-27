@@ -4,6 +4,7 @@ import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
 import { VALIDATION_TYPE } from '@common/Validations.js';
+import { toggleNoMatch } from '@common/SearchField.js';
 import { setHTML } from '@common/Common.js'
 import { buildAppearanceCardModals } from '../helpers/AppearanceCardModals.js';
 import { createActionMenu } from '@common/UIUtils.js';
@@ -195,6 +196,7 @@ export default class AppearanceDocThemeCards extends Component {
     });
 
     setHTML(parent, html);
+    toggleNoMatch(parent, !html, { after: true });
     applyDocThemeCardColors(parent);
     this._bindCardMenus(parent);
   }

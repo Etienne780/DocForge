@@ -638,13 +638,13 @@ class RegexEditorModal {
 
     if (!ok) {
       list.innerHTML = timeout || this._source()
-        ? `<p class="regex-editor__empty ${timeout ? 'is-error' : ''}">${escapeHTML(timeout ? error : tr('noMatchInvalid'))}</p>`
+        ? `<p class="list-message ${timeout ? 'is-error' : ''}">${escapeHTML(timeout ? error : tr('noMatchInvalid'))}</p>`
         : '';
       return;
     }
 
     if (!matches.length) {
-      list.innerHTML = `<p class="regex-editor__empty">${tx('noMatch')}</p>`;
+      list.innerHTML = `<p class="list-message">${tx('noMatch')}</p>`;
       return;
     }
 
@@ -672,7 +672,7 @@ class RegexEditorModal {
         </div>`;
     });
     const more = matches.length > MAX_LIST_ROWS
-      ? `<p class="regex-editor__empty">${tx('moreMatches', { count: matches.length - MAX_LIST_ROWS })}</p>`
+      ? `<p class="list-message">${tx('moreMatches', { count: matches.length - MAX_LIST_ROWS })}</p>`
       : '';
     list.innerHTML = rows.join('') + more;
   }
