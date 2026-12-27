@@ -18,7 +18,7 @@ export function buildExportDocThemeModal() {
     extension: FILE_EXTENSION_DOCTHEME,
     bodyHTML: `
     <div data-export-languages-section>
-      <div class="form-section-label">${tx('theme.includeLanguages')}</div>
+      <div class="section-label form-section-label">${tx('theme.includeLanguages')}</div>
       <div class="style-list_scroll" data-export-languages></div>
     </div>`,
 

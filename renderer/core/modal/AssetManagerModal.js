@@ -134,7 +134,7 @@ export function buildAssetManagerModal() {
           <button class="button button--danger" data-asset-delete>${tx('delete')}</button>
         </div>
 
-        <p class="form-section-label form-group--spaced">${tx('usages', { count: used.length })}</p>
+        <p class="section-label form-section-label form-group--spaced">${tx('usages', { count: used.length })}</p>
         <div class="asset-manager__usages">
           ${used.length ? used.map(usage => `
             <button class="asset-manager__usage" data-open-node="${escapeHTML(usage.nodeId)}" title="${tx('openEntry')}">

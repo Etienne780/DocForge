@@ -1374,12 +1374,8 @@ pre {
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+/* .section-label of a part of a modal */
 .form-section-label {
-  font-size: var(--font-size-s);
-  font-family: var(--font-family-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--accent-color);
   margin-top: var(--spacing-m);
   margin-bottom: var(--spacing-xs);
 }

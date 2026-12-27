@@ -280,11 +280,11 @@ export class NodeSettingsModal {
       ${hasChildren ? '' : `<div class="node-type-preview_note">${tx('exampleNote')}</div>`}
       <div class="node-type-preview_columns">
         <div class="node-type-preview_column">
-          <div class="form-section-label">${tx('navigation')}</div>
+          <div class="section-label form-section-label">${tx('navigation')}</div>
           <ul class="node-type-preview_nav">${navHTML}</ul>
         </div>
         <div class="node-type-preview_column">
-          <div class="form-section-label">${tx('pages')}</div>
+          <div class="section-label form-section-label">${tx('pages')}</div>
           ${pagesHTML}
         </div>
       </div>`);

@@ -37,7 +37,7 @@ export function buildInfoModal() {
 
   </div>
 
-  <div class="form-section-label">${tx('license')}</div>
+  <div class="section-label form-section-label">${tx('license')}</div>
   <p class="form-label">
     ${tx('licenseText')}
   </p>

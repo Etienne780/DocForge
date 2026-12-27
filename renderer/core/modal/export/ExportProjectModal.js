@@ -77,7 +77,7 @@ class ExportProjectDialog {
       bodyHTML: `
         <div class="export-modal">
           <div class="export-modal_settings">
-            <div class="form-section-label">${tx('project.profile')}</div>
+            <div class="section-label form-section-label">${tx('project.profile')}</div>
             <div class="export-modal_profile-row">
               <div class="export-modal_profile-menu" data-role="profile"></div>
               <button type="button" class="icon-button icon-button--small" data-role="profile-save" title="${tx('project.profileSave')}" aria-label="${tx('project.profileSave')}"
@@ -85,7 +85,7 @@ class ExportProjectDialog {
             </div>
             <span class="export-modal_hint export-modal_profile-changed hidden" data-role="profile-changed">${tx('project.profileChanged')}</span>
 
-            <div class="form-section-label">${tx('project.format')}</div>
+            <div class="section-label form-section-label">${tx('project.format')}</div>
             <select data-role="format">
               <option value="${FORMAT.PROJECT}">${tx('project.typeProject')}</option>
               <option value="${FORMAT.HTML}">${tx('project.typeHtml')}</option>
@@ -93,17 +93,17 @@ class ExportProjectDialog {
               ${!isPlatformWeb() ? `<option value="${FORMAT.FOLDER}">${tx('project.typeFolder')}</option>` : ''}
             </select>
 
-            <div class="form-section-label">${tx('fileName')}</div>
+            <div class="section-label form-section-label">${tx('fileName')}</div>
             <input class="form-input" data-role="name" type="text" placeholder="${tx('namePlaceholder')}" spellcheck="false" />
             <span class="body-label text-error invisible" data-role="name-error">${tx('invalidName')}</span>
 
             <div data-role="theme-section">
-              <div class="form-section-label">${tx('project.theme')}</div>
+              <div class="section-label form-section-label">${tx('project.theme')}</div>
               <div data-role="theme-select"></div>
             </div>
 
             <div data-role="scope-section">
-              <div class="form-section-label">${tx('project.scope')}</div>
+              <div class="section-label form-section-label">${tx('project.scope')}</div>
               <div class="segmented segmented--fill" role="radiogroup">
                 <button type="button" class="segmented__button" data-scope="project" role="radio">${tx('project.scopeProject')}</button>
                 <button type="button" class="segmented__button" data-scope="tab" role="radio">${tx('project.scopeTab')}</button>
@@ -120,7 +120,7 @@ class ExportProjectDialog {
             </div>
 
             <div data-role="split-section">
-              <div class="form-section-label">${tx('project.split')}</div>
+              <div class="section-label form-section-label">${tx('project.split')}</div>
               <div class="segmented segmented--fill" role="radiogroup">
                 <button type="button" class="segmented__button" data-split="single" role="radio">${tx('project.splitSingle')}</button>
                 <button type="button" class="segmented__button" data-split="perTab" role="radio">${tx('project.splitPerTab')}</button>
@@ -134,7 +134,7 @@ class ExportProjectDialog {
             </div>
 
             <div data-role="pdf-section">
-              <div class="form-section-label">${tx('project.pdfPage')}</div>
+              <div class="section-label form-section-label">${tx('project.pdfPage')}</div>
               <div class="export-modal_pdf-row">
                 <select data-role="page-size" aria-label="${tx('project.pageSize')}">
                   ${PDF_PAGE_SIZES.map(size => `<option value="${size}">${size}</option>`).join('')}
@@ -174,11 +174,11 @@ class ExportProjectDialog {
               <span class="export-modal_hint" data-role="pdf-web-hint">${tx('project.pdfWebHint')}</span>
             </div>
 
-            <div class="form-section-label">${tx('project.tags')}</div>
+            <div class="section-label form-section-label">${tx('project.tags')}</div>
             <div data-role="tags"></div>
 
             <div class="export-modal_warnings hidden" data-role="warnings">
-              <div class="form-section-label">${tx('project.warnings')}</div>
+              <div class="section-label form-section-label">${tx('project.warnings')}</div>
               <ul class="export-modal_warning-list" data-role="warning-list"></ul>
             </div>
           </div>

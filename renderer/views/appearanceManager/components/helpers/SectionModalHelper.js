@@ -252,7 +252,7 @@ function _buildStyleListGroup(modalElement, label, styles, emptyText = null) {
 
   if (label) {
     const labelEl = document.createElement('div');
-    labelEl.className = 'form-section-label';
+    labelEl.className = 'section-label form-section-label';
     labelEl.textContent = label;
     group.appendChild(labelEl);
   }

@@ -144,14 +144,14 @@ export default class LangHeader extends Component {
       title: t('languageEditor.settings.title'),
       wide: 'm',
       bodyHTML: `
-        <div class="form-section-label">${tx('settings.name')}</div>
+        <div class="section-label form-section-label">${tx('settings.name')}</div>
         <input class="form-input" data-settings-name type="text" spellcheck="false" autocomplete="off">
         <div class="form-top-column">
           <span class="body-label text-error hidden" data-settings-name-error></span>
           <span class="body-label text-warning hidden" data-settings-overlap></span>
         </div>
 
-        <div class="form-section-label">${tx('settings.aliases')}</div>
+        <div class="section-label form-section-label">${tx('settings.aliases')}</div>
         <p class="text-muted lang-settings__hint">${tx('settings.aliasesHint')}</p>
         <div class="form-tags" data-settings-aliases></div>
         <div class="form-top-row form-group--spaced">
@@ -159,7 +159,7 @@ export default class LangHeader extends Component {
           <button class="button button--secondary" data-settings-alias-add>${tx('settings.add')}</button>
         </div>
 
-        <div class="form-section-label">${tx('settings.lexer')}</div>
+        <div class="section-label form-section-label">${tx('settings.lexer')}</div>
         <div class="lang-settings__toggle">
           <button type="button" class="checkbox-element" data-checkbox="false" data-settings-hoisting aria-labelledby="${this.elementId('hoisting-label')}"></button>
           <div class="lang-settings__toggle-text">

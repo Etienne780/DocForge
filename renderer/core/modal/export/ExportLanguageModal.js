@@ -24,7 +24,7 @@ export function buildExportLanguageModal() {
     entity: 'language',
     extension: FILE_EXTENSION_SYNTAXDEFINITION,
     bodyHTML: `
-    <div class="form-section-label">${tx('language.includeStyles')}</div>
+    <div class="section-label form-section-label">${tx('language.includeStyles')}</div>
     <div class="form-top-row form-group--spaced">
       ${buildSearchFieldHTML({ placeholder: t('exportModals.language.searchStyles'), className: 'search-wrapper--flush', attributes: 'data-export-styles-search' })}
     </div>
@@ -68,7 +68,7 @@ function _buildStyleGroupHTML(label, styles, emptyText = null, builtIn = false) 
 
   return `
     <div class="style-list_group" data-export-style-group>
-      ${label ? `<div class="form-section-label">${escapeHTML(label)}</div>` : ''}
+      ${label ? `<div class="section-label form-section-label">${escapeHTML(label)}</div>` : ''}
       <div class="form-tabel">
         ${emptyText ? `<div class="list-message">${escapeHTML(emptyText)}</div>` : ''}
         ${rows}

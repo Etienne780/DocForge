@@ -18,12 +18,12 @@ export function buildUpdateModal() {
     title: t('appModals.update.title'),
     bodyHTML: `
       <div class="form-group">
-        <div class="form-section-label">${tx('newVersion')}</div>
+        <div class="section-label form-section-label">${tx('newVersion')}</div>
         <div class="form-tags">
           <span class="form-tag" id="${updateVersionId}">–</span>
         </div>
 
-        <div class="form-section-label">${tx('releaseNotes')}</div>
+        <div class="section-label form-section-label">${tx('releaseNotes')}</div>
         <div class="update-modal_release-notes" id="${updateNotesId}"></div>
 
         <div class="form-note form-note--warning hidden" id="${incompatNoteId}">
