@@ -121,7 +121,7 @@ readShortcutsData(raw) / wrapShortcuts(overrides)              // shortcuts enve
 |---|---|---|---|
 | `colorMode` | `string` | `'system'` | `'system'` \| `'dark'` \| `'light'`, app color mode (preferences, command "App: color mode"); `'system'` follows `prefers-color-scheme` |
 | `projectEditorMode` | `string` | `'split'` | `'split'` \| `'editor'` \| `'preview'` |
-| `hideWebProjectLimitWarn` | `bool` | `false` | Web only: hides the warning when opening a project would exceed `MAX_NUMBER_OF_RECENT_PROJECTS` |
+| `hideWebProjectLimitWarn` | `bool` | `false` | Web only: hides the warning (`confirmProjectLimit()`) when a new project would exceed `MAX_NUMBER_OF_RECENT_PROJECTS` |
 | `docEditorWordWrapEnabled` | `bool` | `false` | Word wrap in the doc editor textarea |
 | `docEditorLineNumbersEnabled` | `bool` | `true` | Line numbers left of the doc editor textarea (`EditorLineNumbers`), also `Editor:lineNumbersOn` / `Off` / `Toggle` (no key) |
 | `docEditorTagOverlayEnabled` | `bool` | `false` | Tag overlay of the doc editor (§5 Tags), also `Editor:tagOverlayToggle` (no key) |
@@ -429,6 +429,7 @@ revealOpenProject() / revealRecentProject(id)   // show in OS file explorer
 hasTrashableProjectSource(recentProject)        // desktop file/folder project with a sourcePath
 trashRecentProjectSource(id)                    // async - moves the .dfproj file / project folder (only if it holds the config) to the OS trash
 addRecentProject(project) / removeRecentProject(id) / findRecentProject(id)
+getRecentProjectToDrop()                        // entry the next new project replaces, null while there is room
 updateProjectLastOpenedAt(projectId, lastOpenedAt?)
 getAllProjectPresets()
 // -> [...built-in (builtIn: true), ...state.projectPresets (builtIn: false)]
@@ -3083,6 +3084,7 @@ for any project kind.
 ### ProjectPersistence (`@common/ProjectPersistence.js`)
 
 ```js
+await confirmProjectLimit()                  // web: asks before the next new project deletes the least recently opened one; before saveProject()
 await saveProject(project)                   // write (desktop) + add to recents -> project id
 await saveOpenProject()                      // desktop: saveDocument, web: recents entry; marks saved, emits save:complete:openProject
 getImportTargetProjects()                    // [{ id, name, isOpen }] - open project first, then recents

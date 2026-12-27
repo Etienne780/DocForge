@@ -22,7 +22,7 @@ import {
 import { escapeHTML } from '@common/Common.js';
 import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { buildConfirmationDeleteModal, askChoice } from '@common/BaseModals.js';
-import { saveProject } from '@common/ProjectPersistence.js';
+import { saveProject, confirmProjectLimit } from '@common/ProjectPersistence.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
 import { getChevronRightIcon, getTrashIcon } from '@ui/Icon.js';
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
@@ -510,7 +510,7 @@ export function buildBackupManagerModal() {
       restored.sourceKind = RECENT_PROJECT_SOURCE_TYPE_FOLDER;
     }
 
-    if (!(await confirmLeaveOpenProject()))
+    if (!(await confirmProjectLimit()) || !(await confirmLeaveOpenProject()))
       return;
 
     try {

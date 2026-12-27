@@ -382,6 +382,17 @@ export function cleanCopyNode(node) {
   return { ...rest, children: (node.children ?? []).map(child => cleanCopyNode(child)) };
 }
 
+/**
+ * The least recently opened project, which the next new one replaces.
+ * @returns {Object|null} recents entry, null while there is room
+ */
+export function getRecentProjectToDrop() {
+  const recentProjects = state.get('recentProjects');
+  if (!Array.isArray(recentProjects) || recentProjects.length < MAX_NUMBER_OF_RECENT_PROJECTS)
+    return null;
+  return recentProjects.reduce((oldest, entry) => (entry.lastOpenedAt < oldest.lastOpenedAt ? entry : oldest));
+}
+
 export function addRecentProject(project) {
   let recentProjects = state.get('recentProjects');
 
@@ -396,22 +407,10 @@ export function addRecentProject(project) {
     }
   }
 
-  if (recentProjects.length + 1 > MAX_NUMBER_OF_RECENT_PROJECTS) {
-    // Delete the least recently opened project
-    let oldestIndex = 0;
-    let oldestDate = recentProjects[0]?.lastOpenedAt ?? Infinity;
-
-    recentProjects.forEach((recentProject, index) => {
-      if (recentProject.lastOpenedAt < oldestDate) {
-        oldestDate = recentProject.lastOpenedAt;
-        oldestIndex = index;
-      }
-    });
-
-    if (recentProjects.length > 0) {
-      const [removed] = recentProjects.splice(oldestIndex, 1);
-      _deleteRecentProjectAssets(removed);
-    }
+  const dropped = getRecentProjectToDrop();
+  if (dropped) {
+    recentProjects.splice(recentProjects.indexOf(dropped), 1);
+    _deleteRecentProjectAssets(dropped);
   }
 
   recentProjects.push(

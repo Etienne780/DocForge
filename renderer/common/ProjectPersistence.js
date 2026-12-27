@@ -4,6 +4,8 @@ import { state } from '@core/State.js';
 import { isPlatformWeb } from '@core/Platform.js';
 import {
   addRecentProject,
+  getRecentProjectToDrop,
+  MAX_NUMBER_OF_RECENT_PROJECTS,
   getOpenProject,
   findRecentProject,
   notifyOpenProjectChange,
@@ -12,6 +14,9 @@ import {
 } from '@data/ProjectManager.js';
 import { storageManager } from '@core/storage/StorageManager.js';
 import { saveWebProjectAssets } from '@data/AssetManager.js';
+import { settings } from '@core/Settings.js';
+import { askChoice } from '@common/BaseModals.js';
+import { t } from '@core/i18n/I18n.js';
 
 /**
  * Saves the open project: to its file/folder (desktop) or its recents entry (web).
@@ -96,6 +101,27 @@ async function _saveWebProject(project) {
   const recentProjects = state.get('recentProjects');
   state.notify('recentProjects', { value: recentProjects, previousValue: recentProjects }, 'project');
   return await storageManager.saveNow('recentProjects') && assetsOk;
+}
+
+/**
+ * Web: asks before a new project deletes the least recently opened one (project limit).
+ * Call it before saveProject() and before confirmLeaveOpenProject().
+ * @returns {Promise<boolean>} false if the user cancels
+ */
+export async function confirmProjectLimit() {
+  const dropped = isPlatformWeb() ? getRecentProjectToDrop() : null;
+  if (!dropped || settings.get('hideWebProjectLimitWarn'))
+    return true;
+
+  const choice = await askChoice({
+    title: t('common.projectLimit.title'),
+    message: t('common.projectLimit.message', { max: MAX_NUMBER_OF_RECENT_PROJECTS, name: dropped.name }),
+    choices: [
+      { id: 'cancel', label: t('common.cancel') },
+      { id: 'delete', label: t('common.projectLimit.confirm'), style: 'danger' },
+    ],
+  });
+  return choice === 'delete';
 }
 
 /**

@@ -218,8 +218,8 @@ export default {
       },
 
       description: {
-        en: 'No warning when opening a project would remove the oldest recent project.',
-        de: 'Keine Warnung, wenn das Öffnen eines Projekts das älteste zuletzt geöffnete Projekt entfernen würde.'
+        en: 'No warning when a new project deletes the one you haven\'t opened for the longest time.',
+        de: 'Keine Warnung, wenn ein neues Projekt das am längsten nicht geöffnete löscht.'
       },
     },
 

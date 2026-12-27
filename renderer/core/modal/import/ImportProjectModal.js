@@ -17,7 +17,7 @@ import { t } from '@core/i18n/I18n.js';
 const tx = (key, vars) => escapeHTML(t(`importModals.${key}`, vars));
 const ENTITY = () => t('importModals.entities.project');
 import { importProject } from '@common/ImportHelper.js';
-import { saveProject } from '@common/ProjectPersistence.js';
+import { saveProject, confirmProjectLimit } from '@common/ProjectPersistence.js';
 
 // ─── IDs ──────────────────────────────────────────────────────────
 const modalId = 'application-import_project-modal';
@@ -284,6 +284,9 @@ async function _handleImport(modal) {
       project.sourcePath = savePath;
       project.sourceKind = saveKind;
     }
+
+    if (!(await confirmProjectLimit()))
+      return;
 
     // Save project
     const projectId = await saveProject(project);

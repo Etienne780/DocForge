@@ -197,6 +197,25 @@ export default {
     },
   },
 
+  projectLimit: {
+
+    title: {
+      en: 'Project limit reached',
+      de: 'Projektlimit erreicht'
+    },
+
+    message: {
+      vars: ['max', 'name'],
+      en: 'The web version keeps up to {max} projects. If you continue, "{name}" is deleted because you haven\'t opened it for the longest time. Export it first if you still need it.',
+      de: 'Die Web-Version behält bis zu {max} Projekte. Wenn du fortfährst, wird „{name}“ gelöscht, weil du es am längsten nicht geöffnet hast. Exportiere es vorher, wenn du es noch brauchst.'
+    },
+
+    confirm: {
+      en: 'Delete and continue',
+      de: 'Löschen und fortfahren'
+    },
+  },
+
   unsaved: {
 
     title: {

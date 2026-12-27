@@ -17,7 +17,7 @@ import { migrateSettings, migrateShortcuts } from '@migration/SettingsMigration.
  * @property {string}  uiLanguage        - 'auto' (system language) or a language id of core/i18n/Languages.js
  * @property {string}  appThemeId        - selected app theme (@data/AppThemeManager.js), the variant follows isDarkMode
  * @property {string}  colorPickerMode   - 'sv-square' | 'hsl-wheel' | 'hsl-sliders' | 'rgb-sliders', view of every color picker
- * @property {boolean} hideWebProjectLimitWarn - web only: no warning when opening a project would exceed the recent project limit
+ * @property {boolean} hideWebProjectLimitWarn - web only: no warning when a new project would exceed the recent project limit
  * @property {string}  projectEditorMode - 'split' | 'editor' | 'preview'
  * @property {boolean} docEditorWordWrapEnabled - word wrap in the doc editor
  * @property {boolean} docEditorLineNumbersEnabled - line numbers left of the doc editor input

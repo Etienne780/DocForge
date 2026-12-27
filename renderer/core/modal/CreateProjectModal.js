@@ -14,7 +14,7 @@ import {
 } from '@data/ProjectManager.js';
 import { validateName, getValidationMessage, VALIDATION_TYPE, VALIDATION_CODE } from '@common/Validations.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
-import { saveProject } from '@common/ProjectPersistence.js';
+import { saveProject, confirmProjectLimit } from '@common/ProjectPersistence.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
 import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
@@ -112,7 +112,7 @@ export function buildCreateProjectModal() {
       }
 
       // ─── Leave the open project (doc editor shortcut) ──
-      if (!(await confirmLeaveOpenProject()))
+      if (!(await confirmProjectLimit()) || !(await confirmLeaveOpenProject()))
         return;
 
       // ─── Create project ────────────────────────────────
