@@ -613,6 +613,7 @@ filterProjectByTags(project, activeTags)     // copy: excluded entries / text pa
                                   // a child that doesn't inherit takes its removed parent's place; null -> the project itself
 renameTagInProject(project, oldName, newName) / removeTagFromProject(project, name)  // all markers + entry conditions, mutate, -> changed entries
 collectUsedTagNames(project)      // lower-cased names used in markers and entry conditions (suggestions without tag list)
+findNodeTagIssues(project, node)  // the same for one entry
 collectTagIssues(project)         // -> [{ node, line (1-based, null: entry condition), message }]: invalid / unknown
                                   // expressions, missing / extra ends, broken ::: sections (export warnings)
 
@@ -2249,6 +2250,11 @@ or with a target that isn't found all embed properties count (`getAllEmbedProper
 Comments are read like the parser does (`markComments()` in `Properties.js`, also used by `removeMeta()`): `<!-- {...} -->`
 on its own lines is checked as a property block, other comments are skipped; problem lines are mapped back to the entry.
 The checks get `(content, project)`; `startProblemChecks()` checks again when the assets change. Diagram blocks are left to their type.
+Problems that depend on other entries, links, files or tags: `findProjectProblems()` (`@data/ProjectCheck.js`, source
+`project`), run for all entries at the end of every check and sent only where they changed. `scanEntry(node)` keeps what an
+entry contains (links, anchors, file targets with lines) until its text changes. Errors: unknown / broken `[[slug]]`, missing
+asset, embed of a path outside the project; warnings: tag problems (`findNodeTagIssues()`), an anchor that exists several
+times; info: empty entries (no text, or only a title without child entries; not folders) and anchors no link points to.
 Diagram properties are checked the same way by `DiagramCore._render()` (texts `structure.problems.*` with element `diagram`).
 
 ### Find & Replace

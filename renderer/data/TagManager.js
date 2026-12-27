@@ -263,30 +263,38 @@ export function collectUsedTagNames(project) {
  */
 export function collectTagIssues(project) {
   const issues = [];
+  _forEachNode(project, node => issues.push(...findNodeTagIssues(project, node)));
+  return issues;
+}
+
+/**
+ * Tag problems of one entry, see collectTagIssues().
+ * @returns {TagIssue[]}
+ */
+export function findNodeTagIssues(project, node) {
+  const issues = [];
   const hasList = getProjectTags(project).length > 0;
   const unknownOf = names => (hasList ? names.filter(name => !findProjectTagByName(project, name)) : []);
   const unknownMessages = names => unknownOf(names).map(name => t('tags.unknownTag', { name }));
   const reasonOf = error => t(`tags.expressionErrors.${error.code}`);
 
-  _forEachNode(project, node => {
-    const add = (line, message) => issues.push({ node, line, message });
+  const add = (line, message) => issues.push({ node, line, message });
 
-    if (hasNodeTagExpression(node)) {
-      const parsed = parseTagExpression(node.tagExpression);
-      if (parsed.error)
-        add(null, t('tags.invalidEntryExpression', { reason: reasonOf(parsed.error) }));
-      else
-        unknownMessages(parsed.names).forEach(message => add(null, message));
-    }
+  if (hasNodeTagExpression(node)) {
+    const parsed = parseTagExpression(node.tagExpression);
+    if (parsed.error)
+      add(null, t('tags.invalidEntryExpression', { reason: reasonOf(parsed.error) }));
+    else
+      unknownMessages(parsed.names).forEach(message => add(null, message));
+  }
 
-    const scan = findTagRanges(node.content ?? '');
-    const found = [
-      ...scan.issues.map(issue => ({ line: issue.line, start: issue.start, message: _tagIssueMessage(issue, reasonOf) })),
-      ...scan.ranges.filter(range => !range.parsed.error).flatMap(range =>
-        unknownMessages(range.parsed.names).map(message => ({ line: range.open.line, start: range.open.start, message }))),
-    ];
-    found.sort((a, b) => a.start - b.start).forEach(issue => add(issue.line + 1, issue.message));
-  });
+  const scan = findTagRanges(node.content ?? '');
+  const found = [
+    ...scan.issues.map(issue => ({ line: issue.line, start: issue.start, message: _tagIssueMessage(issue, reasonOf) })),
+    ...scan.ranges.filter(range => !range.parsed.error).flatMap(range =>
+      unknownMessages(range.parsed.names).map(message => ({ line: range.open.line, start: range.open.start, message }))),
+  ];
+  found.sort((a, b) => a.start - b.start).forEach(issue => add(issue.line + 1, issue.message));
   return issues;
 }
 

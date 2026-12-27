@@ -49,6 +49,33 @@ export default {
     de: 'Keine Probleme gefunden'
   },
 
+  // project check (@data/ProjectCheck.js)
+  checks: {
+
+    emptyEntry: {
+      en: 'The entry is empty',
+      de: 'Der Eintrag ist leer'
+    },
+
+    missingFile: {
+      vars: ['name'],
+      en: 'The file "{name}" was not found in the project',
+      de: 'Die Datei „{name}“ wurde im Projekt nicht gefunden'
+    },
+
+    fileOutside: {
+      vars: ['name'],
+      en: '"{name}" is not a file of the project, add it to the assets to show it',
+      de: '„{name}“ ist keine Datei des Projekts, füge sie zu den Assets hinzu, um sie anzuzeigen'
+    },
+
+    unusedAnchor: {
+      vars: ['name'],
+      en: 'No link points to the anchor "#{name}"',
+      de: 'Kein Link zeigt auf den Anker „#{name}“'
+    },
+  },
+
   // copied text of a row
   severity: {
 

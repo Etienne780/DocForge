@@ -1,5 +1,6 @@
 import { eventBus } from '@core/EventBus.js';
 import { getOpenProject } from '@data/ProjectManager.js';
+import { scanEntry, findProjectProblems } from '@data/ProjectCheck.js';
 import { findDiagramProblems } from '@core/markdownParser/diagrams/DiagramCheck.js';
 import { findPropertyProblems } from '@core/markdownParser/PropertyCheck.js';
 
@@ -28,6 +29,8 @@ const CHECKS = {
 export function startProblemChecks() {
   /** @type {Map<string, string>} nodeId -> checked content */
   let checked = new Map();
+  /** @type {Map<string, string>} nodeId -> sent project problems (JSON) */
+  let sentProjectProblems = new Map();
   let project = null;
   let assets = '';
   let timer = null;
@@ -35,6 +38,9 @@ export function startProblemChecks() {
 
   const run = async () => {
     const id = ++runId;
+    // another project starts with an empty console
+    if (getOpenProject() !== project)
+      sentProjectProblems = new Map();
     if (getOpenProject() !== project || _assetsKey(getOpenProject()) !== assets) {
       project = getOpenProject();
       assets = _assetsKey(project);
@@ -57,6 +63,7 @@ export function startProblemChecks() {
         continue;
       checked.set(node.id, content);
       _send(node.id, check => check(content, project));
+      scanEntry(node);
 
       if (performance.now() - sliceStart > CHECK_SLICE_MS) {
         await new Promise(resolve => setTimeout(resolve));
@@ -66,6 +73,7 @@ export function startProblemChecks() {
         sliceStart = performance.now();
       }
     }
+    sentProjectProblems = _sendProjectProblems(project, nodes, sentProjectProblems);
   };
 
   const schedule = delay => {
@@ -96,6 +104,33 @@ function _send(nodeId, getItems) {
     }
     eventBus.emit('console:problems', { source, nodeId, items });
   }
+}
+
+/**
+ * Problems that depend on other entries, links or files: checked for every entry, sent only where they changed.
+ * @returns {Map<string, string>} nodeId -> sent problems (JSON)
+ */
+function _sendProjectProblems(project, nodes, previous) {
+  let problems = new Map();
+  try {
+    if (project)
+      problems = findProjectProblems(project, nodes);
+  } catch (error) {
+    console.error('[ProblemCheck] project failed:', error);
+  }
+
+  const next = new Map();
+  for (const [nodeId, items] of problems) {
+    const key = JSON.stringify(items);
+    next.set(nodeId, key);
+    if (previous.get(nodeId) !== key)
+      eventBus.emit('console:problems', { source: 'project', nodeId, items });
+  }
+  for (const nodeId of previous.keys()) {
+    if (!next.has(nodeId))
+      eventBus.emit('console:problems', { source: 'project', nodeId, items: [] });
+  }
+  return next;
 }
 
 /** Changes when an asset is added, removed, renamed or gets another type. */

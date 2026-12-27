@@ -10,7 +10,7 @@ import { findNode, getNodePath, notifyOpenProjectChange } from '@data/ProjectMan
 import { NODE_TYPE, NODE_TYPE_INFO, getNodeExportRole } from '@data/NodeTypes.js';
 import { findNodeInProject, updateLinkUsagesForNode, findLinkBySlug, getLinkStatus } from '@data/LinkManager.js';
 import { getCurrentTheme } from '@data/DocThemeManager.js';
-import { getConsoleProblems } from '@data/ConsoleManager.js';
+import { CONSOLE_SEVERITIES, getConsoleProblems } from '@data/ConsoleManager.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { resolveEmbedTarget } from '@core/markdownParser/MarkdownParser.js';
@@ -353,7 +353,7 @@ export default class DocEditorArea extends Component {
         continue;
       const entry = lines.get(line - 1) ?? { messages: [], severity };
       entry.messages.push(message);
-      if (severity === 'error')
+      if (CONSOLE_SEVERITIES.indexOf(severity) < CONSOLE_SEVERITIES.indexOf(entry.severity))
         entry.severity = severity;
       lines.set(line - 1, entry);
     }
