@@ -53,26 +53,45 @@
   margin: 0;
 }
 
-/* the diagram has problems (preview of the doc editor only), a click opens the console */
-.diagram__problems {
+/* buttons in the corner (preview of the doc editor only): download, problems (opens the console) */
+.diagram__tools {
   position: absolute;
   z-index: 1;
   top: var(--sp-xxs);
   right: var(--sp-xxs);
+  display: flex;
+  gap: var(--sp-xxs);
+}
+
+.diagram__tool {
   width: 24px;
   height: 24px;
   padding: 3px;
   border: 1px solid currentColor;
   border-radius: var(--sp-xxs);
   background: var(--bg);
-  color: var(--code-diff-removed, var(--text));
+  color: var(--muted);
   cursor: pointer;
 }
 
-.diagram__problems svg {
+.diagram__tool svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.diagram__problems {
+  color: var(--code-diff-removed, var(--text));
+}
+
+/* download: only while the diagram is hovered */
+.diagram__download {
+  visibility: hidden;
+}
+
+.diagram:hover .diagram__download,
+.diagram__download:focus {
+  visibility: visible;
 }
 
 .diagram__source {

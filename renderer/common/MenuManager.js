@@ -22,6 +22,8 @@ let panelClassName = ''; // extra class for every panel of the open menu
  * @param {Array<Object>} items - Menu items.
  * @param {object} position
  * @param {HTMLElement} [position.anchor] - Element the menu is attached to (below it, flipped up if needed).
+ * @param {{left: number, right: number, top: number, bottom: number}} [position.rect] - Like anchor, as a box in the
+ *   viewport (e.g. a button inside an iframe).
  * @param {'start'|'end'} [position.align='start'] - Aligns the menu to the left or right edge of the anchor.
  * @param {number} [position.x] - Cursor position (used when no anchor is given).
  * @param {number} [position.y]
@@ -30,7 +32,7 @@ let panelClassName = ''; // extra class for every panel of the open menu
  * @param {() => void} [options.onClose]
  * @param {string} [options.className] - Extra class for the menu panels (e.g. 'dropdown--compact').
  */
-export function openMenu(items, { anchor = null, align = 'start', x = 0, y = 0 } = {}, { trigger: triggerEl = null, onClose = null, className = '' } = {}) {
+export function openMenu(items, { anchor = null, rect: anchorRect = null, align = 'start', x = 0, y = 0 } = {}, { trigger: triggerEl = null, onClose = null, className = '' } = {}) {
   closeMenu();
   if (!items?.length)
     return;
@@ -43,7 +45,7 @@ export function openMenu(items, { anchor = null, align = 'start', x = 0, y = 0 }
   onCloseCallback = onClose;
   panelClassName = className;
 
-  const rect = anchor ? anchor.getBoundingClientRect() : { left: x, right: x, top: y, bottom: y };
+  const rect = anchorRect ?? anchor?.getBoundingClientRect() ?? { left: x, right: x, top: y, bottom: y };
   _openPanel(items, 0, rect, { side: 'bottom', align });
 }
 

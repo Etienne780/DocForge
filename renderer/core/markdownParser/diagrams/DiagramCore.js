@@ -2,7 +2,7 @@ import { escapeHTML, hashString } from '@common/Common.js';
 import { t, hasString } from '@core/i18n/I18n.js';
 import { getThemeValue } from '@data/DocThemeManager.js';
 import { getBodyFontStack } from '@core/htmlBuilder/ThemeFonts.js';
-import { getWarningIcon } from '@ui/Icon.js';
+import { getWarningIcon, getImportIcon } from '@ui/Icon.js';
 import { findPropertyIssues, formatPropertyIssue } from '../PropertyDefs.js';
 
 // ─── Diagrams (```diagram:<type>) ─────────────────────────────────────────────
@@ -10,6 +10,7 @@ import { findPropertyIssues, formatPropertyIssue } from '../PropertyDefs.js';
 // inline SVG. Colors come from classes (Diagrams.css, theme group `diagram`), never from
 // style attributes (CSP). Lines that can't be read are skipped; the console lists them
 // (DiagramCheck.js), the diagram only gets a small mark in the preview of the doc editor.
+// There it also gets a download button (SVG / PNG, PreviewRuntime.js).
 
 /**
  * Property of a diagram type: checked (warnings), completed and shown in the diagram editor from this
@@ -142,7 +143,7 @@ function _parseWidth(value) {
 
 /**
  * Renders a diagram block (isDiagramBlock): <figure> with the SVG, the caption, the source
- * (`source`) and, in the preview of the doc editor, a mark if it has problems.
+ * (`source`) and, in the preview of the doc editor, the download button and a mark if it has problems.
  * @param {Object} block - entry of ctx.codeBlocks
  * @param {Object} ctx - parse context
  * @returns {string}
@@ -157,9 +158,9 @@ export function renderDiagramBlock(block, ctx) {
   const fontFamily = getBodyFontStack(ctx.theme);
   const fontSize = Math.round((Number(getThemeValue(ctx.theme, 'font-size')) || 15) * DIAGRAM_FONT_SCALE);
 
-  // an entry in the doc editor: only there the mark can open the console
-  const showMark = !!(ctx.lineAnchors && ctx.nodeId);
-  const key = `diagram\0${typeId}\0${width}\0${fontSize}\0${fontFamily}\0${showMark}\0${hashString(JSON.stringify(props))}\0${block.code.length}\0${hashString(block.code)}`;
+  // an entry in the doc editor: only there the mark can open the console and a download be saved
+  const showTools = !!(ctx.lineAnchors && ctx.nodeId);
+  const key = `diagram\0${typeId}\0${width}\0${fontSize}\0${fontFamily}\0${showTools}\0${hashString(JSON.stringify(props))}\0${block.code.length}\0${hashString(block.code)}`;
   const cached = ctx.codeBlockCache?.get(key);
   if (cached) {
     cached.used = true;
@@ -167,7 +168,7 @@ export function renderDiagramBlock(block, ctx) {
   }
 
   const result = _render(type, block.code, props, { width, fontSize, measure: _createMeasure(fontFamily, fontSize) });
-  const html = _buildFigure(typeId, result, block, props, { fontFamily, fontSize, showMark });
+  const html = _buildFigure(typeId, result, block, props, { fontFamily, fontSize, showTools });
   ctx.codeBlockCache?.set(key, { used: true, html });
   return html;
 }
@@ -224,7 +225,7 @@ export function checkDiagram(typeId, code, props) {
   return _render(getDiagramType(typeId), code, props, { width: DEFAULT_DIAGRAM_WIDTH, fontSize, measure }).errors;
 }
 
-function _buildFigure(typeId, { svg, errors }, block, props, { fontFamily, fontSize, showMark }) {
+function _buildFigure(typeId, { svg, errors }, block, props, { fontFamily, fontSize, showTools }) {
   const classes = ['diagram', `diagram--${typeId}`];
   if (['left', 'center', 'right'].includes(props.align))
     classes.push(`diagram--align-${props.align}`);
@@ -238,9 +239,11 @@ function _buildFigure(typeId, { svg, errors }, block, props, { fontFamily, fontS
   const source = props.source
     ? `<details class="diagram__source"><summary>Source</summary><pre><code>${escapeHTML(block.code)}</code></pre></details>`
     : '';
-  const mark = showMark && errors.length ? _buildProblemMark(errors.length) : '';
+  const tools = showTools && (svg || errors.length)
+    ? `<div class="diagram__tools">${svg ? _buildDownload() : ''}${errors.length ? _buildProblemMark(errors.length) : ''}</div>`
+    : '';
 
-  return `<figure class="${classes.join(' ')}">${mark}${body}${caption}${source}</figure>`;
+  return `<figure class="${classes.join(' ')}">${tools}${body}${caption}${source}</figure>`;
 }
 
 /**
@@ -253,10 +256,16 @@ function _buildScroll(svg) {
   return `<div class="diagram__scroll"><div class="diagram__frame">${min}${svg}</div></div>`;
 }
 
+/** Download button: the doc editor shows the formats and saves the file PreviewRuntime.js builds. */
+function _buildDownload() {
+  const label = escapeHTML(t('diagrams.download'));
+  return `<button type="button" class="diagram__tool diagram__download" data-diagram-download title="${label}" aria-label="${label}" aria-haspopup="menu">${getImportIcon()}</button>`;
+}
+
 /** Button in the corner, opens the console (PreviewRuntime.js). */
 function _buildProblemMark(count) {
   const label = escapeHTML(t('diagrams.problems', { count }));
-  return `<button type="button" class="diagram__problems" data-diagram-problems title="${label}" aria-label="${label}">${getWarningIcon()}</button>`;
+  return `<button type="button" class="diagram__tool diagram__problems" data-diagram-problems title="${label}" aria-label="${label}">${getWarningIcon()}</button>`;
 }
 
 // ─── SVG helpers ──────────────────────────────────────────────────────────────

@@ -19,8 +19,10 @@ import { importAssetFiles, getPastedFileName, detectAssetPreviewType } from '@da
 import { buildAssetEmbed, findAsset } from '@data/AssetManager.js';
 import { setAssetFileHandler } from '@core/FileImportManager.js';
 import { openAssetTextModal } from './helpers/AssetTextModal.js';
+import { openDiagramDownloadMenu } from './helpers/DiagramDownload.js';
 import { debounce, setIframeContent, getProjectTabSize, escapeHTML } from '@common/Common.js'
 import { addTabIndenting, addLineBreakIndenting } from '@common/UIUtils.js';
+import { closeMenu } from '@common/MenuManager.js';
 import {
   getWordWrapIcon, getInlineCodeIcon, getCodeBlockIcon, getUnorderedListIcon, getOrderedListIcon, getCheckMarkIcon,
   getBlockquoteIcon, getLinkIcon, getAnchorIcon, getHorizontalRuleIcon, getFootnoteIcon, getTableIcon, getTreeIcon,
@@ -269,6 +271,10 @@ export default class DocEditorArea extends Component {
       this._openAssetLink(e.data.assetId);
     else if (e.data?.source === 'doc-preview' && e.data.type === 'problems')
       eventBus.emit('console:open', { scope: 'entry' });
+    else if (e.data?.source === 'doc-preview' && e.data.type === 'diagram:menu')
+      openDiagramDownloadMenu(preview, e.data);
+    else if (e.data?.source === 'doc-preview' && e.data.type === 'menu:close')
+      closeMenu();
   }
 
   /** [text](assets/name) clicked in the preview: a text file in the text window, others in the asset manager. */

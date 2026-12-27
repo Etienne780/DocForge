@@ -13,6 +13,22 @@ export default {
     de: { one: '{count} Problem in diesem Diagramm, in der Konsole anzeigen', other: '{count} Probleme in diesem Diagramm, in der Konsole anzeigen' }
   },
 
+  // download button at a diagram in the preview
+  download: {
+    en: 'Download diagram',
+    de: 'Diagramm herunterladen'
+  },
+
+  downloadSvg: {
+    en: 'SVG (scalable)',
+    de: 'SVG (skalierbar)'
+  },
+
+  downloadPng: {
+    en: 'PNG (image)',
+    de: 'PNG (Bild)'
+  },
+
   // pie: the pieces below others= together
   chartOthers: {
     en: 'Others',

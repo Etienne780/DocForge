@@ -2641,8 +2641,14 @@ a canvas, estimated without one); `errors` = `{ line (1-based in the block, 0 = 
 `diagrams.errors.<key>`), vars, severity? ('warning': nothing is missing in the drawing) }`; they are listed in the
 console (§12), `checkDiagram(typeId, code, props)` returns them without drawing for a page. Output: `<figure class="diagram diagram--<type> [diagram--align-*]">` with the svg
 (gets `class="diagram__svg"`, `font-family`, `font-size`), `figcaption.diagram__caption` (`caption`),
-`button.diagram__problems` (only with `ctx.lineAnchors` and `ctx.nodeId`, i.e. the doc editor preview: it has problems, a click
-opens the console) and `details.diagram__source` (`source`);
+`div.diagram__tools` (only with `ctx.lineAnchors` and `ctx.nodeId`, i.e. the doc editor preview: the download button
+`button.diagram__download[data-diagram-download]` and, with problems, `button.diagram__problems`, a click opens
+the console). Download: `PreviewRuntime` inlines the computed styles of the svg as presentation attributes (theme colors and
+fonts fixed, background as a rect, hover columns removed) and posts `{ type: 'diagram:menu', id, rect, svg, width,
+height, name }` (name = caption or `diagram-<type>`, rect = button in the iframe); `openDiagramDownloadMenu()`
+(`docEditorArea/helpers/DiagramDownload.js`) shows SVG / PNG in the app menu (`openMenu()` with `rect`) and saves the svg or
+draws it on a canvas (2x) as PNG. Pointer down, Escape and scroll in the preview post `menu:close` (the app menu doesn't see
+them). Then `details.diagram__source` (`source`);
 `svg: null` shows the text as `pre.diagram__fallback`. Properties: `DiagramProperty` = `PropertyDef` (§14 Property
 definitions), common ones `DIAGRAM_COMMON_PROPERTIES`, `getDiagramProperties(typeId)` (common + type). Their texts are
 shared by name; a type where a name means something else (e.g. `scale`) gets its own: `diagramPropertyTextKey(typeId,
@@ -3534,7 +3540,7 @@ bindCommitInput(input, { getValue, validate?, onCommit, onCheck?, trim? = true }
 ```js
 // MenuItem: { name, description?, shortcut?, shortcutContext?, danger?, action?(event), items?: MenuItem[] } | { divider: true }
 // items -> submenu (opens on hover after 300 ms or on click)
-openMenu(items, { anchor?, align?: 'start'|'end', x?, y? }, { trigger?, onClose?, className? })
+openMenu(items, { anchor?, rect?, align?: 'start'|'end', x?, y? }, { trigger?, onClose?, className? })   // rect: anchor box in the viewport (e.g. inside an iframe)
 closeMenu()
 isMenuOpenFor(element)
 toggleMenu(anchor, items | () => items, align = 'start', className?)   // below anchor, second click closes
