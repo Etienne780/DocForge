@@ -20,9 +20,11 @@ import {
   openProjectInEditor,
 } from '@data/ProjectManager.js';
 import { escapeHTML } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { buildConfirmationDeleteModal, askChoice } from '@common/BaseModals.js';
 import { saveProject } from '@common/ProjectPersistence.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
+import { getChevronRightIcon, getTrashIcon } from '@ui/Icon.js';
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
 
 const SECTIONS = ['tabs', 'themes', 'languages'].map(key => ({
@@ -56,10 +58,8 @@ export function buildBackupManagerModal() {
       <div class="backup-manager">
 
         <div class="backup-manager__sidebar">
-          <p class="form-section-label">${tx('savedBackups')}</p>
-          <div class="backup-manager-slot-list" data-slot-list>
-            <span class="list-message">${tx('noBackups')}</span>
-          </div>
+          ${buildSearchFieldHTML({ placeholder: t('backup.search'), className: 'search-wrapper--flush', attributes: 'data-backup-search' })}
+          <div class="backup-manager-slot-list" data-slot-list></div>
         </div>
 
         <div class="backup-manager__detail">
@@ -70,17 +70,15 @@ export function buildBackupManagerModal() {
 
             <div class="backup-manager-detail-header">
               <div class="backup-manager-detail-header__left">
-                <span class="form-label" data-detail-label></span>
-                <span class="form-tags-empty" data-detail-date></span>
+                <span class="section-title backup-manager-detail-header__title" data-detail-label></span>
+                <span class="backup-manager-detail-header__date" data-detail-date></span>
               </div>
               <button class="button button--primary" data-action-restore>${tx('restore')}</button>
             </div>
 
-            <p class="form-section-label">${tx('contents')}</p>
-            <div class="backup-manager-section-tabs" data-section-tabs></div>
-            <div data-select-all></div>
+            <div class="segmented backup-manager-section-tabs" data-section-tabs></div>
             <div class="backup-manager-section-panel">
-              <div class="backup-manager-section-panel-list" data-list-panel></div>
+              <div data-list-panel></div>
               <div class="hidden" data-item-detail>
                 <button class="backup-manager-back-btn" data-action-back>${tx('back')}</button>
                 <div data-item-detail-content></div>
@@ -94,6 +92,7 @@ export function buildBackupManagerModal() {
       </div>`,
   });
 
+  let filter = ''; // search text of the project list
   let expandedFileId = null; // project whose backups are listed in the sidebar
   let expandedSlots = [];
   let selectedSlotId = null;
@@ -150,7 +149,6 @@ export function buildBackupManagerModal() {
 
   function showItemDetail(sectionKey, item) {
     backupManagerModal.querySelector('[data-list-panel]').classList.add('hidden');
-    backupManagerModal.querySelector('[data-select-all]').classList.add('hidden');
     backupManagerModal.querySelector('[data-item-detail]').classList.remove('hidden');
 
     const content = backupManagerModal.querySelector('[data-item-detail-content]');
@@ -184,7 +182,6 @@ export function buildBackupManagerModal() {
   function showListPanel() {
     backupManagerModal.querySelector('[data-item-detail]').classList.add('hidden');
     backupManagerModal.querySelector('[data-list-panel]').classList.remove('hidden');
-    backupManagerModal.querySelector('[data-select-all]').classList.remove('hidden');
   }
 
   backupManagerModal.querySelector('[data-action-back]')?.addEventListener('click', showListPanel);
@@ -204,9 +201,7 @@ export function buildBackupManagerModal() {
 
     if (itemList.length === 0) {
       panel.innerHTML = `
-        <span class="list-message">
-          ${tx('noEntries')}
-        </span>
+        <div class="list-message">${tx('noEntries')}</div>
       `;
       return;
     }
@@ -221,13 +216,8 @@ export function buildBackupManagerModal() {
               <span>${escapeHTML(getName(item))}</span>
 
               <span class="backup-manager-row-right">
-                ${extra ? `
-                  <span class="form-tag form-tag--small form--accent">
-                    ${escapeHTML(extra)}
-                  </span>
-                ` : ''}
-
-                <span class="backup-manager-row-arrow text-muted">›</span>
+                ${extra ? `<span class="backup-manager-row-info">${escapeHTML(extra)}</span>` : ''}
+                <span class="backup-manager-chevron" aria-hidden="true">${getChevronRightIcon()}</span>
               </span>
             </div>
           `;
@@ -241,13 +231,11 @@ export function buildBackupManagerModal() {
         showItemDetail(sectionKey, itemList[index]);
       });
     });
-
-    updateScrollState(panel);
   }
 
   function renderSection(project, sectionKey) {
     backupManagerModal.querySelectorAll('[data-section-tab]').forEach(btn => {
-      btn.classList.toggle('backup-manager-section-tab--active', btn.dataset.sectionTab === sectionKey);
+      btn.classList.toggle('is-active', btn.dataset.sectionTab === sectionKey);
     });
 
     switch (sectionKey) {
@@ -283,16 +271,14 @@ export function buildBackupManagerModal() {
       const count = Array.isArray(value) ? value.length : 0;
 
       return `
-        <button class="backup-manager-section-tab" data-section-tab="${s.key}" >
-          <span>${escapeHTML(s.label)}</span>
-          <span class="backup-manager-section-badge">${count}</span>
+        <button type="button" class="segmented__button" data-section-tab="${s.key}">
+          ${escapeHTML(s.label)} <span class="backup-manager-section-count">${count}</span>
         </button>
       `;
     }).join('');
 
     tabs.querySelectorAll('[data-section-tab]').forEach(btn => {
       btn.addEventListener('click', () => {
-        backupManagerModal.querySelector('[data-select-all]').innerHTML = '';
         renderSection(project, btn.dataset.sectionTab);
       });
     });
@@ -354,42 +340,38 @@ export function buildBackupManagerModal() {
     const projects = backupManager.getProjects();
 
     if (projects.length === 0) {
-      list.innerHTML = `
-        <span class="list-message">
-          ${tx('noBackups')}
-        </span>
-      `;
+      list.innerHTML = `<div class="list-message">${tx('noBackups')}</div>`;
       return;
     }
 
-    list.innerHTML = projects.map(entry => {
+    const query = filter.trim().toLowerCase();
+    const shown = projects.filter(entry =>
+      `${entry.projectName ?? ''}\n${entry.sourcePath ?? ''}`.toLowerCase().includes(query));
+    if (!shown.length) {
+      list.innerHTML = `<div class="list-message">${escapeHTML(t('common.searchbar.noMatches'))}</div>`;
+      return;
+    }
+
+    list.innerHTML = shown.map(entry => {
       const isExpanded = entry.fileId === expandedFileId;
       const slotsHTML = !isExpanded ? '' : expandedSlots.map(slot => `
-        <div class="backup-manager-slot-btn button__actions-parent" data-slot-btn="${slot.id}">
+        <div class="backup-manager-slot-btn${slot.id === selectedSlotId ? ' backup-manager-slot-btn--active' : ''}" data-slot-btn="${slot.id}">
           <div class="backup-manager-slot_container">
-            <span class="backup-manager-slot-btn__label">
-              ${escapeHTML(slot.label)}
-            </span>
-            <span class="backup-manager-slot-btn__date">
-              ${formatDate(slot.date)}
-            </span>
+            <span class="backup-manager-slot-btn__label">${escapeHTML(slot.label)}</span>
+            <span class="backup-manager-slot-btn__date">${formatDate(slot.date)}</span>
           </div>
-          <div class="button__actions">
-            <button class="button__actions-button--danger" data-remove-icon title="${tx('deleteBackup')}">✕</button>
-          </div>
+          <button type="button" class="icon-button icon-button--small icon-button--danger backup-manager-remove" data-remove-icon title="${tx('deleteBackup')}" aria-label="${tx('deleteBackup')}">${getTrashIcon()}</button>
         </div>
       `).join('');
 
       return `
         <div class="backup-manager-project-row${isExpanded ? ' backup-manager-project-row--expanded' : ''}"
              data-project-file="${entry.fileId}" title="${escapeHTML(entry.sourcePath ?? entry.projectName)}">
-          <button class="backup-manager-project-btn">
+          <span class="backup-manager-chevron" aria-hidden="true">${getChevronRightIcon()}</span>
+          <button type="button" class="backup-manager-project-btn" aria-expanded="${isExpanded}">
             ${isOpenProjectFile(entry.fileId) ? tx('open', { name: entry.projectName }) : escapeHTML(entry.projectName)}
           </button>
-          <div class="backup-manager-project-actions">
-            <button class="button__actions-button--danger" data-remove-project="${entry.fileId}" title="${tx('deleteAllBackups')}">✕</button>
-          </div>
-          <span class="text-muted">${isExpanded ? '▾' : '▸'}</span>
+          <button type="button" class="icon-button icon-button--small icon-button--danger backup-manager-remove" data-remove-project="${entry.fileId}" title="${tx('deleteAllBackups')}" aria-label="${tx('deleteAllBackups')}">${getTrashIcon()}</button>
         </div>
         ${slotsHTML}
       `;
@@ -456,10 +438,6 @@ export function buildBackupManagerModal() {
     }
 
     eventBus.emit('toast:show', { message: t('backup.deleted'), type: 'success' });
-  }
-
-  function updateScrollState(panel) {
-    panel.classList.toggle('form-tabel--has-scroll', panel.scrollHeight > panel.offsetHeight);
   }
 
   // ─── Restore ────────────────────────────────────────────────────────────────
@@ -549,6 +527,12 @@ export function buildBackupManagerModal() {
 
   backupManagerModal.querySelector('[data-action-restore]')?.addEventListener('click', handleRestore);
 
+  const search = backupManagerModal.querySelector('[data-backup-search]');
+  search.addEventListener('input', () => {
+    filter = search.value;
+    renderSlotList();
+  });
+
   async function setupModal() {
     const projects = backupManager.getProjects();
     const openKey = getOpenProject() ? getBackupProjectKey(getOpenProject()) : null;
@@ -568,6 +552,8 @@ export function buildBackupManagerModal() {
   });
 
   eventBus.on('show:modal:backupManager', () => {
+    search.value = '';
+    filter = '';
     setupModal();
     openModal(backupManagerModal);
   });

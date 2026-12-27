@@ -156,139 +156,153 @@
 
 .backup-manager {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 240px minmax(0, 1fr);
   height: calc(100vh / 2);
-  min-height: 400px;
+  min-height: 420px;
 }
 
 .backup-manager__sidebar {
-  border-right: 1px solid var(--border-color);
-  padding: var(--spacing-s) var(--spacing-s) var(--spacing-s) 0;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+  gap: var(--spacing-xs);
+  min-height: 0;
+  padding-right: var(--spacing-s);
+  border-right: 1px solid var(--border-color);
 }
 
 .backup-manager-slot-list {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--spacing-xxxs);
-  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
-/* name | delete (on hover) | chevron; a click anywhere but the delete toggles the project */
+/* chevron | name | delete (on hover); a click anywhere but the delete toggles the project */
 .backup-manager-project-row {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--spacing-xxs);
-  padding-right: var(--spacing-xs);
+  height: var(--list-element-height);
+  padding: 0 var(--spacing-xxs);
   border-radius: var(--spacing-xxs);
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
   cursor: pointer;
-  transition: background 0.1s;
-}
-
-.backup-manager-project-row:hover {
-  background: var(--background-raised);
 }
 
 .backup-manager-project-row:hover,
-.backup-manager-project-row--expanded {
-  color: var(--text-primary);
+.backup-manager-slot-btn:hover {
+  background: var(--background-raised);
 }
 
 .backup-manager-project-btn {
   flex: 1;
   min-width: 0;
-  padding: var(--spacing-xxs) var(--spacing-xs);
-  border: none;
-  background: none;
-  color: inherit;
-  font-size: inherit;
+  overflow: hidden;
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
   text-align: left;
-  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.backup-manager-project-actions {
-  display: flex;
+.backup-manager-chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.backup-manager-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.backup-manager-project-row--expanded .backup-manager-chevron {
+  transform: rotate(90deg);
+}
+
+.backup-manager-remove {
   opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s;
 }
 
-.backup-manager-project-row:hover .backup-manager-project-actions {
+.backup-manager-remove:focus-visible,
+.backup-manager-project-row:hover .backup-manager-remove,
+.backup-manager-slot-btn:hover .backup-manager-remove {
   opacity: 1;
-  pointer-events: auto;
 }
 
+.backup-manager-remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* the row itself has the usual hover color */
+.backup-manager-remove:hover {
+  background: var(--border-color);
+}
+
+/* backup of the open project row, indented below it */
 .backup-manager-slot-btn {
-  --actions-background: none;
-  --actions-background-hovered: var(--background-raised);
-  --action-transition: 0.15s;
-
   display: flex;
-  flex-direction: row;
-  gap: var(--spacing-xxxs);
-  width: 100%;
-  text-align: left;
-  border-radius: var(--spacing-xxs);
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  margin-left: var(--tree-indenting);
+  padding: var(--spacing-xxs) var(--spacing-xxs) var(--spacing-xxs) var(--spacing-xs);
   border: 1px solid transparent;
-  background: var(--actions-background);
+  border-radius: var(--spacing-xxs);
   cursor: pointer;
-  transition: background 0.1s, border-color 0.1s;
 }
 
-.backup-manager-slot-btn:hover {
-  background: var(--actions-background-hovered);
-}
-
-/* like the active node in the editor sidebar; actions fade into the same color */
 .backup-manager-slot-btn--active,
 .backup-manager-slot-btn--active:hover {
-  --actions-background: var(--accent-bg);
-  --actions-background-hovered: var(--accent-bg);
-  background: var(--accent-bg);
-}
-
-.backup-manager-slot-btn--active .backup-manager-slot-btn__label {
-  color: var(--accent-color);
+  border-color: var(--accent-color);
+  background: var(--accent-bg-darker);
+  box-shadow: inset 3px 0 0 var(--accent-color);
 }
 
 .backup-manager-slot_container {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  padding: var(--spacing-xs) var(--spacing-s);
+  gap: var(--spacing-xxxs);
+  min-width: 0;
 }
 
 .backup-manager-slot-btn__label {
+  overflow: hidden;
   font-size: var(--font-size-s);
   color: var(--text-primary);
-  font-family: var(--font-family-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.backup-manager-slot-btn__date {
+.backup-manager-slot-btn__date,
+.backup-manager-detail-header__date {
   font-size: var(--font-size-xs);
   color: var(--text-muted);
 }
 
 .backup-manager__detail {
-  padding: var(--spacing-s) 0 var(--spacing-s) var(--spacing-s);
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  min-width: 0;
+  min-height: 0;
+  padding-left: var(--spacing-s);
 }
 
 .backup-manager-detail-content {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xs);
+  gap: var(--spacing-s);
   height: 100%;
+  min-height: 0;
 }
 
 .backup-manager-detail-header {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-s);
@@ -300,95 +314,49 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xxxs);
+  min-width: 0;
+}
+
+.backup-manager-detail-header__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .backup-manager-section-tabs {
-  display: flex;
-  gap: var(--spacing-xxs);
-  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-self: flex-start;
 }
 
-.backup-manager-section-tab {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  padding: var(--spacing-xxs) var(--spacing-s);
-  border-radius: var(--spacing-xxs);
-  border: 1px solid var(--border-color);
-  background: none;
-  cursor: pointer;
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
-  font-family: var(--font-family-mono);
-  transition: background 0.1s, color 0.1s;
-}
-
-.backup-manager-section-tab:hover {
-  background: var(--background-raised);
-  color: var(--text-primary);
-}
-
-.backup-manager-section-tab--active,
-.backup-manager-section-tab--active:hover {
-  background: var(--accent-bg);
-  border-color: var(--accent-color);
-  color: var(--accent-color);
-}
-
-.backup-manager-section-badge {
+.backup-manager-section-count {
+  margin-left: var(--spacing-xxs);
   font-size: var(--font-size-xs);
-  padding: 1px var(--spacing-xs);
-  border-radius: var(--spacing-l);
-  background: var(--background-raised);
   color: var(--text-muted);
-  font-family: var(--font-family-mono);
-}
-
-.backup-manager-section-tab--active .backup-manager-section-badge {
-  background: var(--accent-color);
-  color: var(--background);
 }
 
 .backup-manager-section-panel {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  border-radius: var(--spacing-xs);
 }
 
-.backup-manager-section-panel-list {
-  height: 100%;
-}
-
-.backup-manager-section-panel .form-tabel .row {
-  padding-right: calc(var(--spacing-s) + var(--scrollbar-size));
-}
-
-.backup-manager-section-panel .form-tabel--has-scroll .form-tabel {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-  padding-right: 0;
-}
-
-.backup-manager-section-panel .form-tabel--has-scroll .form-tabel .row {
-  padding-right: var(--spacing-s);
-}
-
+/* also used by the style list of the appearance manager */
 .backup-manager-row-right {
   display: flex;
   align-items: center;
   gap: var(--spacing-xs);
 }
 
-.backup-manager-back-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: var(--font-size-s);
-  font-family: var(--font-family-mono);
+.backup-manager-row-info {
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
-  padding: 0;
-  margin-bottom: var(--spacing-s);
-  transition: color 0.1s;
+}
+
+.backup-manager-back-btn {
+  margin-bottom: var(--spacing-xs);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  cursor: pointer;
 }
 
 .backup-manager-back-btn:hover {
@@ -396,28 +364,17 @@
 }
 
 .backup-manager .form-tabel .row {
-  cursor: pointer;
-  transition: background 0.1s;
+  font-size: var(--font-size-s);
 }
 
-.backup-manager .form-tabel .row:hover {
+.backup-manager-list-row {
+  cursor: pointer;
+}
+
+.backup-manager-list-row:hover {
   background: var(--background-raised);
 }
 
-.backup-manager-select-all-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--spacing-xxs) var(--spacing-s);
-  padding-right: calc(var(--spacing-s) + var(--scrollbar-size));
-  margin-bottom: var(--spacing-xxs);
-}
-
-.backup-manager-row-left {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-s);
-}
 /* Style lists (language style list modal, language export) */
 
 .style-list_scroll {

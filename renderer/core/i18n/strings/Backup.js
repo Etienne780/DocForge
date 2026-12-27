@@ -19,9 +19,9 @@ export default {
     de: 'Möchtest du diese Sicherung wirklich löschen?'
   },
 
-  savedBackups: {
-    en: 'Saved backups',
-    de: 'Gespeicherte Sicherungen'
+  search: {
+    en: 'Search projects…',
+    de: 'Projekte suchen…'
   },
 
   noBackups: {
@@ -42,11 +42,6 @@ export default {
   restoreAsCopy: {
     en: 'Restore as copy',
     de: 'Als Kopie wiederherstellen'
-  },
-
-  contents: {
-    en: 'Contents',
-    de: 'Inhalt'
   },
 
   back: {
