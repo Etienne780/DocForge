@@ -1,4 +1,5 @@
 import { escapeHTML, clamp } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { t } from '@core/i18n/I18n.js';
 import { ResizeController } from '@core/ResizeController.js';
 import {
@@ -382,10 +383,7 @@ export class LangDebugger {
       </div>
       <div class="lang-debug__column lang-debug__column--stack">
         <div class="lang-debug__column-header" title="${tx('stackTitle')}"><span>${tx('stack')}</span></div>
-        <div class="search-wrapper lang-debug__stack-search">
-          <span class="search-wrapper__icon" aria-hidden="true">⌕</span>
-          <input type="text" class="search-input" data-debug-stack-search placeholder="${tx('stackSearch')}" aria-label="${tx('stackSearch')}" autocomplete="off" spellcheck="false">
-        </div>
+        ${buildSearchFieldHTML({ placeholder: t('languageEditor.debug.stackSearch'), className: 'lang-debug__stack-search', attributes: 'data-debug-stack-search' })}
         <div class="lang-debug__column-body" data-debug-stack></div>
       </div>`;
 

@@ -1,4 +1,5 @@
 import { escapeHTML } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { addCheckboxEventListener, setCheckBox } from '@common/UIUtils.js';
 import { getTagCompletionItems } from '@common/TagExpressionInput.js';
 import { normalizeTagName } from '@core/tags/TagExpression.js';
@@ -41,7 +42,7 @@ export class TagSelection {
       <p class="tag-select_hint" data-role="hint"></p>
       <div class="tag-select_box" data-role="box">
         <div class="tag-select_toolbar">
-          <input type="text" class="tag-select_search" data-role="search" placeholder="${tx('search')}" spellcheck="false" autocomplete="off">
+          ${buildSearchFieldHTML({ placeholder: t('tags.select.search'), className: 'search-wrapper--flush', attributes: 'data-role="search"' })}
           <button type="button" class="tag-select_link" data-select="all">${tx('selectAll')}</button>
           <button type="button" class="tag-select_link" data-select="none">${tx('selectNone')}</button>
         </div>
@@ -61,15 +62,6 @@ export class TagSelection {
       button.addEventListener('click', () => this._selectVisible(button.dataset.select === 'all'));
     });
     this._search.addEventListener('input', () => this._filterRows());
-    // Escape clears the search first, the modal stays open
-    this._search.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !this._search.value)
-        return;
-      event.preventDefault();
-      event.stopPropagation();
-      this._search.value = '';
-      this._filterRows();
-    });
     // the whole row toggles
     this._list.addEventListener('click', event => {
       const row = event.target.closest('[data-row]');

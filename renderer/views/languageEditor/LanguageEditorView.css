@@ -44,6 +44,7 @@
   display: flex;
   flex-shrink: 0;
   min-height: 0;
+  --search-field-background: var(--input-bg);
   background-color: var(--background-raised);
   border-left: 1px solid var(--border-color);
 }

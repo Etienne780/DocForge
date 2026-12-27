@@ -7,6 +7,7 @@ import {
   buildHighlightStyleRefs,
 } from '@data/SyntaxDefinitionManager.js';
 import { escapeHTML, isQueryMatchesBuiltIn } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { t } from '@core/i18n/I18n.js';
 import { buildExportEntityModal, buildExportCheckRowsHTML, getCheckedExportItems } from './ExportModalHelper.js';
 const tx = (key, vars) => escapeHTML(t(`exportModals.${key}`, vars));
@@ -25,10 +26,7 @@ export function buildExportLanguageModal() {
     bodyHTML: `
     <div class="form-section-label">${tx('language.includeStyles')}</div>
     <div class="form-top-row form-group--spaced">
-      <div class="search-wrapper style-list_search">
-        <span class="search-wrapper__icon" aria-hidden="true">⌕</span>
-        <input type="text" class="search-input" placeholder="${tx('language.searchStyles')}" autocomplete="off" data-export-styles-search>
-      </div>
+      ${buildSearchFieldHTML({ placeholder: t('exportModals.language.searchStyles'), className: 'search-wrapper--flush', attributes: 'data-export-styles-search' })}
     </div>
     <div class="style-list_scroll" data-export-styles></div>`,
 

@@ -1,4 +1,5 @@
 import { escapeHTML } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { SearchSelect } from '@common/SearchSelect.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { TokenType, RegisterScope, createPredefinedSymbol, updateSyntaxDefinition } from '@data/SyntaxDefinitionManager.js';
@@ -111,10 +112,11 @@ export class SymbolsPanel {
           <button type="button" class="button button--secondary" data-symbol-action="add">${getPlusIcon()}<span>${tx('add')}</span></button>
         </header>
         ${symbols.length
-          ? `<div class="search-wrapper lang-preview__symbol-search">
-              <span class="search-wrapper__icon" aria-hidden="true">⌕</span>
-              <input type="text" class="search-input" data-symbol-search value="${escapeHTML(this._query)}" placeholder="${tx('search')}" autocomplete="off" spellcheck="false" aria-label="${tx('search')}">
-            </div>
+          ? `${buildSearchFieldHTML({
+              placeholder: t('languageEditor.symbols.search'),
+              className: 'lang-preview__symbol-search',
+              attributes: `data-symbol-search value="${escapeHTML(this._query)}"`,
+            })}
             <div class="lang-preview__symbol-row lang-preview__symbol-row--head">${this._sortHeadHTML('name')}${this._sortHeadHTML('tokenType')}<span></span></div>
             <div data-symbol-rows></div>`
           : `<p class="lang-preview__card-empty">${tx('emptyPredefined')}</p>`}

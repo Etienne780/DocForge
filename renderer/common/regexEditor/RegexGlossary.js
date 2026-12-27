@@ -1,6 +1,7 @@
 import { t } from '@core/i18n/I18n.js';
 import { eventBus } from '@core/EventBus.js';
 import { escapeHTML } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { getCopyIcon, getXIcon } from '@ui/Icon.js';
 import { findMatches, splitLines } from './RegexMatcher.js';
 import { REGEX_GLOSSARY } from './RegexGlossaryData.js';
@@ -31,8 +32,7 @@ export class RegexGlossary {
         <span class="regex-glossary__title">${tx('title')}</span>
         <button type="button" class="icon-button icon-button--small" data-glossary-close title="${tx('close')}" aria-label="${tx('close')}">${getXIcon()}</button>
       </div>
-      <input class="form-input regex-glossary__search" data-glossary-search type="search" spellcheck="false" autocomplete="off"
-        placeholder="${tx('search')}" aria-label="${tx('search')}">
+      ${buildSearchFieldHTML({ placeholder: tr('search'), className: 'search-wrapper--flush', attributes: 'data-glossary-search' })}
       <div class="regex-glossary__list" data-glossary-list>${this._listHTML()}</div>
       <p class="regex-glossary__empty hidden" data-glossary-empty>${tx('empty')}</p>`;
 

@@ -1,6 +1,7 @@
 import { buildDoneModal, openModal, onModalClose } from '@core/ModalBuilder.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { escapeHTML } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { askChoice } from '@common/BaseModals.js';
 import { t, getStringEntry } from '@core/i18n/I18n.js';
 import { UI_LANGUAGE_IDS } from '@core/i18n/Languages.js';
@@ -55,8 +56,12 @@ export function openHotkeysModal() {
     bodyHTML: `
       <div class="hotkeys">
         <div class="hotkeys__header">
-          <input class="form-input hotkeys__search" data-search-input type="text" placeholder="${escapeHTML(t('hotkeys.searchPlaceholder'))}"
-            autocomplete="off" spellcheck="false" aria-label="${escapeHTML(t('hotkeys.searchLabel'))}">
+          ${buildSearchFieldHTML({
+            placeholder: t('hotkeys.searchPlaceholder'),
+            label: t('hotkeys.searchLabel'),
+            className: 'search-wrapper--flush',
+            attributes: 'data-search-input',
+          })}
           <button type="button" class="button button--secondary" data-reset-all>${escapeHTML(t('hotkeys.resetAll'))}</button>
         </div>
         <div class="hotkeys__hint">${escapeHTML(t('hotkeys.hint'))}</div>

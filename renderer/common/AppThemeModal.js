@@ -2,6 +2,7 @@ import { buildDoneModal, buildStandardModal, openModal, closeModal, onModalClose
 import { eventBus } from '@core/EventBus.js';
 import { isDevelopment } from '@core/Platform.js';
 import { escapeHTML } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { t } from '@core/i18n/I18n.js';
 import { askChoice, addModalEnterAction } from '@common/BaseModals.js';
 import { bindColorSwatch, setSwatchColor, closeColorPicker } from '@common/ColorPicker.js';
@@ -106,8 +107,12 @@ export function openAppThemeColorsModal(themeId) {
           <div class="icon-button-group-hor" data-modes>
             ${APP_THEME_MODES.map(mode => `<button type="button" data-mode="${mode}">${MODE_LABELS[mode]}</button>`).join('')}
           </div>
-          <input class="form-input app-theme-colors__search" data-search type="text" placeholder="${escapeHTML(t('appTheme.searchPlaceholder'))}"
-            autocomplete="off" spellcheck="false" aria-label="${escapeHTML(t('appTheme.searchLabel'))}">
+          ${buildSearchFieldHTML({
+            placeholder: t('appTheme.searchPlaceholder'),
+            label: t('appTheme.searchLabel'),
+            className: 'search-wrapper--flush',
+            attributes: 'data-search',
+          })}
           <button type="button" class="button button--secondary" data-copy>${escapeHTML(t('appTheme.copyFrom'))}</button>
         </div>
         <div class="app-theme-colors__notice hidden" data-notice>

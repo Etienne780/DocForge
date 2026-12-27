@@ -25,6 +25,7 @@ import {
 } from '@data/SyntaxDefinitionManager.js';
 import { SearchSelect } from '@common/SearchSelect.js';
 import { escapeHTML } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { addCheckboxEventListener } from '@common/UIUtils.js';
 import {
@@ -897,7 +898,11 @@ export default class LangSidebarRight extends Component {
 
     return this._field(tr('keywords'), `
       <div class="lang-keywords">
-        <input class="form-input" type="text" data-key="keywords.search" value="${escapeHTML(this._keywordQuery)}" placeholder="${tx('keywordsSearch')}" spellcheck="false" autocomplete="off">
+        ${buildSearchFieldHTML({
+          placeholder: tr('keywordsSearch'),
+          className: 'search-wrapper--flush',
+          attributes: `data-key="keywords.search" value="${escapeHTML(this._keywordQuery)}"`,
+        })}
         <div class="lang-keywords__list" data-key="keywords.list">${rows}</div>
         <div class="lang-field__row">
           <input class="form-input lang-field__mono lang-field__grow" type="text" data-key="keywords.add" data-enter-action="true" placeholder="${tx('keywordsAdd')}" spellcheck="false" autocomplete="off">

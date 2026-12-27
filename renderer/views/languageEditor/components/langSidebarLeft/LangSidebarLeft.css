@@ -35,6 +35,7 @@
 
 .lang-sidebar-left__search {
   flex-shrink: 0;
+  width: auto;
   margin: var(--spacing-xs);
 }
 

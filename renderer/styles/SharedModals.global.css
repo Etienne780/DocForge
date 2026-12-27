@@ -427,11 +427,6 @@
 }
 /* Style lists (language style list modal, language export) */
 
-.style-list_search {
-  flex: 1;
-  margin: 0;
-}
-
 .style-list_scroll {
   display: flex;
   flex-direction: column;
@@ -789,19 +784,6 @@
   gap: var(--spacing-xs);
   padding: var(--spacing-xxs) var(--spacing-xs);
   border-bottom: 1px solid var(--border-color);
-}
-
-.tag-select_search {
-  flex: 1;
-  min-width: 0;
-  height: 26px;
-  padding: 0 var(--spacing-xxs);
-  font: inherit;
-  font-size: var(--font-size-s);
-  color: var(--text-primary);
-  background: none;
-  border: none;
-  outline: none;
 }
 
 .tag-select_link {

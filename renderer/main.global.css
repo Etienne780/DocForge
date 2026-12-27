@@ -1131,7 +1131,7 @@ pre {
   padding: 0.2rem 0.8rem;
   min-height: 30px;
   color: var(--text-muted);
-  font-size: var(--font-size-m);
+  font-size: var(--font-size-s);
   font-weight: 500;
   background: var(--background);
   border: 1px solid var(--border-color);
@@ -1173,7 +1173,7 @@ pre {
 .button-group-hor .button.small {
   padding: 0.1rem 0.6rem;
   min-height: 24px;
-  font-size: var(--font-size-s);
+  font-size: var(--font-size-xs);
 }
 
 @media (max-width: 500px) {
@@ -2037,10 +2037,6 @@ pre {
   gap: var(--spacing-s);
 }
 
-.hotkeys__search {
-  flex: 1;
-}
-
 .hotkeys__hint {
   color: var(--text-muted);
   font-size: var(--font-size-xs);
@@ -2166,10 +2162,6 @@ pre {
   flex-direction: row;
   align-items: center;
   gap: var(--spacing-s);
-}
-
-.app-theme-colors__search {
-  flex: 1;
 }
 
 .app-theme-colors__hint,
@@ -2722,20 +2714,28 @@ pre {
 }
 
 /* ── Search field (.search-wrapper) ────────────────────────────
-   used by the Searchbar component and directly in views and modals (sidebars,
-   appearance manager, theme editor languages, export modal) */
+   for every search field in views and modals (buildSearchFieldHTML(), Searchbar component);
+   popups have their own (.popup-panel__search) */
 .search-wrapper {
   display: flex;
   align-items: center;
   gap: var(--spacing-xxs);
-  background: var(--background-raised);
+  /* set by areas that are --background-raised themselves */
+  background: var(--search-field-background, var(--background-raised));
   border: 1px solid var(--border-color);
   border-radius: var(--spacing-xxs);
   padding: 0 var(--spacing-xs);
-  height: 28px;
+  height: var(--input-height);
   width: calc(100% - (var(--spacing-xxs) * 2));
   margin: var(--spacing-xxs);
   transition: border-color 0.12s;
+}
+/* no own margin, fills its row or column */
+.search-wrapper--flush {
+  flex-shrink: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
 }
 .search-wrapper:focus-within {
   border-color: var(--accent-color);
@@ -2764,4 +2764,19 @@ pre {
 }
 .search-input::placeholder {
   color: var(--text-muted);
+}
+/* clear button: a cross of two lines */
+.search-input::-webkit-search-cancel-button {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-left: var(--spacing-xxs);
+  cursor: pointer;
+  opacity: 0.6;
+  background:
+    linear-gradient(45deg, transparent 45%, var(--text-primary) 45% 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, var(--text-primary) 45% 55%, transparent 55%);
+}
+.search-input::-webkit-search-cancel-button:hover {
+  opacity: 1;
 }

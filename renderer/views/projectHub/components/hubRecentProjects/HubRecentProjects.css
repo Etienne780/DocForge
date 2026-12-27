@@ -44,7 +44,7 @@
 }
 
 .recent-card__meta {
-  font-size: var(--font-size-m);
+  font-size: var(--font-size-s);
   color: var(--text-muted);
   margin-top: var(--spacing-xxs);
 }

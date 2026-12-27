@@ -2,6 +2,7 @@ import { eventBus } from '@core/EventBus.js';
 import { domObserver } from '@core/DOMObserver';
 import { componentLoader } from '@core/ComponentLoader.js';
 import { viewManager } from '@core/ViewManager.js';
+import { initSearchFields } from '@common/SearchField.js';
 import {
   deselectAllTabs,
   toggleCheckBox,
@@ -12,6 +13,7 @@ export function registerGlobalEvents() {
   _registerStateEvents();
   _registerComponentInit();
   _registerClickDelegation();
+  initSearchFields();
 }
 
 function _registerStateEvents() {

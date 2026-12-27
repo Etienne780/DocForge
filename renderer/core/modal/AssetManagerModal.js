@@ -11,6 +11,7 @@ import { getAssetUsages, checkAssetName, renameAsset, replaceAssetFile, deleteAs
 import { askChoice } from '@common/BaseModals.js';
 import { bindCommitInput } from '@common/UIUtils.js';
 import { escapeHTML, setIframeContent } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { getCurrentTheme } from '@data/DocThemeManager.js';
 import { t } from '@core/i18n/I18n.js';
@@ -39,7 +40,7 @@ export function buildAssetManagerModal() {
     bodyHTML: `
       <div class="asset-manager">
         <div class="asset-manager__sidebar">
-          <input class="form-input" data-asset-search placeholder="${tx('search')}" spellcheck="false" autocomplete="off">
+          ${buildSearchFieldHTML({ placeholder: t('projectModals.assets.search'), className: 'search-wrapper--flush', attributes: 'data-asset-search' })}
           <div class="asset-manager__list" data-asset-list></div>
           <button class="button button--secondary" data-asset-remove-unused></button>
         </div>

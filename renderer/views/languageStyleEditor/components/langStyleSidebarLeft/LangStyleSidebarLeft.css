@@ -8,12 +8,8 @@
 
 .lang-style-sidebar-left__search {
   flex-shrink: 0;
-  padding: var(--spacing-s);
+  padding: var(--spacing-xs);
   border-bottom: 1px solid var(--border-color);
-}
-
-.lang-style-sidebar-left__search-input {
-  width: 100%;
 }
 
 .lang-style-sidebar-left__body {

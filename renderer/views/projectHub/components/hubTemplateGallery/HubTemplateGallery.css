@@ -50,7 +50,7 @@
 }
 
 .template-card__desc {
-  font-size: var(--font-size-m);
+  font-size: var(--font-size-s);
   color: var(--text-muted);
   margin-top: var(--spacing-xxs);
   white-space: nowrap;

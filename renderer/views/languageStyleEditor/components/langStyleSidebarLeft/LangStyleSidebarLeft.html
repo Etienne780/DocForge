@@ -1,7 +1,10 @@
 <div class="lang-style-sidebar-left">
 
   <div class="lang-style-sidebar-left__search">
-    <input id="{{id:search}}" class="form-input lang-style-sidebar-left__search-input" type="search" spellcheck="false" autocomplete="off" placeholder="{{t:languageStyleEditor.list.search}}" aria-label="{{t:languageStyleEditor.list.search}}">
+    <div class="search-wrapper search-wrapper--flush">
+      <span class="search-wrapper__icon" aria-hidden="true">⌕</span>
+      <input id="{{id:search}}" type="search" class="search-input" spellcheck="false" autocomplete="off" placeholder="{{t:languageStyleEditor.list.search}}" aria-label="{{t:languageStyleEditor.list.search}}">
+    </div>
   </div>
 
   <div id="{{id:body}}" class="lang-style-sidebar-left__body"></div>

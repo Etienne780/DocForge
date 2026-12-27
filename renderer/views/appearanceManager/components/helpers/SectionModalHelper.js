@@ -12,6 +12,7 @@ import {
   generateHighlightStyleId,
 } from '@data/SyntaxDefinitionManager.js';
 import { escapeHTML, isQueryMatchesBuiltIn } from '@common/Common.js';
+import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
@@ -346,10 +347,7 @@ function _buildStyleListModal(htmlId) {
     bodyHTML: `
       <div class="body-label text-muted" data-style-list-sublabel></div>
       <div class="form-top-row form-group--spaced">
-        <div class="search-wrapper style-list_search">
-          <span class="search-wrapper__icon" aria-hidden="true">⌕</span>
-          <input type="text" class="search-input" placeholder="${tx('styleList.search')}" autocomplete="off" data-style-list-search>
-        </div>
+        ${buildSearchFieldHTML({ placeholder: t('appearance.styleList.search'), className: 'search-wrapper--flush', attributes: 'data-style-list-search' })}
         <div class="form-top-actions">
           <button class="button button--secondary" data-style-list-import>${tx('import')}</button>
           <button class="button button--secondary" data-style-list-new>${tx('styleList.new')}</button>
