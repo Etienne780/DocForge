@@ -2654,7 +2654,13 @@ Text in the doc editor: `registerDiagramSyntax(id, { tokenize(line), complete(co
 the texts joined must be the line (`tokenizeGroups()`: from a regex whose groups cover it); `#` lines are handled by
 `tokenizeDiagramLine()`. `complete({ before, after, lines, index, indent })` -> `{ query, minQuery, items } | null`, items like
 `getCompletions()`, names from the type's parser over `otherLines()` (without the current line). Texts:
-`editorTools.completions.diagramText.*` and `diagramEditor.*`.
+`editorTools.completions.diagramText.*` (`completionText(key)`) and `diagramEditor.*`; `colorCompletion(query)` lists the
+palette colors behind `color=`.
+Shared in `DiagramCore.js`: `PALETTE_SIZE`, `paletteClass(index)` (`dg-c<n>`, repeating), `COLOR_TOKEN_REGEX` and
+`paletteColor(value, line, errors)` (a `color=N` value or null + error `paletteColor`), `textLines()` (`\n` breaks a text),
+`unquote()`, `fitText()`. `GroupCore.js`: the `group id [color=N] [text]` line of scatter and timeline: `readGroupLine()`
+(error `groupTwice`), `newGroup()`, editor model `groupEditItem()` / `writeGroupLine()`, syntax `tokenizeGroupLine()` /
+`completeGroupLine()`; the diagram editor's `_groupList()` is its list.
 Size: the svg sits in `div.diagram__scroll > div.diagram__frame` (flex item) with a hidden `canvas.diagram__min` whose
 `width` attribute (svg width * `DIAGRAM_MIN_SCALE` 0.75) is the frame's min-content: the svg shrinks to that, below it
 scrolls (print hides the canvas, so it shrinks to the page).
@@ -2697,12 +2703,12 @@ group (`graphKey()` gives `n<i>` / `g<i>`), ports are spread per node or group a
 
 `diagram:scatter` (`ScatterDiagram.js`, `parseScatter(code)` -> `{ points, groups, errors }`): points
 `name: x, y[, size] [group]` (the last `:` ends the name, `raw` keeps the values as written for the editor), groups
-`group id [color=N] [text]` (or created by their first point). Axes from `niceScale()` with 5 % room (from 0 when all
+`group id [color=N] [text]` (`GroupCore.js`, or created by their first point). Axes from `niceScale()` with 5 % room (from 0 when all
 values are >= 0); `quadrants="…"` splits at the middle of both ranges into 4 tinted fields (`.dg-scatter-field`, palette
 1-4, key `q<i>`), hides ticks and grid. Bubble radius by `sqrt(size / max)`, larger ones drawn first. `trend`: least
 squares per group (or over all), clipped to the plot. Keys: point `p<i>` (`data-dg-of="g<j>"`), legend `g<j>`, label
-`data-dg-of="p<i>"`. Shared with chart in `DataCore.js`: `DATA_VALUE`, `niceScale()`, `formatter()`, `renderLegend()`,
-`assignColors()`, `svgOf()`.
+`data-dg-of="p<i>"`. Shared with chart in `DataCore.js`: `DATA_VALUE`, `niceScale()`, `formatter()`, `renderLegend()`
+(`solid: false`: tinted swatches like memory), `assignColors()`, `svgOf()`; memory uses `assignColors()` / `renderLegend()` too.
 
 `diagram:timeline` (`TimelineDiagram.js`, `parseTimeline(code)` -> `{ items, groups, errors }`): items
 `date[..date] title[  text] [group] [milestone]` (two spaces split title and text; the last words: a declared group id,
@@ -2727,7 +2733,7 @@ Keys: task `t<i>` (`data-dg-of="s<j>"`), section band `s<j>`, label `data-dg-of=
 
 `diagram:tree` (`TreeDiagram.js`, `parseTree(code)` -> `{ root, nodes, errors }`): one node per line, the parent is the
 last line indented less (tabs = 4 spaces; a sibling indented differently: `treeIndent`). Text as in flow (`FLOW_SHAPES`,
-`textLines` from `FlowDiagram.js`): `[box]` etc., `Text  [detail]` = second line, plain = box; `Text: N` = size (`raw`
+`textLines()` of `DiagramCore.js`): `[box]` etc., `Text  [detail]` = second line, plain = box; `Text: N` = size (`raw`
 keeps text and size for the editor). `root` is invisible above the lines without indentation. Main branches (children of
 the only top node, else the top nodes) get palette colors, inherited downwards. `down` / `right`: tidy tree (subtree
 outlines per level pushed together by `spacing`, parent centered over its children, levels aligned), elbow links;

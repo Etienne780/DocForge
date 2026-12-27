@@ -1,5 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
-import { newEditKey } from '@core/markdownParser/diagrams/Diagrams.js';
+import { newEditKey, PALETTE_SIZE } from '@core/markdownParser/diagrams/Diagrams.js';
+import { GROUP_ID_REGEX } from '@core/markdownParser/diagrams/GroupCore.js';
 import { CHART_VALUE } from '@core/markdownParser/diagrams/ChartDiagram.js';
 import { STATE_KINDS } from '@core/markdownParser/diagrams/StateDiagram.js';
 import { SCATTER_VALUE_REGEX } from '@core/markdownParser/diagrams/ScatterDiagram.js';
@@ -23,7 +24,6 @@ import { DiagramList } from './DiagramList.js';
 const tx = key => t(`diagramEditor.${key}`);
 const ID_REGEX = /^[\w.]+$/;
 const NUMBER_REGEX = /^(?:0x[0-9a-f_]+|0b[01_]+|\d[\d_]*)$/i;
-const PALETTE_SIZE = 8;
 const CHART_VALUE_REGEX = new RegExp(`^${CHART_VALUE}$`, 'i');
 
 const options = (values, prefix) => values.map(value => ({ value, label: tx(`${prefix}.${value}`) }));
@@ -38,6 +38,60 @@ const uniqueId = (items, base, key = 'id') => {
 const validId = items => (value, item) => ID_REGEX.test(value) && !items.some(other => other !== item && other.id === value);
 /** valid: the key of one of the items (a select of entries) */
 const validKey = items => value => items.some(item => item.key === value);
+/** valid: a date of timeline / gantt (YYYY, YYYY-MM, YYYY-MM-DD) */
+const validDate = value => TIMELINE_DATE_REGEX.test(value.trim()) && parseDate(value) !== null;
+
+/** Options of a palette color select: automatic, then the colors. */
+const _colorOptions = () => [
+  { value: '', label: tx('memory.colorAuto') },
+  ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
+];
+
+/** Removes the items that match, in place. */
+function _removeWhere(items, match) {
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (match(items[i]))
+      items.splice(i, 1);
+  }
+}
+
+/** Keys of an entry and everything inside it (entries with `parent` = key of their container). */
+function _subtree(items, key) {
+  const found = new Set([key]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const item of items) {
+      if (!found.has(item.key) && found.has(item.parent)) {
+        found.add(item.key);
+        grew = true;
+      }
+    }
+  }
+  return found;
+}
+
+/**
+ * List of the groups of scatter / timeline (GroupCore.js): id, palette color, legend text.
+ * Removing a group clears it at its users (entries with `group` = its key). `create` makes a new group.
+ */
+function _groupList(items, { empty, users, usersList, onChange, valid = () => true }) {
+  const list = new DiagramList({
+    items,
+    empty,
+    fields: () => [
+      { key: 'id', type: 'text', label: tx('id'), size: 'id', valid: (value, item) => GROUP_ID_REGEX.test(value) && valid(value) && !items.some(other => other !== item && other.id === value) },
+      { key: 'color', type: 'select', label: tx('memory.color'), options: _colorOptions },
+      { key: 'text', type: 'text', label: tx('scatter.groupText'), size: 'grow' },
+    ],
+    create: () => ({ key: newEditKey(), id: uniqueId(items, 'g'), color: '', text: '', comments: [] }),
+    onRemove: group => {
+      users.forEach(user => { if (user.group === group.key) user.group = ''; });
+      usersList.render();
+    },
+    onChange,
+  });
+  return list;
+}
 
 /**
  * @param {'memory'|'sequence'|'flow'|'chart'|'state'|'scatter'|'timeline'|'gantt'|'tree'|'sankey'|'er'|'class'|'complexity'|'plot'} typeId
@@ -74,7 +128,6 @@ function _form(parts, lists) {
   element.append(...parts);
   return {
     element,
-    refresh: () => lists.forEach(list => list.refreshOptions()),
     validate: () => lists.map(list => list.validate()).find(Boolean) ?? null,
   };
 }
@@ -115,14 +168,14 @@ function _memoryForm(model, onChange) {
     empty: tx('memory.noGroups'),
     fields: () => [
       { key: 'name', type: 'text', label: tx('memory.groupName'), size: 'id', valid: (value, item) => /^[^\s-]\S*$/.test(value) && !model.groups.some(g => g !== item && g.name === value) },
-      { key: 'color', type: 'select', label: tx('memory.color'), options: () => [
-        { value: '', label: tx('memory.colorAuto') },
-        ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
-      ] },
+      { key: 'color', type: 'select', label: tx('memory.color'), options: _colorOptions },
       { key: 'label', type: 'text', label: tx('memory.legendText'), size: 'grow' },
     ],
     create: newGroup,
-    onRemove: group => model.sections.forEach(section => { if (section.group === group.key) section.group = ''; }),
+    onRemove: group => {
+      model.sections.forEach(section => { if (section.group === group.key) section.group = ''; });
+      sections.render();
+    },
     onChange: changed,
   });
   lists.push(sections, groups);
@@ -159,12 +212,8 @@ function _sequenceForm(model, onChange) {
     create: newParticipant,
     // what uses the participant goes with it
     onRemove: p => {
-      for (const s of [...model.steps]) {
-        if ((s.kind === 'message' && (s.from === p.key || s.to === p.key)) || (s.kind === 'note' && s.first === p.key))
-          model.steps.splice(model.steps.indexOf(s), 1);
-        else if (s.kind === 'note' && s.second === p.key)
-          s.second = '';
-      }
+      _removeWhere(model.steps, s => (s.kind === 'message' && (s.from === p.key || s.to === p.key)) || (s.kind === 'note' && s.first === p.key));
+      model.steps.forEach(s => { if (s.kind === 'note' && s.second === p.key) s.second = ''; });
       steps.render();
     },
     onChange: changed,
@@ -272,20 +321,6 @@ function _flowForm(model, onChange) {
   const lists = [];
   const changed = _changeHandler(lists, onChange);
   const nodeOptions = () => model.nodes.map(node => ({ value: node.key, label: node.text.trim().split('\n')[0] || node.id || '…' }));
-  const descendants = key => {
-    const found = new Set([key]);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const group of model.groups) {
-        if (!found.has(group.key) && found.has(group.parent)) {
-          found.add(group.key);
-          grew = true;
-        }
-      }
-    }
-    return found;
-  };
   const groupPath = group => {
     const names = [];
     for (let g = group, guard = 0; g && guard < 20; g = model.groups.find(o => o.key === g.parent), guard++)
@@ -317,10 +352,7 @@ function _flowForm(model, onChange) {
     ],
     create: newNode,
     onRemove: node => {
-      for (const edge of [...model.edges]) {
-        if (edge.from === node.key || edge.to === node.key)
-          model.edges.splice(model.edges.indexOf(edge), 1);
-      }
+      _removeWhere(model.edges, edge => edge.from === node.key || edge.to === node.key);
       edges.render();
     },
     onChange: changed,
@@ -330,7 +362,7 @@ function _flowForm(model, onChange) {
     empty: tx('flow.noGroups'),
     fields: group => [
       { key: 'name', type: 'text', label: tx('flow.groupNameLabel'), size: 'grow', valid: value => Boolean(value.trim()) && !/[{}]/.test(value) },
-      { key: 'parent', type: 'select', label: tx('flow.parent'), options: () => groupOptions(descendants(group.key)) },
+      { key: 'parent', type: 'select', label: tx('flow.parent'), options: () => groupOptions(_subtree(model.groups, group.key)) },
     ],
     create: newGroup,
     // its content moves to the group around it
@@ -368,24 +400,10 @@ function _stateForm(model, onChange) {
   const changed = _changeHandler(lists, onChange);
   const label = state => state.text.trim().split('\n')[0] || state.id || '…';
   const composites = () => model.states.filter(state => state.kind === 'composite');
-  // a composite can't lie inside itself or its content
-  const inside = key => {
-    const found = new Set([key]);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const state of model.states) {
-        if (!found.has(state.key) && found.has(state.parent)) {
-          found.add(state.key);
-          grew = true;
-        }
-      }
-    }
-    return found;
-  };
   const parentOptions = state => [
     { value: '', label: tx('state.noParent') },
-    ...composites().filter(c => !inside(state.key).has(c.key)).map(c => ({ value: c.key, label: label(c) })),
+    // a composite can't lie inside itself or its content
+    ...composites().filter(c => !_subtree(model.states, state.key).has(c.key)).map(c => ({ value: c.key, label: label(c) })),
   ];
   const stateOptions = () => model.states.map(state => ({ value: state.key, label: label(state) }));
   const validEnd = value => value === STATE_START || model.states.some(state => state.key === value);
@@ -410,14 +428,8 @@ function _stateForm(model, onChange) {
     ],
     create: newState,
     onRemove: state => {
-      for (const t of [...model.transitions]) {
-        if (t.from === state.key || t.to === state.key)
-          model.transitions.splice(model.transitions.indexOf(t), 1);
-      }
-      for (const note of [...model.notes]) {
-        if (note.state === state.key)
-          model.notes.splice(model.notes.indexOf(note), 1);
-      }
+      _removeWhere(model.transitions, transition => transition.from === state.key || transition.to === state.key);
+      _removeWhere(model.notes, note => note.state === state.key);
       // its content moves to the block around it
       model.states.forEach(other => { if (other.parent === state.key) other.parent = state.parent; });
       transitions.render();
@@ -462,16 +474,11 @@ function _scatterForm(model, onChange) {
   const lists = [];
   const changed = _changeHandler(lists, onChange);
   const number = value => SCATTER_VALUE_REGEX.test(value.trim());
-  const colorOptions = () => [
-    { value: '', label: tx('memory.colorAuto') },
-    ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
-  ];
   const groupOptions = () => [
     { value: '', label: tx('scatter.noGroup') },
     ...model.groups.map(group => ({ value: group.key, label: group.text.trim() || group.id || '…' })),
   ];
   const newPoint = after => ({ key: newEditKey(), label: '', x: after?.x ?? '0', y: after?.y ?? '0', size: '', group: after?.group ?? '', comments: [] });
-  const newGroup = () => ({ key: newEditKey(), id: uniqueId(model.groups, 'g'), color: '', text: '', comments: [] });
 
   const points = new DiagramList({
     items: model.points,
@@ -486,26 +493,12 @@ function _scatterForm(model, onChange) {
     create: newPoint,
     onChange: changed,
   });
-  const groups = new DiagramList({
-    items: model.groups,
-    empty: tx('scatter.noGroups'),
-    fields: () => [
-      { key: 'id', type: 'text', label: tx('id'), size: 'id', valid: (value, item) => /^[\w.-]+$/.test(value) && !model.groups.some(other => other !== item && other.id === value) },
-      { key: 'color', type: 'select', label: tx('memory.color'), options: colorOptions },
-      { key: 'text', type: 'text', label: tx('scatter.groupText'), size: 'grow' },
-    ],
-    create: newGroup,
-    onRemove: group => {
-      model.points.forEach(point => { if (point.group === group.key) point.group = ''; });
-      points.render();
-    },
-    onChange: changed,
-  });
+  const groups = _groupList(model.groups, { empty: tx('scatter.noGroups'), users: model.points, usersList: points, onChange: changed });
   lists.push(points, groups);
 
   return _form([
     _part(tx('scatter.points'), points, [{ label: tx('scatter.point'), create: () => newPoint(model.points.at(-1)) }]),
-    _part(tx('scatter.groups'), groups, [{ label: tx('scatter.groupItem'), create: newGroup }]),
+    _part(tx('scatter.groups'), groups, [{ label: tx('scatter.groupItem'), create: groups.create }]),
   ], lists);
 }
 
@@ -514,13 +507,8 @@ function _scatterForm(model, onChange) {
 function _timelineForm(model, onChange) {
   const lists = [];
   const changed = _changeHandler(lists, onChange);
-  const date = value => TIMELINE_DATE_REGEX.test(value.trim()) && parseDate(value) !== null;
   // two spaces end the title, a leading # would be a comment
   const plain = value => !/\s{2,}/.test(value.trim()) && !value.trim().startsWith('#');
-  const colorOptions = () => [
-    { value: '', label: tx('memory.colorAuto') },
-    ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
-  ];
   const groupOptions = () => [
     { value: '', label: tx('timeline.noGroup') },
     ...model.groups.map(group => ({ value: group.key, label: group.text.trim() || group.id || '…' })),
@@ -530,14 +518,13 @@ function _timelineForm(model, onChange) {
     { value: TIMELINE_MILESTONE, label: tx('timeline.milestone') },
   ];
   const newItem = after => ({ key: newEditKey(), from: after?.from ?? '2026-01', to: '', title: '', text: '', group: after?.group ?? '', milestone: '', comments: [] });
-  const newGroup = () => ({ key: newEditKey(), id: uniqueId(model.groups, 'g'), color: '', text: '', comments: [] });
 
   const items = new DiagramList({
     items: model.items,
     empty: tx('timeline.noItems'),
     fields: () => [
-      { key: 'from', type: 'text', label: tx('timeline.from'), size: 'short', valid: date },
-      { key: 'to', type: 'text', label: tx('timeline.to'), size: 'short', valid: value => !value.trim() || date(value) },
+      { key: 'from', type: 'text', label: tx('timeline.from'), size: 'short', valid: validDate },
+      { key: 'to', type: 'text', label: tx('timeline.to'), size: 'short', valid: value => !value.trim() || validDate(value) },
       { key: 'title', type: 'text', label: tx('timeline.title'), size: 'id', valid: value => !!value.trim() && plain(value) },
       { key: 'text', type: 'text', label: tx('timeline.text'), size: 'grow', valid: plain },
       { key: 'group', type: 'select', label: tx('timeline.group'), options: groupOptions },
@@ -546,26 +533,13 @@ function _timelineForm(model, onChange) {
     create: newItem,
     onChange: changed,
   });
-  const groups = new DiagramList({
-    items: model.groups,
-    empty: tx('timeline.noGroups'),
-    fields: () => [
-      { key: 'id', type: 'text', label: tx('id'), size: 'id', valid: (value, item) => /^[\w.-]+$/.test(value) && value !== TIMELINE_MILESTONE && !model.groups.some(other => other !== item && other.id === value) },
-      { key: 'color', type: 'select', label: tx('memory.color'), options: colorOptions },
-      { key: 'text', type: 'text', label: tx('scatter.groupText'), size: 'grow' },
-    ],
-    create: newGroup,
-    onRemove: group => {
-      model.items.forEach(item => { if (item.group === group.key) item.group = ''; });
-      items.render();
-    },
-    onChange: changed,
-  });
+  // `milestone` at the end of an item is the keyword, no group
+  const groups = _groupList(model.groups, { empty: tx('timeline.noGroups'), users: model.items, usersList: items, onChange: changed, valid: value => value !== TIMELINE_MILESTONE });
   lists.push(items, groups);
 
   return _form([
     _part(tx('timeline.items'), items, [{ label: tx('timeline.item'), create: () => newItem(model.items.at(-1)) }]),
-    _part(tx('timeline.groups'), groups, [{ label: tx('timeline.groupItem'), create: newGroup }]),
+    _part(tx('timeline.groups'), groups, [{ label: tx('timeline.groupItem'), create: groups.create }]),
   ], lists);
 }
 
@@ -574,19 +548,18 @@ function _timelineForm(model, onChange) {
 function _ganttForm(model, onChange) {
   const lists = [];
   const changed = _changeHandler(lists, onChange);
-  const date = value => TIMELINE_DATE_REGEX.test(value.trim()) && parseDate(value) !== null;
   // a date or after with ids of other tasks
   const start = (value, item) => {
     const text = value.trim();
     if (!GANTT_START_REGEX.test(text))
       return false;
     if (!/^after\s/i.test(text))
-      return date(text);
+      return validDate(text);
     return text.replace(/^after\s+/i, '').split(',').every(id => model.tasks.some(task => task !== item && task.id === id.trim()));
   };
   const length = value => {
     const text = value.trim();
-    return GANTT_LENGTH_REGEX.test(text) && (/^\d+\s*[dw]$/i.test(text) || text.toLowerCase() === GANTT_MILESTONE || date(text));
+    return GANTT_LENGTH_REGEX.test(text) && (/^\d+\s*[dw]$/i.test(text) || text.toLowerCase() === GANTT_MILESTONE || validDate(text));
   };
   const sectionOptions = () => [
     { value: '', label: tx('gantt.noSection') },
@@ -596,7 +569,7 @@ function _ganttForm(model, onChange) {
     key: newEditKey(), id: uniqueId(model.tasks, 't'), text: '', start: after ? `after ${after.id}` : '2027-01-04', length: '5d', progress: '', section: after?.section ?? '', comments: [],
   });
   const newSection = () => ({ key: newEditKey(), name: '', comments: [] });
-  const newMarker = () => ({ key: newEditKey(), date: model.tasks[0] && date(model.tasks[0].start) ? model.tasks[0].start : '2027-01-04', text: '', comments: [] });
+  const newMarker = () => ({ key: newEditKey(), date: model.tasks[0] && validDate(model.tasks[0].start) ? model.tasks[0].start : '2027-01-04', text: '', comments: [] });
 
   const tasks = new DiagramList({
     items: model.tasks,
@@ -629,7 +602,7 @@ function _ganttForm(model, onChange) {
     items: model.markers,
     empty: tx('gantt.noMarkers'),
     fields: () => [
-      { key: 'date', type: 'text', label: tx('gantt.date'), size: 'short', valid: date },
+      { key: 'date', type: 'text', label: tx('gantt.date'), size: 'short', valid: validDate },
       { key: 'text', type: 'text', label: tx('gantt.text'), size: 'grow', valid: value => !value.includes('"') },
     ],
     create: newMarker,
@@ -760,8 +733,8 @@ function _erForm(model, onChange) {
     ],
     create: newTable,
     onRemove: table => {
-      model.fields.splice(0, model.fields.length, ...model.fields.filter(field => field.table !== table.key));
-      model.relations.splice(0, model.relations.length, ...model.relations.filter(relation => relation.from !== table.key && relation.to !== table.key));
+      _removeWhere(model.fields, field => field.table === table.key);
+      _removeWhere(model.relations, relation => relation.from === table.key || relation.to === table.key);
       fields.render();
       relations.render();
     },
@@ -831,8 +804,8 @@ function _classForm(model, onChange) {
     ],
     create: newClass,
     onRemove: item => {
-      model.members.splice(0, model.members.length, ...model.members.filter(member => member.class !== item.key));
-      model.relations.splice(0, model.relations.length, ...model.relations.filter(relation => relation.from !== item.key && relation.to !== item.key));
+      _removeWhere(model.members, member => member.class === item.key);
+      _removeWhere(model.relations, relation => relation.from === item.key || relation.to === item.key);
       members.render();
       relations.render();
     },
@@ -924,10 +897,6 @@ function _chartForm(model, onChange) {
   const changed = _changeHandler(lists, onChange);
   const newRow = after => ({ key: newEditKey(), label: '', values: after?.values.replace(/[^,]+/g, '0') ?? '0', note: '', comments: [] });
   const newSeries = () => ({ key: newEditKey(), name: `${tx('chart.seriesItem')} ${model.series.length + 1}`, color: '', layer: '', comments: [] });
-  const colorOptions = () => [
-    { value: '', label: tx('memory.colorAuto') },
-    ...Array.from({ length: PALETTE_SIZE }, (_, i) => ({ value: String(i + 1), label: t('diagramEditor.memory.colorN', { n: i + 1 }) })),
-  ];
   const rows = new DiagramList({
     items: model.rows,
     empty: tx('chart.noRows'),
@@ -944,7 +913,7 @@ function _chartForm(model, onChange) {
     empty: tx('chart.noSeries'),
     fields: () => [
       { key: 'name', type: 'text', label: tx('chart.seriesName'), size: 'grow', valid: value => !!value.trim() && !/[,"]|color=|layer=/i.test(value) },
-      { key: 'color', type: 'select', label: tx('memory.color'), options: colorOptions },
+      { key: 'color', type: 'select', label: tx('memory.color'), options: _colorOptions },
       { key: 'layer', type: 'text', label: tx('chart.layer'), placeholder: '0', size: 'short', valid: value => /^\s*(-?\d+)?\s*$/.test(value) },
     ],
     create: newSeries,

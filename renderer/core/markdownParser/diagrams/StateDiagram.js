@@ -1,4 +1,4 @@
-import { registerDiagramType, unquote } from './DiagramCore.js';
+import { registerDiagramType, unquote, textLines } from './DiagramCore.js';
 import { renderGraph } from './GraphLayout.js';
 
 // ─── State (```diagram:state) ─────────────────────────────────────────────────
@@ -24,7 +24,6 @@ const ENDPOINT_REGEX = new RegExp(`^(\\[\\*\\]|${ID})$`);
 export const STATE_KINDS = ['state', 'composite', 'choice', 'fork', 'join'];
 const SHAPE_OF = { state: 'state', choice: 'choice', fork: 'bar', join: 'bar' };
 
-const textLines = text => (text ? unquote(text).split('\\n').map(line => line.trim()) : []);
 
 /**
  * Splits a transition at its arrows (-> and -->) and the label behind the first ':'.

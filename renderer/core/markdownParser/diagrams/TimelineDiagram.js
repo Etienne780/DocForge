@@ -1,6 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
 import { registerDiagramType, px, unquote, fitText } from './DiagramCore.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
+import { readGroupLine, isGroupLine, newGroup } from './GroupCore.js';
 import { TICK_GAP, SMALL, colorClass, title, assignColors, renderLegend, svgOf, LEGEND_GAP } from './DataCore.js';
 import { DATE, TIME_SCALES, parseDate, formatDay, timeAxis, placeTickLabels, todayProp, isTodayProp } from './TimeCore.js';
 
@@ -9,13 +9,11 @@ import { DATE, TIME_SCALES, parseDate, formatDay, timeAxis, placeTickLabels, tod
 //   2026-01-15        v2.0  First version      event: date, title, after two spaces a text
 //   2026-03..2026-05  Beta phase  beta         period: from..to (bar), `beta` = a declared group
 //   2026-12           v3.0  Diagrams  milestone
-//   group beta color=3 Beta                    group: palette color 1-8 and legend text
+//   group beta color=3 Beta                    group: palette color 1-8 and legend text (GroupCore.js)
 // Dates YYYY, YYYY-MM or YYYY-MM-DD (a date stands for its whole period). The last word may be
 // `milestone` (highlighted) and before it the id of a group. `#` starts a comment line.
 // Properties: scale=day|week|month|year|auto, orientation=horizontal|vertical, today, legend=on|off.
 
-const GROUP_ID = '[\\w.-]+';
-const GROUP_REGEX = new RegExp(`^group\\s+(${GROUP_ID})(?:\\s+color=(\\S*))?(?:\\s+(.*))?$`, 'i');
 const ITEM_REGEX = new RegExp(`^(${DATE})(?:\\s*\\.\\.\\s*(${DATE}))?(?:\\s+(.*))?$`);
 /** Something that looks like a date at the start (to name it when it isn't valid). */
 const DATE_LIKE_REGEX = /^(\d{4}(?:-\d+)*)(?:\s*\.\.\s*(\d{4}(?:-\d+)*))?(?:\s|$)/;
@@ -33,7 +31,7 @@ const LEADER = 10;      // room between the labels and the axis
  * @returns {{ items: Object[], groups: Object[], errors: Object[] }}
  *   items: { title, text, start, end (exclusive), period, milestone, group (group or null), line,
  *     raw: { from, to } (as written, to '' = event), precision },
- *   groups: { id, color, text, index, line }
+ *   groups: GroupEntry of GroupCore.js
  */
 export function parseTimeline(code) {
   const lines = code.split('\n');
@@ -42,32 +40,21 @@ export function parseTimeline(code) {
   const errors = [];
 
   // groups first: an item may name one declared further down
-  lines.forEach((raw, i) => {
-    const match = raw.trim().match(GROUP_REGEX);
-    if (!match)
-      return;
-    const line = i + 1;
-    if (byId.has(match[1])) {
-      errors.push({ line, key: 'scatterGroupTwice', vars: { id: match[1] }, severity: 'warning' });
-      return;
+  const groupOf = (id, line) => {
+    if (!byId.has(id)) {
+      const group = newGroup(id, groups.length, line);
+      byId.set(id, group);
+      groups.push(group);
     }
-    const group = { id: match[1], color: null, text: unquote(match[3] ?? ''), index: groups.length, line };
-    if (match[2] !== undefined) {
-      const n = Number(match[2]);
-      if (Number.isInteger(n) && n >= 1 && n <= PALETTE_SIZE)
-        group.color = n;
-      else
-        errors.push({ line, key: 'memoryColor', vars: { max: PALETTE_SIZE } });
-    }
-    byId.set(group.id, group);
-    groups.push(group);
-  });
+    return byId.get(id);
+  };
+  lines.forEach((raw, i) => readGroupLine(raw.trim(), i + 1, groupOf, errors));
 
   const items = [];
   lines.forEach((raw, i) => {
     const text = raw.trim();
     const line = i + 1;
-    if (!text || text.startsWith('#') || GROUP_REGEX.test(text))
+    if (!text || text.startsWith('#') || isGroupLine(text))
       return;
 
     const match = text.match(ITEM_REGEX);
@@ -76,7 +63,7 @@ export function parseTimeline(code) {
     if (!from || (match[2] && !to)) {
       const like = text.match(DATE_LIKE_REGEX);
       const wrong = like && (!parseDate(like[1]) ? like[1] : like[2]);
-      errors.push(wrong ? { line, key: 'timelineDate', vars: { value: wrong } } : { line, key: 'timelineLine' });
+      errors.push(wrong ? { line, key: 'dateInvalid', vars: { value: wrong } } : { line, key: 'timelineLine' });
       return;
     }
 

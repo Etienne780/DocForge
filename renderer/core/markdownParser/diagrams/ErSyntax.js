@@ -1,6 +1,5 @@
-import { t } from '@core/i18n/I18n.js';
 import { parseEr, ER_KEYS, ER_CARDS, ER_CARD_NAMES } from './ErDiagram.js';
-import { registerDiagramSyntax, tokenizeGroups, otherLines } from './DiagramSyntax.js';
+import { registerDiagramSyntax, tokenizeGroups, otherLines, completionText as tx } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:er in the doc editor (DiagramSyntax.js).
 
@@ -8,8 +7,6 @@ const ID = '[A-Za-z_]\\w*';
 const CARD = '0\\.\\.1|1\\.\\.\\*|0\\.\\.\\*|1|\\*';
 const RELATION_REGEX = new RegExp(`^(\\s*)(${ID})((?:\\.${ID})?)(\\s+)(${CARD})(\\s*--\\s*)(${CARD})(\\s+)(${ID})((?:\\.${ID})?)(?:(\\s*:\\s*)(.*))?$`);
 const TABLE_REGEX = new RegExp(`^(\\s*)(${ID})(\\s*)(\\{)(\\s*)$`);
-
-const tx = key => t(`editorTools.completions.diagramText.${key}`);
 
 function tokenize(line) {
   const relation = tokenizeGroups(line, RELATION_REGEX, [null, 'name', 'text', null, 'number', 'operator', 'number', null, 'name', 'text', 'operator', 'text']);

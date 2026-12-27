@@ -8,7 +8,7 @@ import { registerDiagramEdit, attachComments, newEditKey } from './DiagramCore.j
 // Written as: the tasks without section, then each section with its tasks (columns aligned), then the markers.
 
 /** Errors of lines the editor leaves out when it writes the text again. */
-const DROPPED = new Set(['ganttLine', 'ganttTwice', 'timelineDate']);
+const DROPPED = new Set(['ganttLine', 'ganttTwice', 'dateInvalid']);
 
 export function readGanttEdit(code) {
   const { tasks, sections, markers, errors } = parseGantt(code);

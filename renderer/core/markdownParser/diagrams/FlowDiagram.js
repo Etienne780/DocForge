@@ -1,4 +1,4 @@
-import { registerDiagramType, unquote } from './DiagramCore.js';
+import { registerDiagramType, unquote, textLines } from './DiagramCore.js';
 import { renderGraph } from './GraphLayout.js';
 
 // ─── Flow (```diagram:flow) ───────────────────────────────────────────────────
@@ -28,7 +28,6 @@ export const FLOW_SHAPES = [
 const GROUP_OPEN_REGEX = /^group\s+(.+?)\s*\{$/i;
 const GROUP_LIST_REGEX = new RegExp(`^group\\s+(.+?)\\s*:\\s*(${ID}(?:\\s*,\\s*${ID})*)$`, 'i');
 
-export const textLines = text => (text ? unquote(text).split('\\n').map(line => line.trim()) : []);
 
 // ─── Parse ────────────────────────────────────────────────────────────────────
 

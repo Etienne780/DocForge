@@ -1,9 +1,8 @@
 import { escapeHTML } from '@common/Common.js';
-import { registerDiagramType, px, fitText } from './DiagramCore.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
-import { FLOW_SHAPES, textLines } from './FlowDiagram.js';
+import { registerDiagramType, px, fitText, textLines, PALETTE_SIZE } from './DiagramCore.js';
+import { FLOW_SHAPES } from './FlowDiagram.js';
 import { nodeSize, renderNode } from './GraphLayout.js';
-import { DATA_VALUE, SMALL, title, formatter, svgOf } from './DataCore.js';
+import { DATA_VALUE, SMALL, title, formatter, svgOf, dataNumber } from './DataCore.js';
 
 // ─── Tree (```diagram:tree) ───────────────────────────────────────────────────
 // A hierarchy by indentation, e.g. an org chart, a mind map or the sizes of folders:
@@ -59,8 +58,8 @@ export function parseTree(code) {
     if (valueMatch && valueMatch[1]) {
       body = valueMatch[1];
       rawValue = text.slice(text.lastIndexOf(':') + 1).trim();
-      value = Number(valueMatch[2].replace(/_/g, ''));
-      if (!(value >= 0)) {
+      value = dataNumber(valueMatch[2], line, errors);
+      if (value !== null && !(value >= 0)) {
         errors.push({ line, key: 'treeValue', vars: { value: rawValue } });
         value = null;
       }

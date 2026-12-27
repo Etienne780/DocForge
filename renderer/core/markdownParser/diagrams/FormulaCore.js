@@ -289,7 +289,8 @@ export function rangeValue(text) {
     return null;
   const from = constantValue(text.slice(0, at));
   const to = constantValue(text.slice(at + 2));
-  return from !== null && to !== null && from < to ? { from, to } : null;
+  // the span must be a number too (-1e308..1e308 is not)
+  return from !== null && to !== null && from < to && Number.isFinite(to - from) ? { from, to } : null;
 }
 
 /**

@@ -1,8 +1,7 @@
 import { escapeHTML } from '@common/Common.js';
-import { px } from './DiagramCore.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
+import { px, PALETTE_SIZE } from './DiagramCore.js';
 
-// ─── Shared parts of the data diagrams (chart, scatter) ───────────────────────
+// ─── Shared parts of the data diagrams (chart, scatter, timeline, memory …) ───
 
 /** Number of a value, optionally with a unit behind it (regex source, one group: the number). */
 export const DATA_VALUE = '([+-]?(?:\\d[\\d_]*(?:\\.\\d+)?|\\.\\d+)(?:e[+-]?\\d+)?)[a-zµ%°]*';
@@ -11,6 +10,20 @@ export const SWATCH = 12;
 export const LEGEND_GAP = 14;
 const LEGEND_ITEM_GAP = 18;
 export const SMALL = 0.85;         // tick labels, notes / font size
+/** Largest amount of a value; larger ones would overflow sums and axes. */
+export const MAX_DATA_VALUE = 1e15;
+
+/**
+ * Number of a value as matched by DATA_VALUE (without unit), null and an error if it is larger than MAX_DATA_VALUE.
+ * @returns {number|null}
+ */
+export function dataNumber(text, line, errors) {
+  const number = Number(text.replace(/_/g, ''));
+  if (Number.isFinite(number) && Math.abs(number) <= MAX_DATA_VALUE)
+    return number;
+  errors.push({ line, key: 'valueTooLarge', vars: { value: text } });
+  return null;
+}
 
 /** Palette colors of the items without color=: in order, the colors given with color= are skipped. */
 export function assignColors(items) {
@@ -39,7 +52,8 @@ export const isNumberProp = value => numberProp(value) !== null;
 export function formatter(props) {
   const short = props.format === 'short';
   const unit = typeof props.unit === 'string' ? props.unit : '';
-  const round = v => String(Math.round(v * 100) / 100);
+  // very large ones in exponent notation (v * 100 would overflow)
+  const round = v => (Math.abs(v) >= MAX_DATA_VALUE ? v.toPrecision(3) : String(Math.round(v * 100) / 100));
   const number = v => {
     if (short) {
       const abs = Math.abs(v);
@@ -85,9 +99,10 @@ export function niceScale(lo, hi, count, fixedMin = null, fixedMax = null) {
 
 /**
  * Legend: color + name per item, wrapped to the width (bottom) or one per line (right).
+ * solid: filled swatches like bars, else tinted like the memory sections.
  * @returns {{ svg: string, width: number, height: number }}
  */
-export function renderLegend(items, { x, y, W, fontSize, measure, vertical }) {
+export function renderLegend(items, { x, y, W, fontSize, measure, vertical, solid = true }) {
   const lineHeight = Math.round(fontSize * 1.6);
   const parts = [];
   let cx = 0;
@@ -100,7 +115,7 @@ export function renderLegend(items, { x, y, W, fontSize, measure, vertical }) {
       top += lineHeight;
     }
     const middle = y + top + lineHeight / 2;
-    parts.push(`<g class="dg-legend-item dg-legend-item--solid ${item.colorClass}"${item.key ? ` data-dg-key="${item.key}"` : ''}>`
+    parts.push(`<g class="dg-legend-item${solid ? ' dg-legend-item--solid' : ''} ${item.colorClass}"${item.key ? ` data-dg-key="${item.key}"` : ''}>`
       + `<rect x="${px(x + cx)}" y="${px(middle - SWATCH / 2)}" width="${SWATCH}" height="${SWATCH}" rx="2"/>`
       + `<text x="${px(x + cx + SWATCH + 6)}" y="${px(middle + fontSize * 0.35)}">${escapeHTML(item.text)}</text></g>`);
     width = Math.max(width, cx + itemWidth);

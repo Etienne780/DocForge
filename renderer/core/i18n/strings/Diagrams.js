@@ -166,7 +166,7 @@ export default {
       de: 'Die Größe {value} muss größer als 0 sein, der Punkt wird ohne sie gezeichnet.'
     },
 
-    scatterGroupTwice: {
+    groupTwice: {
       vars: ['id'],
       en: 'The group {id} is already declared, only the first line counts.',
       de: 'Die Gruppe {id} ist schon festgelegt, nur die erste Zeile zählt.'
@@ -182,7 +182,7 @@ export default {
       de: 'Nicht lesbar. Erwartet: Datum[..Datum] Titel [Text] [Gruppe] [milestone] oder group id [color=N] [Text]'
     },
 
-    timelineDate: {
+    dateInvalid: {
       vars: ['value'],
       en: '{value} is not a date. Expected: YYYY, YYYY-MM or YYYY-MM-DD',
       de: '{value} ist kein Datum. Erwartet: JJJJ, JJJJ-MM oder JJJJ-MM-TT'
@@ -501,7 +501,13 @@ export default {
       de: 'Ein Netzdiagramm braucht mindestens 3 Kategorien.'
     },
 
-    memoryColor: {
+    valueTooLarge: {
+      vars: ['value'],
+      en: '{value} is too large (at most 10^15), the value is left out.',
+      de: '{value} ist zu groß (höchstens 10^15), der Wert wird weggelassen.'
+    },
+
+    paletteColor: {
       vars: ['max'],
       en: 'color= must be a palette color from 1 to {max}.',
       de: 'color= muss eine Palettenfarbe von 1 bis {max} sein.'

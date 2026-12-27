@@ -1,12 +1,9 @@
-import { t } from '@core/i18n/I18n.js';
 import { tokenizeFormula, FORMULA_FUNCTIONS, FORMULA_CONSTANTS } from './FormulaCore.js';
-import { registerDiagramSyntax } from './DiagramSyntax.js';
+import { registerDiagramSyntax, completionText as tx } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:complexity in the doc editor (DiagramSyntax.js).
 
 const LINE_REGEX = /^(\s*)([^:]*?)(\s*:\s*)(.*)$/;
-const tx = key => t(`editorTools.completions.diagramText.${key}`);
-
 function tokenize(line) {
   const match = line.match(LINE_REGEX);
   if (!match)

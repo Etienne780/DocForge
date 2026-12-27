@@ -1,5 +1,5 @@
 import { escapeHTML } from '@common/Common.js';
-import { px } from './DiagramCore.js';
+import { px, paletteClass } from './DiagramCore.js';
 
 // ─── Graph layout (flow, state, er, class) ────────────────────────────────────
 // Nodes, edges and nested groups, laid out automatically in layers (renderGraph()). The model:
@@ -16,7 +16,6 @@ import { px } from './DiagramCore.js';
 // the neighbours (fewer crossings) and the position across is pulled towards them.
 // Shapes: box, round, diamond, sub, db (flow), state, start, end, choice, bar, note (state).
 
-const PALETTE_SIZE = 8;
 const PAD_X = 12;
 const PAD_Y = 8;
 const MIN_NODE_WIDTH = 56;
@@ -667,7 +666,7 @@ export function renderGraph(model, props, env) {
     .sort((a, b) => a.depth - b.depth)
     .map(group => {
       const { x, y, w, h } = group.box;
-      const color = `dg-c${(group.index % PALETTE_SIZE) + 1}`;
+      const color = paletteClass(group.index);
       return `<g class="dg-flow-group ${color}" data-dg-key="g${group.index}">`
         + `<rect x="${px(x)}" y="${px(y)}" width="${px(w)}" height="${px(h)}" rx="6"/>`
         + `<text x="${px(x + GROUP_PADDING)}" y="${px(y + GROUP_PADDING / 2 + ctx.titleHeight / 2 + fontSize * 0.35)}">${escapeHTML(group.name)}</text></g>`;

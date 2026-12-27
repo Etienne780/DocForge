@@ -1,7 +1,6 @@
 import { t } from '@core/i18n/I18n.js';
 import { CHART_VALUE } from './ChartDiagram.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
-import { registerDiagramSyntax, otherLines } from './DiagramSyntax.js';
+import { registerDiagramSyntax, otherLines, colorCompletion } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:chart in the doc editor (DiagramSyntax.js).
 
@@ -60,10 +59,8 @@ function complete(context) {
   }
 
   const color = before.match(/^\s*series\s.*\bcolor=(\d*)$/i);
-  if (color) {
-    const colors = Array.from({ length: PALETTE_SIZE }, (_, i) => String(i + 1));
-    return { query: color[1], minQuery: 0, items: colors.map(n => ({ label: n, detail: t('diagramEditor.memory.colorN', { n }), insert: n })) };
-  }
+  if (color)
+    return colorCompletion(color[1]);
 
   // series A |: color / layer of the series (not twice in one series)
   const option = before.match(/^\s*series\s(?:.*,)?\s*([^,\s][^,]*\s)(\w*)$/i);

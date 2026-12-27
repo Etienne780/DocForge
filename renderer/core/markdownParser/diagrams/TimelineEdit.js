@@ -1,5 +1,6 @@
 import { parseTimeline, TIMELINE_MILESTONE } from './TimelineDiagram.js';
 import { registerDiagramEdit, attachComments, newEditKey } from './DiagramCore.js';
+import { groupEditItem, writeGroupLine } from './GroupCore.js';
 
 // Model of ```diagram:timeline for the diagram editor:
 //   items: { key, from, to (dates as written, to '' = event), title, text, group (key or ''), milestone ('' or 'milestone'), comments }
@@ -7,18 +8,11 @@ import { registerDiagramEdit, attachComments, newEditKey } from './DiagramCore.j
 // Written as: the groups, then the items (dates aligned).
 
 /** Errors of lines the editor leaves out when it writes the text again. */
-const DROPPED = new Set(['timelineLine', 'timelineDate', 'scatterGroupTwice']);
+const DROPPED = new Set(['timelineLine', 'dateInvalid', 'groupTwice']);
 
 export function readTimelineEdit(code) {
   const { items, groups, errors } = parseTimeline(code);
-  const groupItems = groups.map(group => ({
-    key: newEditKey(),
-    id: group.id,
-    color: group.color ? String(group.color) : '',
-    text: group.text,
-    line: group.line,
-    comments: [],
-  }));
+  const groupItems = groups.map(groupEditItem);
   const entries = items.map(item => ({
     key: newEditKey(),
     from: item.raw.from,
@@ -39,7 +33,7 @@ export function writeTimelineEdit({ items, groups, comments = [] }) {
   const idOf = new Map(groups.map(group => [group.key, group.id.trim()]));
   for (const group of groups) {
     lines.push(...group.comments);
-    lines.push(`group ${group.id.trim()}${group.color ? ` color=${group.color}` : ''}${group.text.trim() ? ` ${group.text.trim()}` : ''}`);
+    lines.push(writeGroupLine(group));
   }
   const dateOf = item => (item.to.trim() ? `${item.from.trim()}..${item.to.trim()}` : item.from.trim());
   const width = Math.max(0, ...items.map(item => dateOf(item).length));

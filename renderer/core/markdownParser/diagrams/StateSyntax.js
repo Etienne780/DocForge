@@ -1,6 +1,6 @@
 import { t } from '@core/i18n/I18n.js';
 import { parseState, splitTransition } from './StateDiagram.js';
-import { registerDiagramSyntax, tokenizeGroups, otherLines } from './DiagramSyntax.js';
+import { registerDiagramSyntax, tokenizeGroups, otherLines, completionText as tx } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:state in the doc editor (DiagramSyntax.js).
 
@@ -9,8 +9,6 @@ const STATE_REGEX = new RegExp(`^(\\s*)(state)(\\s+)(${ID})?(\\s*)("[^"]*"?)?(\\
 const PSEUDO_REGEX = new RegExp(`^(\\s*)(choice|fork|join)(\\s+)(${ID})?(.*)$`, 'i');
 const NOTE_REGEX = new RegExp(`^(\\s*)(note)(\\s+)(${ID})?(\\s*)(:)?(.*)$`, 'i');
 const KEYWORDS = ['state', 'choice', 'fork', 'join', 'note'];
-
-const tx = key => t(`editorTools.completions.diagramText.${key}`);
 
 function tokenize(line) {
   // like the parser: a line with an arrow (outside of a text) is a transition, a note keeps arrows in its text

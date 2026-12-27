@@ -1,14 +1,11 @@
-import { t } from '@core/i18n/I18n.js';
 import { tokenizeFormula } from './FormulaCore.js';
 import { formulaCompletion } from './ComplexitySyntax.js';
-import { registerDiagramSyntax, tokenizeGroups } from './DiagramSyntax.js';
+import { registerDiagramSyntax, tokenizeGroups, completionText as tx } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:plot in the doc editor (DiagramSyntax.js).
 
 const FUNCTION_REGEX = /^(\s*)([A-Za-z_]\w*)(\s*\(\s*)(x)(\s*\)\s*=\s*)(.*?)(\s*"[^"]*"?)?(\s*)$/;
 const POINT_REGEX = /^(\s*)(point)(\s+)([^,"]*?)(\s*,\s*|$)([^"]*?)(\s*"[^"]*"?)?(\s*)$/i;
-const tx = key => t(`editorTools.completions.diagramText.${key}`);
-
 function tokenize(line) {
   const fn = line.match(FUNCTION_REGEX);
   if (fn) {

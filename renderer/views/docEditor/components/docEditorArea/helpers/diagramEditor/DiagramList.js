@@ -201,7 +201,7 @@ function _fieldHTML(field, item) {
   const invalid = field.valid && !field.valid(value, item) ? ' structure-edit__invalid' : '';
   switch (field.type) {
     case 'select':
-      return `<select class="structure-edit__select dg-list__field${size}" data-field="${field.key}"${title}>${_optionsHTML(field, value)}</select>`;
+      return `<select class="structure-edit__select dg-list__field${size}${invalid}" data-field="${field.key}"${title}>${_optionsHTML(field, value)}</select>`;
     case 'area':
       return `<textarea class="form-input dg-list__field dg-list__area${size}${invalid}" data-field="${field.key}" rows="1"
         placeholder="${placeholder}" spellcheck="false"${title}>${escapeHTML(value ?? '')}</textarea>`;

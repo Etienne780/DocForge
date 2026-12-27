@@ -1,14 +1,10 @@
-import { t } from '@core/i18n/I18n.js';
 import { parseScatter, SCATTER_VALUE_REGEX } from './ScatterDiagram.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
-import { registerDiagramSyntax, tokenizeGroups, otherLines } from './DiagramSyntax.js';
+import { tokenizeGroupLine, completeGroupLine } from './GroupCore.js';
+import { registerDiagramSyntax, otherLines } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:scatter in the doc editor (DiagramSyntax.js).
 
-const GROUP_REGEX = /^(\s*)(group)(\s+)([\w.-]*)(\s*)(?:(color)(=)(\d*))?(.*)$/i;
 const POINT_REGEX = /^(\s*)(.+)(:)(.*)$/;
-
-const tx = key => t(`editorTools.completions.diagramText.${key}`);
 
 /** `0.2, 0.8, 14 cloud`: numbers, commas and the group. */
 function valueTokens(text) {
@@ -27,9 +23,9 @@ function valueTokens(text) {
 }
 
 function tokenize(line) {
-  const group = /^\s*group\s/i.test(line) && tokenizeGroups(line, GROUP_REGEX, [null, 'keyword', null, 'name', null, 'keyword', 'operator', 'number', 'text']);
+  const group = tokenizeGroupLine(line);
   if (group)
-    return group.filter(([, value]) => value);
+    return group;
   const point = line.match(POINT_REGEX);
   if (!point)
     return [[null, line]];
@@ -42,18 +38,9 @@ function complete(context) {
   const { before } = context;
   const groups = () => parseScatter(otherLines(context)).groups;
 
-  const start = before.match(/^\s*(\w*)$/);
-  if (start)
-    return { query: start[1], minQuery: 1, items: [{ label: 'group', detail: tx('scatterGroup'), insert: 'group ', reopen: true }] };
-
-  const color = before.match(/^\s*group\s+[\w.-]+\s+color=(\d*)$/i);
-  if (color) {
-    const colors = Array.from({ length: PALETTE_SIZE }, (_, i) => String(i + 1));
-    return { query: color[1], minQuery: 0, items: colors.map(n => ({ label: n, detail: t('diagramEditor.memory.colorN', { n }), insert: n })) };
-  }
-  const option = before.match(/^\s*group\s+[\w.-]+\s+(\w*)$/i);
-  if (option)
-    return { query: option[1], minQuery: 0, items: [{ label: 'color', detail: t('diagramEditor.memory.color'), insert: 'color=', reopen: true }] };
+  const group = completeGroupLine(before, 'scatterGroup');
+  if (group)
+    return group;
 
   // after the values of a point: its group
   const after = before.match(/:\s*[^,]+,\s*[^,\s]+(?:\s*,\s*[^,\s]+)?\s+([\w.-]*)$/);

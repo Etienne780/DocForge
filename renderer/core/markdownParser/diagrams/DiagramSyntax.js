@@ -2,6 +2,9 @@
 // Highlighting and completion of the lines inside a ```diagram:<type> block. Every type registers
 // its own (<Type>Syntax.js); the doc editor uses them through EditorTokenizer.js / EditorCompletions.js.
 
+import { t } from '@core/i18n/I18n.js';
+import { PALETTE_SIZE } from './DiagramCore.js';
+
 /**
  * @typedef {'keyword'|'name'|'number'|'operator'|'text'|'comment'|null} DiagramTokenType - null: plain
  * @typedef {[DiagramTokenType, string]} DiagramToken - the texts of a line joined are the line
@@ -60,6 +63,15 @@ export function tokenizeDiagramLine(id, line) {
 export function tokenizeGroups(line, regex, types) {
   const match = line.match(regex);
   return match && types.map((type, i) => [type, match[i + 1] ?? '']);
+}
+
+/** Detail text of a completion (editorTools.completions.diagramText.<key>). */
+export const completionText = key => t(`editorTools.completions.diagramText.${key}`);
+
+/** Completion of the palette colors behind `color=`. */
+export function colorCompletion(query) {
+  const colors = Array.from({ length: PALETTE_SIZE }, (_, i) => String(i + 1));
+  return { query, minQuery: 0, items: colors.map(n => ({ label: n, detail: t('diagramEditor.memory.colorN', { n }), insert: n })) };
 }
 
 /** Lines of the block without the one being written (its half typed names are no suggestions). */

@@ -1,10 +1,9 @@
 import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
-import { registerDiagramType, px, unquote, fitText } from './DiagramCore.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
+import { registerDiagramType, px, unquote, fitText, paletteColor, COLOR_TOKEN_REGEX } from './DiagramCore.js';
 import {
   DATA_VALUE, TICK_GAP, SWATCH, LEGEND_GAP, SMALL,
-  colorClass, title, isOn, numberProp, isNumberProp, formatter, niceScale, renderLegend, assignColors, svgOf,
+  colorClass, title, isOn, numberProp, isNumberProp, formatter, niceScale, renderLegend, assignColors, svgOf, dataNumber,
 } from './DataCore.js';
 
 // ─── Chart (```diagram:chart) ─────────────────────────────────────────────────
@@ -20,7 +19,6 @@ export const CHART_TYPES = ['bar', 'line', 'area', 'pie', 'radar', 'heatmap', 'f
 const SERIES_REGEX = /^series\s+(.*)$/i;
 const ROW_REGEX = /^([^:]+?)\s*:(.*)$/;
 const NOTE_REGEX = /\s*"([^"]*)"\s*$/;
-const COLOR_TOKEN_REGEX = /(?:^|\s)color=(\d+)(?=\s|$)/i;
 const LAYER_TOKEN_REGEX = /(?:^|\s)layer=(\S*)(?=\s|$)/i;
 /** Number of a value, optionally with a unit behind it (regex source, one group: the number). */
 export const CHART_VALUE = DATA_VALUE;
@@ -61,11 +59,7 @@ export function parseChart(code) {
         let color = null;
         const token = rest.match(COLOR_TOKEN_REGEX);
         if (token) {
-          const n = Number(token[1]);
-          if (n >= 1 && n <= PALETTE_SIZE)
-            color = n;
-          else
-            errors.push({ line, key: 'memoryColor', vars: { max: PALETTE_SIZE } });
+          color = paletteColor(token[1], line, errors);
           rest = rest.replace(COLOR_TOKEN_REGEX, ' ');
         }
         // layer=N: higher lies on top where series overlap, same layer in order
@@ -108,7 +102,7 @@ export function parseChart(code) {
         values.push(null);
         continue;
       }
-      values.push(Number(number[1].replace(/_/g, '')));
+      values.push(dataNumber(number[1], line, errors));
     }
     // raw: the values as written (diagram editor)
     rows.push({ label: unquote(match[1]), values, note, line, raw: match[2].trim() });

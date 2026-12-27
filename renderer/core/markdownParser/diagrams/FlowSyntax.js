@@ -1,6 +1,6 @@
 import { t } from '@core/i18n/I18n.js';
 import { parseFlow, splitStatement } from './FlowDiagram.js';
-import { registerDiagramSyntax, tokenizeGroups, otherLines } from './DiagramSyntax.js';
+import { registerDiagramSyntax, tokenizeGroups, otherLines, completionText as tx } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:flow in the doc editor (DiagramSyntax.js).
 
@@ -25,8 +25,6 @@ const SHAPES = [
   { shape: 'sub', open: '[[', close: ']]' },
   { shape: 'db', open: '[(', close: ')]' },
 ];
-
-const tx = key => t(`editorTools.completions.diagramText.${key}`);
 
 function tokenize(line) {
   const group = tokenizeGroups(line, GROUP_OPEN_REGEX, [null, 'keyword', null, 'text', null, 'operator', null])

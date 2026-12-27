@@ -1,7 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
-import { registerDiagramType, px, unquote, fitText } from './DiagramCore.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
-import { DATA_VALUE, SMALL, title, formatter, svgOf } from './DataCore.js';
+import { registerDiagramType, px, unquote, fitText, PALETTE_SIZE } from './DiagramCore.js';
+import { DATA_VALUE, SMALL, title, formatter, svgOf, dataNumber } from './DataCore.js';
 
 // ─── Sankey (```diagram:sankey) ───────────────────────────────────────────────
 // Amounts flowing from one node to the next, e.g. a budget or energy flows:
@@ -69,8 +68,10 @@ export function parseSankey(code) {
     const from = unquote(match[1].trim());
     const to = unquote(match[2].trim());
     const rawValue = text.slice(text.lastIndexOf(':') + 1).trim();
-    const value = Number(match[3].replace(/_/g, ''));
+    const value = dataNumber(match[3], line, errors);
     flows.push({ from: match[1].trim(), to: match[2].trim(), value: rawValue, line });
+    if (value === null)
+      return;
     if (!(value > 0)) {
       errors.push({ line, key: 'sankeyValue', vars: { value: rawValue } });
       return;

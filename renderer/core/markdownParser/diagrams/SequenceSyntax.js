@@ -1,6 +1,6 @@
 import { t } from '@core/i18n/I18n.js';
 import { parseSequence } from './SequenceDiagram.js';
-import { registerDiagramSyntax, tokenizeGroups, otherLines } from './DiagramSyntax.js';
+import { registerDiagramSyntax, tokenizeGroups, otherLines, completionText as tx } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:sequence in the doc editor (DiagramSyntax.js).
 
@@ -28,8 +28,6 @@ const ARROWS = [
   { label: '->x', key: 'lost' },
   { label: '-->x', key: 'lostReply' },
 ];
-
-const tx = key => t(`editorTools.completions.diagramText.${key}`);
 
 function tokenize(line) {
   for (const [regex, types] of LINES) {

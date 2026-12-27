@@ -1,6 +1,5 @@
 import { escapeHTML } from '@common/Common.js';
-import { registerDiagramType, px } from './DiagramCore.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
+import { registerDiagramType, px, paletteClass } from './DiagramCore.js';
 import { TICK_GAP, SMALL, LEGEND_GAP, formatter, niceScale, renderLegend, svgOf } from './DataCore.js';
 import { parseFormula, evaluateFormula, constantValue, rangeValue, formulaLineError } from './FormulaCore.js';
 import { sampleCurve, clipLines, linesPath, hoverColumns, spreadLabels, curveLabel } from './CurveCore.js';
@@ -73,7 +72,7 @@ function renderComplexity(code, props, env) {
   const marker = constantValue(props.marker ?? '');
   const userMax = constantValue(props.max ?? '');
   const legend = props.labels === 'legend';
-  const color = curve => `dg-c${(curve.index % PALETTE_SIZE) + 1}`;
+  const color = curve => paletteClass(curve.index);
   const value = (curve, n) => evaluateFormula(curve.tree, n, 2);
 
   // y range from the values in the range; linear: steep curves are cut at 4× the second steepest
@@ -137,6 +136,9 @@ function renderComplexity(code, props, env) {
   if (unit)
     parts.push(`<text class="dg-chart-tick" x="${px(plot.x0 - TICK_GAP)}" y="${px(top - small - 2)}" text-anchor="end" font-size="${px(small)}">${escapeHTML(unit)}</text>`);
 
+  // hover columns go here: under the curves, which keep their own hover
+  const hoverAt = parts.length;
+
   // curves, their names at the last visible point
   const labels = [];
   curves.forEach(curve => {
@@ -187,7 +189,7 @@ function renderComplexity(code, props, env) {
       })],
     };
   });
-  parts.push(hoverColumns(columns, plot));
+  parts.splice(hoverAt, 0, hoverColumns(columns, plot));
 
   if (legend) {
     const items = curves.map(curve => ({ text: curve.name, colorClass: color(curve), key: `c${curve.index}` }));

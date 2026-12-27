@@ -1,6 +1,6 @@
 import { t } from '@core/i18n/I18n.js';
-import { parseMemory, MEMORY_NUMBER, PALETTE_SIZE } from './MemoryDiagram.js';
-import { registerDiagramSyntax, tokenizeGroups, otherLines } from './DiagramSyntax.js';
+import { parseMemory, MEMORY_NUMBER } from './MemoryDiagram.js';
+import { registerDiagramSyntax, tokenizeGroups, otherLines, colorCompletion } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:memory in the doc editor (DiagramSyntax.js).
 
@@ -49,10 +49,8 @@ function complete(context) {
     return { query: name[1], minQuery: 0, items: items(groups().filter(group => !group.line)) };
 
   const color = before.match(/^\s*group\s+\S+(?:\s.*)?\scolor=(\d*)$/i);
-  if (color) {
-    const colors = Array.from({ length: PALETTE_SIZE }, (_, i) => String(i + 1));
-    return { query: color[1], minQuery: 0, items: colors.map(n => ({ label: n, detail: t('diagramEditor.memory.colorN', { n }), insert: n })) };
-  }
+  if (color)
+    return colorCompletion(color[1]);
 
   const option = before.match(/^\s*group\s+\S+\s+(\w*)$/i);
   if (option && !/\scolor=/i.test(context.after))

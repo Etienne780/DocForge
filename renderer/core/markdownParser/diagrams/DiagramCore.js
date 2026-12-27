@@ -264,6 +264,24 @@ function _buildProblemMark(count) {
 /** Rounded to 0.1 px for the SVG attributes. */
 export const px = value => Math.round(value * 10) / 10;
 
+/** Number of palette colors (theme group `diagram`, classes dg-c1 … dg-c8). */
+export const PALETTE_SIZE = 8;
+
+/** Palette class of the n-th entry (0-based), the colors repeat. */
+export const paletteClass = index => `dg-c${(index % PALETTE_SIZE) + 1}`;
+
+/** A `color=N` token in a line (group 1: the value). */
+export const COLOR_TOKEN_REGEX = /(?:^|\s)color=(\d+)(?=\s|$)/i;
+
+/** A `color=N` value: the palette color 1…PALETTE_SIZE, else null and an error. */
+export function paletteColor(value, line, errors) {
+  const n = Number(value);
+  if (Number.isInteger(n) && n >= 1 && n <= PALETTE_SIZE)
+    return n;
+  errors.push({ line, key: 'paletteColor', vars: { max: PALETTE_SIZE } });
+  return null;
+}
+
 /** Text shortened with … so it fits into maxWidth; '' if not even … fits. */
 export function fitText(text, maxWidth, measure, scale = 1) {
   if (measure(text, scale) <= maxWidth)
@@ -277,7 +295,6 @@ export function fitText(text, maxWidth, measure, scale = 1) {
   return '';
 }
 
-/** Text of a value in quotes ("…" / '…') without them. */
 // ─── Diagram editor ───────────────────────────────────────────────────────────
 
 const _edits = new Map();
@@ -324,7 +341,11 @@ let _editKey = 0;
 /** Unique key of an entry in a diagram editor model. */
 export const newEditKey = () => `k${++_editKey}`;
 
+/** Text of a value in quotes ("…" / '…') without them. */
 export function unquote(text) {
   const match = String(text ?? '').trim().match(/^(["'])(.*)\1$/);
   return match ? match[2] : String(text ?? '').trim();
 }
+
+/** Lines of a text (`\n` in it breaks the line), quotes removed. */
+export const textLines = text => (text ? unquote(text).split('\\n').map(line => line.trim()) : []);

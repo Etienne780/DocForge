@@ -1,15 +1,12 @@
-import { t } from '@core/i18n/I18n.js';
 import { parseGantt, GANTT_MILESTONE } from './GanttDiagram.js';
 import { DATE } from './TimeCore.js';
-import { registerDiagramSyntax, tokenizeGroups, otherLines } from './DiagramSyntax.js';
+import { registerDiagramSyntax, tokenizeGroups, otherLines, completionText as tx } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:gantt in the doc editor (DiagramSyntax.js).
 
 const SECTION_REGEX = /^(\s*)(section)(\s*)(.*)$/i;
 const MARKER_REGEX = new RegExp(`^(\\s*)(marker)(\\s+)(${DATE})?(.*)$`, 'i');
 const TASK_REGEX = new RegExp(`^(\\s*)([\\w.-]+)(\\s+)(.+?)(\\s+)(${DATE}|after\\s+[\\w.-]+(?:\\s*,\\s*[\\w.-]+)*)(\\s+)(\\d+\\s*[dw]|${DATE}|${GANTT_MILESTONE})(?:(\\s+)(\\d+(?:\\.\\d+)?\\s*%))?(\\s*)$`, 'i');
-
-const tx = key => t(`editorTools.completions.diagramText.${key}`);
 
 /** `after a, b`: keyword, ids and commas. */
 function startTokens(start) {

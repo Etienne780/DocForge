@@ -1,5 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
-import { registerDiagramType, px, unquote } from './DiagramCore.js';
+import { registerDiagramType, px, unquote, paletteColor, COLOR_TOKEN_REGEX } from './DiagramCore.js';
+import { assignColors, renderLegend } from './DataCore.js';
 
 // ─── Memory (```diagram:memory) ───────────────────────────────────────────────
 // A bar of sections, one per line:  [start] (+length | ..end) [group] [text]
@@ -16,16 +17,12 @@ export const MEMORY_NUMBER = '(?:0x[0-9a-f_]+|0b[01_]+|\\d[\\d_]*)';
 const NUMBER = `(${MEMORY_NUMBER})`;
 const SECTION_REGEX = new RegExp(`^(?:${NUMBER}\\s+)?(?:\\+${NUMBER}|\\.\\.${NUMBER})(?:\\s+(\\S+))?(?:\\s+(.*))?$`, 'i');
 const GROUP_REGEX = /^group\s+(\S+)(.*)$/i;
-const COLOR_TOKEN_REGEX = /(?:^|\s)color=(\d+)(?=\s|$)/i;
-export const PALETTE_SIZE = 8;
 
 const BAR_SCALE = 3.4;      // bar height / font size
 const TEXT_PADDING = 6;
 const TICK = 4;
 const ROW_GAP = 14;
 const LEGEND_GAP = 12;
-const SWATCH = 12;
-const LEGEND_ITEM_GAP = 18;
 const SIZE_SCALE = 0.85;    // size line and offsets / font size
 const LABEL_GAP = 6;        // min. space between two offset labels
 const CALLOUT_LEADER = 8;   // line from a label above the bar down to it
@@ -73,11 +70,7 @@ export function parseMemory(code) {
       let rest = groupLine[2];
       const color = rest.match(COLOR_TOKEN_REGEX);
       if (color) {
-        const n = Number(color[1]);
-        if (n >= 1 && n <= PALETTE_SIZE)
-          group.color = n;
-        else
-          errors.push({ line, key: 'memoryColor', vars: { max: PALETTE_SIZE } });
+        group.color = paletteColor(color[1], line, errors) ?? group.color;
         rest = rest.replace(COLOR_TOKEN_REGEX, ' ');
       }
       group.label = unquote(rest) || null;
@@ -129,20 +122,8 @@ function offsetFormatter(mode, max) {
   return value => `0x${value.toString(16).toUpperCase().padStart(digits, '0')}`;
 }
 
-const colorClass = group => group ? `dg-c${group.color ?? group.autoColor}` : 'dg-plain';
+const sectionClass = group => group ? `dg-c${group.autoColor}` : 'dg-plain';
 const groupKey = group => group ? ` data-dg-key="g${group.index}"` : '';
-
-/** Palette colors of the groups without color=: in order, the colors given with color= are skipped. */
-function assignColors(groups) {
-  const taken = new Set([...groups.values()].map(group => group.color).filter(Boolean));
-  const free = Array.from({ length: PALETTE_SIZE }, (_, i) => i + 1).filter(n => !taken.has(n));
-  const palette = free.length ? free : Array.from({ length: PALETTE_SIZE }, (_, i) => i + 1);
-  let i = 0;
-  for (const group of groups.values()) {
-    if (!group.color)
-      group.autoColor = palette[i++ % palette.length];
-  }
-}
 
 /**
  * Lanes of the labels above the bar (sections too narrow for their label), lane 0 next to the bar.
@@ -179,7 +160,7 @@ function renderMemory(code, props, env) {
       errors.push({ line: 0, key: 'memoryEmpty', severity: 'warning' });
     return { svg: null, errors };
   }
-  assignColors(groups);
+  assignColors([...groups.values()]);
 
   const { width: W, fontSize, measure } = env;
   const unit = typeof props.unit === 'string' ? props.unit : '';
@@ -271,7 +252,7 @@ function renderMemory(code, props, env) {
         texts += `<line class="dg-mem-leader" x1="${px(callout.x)}" y1="${px(barTop)}" x2="${px(callout.x)}" y2="${px(bottom + 2)}"/>`
           + `<text class="dg-mem-callout" x="${px(callout.left)}" y="${px(bottom - fontSize * 0.3)}">${escapeHTML(callout.text)}</text>`;
       }
-      parts.push(`<g class="dg-mem-section ${colorClass(item.group)}"${groupKey(item.group)}>${title}`
+      parts.push(`<g class="dg-mem-section ${sectionClass(item.group)}"${groupKey(item.group)}>${title}`
         + `<rect x="${px(x)}" y="${px(barTop)}" width="${px(w)}" height="${barHeight}"/>${texts}</g>`);
     }
 
@@ -282,9 +263,12 @@ function renderMemory(code, props, env) {
   y -= ROW_GAP;
 
   if (showLegend) {
-    const legend = renderLegend(groups, sections, { y: y + LEGEND_GAP, W, fontSize, measure });
+    // the groups the sections use
+    const used = [...groups.values()].filter(group => sections.some(section => section.group === group));
+    const items = used.map(group => ({ text: group.label ?? group.name, colorClass: sectionClass(group), key: `g${group.index}` }));
+    const legend = renderLegend(items, { x: 0, y: y + LEGEND_GAP, W, fontSize, measure, solid: false });
     parts.push(legend.svg);
-    y = legend.bottom;
+    y += LEGEND_GAP + legend.height;
   }
 
   const H = Math.ceil(y + 1);
@@ -326,29 +310,6 @@ function renderOffsets(pieces, row, { y, W, equal, smallSize, measure, formatOff
   const labels = placed.map(({ x, text, anchor }) =>
     `<text x="${px(x)}" y="${px(y + TICK + smallSize)}" text-anchor="${anchor}">${escapeHTML(text)}</text>`).join('');
   return `<g class="dg-mem-offsets" font-size="${px(smallSize)}">${ticks}${labels}</g>`;
-}
-
-/** Color + name of the used groups, wrapped to the width. */
-function renderLegend(groups, sections, { y, W, fontSize, measure }) {
-  const used = [...groups.values()].filter(group => sections.some(section => section.group === group));
-  const lineHeight = Math.round(fontSize * 1.6);
-  const items = [];
-  let x = 0;
-  let top = y;
-  for (const group of used) {
-    const text = group.label ?? group.name;
-    const width = SWATCH + 6 + measure(text);
-    if (x > 0 && x + width > W) {
-      x = 0;
-      top += lineHeight;
-    }
-    const middle = top + lineHeight / 2;
-    items.push(`<g class="dg-legend-item ${colorClass(group)}"${groupKey(group)}>`
-      + `<rect x="${px(x)}" y="${px(middle - SWATCH / 2)}" width="${SWATCH}" height="${SWATCH}" rx="2"/>`
-      + `<text x="${px(x + SWATCH + 6)}" y="${px(middle + fontSize * 0.35)}">${escapeHTML(text)}</text></g>`);
-    x += width + LEGEND_ITEM_GAP;
-  }
-  return { svg: `<g class="dg-legend">${items.join('')}</g>`, bottom: top + lineHeight };
 }
 
 registerDiagramType({

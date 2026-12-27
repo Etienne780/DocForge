@@ -1,6 +1,5 @@
 import { escapeHTML } from '@common/Common.js';
-import { registerDiagramType, px, unquote, fitText } from './DiagramCore.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
+import { registerDiagramType, px, unquote, fitText, paletteClass } from './DiagramCore.js';
 import { SMALL, title, svgOf } from './DataCore.js';
 import { DATE, TIME_SCALES, parseDate, formatDay, dateOf, timeAxis, placeTickLabels, todayProp, isTodayProp } from './TimeCore.js';
 
@@ -26,7 +25,6 @@ export const GANTT_LENGTH_REGEX = new RegExp(`^(?:${LENGTH})$`, 'i');
 export const GANTT_MILESTONE = 'milestone';
 export const GANTT_KEYWORDS = Object.freeze(['section', 'marker', 'after', GANTT_MILESTONE]);
 
-const SECTION_COLORS = PALETTE_SIZE;
 const DIAMOND = 7;
 const ARROW = 5;
 
@@ -83,7 +81,7 @@ export function parseGantt(code, { skip = false } = {}) {
     if (match) {
       const date = parseDate(match[1]);
       if (!date)
-        errors.push({ line, key: 'timelineDate', vars: { value: match[1] } });
+        errors.push({ line, key: 'dateInvalid', vars: { value: match[1] } });
       else
         markers.push({ day: date.start, text: unquote(match[2] ?? ''), line, raw: match[1] });
       return;
@@ -105,7 +103,7 @@ export function parseGantt(code, { skip = false } = {}) {
     const lengthDate = isCount || milestone ? null : parseDate(length);
     const wrong = !isAfter && !startDate ? start : !isCount && !milestone && !lengthDate ? length : null;
     if (wrong) {
-      errors.push({ line, key: 'timelineDate', vars: { value: wrong } });
+      errors.push({ line, key: 'dateInvalid', vars: { value: wrong } });
       return;
     }
     let value = progress === undefined ? null : Number(progress);
@@ -199,7 +197,7 @@ function renderGantt(code, props, env) {
   const today = todayProp(props.today);
   const showProgress = props.progress !== 'off';
   const scale = TIME_SCALES.includes(props.scale) ? props.scale : 'auto';
-  const sectionColor = section => `dg-c${(section.index % SECTION_COLORS) + 1}`;
+  const sectionColor = section => paletteClass(section.index);
   const color = task => (task.section ? sectionColor(task.section) : 'dg-plain');
 
   // rows: the tasks without section, then per section its header and tasks

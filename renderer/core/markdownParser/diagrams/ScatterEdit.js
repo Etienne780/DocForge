@@ -1,5 +1,6 @@
 import { parseScatter } from './ScatterDiagram.js';
 import { registerDiagramEdit, attachComments, newEditKey } from './DiagramCore.js';
+import { groupEditItem, writeGroupLine } from './GroupCore.js';
 
 // Model of ```diagram:scatter for the diagram editor:
 //   points: { key, label, x, y, size (values as written, size '' = none), group (key or ''), comments }
@@ -7,18 +8,11 @@ import { registerDiagramEdit, attachComments, newEditKey } from './DiagramCore.j
 // Written as: the groups that have a color or text, then the points (aligned).
 
 /** Errors of lines the editor leaves out when it writes the text again. */
-const DROPPED = new Set(['scatterLine', 'scatterGroupTwice']);
+const DROPPED = new Set(['scatterLine', 'groupTwice', 'valueTooLarge']);
 
 export function readScatterEdit(code) {
   const { points, groups, errors } = parseScatter(code);
-  const groupItems = groups.map(group => ({
-    key: newEditKey(),
-    id: group.id,
-    color: group.color ? String(group.color) : '',
-    text: group.text,
-    line: group.explicit ? group.line : null,
-    comments: [],
-  }));
+  const groupItems = groups.map(groupEditItem);
   const pointItems = points.map(point => ({
     key: newEditKey(),
     label: point.label,
@@ -37,12 +31,10 @@ export function writeScatterEdit({ points, groups, comments = [] }) {
   const lines = [];
   const idOf = new Map(groups.map(group => [group.key, group.id.trim()]));
   for (const group of groups) {
-    if (!group.color && !group.text.trim()) {
-      lines.push(...group.comments);
-      continue;
-    }
     lines.push(...group.comments);
-    lines.push(`group ${group.id.trim()}${group.color ? ` color=${group.color}` : ''}${group.text.trim() ? ` ${group.text.trim()}` : ''}`);
+    // a group without color and text needs no line (the points create it)
+    if (group.color || group.text.trim())
+      lines.push(writeGroupLine(group));
   }
   const width = Math.max(0, ...points.map(point => point.label.trim().length + 1));
   for (const point of points) {

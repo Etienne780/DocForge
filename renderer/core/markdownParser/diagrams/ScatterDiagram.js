@@ -1,22 +1,20 @@
 import { escapeHTML } from '@common/Common.js';
 import { registerDiagramType, px, unquote } from './DiagramCore.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
+import { GROUP_ID, readGroupLine, newGroup } from './GroupCore.js';
 import {
   DATA_VALUE, TICK_GAP, SWATCH, LEGEND_GAP, SMALL,
-  colorClass, title, isOn, numberProp, isNumberProp, formatter, niceScale, renderLegend, assignColors, svgOf,
+  colorClass, title, isOn, numberProp, isNumberProp, formatter, niceScale, renderLegend, assignColors, svgOf, dataNumber,
 } from './DataCore.js';
 
 // ─── Scatter (```diagram:scatter) ─────────────────────────────────────────────
 // Points with x / y, as a plain scatter plot or a matrix with 4 labeled fields (quadrants="…"):
 //   Dark Mode: 0.2, 0.8                 one point per line: name: x, y
 //   Sync-Server: 0.9, 0.9, 30 cloud     third value = size (bubble), a group id at the end = color + legend
-//   group cloud color=2 Cloud services  group: palette color 1-8 and legend text, optional
+//   group cloud color=2 Cloud services  group: palette color 1-8 and legend text, optional (GroupCore.js)
 // A unit after a value is ignored. `#` starts a comment line.
 // Properties: x / y (axis titles), min-x, max-x, min-y, max-y, quadrants="top left, top right, bottom left,
 // bottom right", labels=on|off, trend, grid, legend, format, height.
 
-const GROUP_ID = '[\\w.-]+';
-const GROUP_REGEX = new RegExp(`^group\\s+(${GROUP_ID})(?:\\s+color=(\\S*))?(?:\\s+(.*))?$`, 'i');
 // each value twice: as written and its number
 const POINT_REGEX = new RegExp(`^(.+)\\s*:\\s*(${DATA_VALUE})\\s*,\\s*(${DATA_VALUE})(?:\\s*,\\s*(${DATA_VALUE}))?(?:\\s+(${GROUP_ID}))?\\s*$`, 'i');
 export const SCATTER_VALUE_REGEX = new RegExp(`^${DATA_VALUE}$`, 'i');
@@ -26,12 +24,11 @@ const MAX_BUBBLE = 22;      // radius of the largest bubble
 const MIN_BUBBLE = 3;
 const QUADRANT_COLORS = [1, 2, 3, 4];
 
-const number = text => Number(text.replace(/_/g, ''));
 
 /**
  * @returns {{ points: Object[], groups: Object[], errors: Object[] }}
  *   points: { label, x, y, size (null = none), group (group or null), line, raw: { x, y, size } (as written) },
- *   groups: { id, color, text, index, explicit, line }
+ *   groups: GroupEntry of GroupCore.js (declared: has a group line)
  */
 export function parseScatter(code) {
   const points = [];
@@ -40,7 +37,7 @@ export function parseScatter(code) {
   const byId = new Map();
   const group = (id, line) => {
     if (!byId.has(id)) {
-      const entry = { id, color: null, text: '', index: groups.length, explicit: false, line };
+      const entry = newGroup(id, groups.length, line);
       byId.set(id, entry);
       groups.push(entry);
     }
@@ -53,41 +50,28 @@ export function parseScatter(code) {
     if (!text || text.startsWith('#'))
       return;
 
-    let match = text.match(GROUP_REGEX);
-    if (match) {
-      const entry = group(match[1], line);
-      if (entry.explicit) {
-        errors.push({ line, key: 'scatterGroupTwice', vars: { id: match[1] }, severity: 'warning' });
-        return;
-      }
-      entry.explicit = true;
-      entry.line = line;
-      entry.text = unquote(match[3] ?? '');
-      if (match[2] !== undefined) {
-        const n = Number(match[2]);
-        if (Number.isInteger(n) && n >= 1 && n <= PALETTE_SIZE)
-          entry.color = n;
-        else
-          errors.push({ line, key: 'memoryColor', vars: { max: PALETTE_SIZE } });
-      }
+    if (readGroupLine(text, line, group, errors))
       return;
-    }
 
-    match = text.match(POINT_REGEX);
+    const match = text.match(POINT_REGEX);
     if (!match) {
       errors.push({ line, key: 'scatterLine' });
       return;
     }
     const [, label, rawX, x, rawY, y, rawSize, size, groupId] = match;
-    let sizeValue = size === undefined ? null : number(size);
+    const xValue = dataNumber(x, line, errors);
+    const yValue = dataNumber(y, line, errors);
+    if (xValue === null || yValue === null)
+      return;
+    let sizeValue = size === undefined ? null : dataNumber(size, line, errors);
     if (sizeValue !== null && !(sizeValue > 0)) {
       errors.push({ line, key: 'scatterSize', vars: { value: size }, severity: 'warning' });
       sizeValue = null;
     }
     points.push({
       label: unquote(label.trim()),
-      x: number(x),
-      y: number(y),
+      x: xValue,
+      y: yValue,
       size: sizeValue,
       group: groupId ? group(groupId, line) : null,
       line,

@@ -1,5 +1,5 @@
 import { escapeHTML } from '@common/Common.js';
-import { registerDiagramType, px, unquote } from './DiagramCore.js';
+import { registerDiagramType, px, unquote, textLines } from './DiagramCore.js';
 
 // ─── Sequence (```diagram:sequence) ───────────────────────────────────────────
 // Calls between participants over time, one statement per line:
@@ -33,7 +33,6 @@ const FRAME_NESTED = 8;
 const LIFELINE_TAIL = 16;   // lifeline below the last line
 
 /** Lines of a text (`\n` breaks it). */
-const textLines = text => (text ? unquote(text).split('\\n').map(line => line.trim()) : []);
 
 /**
  * @returns {{ participants: Object[], events: Object[], blocks: Object[], errors: Object[] }}

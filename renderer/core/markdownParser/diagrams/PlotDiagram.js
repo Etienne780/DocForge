@@ -1,6 +1,5 @@
 import { escapeHTML } from '@common/Common.js';
-import { registerDiagramType, px } from './DiagramCore.js';
-import { PALETTE_SIZE } from './MemoryDiagram.js';
+import { registerDiagramType, px, paletteClass } from './DiagramCore.js';
 import { TICK_GAP, SMALL, LEGEND_GAP, title, formatter, niceScale, renderLegend, svgOf } from './DataCore.js';
 import { parseFormula, evaluateFormula, formulaCalls, constantValue, rangeValue, formulaLineError, FORMULA_FUNCTIONS, FORMULA_CONSTANTS } from './FormulaCore.js';
 import { sampleCurve, clipLines, linesPath, hoverColumns } from './CurveCore.js';
@@ -20,6 +19,7 @@ const POINT_REGEX = /^point\s+([^,"]+?)\s*,\s*([^"]+?)(?:\s+"([^"]*)")?\s*$/i;
 export const PLOT_NAME_REGEX = new RegExp(`^${ID}$`);
 const DEFAULT_X = { from: -10, to: 10 };
 const POINT_R = 4;
+const FAR_VALUE = 1e100;
 /** Names other formulas can't call: built-in functions, constants, the variable. */
 const RESERVED = new Set([...FORMULA_FUNCTIONS, ...Object.keys(FORMULA_CONSTANTS), 'x']);
 const MIN_HEIGHT = 140;
@@ -127,7 +127,7 @@ function renderPlot(code, props, env) {
   const box = props.axes === 'box';
   const grid = props.grid !== 'off';
   const equal = props.aspect === 'equal';
-  const color = fn => `dg-c${(fn.index % PALETTE_SIZE) + 1}`;
+  const color = fn => paletteClass(fn.index);
   const value = (fn, x) => evaluateFormula(fn.tree, x, 10, calls);
   const legendText = fn => fn.label || `${fn.name}(x) = ${fn.formula}`;
   const showLegend = props.legend !== 'off' && functions.length > 0;
@@ -141,7 +141,8 @@ function renderPlot(code, props, env) {
     for (const fn of functions) {
       for (let i = 0; i <= 400; i++) {
         const v = value(fn, xRange.from + ((xRange.to - xRange.from) * i) / 400);
-        if (Number.isFinite(v))
+        // beyond FAR_VALUE the axis would overflow, such values are drawn as off the plot
+        if (Math.abs(v) <= FAR_VALUE)
           values.push(v);
       }
     }
@@ -222,6 +223,8 @@ function renderPlot(code, props, env) {
   else
     parts.push(`<path class="dg-chart-axis dg-curve-frame" d="M${px(plot.x0)},${px(zeroY)}H${px(plot.x1)}M${px(zeroX)},${px(plot.y0)}V${px(plot.y1)}"/>`);
 
+  // hover columns go here: under curves and points, which keep their own hover
+  const hoverAt = parts.length;
   for (const fn of functions) {
     const lines = clipLines(sampleCurve(x => value(fn, x), xRange.from, xRange.to, { toX, toY: y => toY(y), pole: plotHeight * 2 }), plot.y0, plot.y1);
     if (lines.length)
@@ -252,7 +255,7 @@ function renderPlot(code, props, env) {
         })],
       };
     });
-    parts.push(hoverColumns(columns, plot));
+    parts.splice(hoverAt, 0, hoverColumns(columns, plot));
   }
 
   if (showLegend) {
