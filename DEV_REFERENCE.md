@@ -3375,7 +3375,7 @@ updatedAt: 2026-01-01T10:00:00.000Z
 **Saving** (`saveDocument()`):
 1. `_absorbNewDiskContent()` re-reads the folder and pulls in tabs, nodes, themes and languages that were added on disk outside the app. It skips anything that has a pending delete or rename.
 2. `serializeProject()` recomputes the slugs and writes everything.
-3. The adapter deletes the explicitly deleted folders/files listed in `session.deleted*`, then removes any orphaned `.md`/`.dflang`/`.dftheme` files and tab folders.
+3. The adapter deletes the explicitly deleted folders/files listed in `session.deleted*`, then removes any orphaned `.md`/`.dflang`/`.dftheme` files and tab folders. Names that only differ in upper / lower case are renamed instead (Windows / macOS keep the old one), reading a folder ignores the case.
 4. `__formatGuide` (from `buildFormatGuide()`, or `null` when disabled) is written to `docforge.README.md`.
    When it is `null`, an existing file is removed only if it starts with `FORMAT_GUIDE_MARKER`.
    The file watcher ignores this file.
@@ -3525,7 +3525,7 @@ readFile(path)               // -> { ok, data, error }
 writeBinaryFile(path, data)  // data: Uint8Array -> { ok, error }
 readBinaryFile(path)         // -> { ok, data: Uint8Array, error }
 readDir(path, options)       // -> { ok, entries: [{ name, isDirectory }], error }
-mkdir(path) / removePath(path, options) / deleteFile(path)   // -> { ok, error }
+mkdir(path) / removePath(path, options) / renamePath(oldPath, newPath) / deleteFile(path)   // -> { ok, error }
 pathExists(path)             // -> { ok, exists }
 openDialog(options)          // { type: 'file'|'folder'|'both', filters, defaultPath, promptToCreate, … } -> { canceled, filePaths }
 saveDialog(options)
@@ -3556,7 +3556,7 @@ onFileChanged(cb) / onError(cb)   // return an unsubscribe fn
 | misc | `ping`, `file:getPendingFiles`, `app:save-complete` / `app:close-cancel` / `app:close-ack` (on), `app:before-close` (-> renderer), `file:open` (-> renderer), `zoom:changed` (-> renderer) |
 | window | `window:minimize`, `window:maximize`, `window:close`, `window:toggleDevTools`, `window:zoom` (step -> factor), `window:isFullScreen` (+ event `window:fullscreen-changed`) |
 | path | `path:userData`, `path:exe`, `path:join` |
-| fs | `fs:write`, `fs:read`, `fs:writeBinary`, `fs:readBinary`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:exists`, `fs:delete`, `fs:trash` |
+| fs | `fs:write`, `fs:read`, `fs:writeBinary`, `fs:readBinary`, `fs:readdir`, `fs:mkdir`, `fs:rm`, `fs:rename`, `fs:exists`, `fs:delete`, `fs:trash` |
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
 | updater | `updater:checkForUpdates`, `updater:download`, `updater:installNow` (+ events `updater:checking/available/notAvailable/progress/downloaded/error`) |
 | git | `git:status` (`GitHandler.js`, `main/fs/GitStatus.js`): `(folderPath, subFolder)` -> new / changed files (`null`: no repository or git). Read only, no network; uses the git in `PATH` and switches off programs set in the repository's own config (`core.fsmonitor`, hooks, filters), so opening a downloaded project runs nothing |

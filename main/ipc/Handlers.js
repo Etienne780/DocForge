@@ -167,6 +167,15 @@ export function registerIpcHandlers(mainWindow) {
     }
   });
 
+  ipcMain.handle('fs:rename', async (event, oldPath, newPath) => {
+    try {
+      await fs.promises.rename(oldPath, newPath);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
+  });
+
   ipcMain.handle('fs:exists', async (event, absolutePath) => {
     try {
       await fs.promises.access(absolutePath);

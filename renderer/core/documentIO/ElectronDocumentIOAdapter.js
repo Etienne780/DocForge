@@ -123,7 +123,8 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
 
     const themes = await this._readThemes(folderPath);
     const languages = await this._readLanguages(folderPath);
-    const __nodeContents = await this._readAllTabFolders(folderPath);
+    const tabs = (isEnvelope(config) ? config.data?.tabs : config.tabs) ?? [];
+    const __nodeContents = _useKnownCase(await this._readAllTabFolders(folderPath), tabs);
     const exportProfiles = await this._readExportProfiles(folderPath);
     const __assetFiles = await this._listAssetFiles(folderPath);
 
@@ -481,6 +482,9 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
    * @brief Deletes every file matching `extension` in `dirPath` whose fileName
    * (without extension) is not in `currentFileName`.
    *
+   * A file whose name only differs in upper / lower case is the current one on
+   * Windows / macOS (written under its old name): it is renamed instead.
+   *
    * Must run after the current files have already been written, so a file is
    * never deleted and re-created in the same pass. Missing/empty directories
    * are treated as "nothing to clean up" rather than an error.
@@ -496,13 +500,16 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
         return true;
 
     let allOk = true;
+    const currentNames = new Set([...currentFileNames].map(name => name + extension));
 
     for (const entry of dirResult.entries) {
       if (entry.isDirectory || !entry.name.endsWith(extension)) 
           continue;
 
-      const id = entry.name.slice(0, -extension.length);
-      if (currentFileNames.has(id)) 
+      if (currentNames.has(entry.name)) 
+          continue;
+
+      if (await this._fixNameCase(dirPath, entry.name, currentNames, dirResult.entries))
           continue;
 
       const filePath = await window.electronAPI.joinPath(dirPath, entry.name);
@@ -514,7 +521,27 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
   }
 
   /**
-   * @brief Deletes every subfolder of `tabsDirPath` whose name is not in `currentTabNames`.
+   * Renames an entry that is a current one with another upper / lower case.
+   * A failed rename is no error: the folder read ignores the case (_useKnownCase).
+   * @returns {Promise<boolean>} true if it is a current one, it must not be deleted
+   */
+  async _fixNameCase(dirPath, name, currentNames, entries) {
+    const current = [...currentNames].find(item => item.toLowerCase() === name.toLowerCase());
+    // Linux: both exist, this one is the old one
+    if (!current || entries.some(entry => entry.name === current))
+      return false;
+
+    const oldPath = await window.electronAPI.joinPath(dirPath, name);
+    const newPath = await window.electronAPI.joinPath(dirPath, current);
+    const result = await window.electronAPI.renamePath(oldPath, newPath);
+    if (!result.ok)
+      console.warn(`[ElectronDocumentIOAdapter] renaming "${name}" to "${current}" failed:`, result.error);
+    return true;
+  }
+
+  /**
+   * @brief Deletes every subfolder of `tabsDirPath` whose name is not in `currentTabNames`
+   * (see _removeOrphanedFiles for names with another upper / lower case).
    *
    * @param {string} tabsDirPath
    * @param {Set<string>} currentTabNames
@@ -534,6 +561,9 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
       if (currentTabNames.has(entry.name)) 
         continue;
 
+      if (await this._fixNameCase(tabsDirPath, entry.name, currentTabNames, dirResult.entries))
+        continue;
+
       const tabDirPath = await window.electronAPI.joinPath(tabsDirPath, entry.name);
       const removed = (await window.electronAPI.removePath(tabDirPath, { recursive: true })).ok;
       allOk = allOk && removed;
@@ -541,6 +571,30 @@ export class ElectronDocumentIOAdapter extends DocumentIOAdapter {
 
     return allOk;
   }
+}
+
+/**
+ * Folder and file names from disk in the upper / lower case of the config: Windows, macOS and
+ * Git can keep the old one after a rename.
+ * @param {Object} nodeContents - { [folderName]: { [fileName]: file } }
+ * @param {Object[]} tabs - of the config
+ * @returns {Object} same shape
+ */
+function _useKnownCase(nodeContents, tabs) {
+  const rename = (contents, knownNames) => {
+    const known = new Map(knownNames.filter(name => !(name in contents)).map(name => [name.toLowerCase(), name]));
+    return Object.fromEntries(Object.entries(contents).map(([name, value]) =>
+      [knownNames.includes(name) ? name : known.get(name.toLowerCase()) ?? name, value]));
+  };
+  const fileNames = nodes => (nodes ?? []).flatMap(node => [node.fileName ?? node.name, ...fileNames(node.children)]).filter(Boolean);
+
+  const result = rename(nodeContents, tabs.map(tab => tab.folderName ?? tab.name).filter(Boolean));
+  for (const tab of tabs) {
+    const folder = tab.folderName ?? tab.name;
+    if (result[folder])
+      result[folder] = rename(result[folder], fileNames(tab.nodes));
+  }
+  return result;
 }
 
 /** Files the OS puts into folders (.DS_Store, Thumbs.db, ...), never assets. */

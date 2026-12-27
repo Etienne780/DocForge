@@ -95,6 +95,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   /** Removes a path (file or folder) at an absolute path. Returns { ok, error }. */
   removePath: (absolutePath, options) => ipcRenderer.invoke('fs:rm', absolutePath, options),
 
+  /** Renames a file or folder. Returns { ok, error }. */
+  renamePath: (oldPath, newPath) => ipcRenderer.invoke('fs:rename', oldPath, newPath),
+
   /** Checks if an absolute path exists. Returns { ok, exists }. */
   pathExists: (absolutePath) => ipcRenderer.invoke('fs:exists', absolutePath),
 

@@ -49,7 +49,7 @@ function getBulletClass(properties) {
  */
 export function parseUnorderedLists(ctx) {
   ctx.html = ctx.html.replace(
-    /(?:^\x03P(\d+)\x03\n)?((?:^(?: {2,4})*[-*] .+$\n?)+)/gm,
+    /(?:^\x03P(\d+)\x03\n)?((?:^(?: {2,})?[-*] .+$\n?)+)/gm,
     (_, propertiesIndex, match) => {
       const lines = match.trimEnd().split('\n');
       const bulletClass = getBulletClass(propertiesIndex !== undefined ? ctx.properties[propertiesIndex] : null);
@@ -119,7 +119,7 @@ export function parseOrderedLists(ctx) {
   const ITEM_REGEX = /^(\s*)(\d+|n)\. (.+)$/;
 
   ctx.html = ctx.html.replace(
-    /((?:^(?: {2,4})*(?:\d+|n)\. .+$\n?)+)/gm,
+    /((?:^(?: {2,})?(?:\d+|n)\. .+$\n?)+)/gm,
     match => {
       const lines = match.trimEnd().split('\n');
 
