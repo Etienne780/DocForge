@@ -6,12 +6,7 @@
 }
 
 .theme-doc-preview-header {
-  display: flex;
-  flex-direction: row;
-  width: 100%;
-  height: var(--panel-header-height);
-  padding: var(--spacing-xs);
-  border-bottom: 1px solid var(--border-color);
+  gap: 0;
 }
 
 .theme-doc-preview-frames {

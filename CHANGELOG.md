@@ -69,7 +69,8 @@
 - `F2` is now one rename shortcut for the whole app: it renames the open entry in the doc editor, the open tab in the tab manager and the selected state or rule in the language editor
 - Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
 - The keys for the quick open search are now one setting for the whole app in the hotkey preferences instead of one per area, your own keys are kept
-- Dropdowns, selection lists and menus now look the same everywhere in the app
+- Dropdowns, menus, lists, search fields, headings and the top bars of the editors now look the same everywhere in the app
+- The backup manager has a new look and a search
 - The preview in the doc theme editor no longer flickers while you change the theme, it stays visible until the updated one is ready
 - Settings in the preferences are now reset with a right click instead of the reset button next to them
 - Language cards in the appearance manager now have a "⋯" menu (also on right click) to manage styles, export, rename, duplicate or delete the language, like the doc theme cards

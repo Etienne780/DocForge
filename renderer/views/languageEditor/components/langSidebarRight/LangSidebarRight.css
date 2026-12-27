@@ -7,19 +7,6 @@
   padding-left: var(--resize-handle-size);
 }
 
-.lang-sidebar-right__header {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--spacing-xxs);
-  flex-shrink: 0;
-  width: 100%;
-  height: var(--toolbar-height);
-  padding: 0 var(--spacing-xs) 0 var(--spacing-s);
-  background-color: var(--background-elevated);
-  border-bottom: 1px solid var(--border-color);
-}
-
 .lang-sidebar-right__title {
   flex: 1;
   min-width: 0;

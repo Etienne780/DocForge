@@ -12,13 +12,8 @@
 /* ── Tabs ────────────────────────────────────────────────────── */
 
 .doc-sidebar-right__tabs {
-  height: var(--panel-header-height);
-  display: flex;
+  gap: 0;
   justify-content: center;
-  align-items: center;
-  padding: var(--spacing-xs);
-  border-bottom: 1px solid var(--border-color);
-  flex-shrink: 0;
   overflow-x: auto;
   overflow-y: hidden;
 }

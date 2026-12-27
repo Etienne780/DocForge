@@ -15,14 +15,9 @@
 /* ── Tabs ────────────────────────────────────────────────────── */
 
 .language-editor__preview-area__header {
-  display: flex;
-  flex-direction: row;
+  gap: 0;
   align-items: stretch;
-  width: 100%;
-  height: var(--toolbar-height);
-  flex-shrink: 0;
-  background-color: var(--background-elevated);
-  border-bottom: 1px solid var(--border-color);
+  padding: 0;
 }
 
 .lang-preview__tabs {

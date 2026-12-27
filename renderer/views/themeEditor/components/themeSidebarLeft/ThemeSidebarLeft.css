@@ -10,13 +10,7 @@
 }
 
 .theme-sidebar-left-header {
-  display: flex;
-  justify-content: start;
-  align-items: center;
-  height: var(--panel-header-height);
-  border-bottom: 1px solid var(--border-color);
-  margin-bottom: var(--spacing-xxs);
-  padding: var(--spacing-xs);
+  gap: 0;
   overflow-x: auto;
   overflow-y: hidden;
 }

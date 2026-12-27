@@ -7,18 +7,7 @@
   padding-bottom: var(--spacing-xxs);
 }
 
-/* ── Header: project selector row ───────────────────────────── */
-
-.doc-sidebar-left__header {
-  height: var(--panel-header-height);
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--spacing-xxs);
-  padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-xs);
-  border-bottom: 1px solid var(--border-color);
-  flex-shrink: 0;
-}
+/* ── Toolbar ────────────────────────────────────────────────── */
 
 .doc-sidebar-left-toolbar {
   display: flex;

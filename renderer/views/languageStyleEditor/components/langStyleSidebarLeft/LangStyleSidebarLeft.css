@@ -6,10 +6,9 @@
   min-height: 0;
 }
 
-.lang-style-sidebar-left__search {
-  flex-shrink: 0;
-  padding: var(--spacing-xs);
-  border-bottom: 1px solid var(--border-color);
+.lang-style-sidebar-left__search .search-wrapper {
+  flex: 1;
+  min-width: 0;
 }
 
 .lang-style-sidebar-left__body {
