@@ -2773,7 +2773,7 @@ space, scale)` (finest step that fits, or a tick per unit of a chosen `scale` wi
 `diagram:gantt` (`GanttDiagram.js`, `parseGantt(code, { skip })` -> `{ tasks, sections, markers, errors }`): tasks
 `id text start length [N%]` (start: a date or `after id[, id]`, the latest end; length `Nd` / `Nw`, an end date or
 `milestone`), `section name` (the tasks below it), `marker date ["text"]`. Dates resolve in dependency order (cycles and
-unknown ids are errors, the task is left out); `weekends=skip` counts Monday to Friday and moves starts to a work day.
+unknown ids are errors, the task is left out, also a task that ends after `MAX_DAY`, year 9999); `weekends=skip` counts Monday to Friday and moves starts to a work day.
 Rows: tasks without section, then per section a header row (`.dg-gantt-section`) and its tasks on a tinted band
 (`.dg-gantt-band`, palette by section order); task texts in a left column, the time axis above. Bars with the progress
 part (`.dg-gantt-progress`, percent inside the bar or behind it), milestones as diamonds, dependencies as orthogonal arrows

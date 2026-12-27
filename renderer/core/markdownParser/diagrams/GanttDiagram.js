@@ -1,7 +1,7 @@
 import { escapeHTML } from '@common/Common.js';
 import { registerDiagramType, px, unquote, fitText, paletteClass } from './DiagramCore.js';
 import { SMALL, title, svgOf } from './DataCore.js';
-import { DATE, TIME_SCALES, parseDate, formatDay, dateOf, timeAxis, placeTickLabels, todayProp, isTodayProp } from './TimeCore.js';
+import { DATE, MAX_DAY, TIME_SCALES, parseDate, formatDay, dateOf, timeAxis, placeTickLabels, todayProp, isTodayProp } from './TimeCore.js';
 
 // ─── Gantt (```diagram:gantt) ─────────────────────────────────────────────────
 // A project plan: tasks with start and length in rows, sections as colored row groups:
@@ -39,14 +39,14 @@ const nextWorkday = day => {
 function addLength(start, count, unit, skip) {
   if (!skip)
     return start + count * (unit === 'w' ? 7 : 1);
-  let day = nextWorkday(start);
-  let left = count * (unit === 'w' ? 5 : 1);
-  while (left > 0) {
-    if (!isWeekend(day))
-      left--;
-    day++;
-  }
-  return day;
+  const first = nextWorkday(start);
+  const workdays = count * (unit === 'w' ? 5 : 1);
+  if (!workdays)
+    return first;
+  // the last work day, counted from the Monday of the first one
+  const { weekday } = dateOf(first);
+  const last = weekday + workdays - 1;
+  return first - weekday + Math.floor(last / 5) * 7 + (last % 5) + 1;
 }
 
 /**
@@ -169,6 +169,13 @@ export function parseGantt(code, { skip = false } = {}) {
     else {
       const [, count, unit] = task.length.match(/^(\d+)\s*([dw])$/);
       task.end = addLength(task.start, Number(count), unit, skip);
+      // also NaN from an endless number
+      if (!(task.end <= MAX_DAY)) {
+        errors.push({ line: task.line, key: 'ganttLength', vars: { id: task.id } });
+        task.end = null;
+        task.failed = true;
+        return;
+      }
     }
     if (task.end < task.start) {
       errors.push({ line: task.line, key: 'ganttEnd', vars: { id: task.id }, severity: 'warning' });

@@ -244,6 +244,12 @@ export default {
       de: 'Fortschritt {value} % ist mehr als 100 %, gezeigt werden 100 %.'
     },
 
+    ganttLength: {
+      vars: ['id'],
+      en: 'The task {id} is too long, it would end after the year 9999.',
+      de: 'Die Aufgabe {id} ist zu lang, sie würde nach dem Jahr 9999 enden.'
+    },
+
     ganttEnd: {
       vars: ['id'],
       en: 'The task {id} ends before it starts, it is drawn one day long.',

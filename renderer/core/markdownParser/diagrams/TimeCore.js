@@ -17,6 +17,9 @@ const UNIT_DAYS = { day: 1, week: 7, month: 30.44, year: 365.25 };
 
 export const dayOf = (y, m = 1, d = 1) => Math.round(Date.UTC(y, m - 1, d) / DAY_MS);
 
+/** First day after the last date that can be written (9999-12-31). */
+export const MAX_DAY = dayOf(10000);
+
 /** @returns {{ y: number, m: number, d: number, weekday: number }} weekday 0 = Monday */
 export function dateOf(day) {
   const date = new Date(day * DAY_MS);
