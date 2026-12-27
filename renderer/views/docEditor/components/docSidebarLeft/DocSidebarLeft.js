@@ -3,6 +3,7 @@ import { shortcutManager } from '@core/ShortcutManager.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
 import { Component } from '@core/Component.js';
 import { session } from '@core/SessionState.js'
+import { settings } from '@core/Settings.js';
 import { eventBus } from '@core/EventBus.js';
 import { inputManager } from '@core/InputManager.js';
 import { ResizeController } from '@core/ResizeController.js';
@@ -92,6 +93,7 @@ export default class DocSidebarLeft extends Component {
     this.subscribe('session:change:openProject:tabs:nodes:type',    () => this._refreshTree());
     this.subscribe('session:change:openProject:settings',           () => this._refreshTree()); // tag list
     this.subscribe('session:change:previewTagFilter',         () => this._refreshTree());
+    this.subscribe('settings:change:docEditorTagOverlayEnabled', () => this._refreshTree());
 
     this.subscribe('session:change:activeTabId',              refresh);
     this.subscribe('session:change:activeNodeId',             () => this._refreshTree());
@@ -442,6 +444,7 @@ export default class DocSidebarLeft extends Component {
       searchQuery: session.get('projectTreeSearchQuery').toLowerCase(),
       project: this._activeProject,
       activeTags: session.get('previewTagFilter')?.tags ?? null,
+      tagOverlay: Boolean(settings.get('docEditorTagOverlayEnabled')),
       cutNodeId: this._getCutNodeId(),
     });
 

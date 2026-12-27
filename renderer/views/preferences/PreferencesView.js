@@ -75,6 +75,9 @@ const SETTINGS = [
     section: 'editor', key: 'docEditorLineNumbersEnabled', type: 'toggle',
   },
   {
+    section: 'editor', key: 'docEditorTagOverlayEnabled', type: 'toggle',
+  },
+  {
     section: 'editor', key: 'rememberEntryScroll', type: 'toggle',
   },
   {

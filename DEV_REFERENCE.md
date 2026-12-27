@@ -124,6 +124,7 @@ readShortcutsData(raw) / wrapShortcuts(overrides)              // shortcuts enve
 | `hideWebProjectLimitWarn` | `bool` | `false` | Web only: hides the warning when opening a project would exceed `MAX_NUMBER_OF_RECENT_PROJECTS` |
 | `docEditorWordWrapEnabled` | `bool` | `false` | Word wrap in the doc editor textarea |
 | `docEditorLineNumbersEnabled` | `bool` | `true` | Line numbers left of the doc editor textarea (`EditorLineNumbers`), also `Editor:lineNumbersOn` / `Off` / `Toggle` (no key) |
+| `docEditorTagOverlayEnabled` | `bool` | `false` | Tag overlay of the doc editor (§5 Tags), also `Editor:tagOverlayToggle` (no key) |
 | `appThemeId` | `string` | `'docforge'` | Selected app theme (`@data/AppThemeManager.js`), the variant follows `isDarkMode`; an unknown id falls back to `docforge` on start |
 | `colorPickerMode` | `string` | `'sv-square'` | View of every color picker: `'sv-square'` \| `'hsl-wheel'` \| `'hsl-sliders'` \| `'rgb-sliders'` (`@common/ColorPicker.js`) |
 | `themePreviewHighlightAmount` | `number` | `10` | % white mixed into the hovered color in the theme editor preview (0 - 100, 0 = off) |
@@ -647,6 +648,14 @@ Preview filter (`docEditorArea/helpers/PreviewFilterModal.js`, eye button in the
 `getPreviewActiveTags()` -> tags or null. DocEditorArea renders the preview with it (an excluded entry shows
 only a hint), the tree dims excluded entries (`renderTree` option `activeTags`). The tree shows a tag icon (tooltip: expression, switches off) for entries with a condition, red with an
 invalid expression or unknown tags (`renderTree` option `project`, refreshed on `:settings`).
+
+Tag overlay (tag button in the editor toolbar, setting `docEditorTagOverlayEnabled`): highlights every tag region in the
+color of its first tag. Text input: `EditorHighlighter` (`isTagOverlayOn`, `updateTagLayers()`). Preview:
+`buildNodePreview(…, { tagOverlay: { defaultColor } })` marks the ends of the regions with private use characters
+(`markTagRegions()` in `@core/tags/TagOverlay.js`), `parseMarkdownAsync` (`tagMarks`) turns them into
+`[data-tag-open]` / `[data-tag-close]` spans, and `initTagOverlay()` (`PreviewRuntime.js`) draws the regions of
+`data-tag-regions`. Where a mark would change the Markdown (fences, embed lines, …) the end is found by `data-line`.
+Sidebar: `renderTree` option `tagOverlay` marks entries with an own or inherited condition (`getShownTagExpression(node, ancestors)`).
 
 Tag list (project settings, `core/modal/ProjectSettingsTags.js`): works on a copy, applied on Save via
 `setProjectTags`. Renaming (inline) or deleting a tag that is used in the project asks whether markers and
@@ -2192,7 +2201,7 @@ const highlighter = new EditorHighlighter(textarea, { getRefError?(slug) -> stri
 highlighter.update()    // renders the changed lines; `input` events call it, after textarea.value = ... call it yourself
 highlighter.refresh()   // renders every line again (link states changed, other project)
 highlighter.setProblemLines(Map<lineIndex, { messages, severity }>) // underlines lines (console problems), messages as tooltip
-highlighter.updateDims() // after a preview filter change: dims the outermost excluded tag sections (getActiveTags), markers included
+highlighter.updateTagLayers() // after a preview filter / tag overlay change: dims the outermost excluded tag sections (getActiveTags), highlights all with isTagOverlayOn; markers included
 highlighter.destroy()
 tokenizeLine(line, state, { getRefError?, isFootnoteValid?, unclosed?, getTagInfo?, tagMarkerIssues? }) -> { html, state }   // INITIAL_LINE_STATE, lineStateKey(state)
 findUnclosedLines(lines, getStartState, getEndState) -> Set<lineIndex>   // openers without an end: code fence / comment open at the end,

@@ -269,6 +269,7 @@
   will-change: transform;
 }
 
+.editor-highlight__tags,
 .editor-highlight__marks {
   position: absolute;
   inset: 0;
@@ -278,6 +279,24 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+}
+
+/* tag overlay: color of the tag (@common/TagColors.js) */
+.editor-highlight__tag {
+  position: absolute;
+  background: color-mix(in srgb, var(--tag-color, var(--editor-color-tag)) 12%, transparent);
+}
+
+.editor-highlight__tag--text {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--tag-color, var(--editor-color-tag)) 20%, transparent);
+}
+
+/* left of the lines, one per section */
+.editor-highlight__tag-bar {
+  position: absolute;
+  width: 2px;
+  background: var(--tag-color, var(--editor-color-tag));
 }
 
 /* tag section left out by the preview filter: the text shines through faintly */

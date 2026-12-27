@@ -199,6 +199,12 @@ export default {
   },
 
   // tag filter of the doc editor preview
+  // toolbar button
+  overlay: {
+    en: 'Highlight tag sections',
+    de: 'Tag-Bereiche hervorheben'
+  },
+
   preview: {
     button: {
       en: 'Preview filter: everything',

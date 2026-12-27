@@ -22,14 +22,16 @@ export class EditorHighlighter {
    * @param {(slug: string) => string|null} [options.getRefError] - Why a [[slug]] link is broken (null = fine), shown as tooltip.
    * @param {(name: string) => { unknown: boolean, description: string }} [options.getTagInfo]
    * @param {() => string[]|null} [options.getActiveTags] - preview tag filter: dims excluded tag sections
+   * @param {() => boolean} [options.isTagOverlayOn] - highlights all tag sections in the color of their tag
    * @param {(target: string) => string|null} [options.getEmbedError] - why the target of an embed is broken, shown as tooltip
    */
-  constructor(textarea, { getRefError = () => null, getTagInfo = () => ({ unknown: false, description: '' }), getActiveTags = () => null, getEmbedError = () => null } = {}) {
+  constructor(textarea, { getRefError = () => null, getTagInfo = () => ({ unknown: false, description: '' }), getActiveTags = () => null, isTagOverlayOn = () => false, getEmbedError = () => null } = {}) {
     this._textarea = textarea;
     this._getRefError = getRefError;
     this._getEmbedError = getEmbedError;
     this._getTagInfo = getTagInfo;
     this._getActiveTags = getActiveTags;
+    this._isTagOverlayOn = isTagOverlayOn;
     this._tagScan = null;
     /** @type {Map<number, Array<string|null>>} line -> problem per tag marker */
     this._tagIssues = new Map();
@@ -42,10 +44,13 @@ export class EditorHighlighter {
     // search marks, behind the lines
     this._marksLayer = document.createElement('div');
     this._marksLayer.className = 'editor-highlight__marks';
+    // all tag sections (tag overlay), behind the lines
+    this._tagLayer = document.createElement('div');
+    this._tagLayer.className = 'editor-highlight__tags';
     // tag sections left out by the preview filter, over the lines
     this._dimLayer = document.createElement('div');
     this._dimLayer.className = 'editor-highlight__dims';
-    this._content.append(this._marksLayer, this._dimLayer);
+    this._content.append(this._tagLayer, this._marksLayer, this._dimLayer);
     this._layer.append(this._content);
     textarea.before(this._layer);
 
@@ -157,15 +162,15 @@ export class EditorHighlighter {
     this._markTagIssues(lines, previousTagIssues);
 
     this._syncSize();
-    this._renderDims();
+    this._renderTagLayers();
     this._syncScroll();
     this._notifyLayout('lines');
   }
 
-  /** Dims the tag sections the preview filter leaves out (after a filter change). */
-  updateDims() {
+  /** Tag overlay and dimmed tag sections (after the filter or the overlay setting changed). */
+  updateTagLayers() {
     this.update();
-    this._renderDims();
+    this._renderTagLayers();
   }
 
   /**
@@ -533,38 +538,108 @@ export class EditorHighlighter {
     return last ? { element, node: last, offset: last.length } : { element, node: element, offset: 0 };
   }
 
-  /** Outermost excluded sections, markers included. */
-  _renderDims() {
+  /**
+   * Overlay: every section in the color of its first tag; dims: outermost excluded sections. Markers included.
+   * Sections of whole lines are one box each. A nested one cuts its lines out of the outer one, so the colors
+   * don't add up; the bar on the left shows all sections a line is in.
+   */
+  _renderTagLayers() {
+    this._tagLayer.replaceChildren();
     this._dimLayer.replaceChildren();
-    const spans = getExcludedTagSpans(this._tagScan?.ranges ?? [], this._getActiveTags());
-    if (!spans.length)
+    const ranges = this._tagScan?.ranges ?? [];
+    if (!ranges.length)
       return;
 
-    const origin = this._content.getBoundingClientRect();
-    const fragment = document.createDocumentFragment();
-
-    for (const span of spans) {
-      const from = this._locate(span.start);
-      const to = this._locate(span.end);
-      if (!from || !to)
-        continue;
-
-      const domRange = document.createRange();
-      domRange.setStart(from.node, from.offset);
-      domRange.setEnd(to.node, to.offset);
-      for (const rect of domRange.getClientRects()) {
-        if (!rect.width)
+    if (this._isTagOverlayOn()) {
+      const fragment = document.createDocumentFragment();
+      const blocks = ranges.filter(range => this._isLineRange(range));
+      for (const range of ranges) {
+        const tag = range.parsed.names[0] ?? '';
+        if (!blocks.includes(range)) {
+          this._getTextRects(range).forEach(rect => fragment.append(_buildTagBox('editor-highlight__tag editor-highlight__tag--text', rect, tag)));
           continue;
-        const dim = document.createElement('div');
-        dim.className = 'editor-highlight__dim';
-        dim.style.left = `${rect.left - origin.left}px`;
-        dim.style.top = `${rect.top - origin.top}px`;
-        dim.style.width = `${rect.width}px`;
-        dim.style.height = `${rect.height}px`;
-        fragment.append(dim);
+        }
+        const nested = blocks.filter(other => other !== range && other.start >= range.start && other.end <= range.end);
+        this._getLineBoxes(range, nested).forEach(rect => fragment.append(_buildTagBox('editor-highlight__tag', rect, tag)));
+        const [box] = this._getLineBoxes(range);
+        const bar = _buildTagBox('editor-highlight__tag-bar', box, tag);
+        bar.style.left = `${box.left - (range.depth ? 3 : 6)}px`;
+        bar.style.width = '';
+        fragment.append(bar);
+      }
+      this._tagLayer.append(fragment);
+    }
+
+    for (const span of getExcludedTagSpans(ranges, this._getActiveTags())) {
+      const range = ranges.find(other => other.start === span.start);
+      const rects = this._isLineRange(range) ? this._getLineBoxes(range) : this._getTextRects(range);
+      this._dimLayer.append(...rects.map(rect => _buildTagBox('editor-highlight__dim', rect)));
+    }
+  }
+
+  /** Both markers are alone on their lines (or the end is missing). */
+  _isLineRange(range) {
+    return range.open.block && (!range.close || range.close.block);
+  }
+
+  /** @returns {number[]} first and last line of a section, markers included */
+  _getRangeLines(range) {
+    return [this.getLineIndexAt(range.start), this.getLineIndexAt(range.end)];
+  }
+
+  /**
+   * Boxes over the whole lines of a section, without the lines of the nested ones.
+   * @returns {{ left: number, top: number, width: number, height: number }[]}
+   */
+  _getLineBoxes(range, nested = []) {
+    const [first, last] = this._getRangeLines(range);
+    const skipped = nested.map(other => this._getRangeLines(other)).sort((a, b) => a[0] - b[0]);
+    const boxes = [];
+    const add = (from, to) => {
+      const start = this._rows[from]?.element;
+      const end = this._rows[to]?.element;
+      if (from <= to && start && end)
+        boxes.push({ left: start.offsetLeft, top: start.offsetTop, width: start.offsetWidth, height: end.offsetTop + end.offsetHeight - start.offsetTop });
+    };
+
+    let line = first;
+    for (const [from, to] of skipped) {
+      add(line, from - 1);
+      line = Math.max(line, to + 1);
+    }
+    add(line, last);
+    return boxes;
+  }
+
+  /** One rect per visual line of a section inside the text (the browser gives one per token). */
+  _getTextRects(range) {
+    const from = this._locate(range.start);
+    const to = this._locate(range.end);
+    if (!from || !to)
+      return [];
+
+    const origin = this._content.getBoundingClientRect();
+    const domRange = document.createRange();
+    const merged = [];
+    const [first, last] = this._getRangeLines(range);
+    for (let line = first; line <= last; line++) {
+      const walker = document.createTreeWalker(this._rows[line].element, NodeFilter.SHOW_TEXT);
+      let started = line > first || from.node === from.element;
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        started ||= node === from.node;
+        if (!started)
+          continue;
+        domRange.setStart(node, node === from.node ? from.offset : 0);
+        domRange.setEnd(node, node === to.node ? to.offset : node.length);
+        for (const rect of domRange.getClientRects()) {
+          if (rect.width)
+            _mergeLineRect(merged, rect.left - origin.left, rect.top - origin.top, rect.right - origin.left, rect.bottom - origin.top);
+        }
+        if (node === to.node)
+          break;
       }
     }
-    this._dimLayer.append(fragment);
+    return merged.map(({ left, top, right, bottom }) => ({ left, top, width: right - left, height: bottom - top }));
   }
 
   _renderMarks() {
@@ -616,7 +691,7 @@ export class EditorHighlighter {
       this._size = size;
       if (this._marks.length)
         this._renderMarks();
-      this._renderDims();
+      this._renderTagLayers();
       this._notifyLayout('size');
     }
   }
@@ -625,4 +700,31 @@ export class EditorHighlighter {
     const { scrollLeft, scrollTop } = this._textarea;
     this._content.style.transform = `translate(${-scrollLeft}px, ${-scrollTop}px)`;
   }
+}
+
+/** Adds a rect to the one of the same visual line, if there is one. */
+function _mergeLineRect(rects, left, top, right, bottom) {
+  const middle = (top + bottom) / 2;
+  const same = rects.find(rect => middle > rect.top && middle < rect.bottom);
+  if (!same) {
+    rects.push({ left, top, right, bottom });
+    return;
+  }
+  same.left = Math.min(same.left, left);
+  same.top = Math.min(same.top, top);
+  same.right = Math.max(same.right, right);
+  same.bottom = Math.max(same.bottom, bottom);
+}
+
+/** Positioned box of a tag layer. */
+function _buildTagBox(className, { left, top, width, height }, tag = '') {
+  const element = document.createElement('div');
+  element.className = className;
+  if (tag)
+    element.dataset.tag = tag;
+  element.style.left = `${left}px`;
+  element.style.top = `${top}px`;
+  element.style.width = `${width}px`;
+  element.style.height = `${height}px`;
+  return element;
 }

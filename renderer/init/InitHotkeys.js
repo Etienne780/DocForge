@@ -237,6 +237,7 @@ export function registerKeyboardShortcuts() {
     ['Editor:lineNumbersOn',     () => settings.set('docEditorLineNumbersEnabled', true)],
     ['Editor:lineNumbersOff',    () => settings.set('docEditorLineNumbersEnabled', false)],
     ['Editor:lineNumbersToggle', () => settings.set('docEditorLineNumbersEnabled', !settings.get('docEditorLineNumbersEnabled'))],
+    ['Editor:tagOverlayToggle', () => settings.set('docEditorTagOverlayEnabled', !settings.get('docEditorTagOverlayEnabled'))],
     // split -> editor only -> preview only -> split ...
     ['View:cycle', () => {
       const index = VIEW_MODES.indexOf(settings.get('projectEditorMode'));

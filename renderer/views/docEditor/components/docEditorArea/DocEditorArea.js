@@ -26,7 +26,7 @@ import { closeMenu } from '@common/MenuManager.js';
 import {
   getWordWrapIcon, getInlineCodeIcon, getCodeBlockIcon, getUnorderedListIcon, getOrderedListIcon, getCheckMarkIcon,
   getBlockquoteIcon, getLinkIcon, getAnchorIcon, getHorizontalRuleIcon, getFootnoteIcon, getTableIcon, getTreeIcon,
-  getSectionIcon, getEyeIcon, getDiagramIcon
+  getSectionIcon, getEyeIcon, getTagIcon, getDiagramIcon
 } from '@ui/Icon.js';
 
 // SVG icons of the toolbar buttons (data-toolbar-action -> icon); the others show text (H1, B, I, ...)
@@ -514,6 +514,7 @@ export default class DocEditorArea extends Component {
         };
       },
       getActiveTags: getPreviewActiveTags,
+      isTagOverlayOn: () => Boolean(settings.get('docEditorTagOverlayEnabled')),
       getEmbedError: target => {
         const resolved = resolveEmbedTarget(target, this._activeProject);
         return resolved.kind === 'asset' && !resolved.asset ? t('editor.assets.notFound') : null;
@@ -628,10 +629,29 @@ export default class DocEditorArea extends Component {
     applyFilter();
     this.subscribe('session:change:previewTagFilter', () => {
       applyFilter();
-      this._highlighter.updateDims();
+      this._highlighter.updateTagLayers();
       this._rerenderPreview();
     });
     filterBtn.addEventListener('click', () => this._previewFilterModal.open());
+
+    // ── Tag overlay ────────────────────────────────────────────────────────
+    // follows the setting, also changes from the shortcut and the preferences
+    const overlayBtn = this.element('tag-overlay-btn');
+    overlayBtn.innerHTML = getTagIcon();
+    const applyOverlay = () => {
+      const enabled = Boolean(settings.get('docEditorTagOverlayEnabled'));
+      overlayBtn.classList.toggle('editor-mode-button--active', enabled);
+      overlayBtn.setAttribute('aria-pressed', String(enabled));
+    };
+    applyOverlay();
+    this.subscribe('settings:change:docEditorTagOverlayEnabled', () => {
+      applyOverlay();
+      this._highlighter.updateTagLayers();
+      this._rerenderPreview();
+    });
+    overlayBtn.addEventListener('click', () => {
+      settings.set('docEditorTagOverlayEnabled', !settings.get('docEditorTagOverlayEnabled'));
+    });
   }
 
   /** Renders the preview of the open entry again (e.g. other filter). */
@@ -688,6 +708,8 @@ export default class DocEditorArea extends Component {
       return;
     this._tagsKey = key;
     this._highlighter?.refresh();
+    if (settings.get('docEditorTagOverlayEnabled'))
+      this._rerenderPreview(); // tag colors
   }
 
   _loadActiveNode() {
@@ -848,7 +870,7 @@ export default class DocEditorArea extends Component {
       theme,
       this._activeProject,
       nodeId,
-      { activeTags }
+      { activeTags, tagOverlay: this._getTagOverlay() }
     );
 
     const reveal = () => {
@@ -908,6 +930,14 @@ export default class DocEditorArea extends Component {
     // keep link.refs in sync with the edited content
     if (nodeId)
       updateLinkUsagesForNode(this._activeProject, nodeId);
+  }
+
+  /** Tag overlay of the preview (buildNodePreview), null: off. */
+  _getTagOverlay() {
+    if (!settings.get('docEditorTagOverlayEnabled'))
+      return null;
+    const style = getComputedStyle(this.element('editor-input-container'));
+    return { defaultColor: style.getPropertyValue('--editor-color-tag').trim() };
   }
 
   _updateStats(markdown) {

@@ -268,6 +268,21 @@
   color: var(--background-danger);
 }
 
+/* tag overlay: color of the entry's (or inherited) condition (@common/TagColors.js) */
+.project-manager-tree-node--tagged > .project-manager-tree-node__tags:not(.project-manager-tree-node__tags--invalid) {
+  color: var(--tag-color, var(--editor-color-tag));
+}
+
+.project-manager-tree-node__tag-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--tag-color, var(--editor-color-tag));
+  pointer-events: none;
+}
+
 /* left out by the preview tag filter */
 .project-manager-tree-node--excluded > .project-manager-tree-node__label,
 .project-manager-tree-node--excluded > .project-manager-tree-node__type,

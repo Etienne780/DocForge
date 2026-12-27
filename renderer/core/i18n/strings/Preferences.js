@@ -280,6 +280,19 @@ export default {
       },
     },
 
+    docEditorTagOverlayEnabled: {
+
+      label: {
+        en: 'Highlight tag sections',
+        de: 'Tag-Bereiche hervorheben'
+      },
+
+      description: {
+        en: 'Shows the tag sections of an entry in the color of their tag, in the text input and the preview, and marks entries with a tag condition in the sidebar. Also switchable in the editor toolbar.',
+        de: 'Zeigt die Tag-Bereiche eines Eintrags in der Farbe ihres Tags, im Textfeld und in der Vorschau, und markiert Einträge mit Tag-Bedingung in der Seitenleiste. Auch in der Editor-Toolbar umschaltbar.'
+      },
+    },
+
     rememberEntryScroll: {
 
       label: {

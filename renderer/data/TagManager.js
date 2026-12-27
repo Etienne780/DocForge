@@ -154,6 +154,23 @@ export function filterProjectByTags(project, activeTags) {
   };
 }
 
+/**
+ * The tag expression a node is shown with: its own one, else the inherited one of the nearest ancestor.
+ * @param {Object} node
+ * @param {Object[]} ancestors - root first
+ * @returns {string} '' without condition
+ */
+export function getShownTagExpression(node, ancestors) {
+  const path = [...(ancestors ?? []), node];
+  for (let i = path.length - 1; i >= 0; i--) {
+    if (hasNodeTagExpression(path[i]))
+      return path[i].tagExpression.trim();
+    if (i === 0 || !_inherits(path[i], path[i - 1]))
+      break;
+  }
+  return '';
+}
+
 function _inherits(node, parent) {
   return normalizeNodeTagFields(node).inheritTags && normalizeNodeTagFields(parent).propagateTags;
 }

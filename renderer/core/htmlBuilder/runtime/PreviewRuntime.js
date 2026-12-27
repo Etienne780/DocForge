@@ -240,6 +240,176 @@ window.docPreview = {
   scrollByLines: scrollByLines
 };
 
+// ─── Tag overlay ──────────────────────────────────────────────────────────────
+// Highlights the tag regions (data-tag-regions, buildNodePreview): the text of a region inside one block,
+// else a box over all its blocks. The ends are marked spans or source lines (TagOverlay.js).
+
+var TAG_BLOCKS = 'p, li, td, th, h1, h2, h3, h4, blockquote, summary';
+/** Pixels a box is wider than the text on each side, nested ones less. */
+var TAG_BOX_MARGIN = 8;
+var TAG_BOX_INSET = 4;
+
+function initTagOverlay() {
+  var host = document.querySelector('[data-tag-regions]');
+  if (!host)
+    return;
+  var regions = JSON.parse(host.getAttribute('data-tag-regions'));
+  var layer = document.createElement('div');
+  layer.className = 'tag-overlay';
+  layer.setAttribute('aria-hidden', 'true');
+  host.classList.add('tag-overlay-host');
+  host.appendChild(layer);
+
+  // headings are repeated in a [toc]
+  function findMark(name, id) {
+    return Array.prototype.find.call(host.querySelectorAll('[' + name + '="' + id + '"]'), function (el) {
+      return !el.closest('.doc-toc');
+    }) || null;
+  }
+
+  function lineOf(el) {
+    return Number(el.getAttribute('data-line'));
+  }
+
+  function findByLine(region, last) {
+    var blocks = Array.prototype.filter.call(host.querySelectorAll('[data-line]'), function (el) {
+      return lineOf(el) <= region.endLine;
+    });
+    var inside = blocks.filter(function (el) { return lineOf(el) >= region.startLine; });
+    // in the middle of a block (no blank line above the region)
+    var el = inside.length ? inside[last ? inside.length - 1 : 0] : blocks[blocks.length - 1];
+    // a whole section: its end, not the one of its last block
+    while (last && el && el.parentElement !== host) {
+      var outer = el.parentElement.closest('[data-line]');
+      if (!outer || lineOf(outer) < region.startLine)
+        break;
+      el = outer;
+    }
+    return el || null;
+  }
+
+  /** Closed sections: the section itself. */
+  function rectOf(el) {
+    while (el !== host && !el.getClientRects().length)
+      el = el.parentElement;
+    return el.getBoundingClientRect();
+  }
+
+  /** One rect per visual line of the text (and images) between two marks. */
+  function textRects(openMark, closeMark, origin) {
+    var range = document.createRange();
+    range.setStartAfter(openMark);
+    range.setEndBefore(closeMark);
+    var root = range.commonAncestorContainer;
+    var walker = document.createTreeWalker(root.nodeType === 1 ? root : root.parentNode, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    var part = document.createRange();
+    var rects = [];
+    for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!range.intersectsNode(node) || (node.nodeType === 1 && node.tagName !== 'IMG'))
+        continue;
+      part.selectNode(node);
+      Array.prototype.forEach.call(part.getClientRects(), function (rect) {
+        if (!rect.width)
+          return;
+        var middle = (rect.top + rect.bottom) / 2 - origin.top;
+        var same = rects.find(function (other) { return middle > other.top && middle < other.bottom; });
+        if (!same) {
+          same = { left: Infinity, top: Infinity, right: 0, bottom: 0 };
+          rects.push(same);
+        }
+        same.left = Math.min(same.left, rect.left - origin.left);
+        same.top = Math.min(same.top, rect.top - origin.top);
+        same.right = Math.max(same.right, rect.right - origin.left);
+        same.bottom = Math.max(same.bottom, rect.bottom - origin.top);
+      });
+    }
+    return rects;
+  }
+
+  function add(region, className, rect) {
+    var el = document.createElement('div');
+    el.className = className;
+    el.style.setProperty('--tag-color', region.color);
+    el.style.left = rect.left + 'px';
+    el.style.top = rect.top + 'px';
+    el.style.width = rect.right - rect.left + 'px';
+    el.style.height = rect.bottom - rect.top + 'px';
+    layer.appendChild(el);
+    return el;
+  }
+
+  function draw() {
+    layer.textContent = '';
+    var origin = host.getBoundingClientRect();
+    var style = getComputedStyle(host);
+    var textLeft = parseFloat(style.paddingLeft) || 0;
+    var textRight = host.clientWidth - (parseFloat(style.paddingRight) || 0);
+
+    var boxes = [];
+    regions.forEach(function (region) {
+      var openMark = findMark('data-tag-open', region.id);
+      var closeMark = findMark('data-tag-close', region.id);
+      var block = openMark && closeMark ? openMark.closest(TAG_BLOCKS) : null;
+
+      if (block && block === closeMark.closest(TAG_BLOCKS)) {
+        textRects(openMark, closeMark, origin).forEach(function (rect) {
+          add(region, 'tag-overlay__text', rect);
+        });
+        return;
+      }
+
+      var first = openMark || findByLine(region, false);
+      var last = closeMark || findByLine(region, true);
+      if (!first || !last)
+        return;
+      var top = rectOf(first).top - origin.top;
+      var bottom = rectOf(last).bottom - origin.top;
+      if (bottom <= top)
+        return;
+      var margin = TAG_BOX_MARGIN - region.depth * TAG_BOX_INSET;
+      var left = Math.max(0, textLeft - margin);
+      var right = Math.min(host.clientWidth, textRight + margin);
+      boxes.push({ region: region, left: left, top: top, right: right, bottom: bottom });
+    });
+
+    // a nested box is cut out of the outer ones, so the colors don't add up; the frame shows the whole region
+    boxes.forEach(function (box, i) {
+      add(box.region, 'tag-overlay__box', box).setAttribute('data-label', box.region.expression);
+      var top = box.top;
+      function fill(bottom) {
+        if (bottom > top)
+          add(box.region, 'tag-overlay__fill', { left: box.left, top: top, right: box.right, bottom: bottom });
+      }
+      // in the order of the text: the nested ones follow their outer one
+      for (var n = i + 1; n < boxes.length && boxes[n].region.depth > box.region.depth; n++) {
+        fill(boxes[n].top);
+        top = Math.max(top, boxes[n].bottom);
+      }
+      fill(box.bottom);
+    });
+  }
+
+  var drawPending = false;
+  function schedule() {
+    if (drawPending)
+      return;
+    drawPending = true;
+    requestAnimationFrame(function () {
+      drawPending = false;
+      draw();
+    });
+  }
+
+  draw();
+  // other width, loaded images, opened sections
+  new ResizeObserver(schedule).observe(host);
+  host.addEventListener('toggle', schedule, true);
+  host.addEventListener('load', schedule, true);
+  if (document.fonts)
+    document.fonts.ready.then(schedule);
+}
+
+initTagOverlay();
 initAssetLoading();
 requestPendingAssets(document);
 window.parent.postMessage({ source: SOURCE, type: 'ready' }, '*');

@@ -21,6 +21,7 @@ import { migrateSettings, migrateShortcuts } from '@migration/SettingsMigration.
  * @property {string}  projectEditorMode - 'split' | 'editor' | 'preview'
  * @property {boolean} docEditorWordWrapEnabled - word wrap in the doc editor
  * @property {boolean} docEditorLineNumbersEnabled - line numbers left of the doc editor input
+ * @property {boolean} docEditorTagOverlayEnabled - tag sections highlighted in the doc editor and its preview
  * @property {boolean} rememberEntryScroll - doc editor: reopening an entry restores its scroll position (session only)
  * @property {number}  historySize - max undo steps of the open project (@data/ProjectHistory.js)
  * @property {number}  defaultTabSize - tab size (project.settings.tabSize) of new projects
@@ -37,6 +38,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   projectEditorMode: 'split',
   docEditorWordWrapEnabled: false,
   docEditorLineNumbersEnabled: true,
+  docEditorTagOverlayEnabled: false,
   rememberEntryScroll: true,
   historySize: 100,
   defaultTabSize: DEFAULT_TAB_SIZE,

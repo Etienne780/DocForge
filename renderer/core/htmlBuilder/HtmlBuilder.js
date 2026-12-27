@@ -7,6 +7,8 @@ import {
   buildDynamicContentAndTemplates, buildPageSections, createBuildYielder
 } from './DocumentLayout.js';
 import { getPopulatedTabs, buildScript, buildNodePreviewScript, getCachedPageScriptContent } from './DocumentScript.js';
+import { markTagRegions } from '@core/tags/TagOverlay.js';
+import { findProjectTagByName } from '@data/TagManager.js';
 import { resolveExportTree } from '@data/NodeTypes.js';
 import { escapeHTML } from '@common/Common.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
@@ -33,10 +35,11 @@ export {
 // ─── Document Assembly ───────────────────────────────────────────────────────
 
 /**
- * @param {{ activeTags?: Set<string>|string[]|null, bare?: boolean }} [options] - activeTags: tag filter, null: unfiltered;
- *   bare: no page padding and no scrolling (small previews, e.g. of a text asset)
+ * @param {{ activeTags?: Set<string>|string[]|null, bare?: boolean, tagOverlay?: { defaultColor: string }|null }} [options] - activeTags: tag filter, null: unfiltered;
+ *   bare: no page padding and no scrolling (small previews, e.g. of a text asset);
+ *   tagOverlay: highlights the tag regions, defaultColor for tags without own color
  */
-export async function buildNodePreview(content, codeBlockCache, theme = null, project = null, nodeId = null, { activeTags = null, bare = false } = {}) {
+export async function buildNodePreview(content, codeBlockCache, theme = null, project = null, nodeId = null, { activeTags = null, bare = false, tagOverlay = null } = {}) {
   const resolvedTheme = (theme && typeof theme === 'object') ? 
     theme : 
     (getFallbackTheme() ?? {});
@@ -48,7 +51,15 @@ export async function buildNodePreview(content, codeBlockCache, theme = null, pr
     lineAnchors: true,
     activeTags,
   }
-  const bodyHTML = await parseMarkdownAsync(content ?? '', resolvedTheme, project, options);
+  let source = content ?? '';
+  let tagRegions = '';
+  if (tagOverlay) {
+    const marked = markTagRegions(source, activeTags);
+    source = marked.text;
+    options.tagMarks = marked.hasMarks;
+    tagRegions = _buildTagRegionsAttribute(marked.regions, project, tagOverlay.defaultColor);
+  }
+  const bodyHTML = await parseMarkdownAsync(source, resolvedTheme, project, options);
   cleanupCodeBlockCache(codeBlockCache);
   const languageCss = buildLanguageCssForContent(project, content ?? '', resolvedTheme);
   
@@ -63,12 +74,23 @@ export async function buildNodePreview(content, codeBlockCache, theme = null, pr
     ${buildEmbedStyleLink(bodyHTML)}
   </head>
   <body class="preview-root${bare ? ' preview-root--bare' : ''}">
-    <div class="dynamic-content preview-root main${bare ? ' preview-root--bare' : ''}">
+    <div class="dynamic-content preview-root main${bare ? ' preview-root--bare' : ''}"${tagRegions}>
     ${bodyHTML}
     </div>
   </body>
     ${buildNodePreviewScript()}
   </html>`;
+}
+
+/** Regions for the tag overlay of the preview (PreviewRuntime.js), each with the color of its first tag. */
+function _buildTagRegionsAttribute(regions, project, defaultColor) {
+  if (!regions.length)
+    return '';
+  const data = regions.map(({ id, expression, names, depth, startLine, endLine }) => ({
+    id, expression, depth, startLine, endLine,
+    color: (names.length && findProjectTagByName(project, names[0])?.color) || defaultColor,
+  }));
+  return ` data-tag-regions="${escapeHTML(JSON.stringify(data))}"`;
 }
 
 /**

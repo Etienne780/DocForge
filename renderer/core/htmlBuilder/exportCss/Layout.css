@@ -524,6 +524,47 @@
   border-radius: 0;
 }
 
+/* tag overlay of the doc editor preview (PreviewRuntime.js) */
+.tag-overlay-host {
+  position: relative;
+}
+
+.tag-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.tag-overlay__text,
+.tag-overlay__fill,
+.tag-overlay__box {
+  position: absolute;
+}
+
+.tag-overlay__text {
+  border-bottom: 2px solid var(--tag-color);
+  background: color-mix(in srgb, var(--tag-color) 18%, transparent);
+}
+
+.tag-overlay__fill {
+  background: color-mix(in srgb, var(--tag-color) 10%, transparent);
+}
+
+.tag-overlay__box {
+  border-left: 2px solid var(--tag-color);
+}
+
+.tag-overlay__box::after {
+  content: attr(data-label);
+  position: absolute;
+  top: 0;
+  right: var(--sp-xs);
+  font-size: 11px;
+  color: var(--tag-color);
+}
+
 /* -- Hidden templates container -------------------------------------------- */
 .node-templates {
   display: none;

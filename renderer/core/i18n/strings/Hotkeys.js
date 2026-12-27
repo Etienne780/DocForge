@@ -616,6 +616,11 @@ export default {
       de: 'Zeilennummern an / aus'
     },
 
+    'Editor:tagOverlayToggle': {
+      en: 'Highlight tag sections on / off',
+      de: 'Tag-Bereiche hervorheben an / aus'
+    },
+
     'Editor:scrollLineUp': {
       en: 'Scroll the editor up by one line',
       de: 'Editor eine Zeile nach oben scrollen'

@@ -3,7 +3,8 @@ import { escapeHTML } from '@common/Common.js'
 import { nodeMatchesSearch } from '@data/ProjectManager.js';
 import { NODE_TYPE, NODE_TYPE_INFO, ROOT_EXPORT_CONTEXT, getNodeType, getChildExportContext } from '@data/NodeTypes.js';
 import { getFolderIcon, getMergedPageIcon, getSettingsIcon, getTagIcon } from '@ui/Icon.js';
-import { normalizeNodeTagFields, isNodeIncluded } from '@data/TagManager.js';
+import { normalizeNodeTagFields, isNodeIncluded, getShownTagExpression } from '@data/TagManager.js';
+import { parseTagExpression } from '@core/tags/TagExpression.js';
 import { checkTagExpression } from '@common/TagExpressionInput.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -24,15 +25,16 @@ const TYPE_ICONS = {
  * @param {string} options.searchQuery - Lowercase search string for filtering
  * @param {Object|null} [options.project] - for the tag check
  * @param {string[]|null} [options.activeTags] - preview tag filter: dims excluded entries
+ * @param {boolean} [options.tagOverlay] - marks entries with a (also inherited) tag condition in the color of its first tag
  * @param {string|null} [options.cutNodeId] - cut entry (clipboard), dimmed with its children
  * @returns {string} HTML string
  */
-export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, project = null, activeTags = null, cutNodeId = null }) {
+export function renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, project = null, activeTags = null, tagOverlay = false, cutNodeId = null }) {
   if (!nodes.length) {
     // **text** -> <b>text</b>
     return `<div class="project-manager-tree-empty">${tx('empty.start').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</div>`;
   }
-  const options = { activeNodeId, collapsedNodes, searchQuery, project, activeTags, cutNodeId };
+  const options = { activeNodeId, collapsedNodes, searchQuery, project, activeTags, tagOverlay, cutNodeId };
   return nodes.map(node => renderNode(node, 0, options, ROOT_EXPORT_CONTEXT, [])).join('');
 }
 
@@ -73,6 +75,10 @@ function renderNode(node, depth, options, exportContext, ancestors) {
     ? `<span class="project-manager-tree-node__type" title="${escapeHTML(typeLabel)}">${TYPE_ICONS[type]()}</span>`
     : '';
   const tagsIcon = renderTagsIcon(node, options.project);
+  const shownExpression = options.tagOverlay ? getShownTagExpression(node, ancestors) : '';
+  const tagClass = shownExpression ? ' project-manager-tree-node--tagged' : '';
+  const tagAttribute = shownExpression ? ` data-tag="${escapeHTML(parseTagExpression(shownExpression).names[0] ?? '')}"` : '';
+  const tagBar = shownExpression ? '<span class="project-manager-tree-node__tag-bar"></span>' : '';
   const title = exportContext.embedded ? t('sidebar.mergedTitle', { name: node.name }) : node.name;
 
   const displayName = escapeHTML(node.name);
@@ -80,12 +86,13 @@ function renderNode(node, depth, options, exportContext, ancestors) {
 
   let html = `
     <div
-      class="project-manager-tree-node-element project-manager-tree-node${rootClass}${activeClass}${sectionClass}${excludedClass}${cutClass} ${depthClass}"
+      class="project-manager-tree-node-element project-manager-tree-node${rootClass}${activeClass}${sectionClass}${excludedClass}${cutClass}${tagClass} ${depthClass}"${tagAttribute}
       draggable="true"
       data-node-id="${node.id}"
       data-action="select"
       title="${escapeHTML(title)}"
     >
+      ${tagBar}
       <span class="${toggleClass}" data-node-id="${node.id}" data-action="toggle">${toggleChar}</span>
       ${typeIcon}
       ${tagsIcon}

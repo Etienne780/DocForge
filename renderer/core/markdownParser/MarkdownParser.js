@@ -10,6 +10,7 @@ import { SECTION_CLOSE_HTML, extractSections, buildSections } from './Sections.j
 import { extractTocs, buildTocs } from './Toc.js';
 import { extractFootnoteDefinitions, buildFootnotes, appendFootnotes } from './Footnotes.js';
 import { applyTagFilter } from '@core/tags/TagFilter.js';
+import { restoreTagMarks } from '@core/tags/TagOverlay.js';
 import { parseInlineFormatting, parseLinks, parseLinkAnchors, parseReferenceLinks, parseCheckMarks } from './Inline.js';
 import { extractEmbeds, restoreEmbedsAsync, wrapEmbedLine, EMBED_LINE_REGEX_SOURCE, EMBED_LINE_FLOAT_CLASS } from './Embeds.js';
 
@@ -350,6 +351,7 @@ const SYNC_TRANSFORM_PIPELINE  = [
  * @param {string} [options.nodeId] - Node being parsed (unique link anchor ids).
  * @param {boolean} [options.lineAnchors] - Adds data-line (source line, 0-based) to every top-level block.
  * @param {Set<string>|string[]|null} [options.activeTags] - Tag filter (@core/tags/TagFilter.js), null: unfiltered
+ * @param {boolean} [options.tagMarks] - the source has marks of the tag overlay (markTagRegions() in TagOverlay.js)
  * @param {Object} [options.assets] - asset URLs / bytes for embeds (AssetCache API), default: the open project's cache
  * @returns {Promise<string>} The generated HTML.
  */
@@ -373,6 +375,9 @@ export async function parseMarkdownAsync(source, theme = null, project = null, o
   for (const transform of SYNC_TRANSFORM_PIPELINE) {
     ctx = transform.fn(ctx);
   }
+  // before code and files come in: their characters are no marks
+  if (options?.tagMarks)
+    ctx.html = restoreTagMarks(ctx.html);
 
   ctx = await restoreCodeBlocksAsync(ctx);
   ctx = await restoreEmbedsAsync(ctx);
