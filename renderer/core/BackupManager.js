@@ -9,7 +9,12 @@ import { generateId } from '@common/Common.js';
 import { getOpenProject, hasUnsavedChanges, cleanSaveProject, wrapStoredProject, notifyProjectChange } from '@data/ProjectManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { replaceProjectContent, notifyProjectReplaced } from '@data/ProjectHistory.js';
-import { getUnsavedAssets, copyAssetsToStorage, addAssetSource, markAssetsUnsaved, getProjectAssetSources } from '@data/AssetManager.js';
+import {
+  addAssetSource, generateAssetId, getAssetBlob, getProjectAssetSources, loadAssetBlobs,
+  markAssetsRemoved, markAssetsUnsaved, setAssetBlob,
+} from '@data/AssetManager.js';
+import { keepAssetBytes } from '@data/AssetEdit.js';
+import { hashBlob } from '@data/AssetImport.js';
 import { t } from '@core/i18n/I18n.js';
 
 export const BACKUP_VERSION = 2;
@@ -38,8 +43,8 @@ const _FILE_OPTIONS = { storageClass: STORAGE_CLASS.large };
  * @property {string} date  - ISO 8601 creation timestamp
  * @property {string} label - e.g. `"Auto-Backup"`
  * @property {{ project: object }} data - `wrapEntity('project', …)` of the project (raw project in slots migrated from version 1)
- * @property {{ prefix: string, ids: string[] }} [assets] - assets that were not saved at the project's
- *   own source yet, their bytes are storage blobs `<prefix>:<assetId>` (see _assetPrefix)
+ * @property {{ prefix: string, files: Object<string, string> }} [assets] - assetId -> key of its bytes,
+ *   storage blobs `<prefix>:<key>` (see _assetPrefix)
  */
 
 /**
@@ -47,7 +52,8 @@ const _FILE_OPTIONS = { storageClass: STORAGE_CLASS.large };
  * @brief Stored under `backups:<fileId>`, one per project.
  * @property {number}       version  - @see BACKUP_VERSION
  * @property {BackupSlot[]} slots    - newest first (max: _MAX_SLOTS_PER_PROJECT)
- * @property {string[]}     assetIds - asset bytes stored for the slots (`<_assetPrefix>:<assetId>`)
+ * @property {string[]}     assetKeys - asset bytes stored for the slots (`<_assetPrefix>:<key>`), each
+ *   file once: the key is the hash of its bytes
  */
 
 /**
@@ -88,21 +94,14 @@ export function getSlotProject(slot) {
 }
 
 /**
- * Lets a project read the asset bytes a backup slot stored (the assets that were not saved yet).
+ * For a backup restored as a new project: its asset bytes are read from the backup, else from where
+ * the backed up project is saved. Every asset counts as unsaved.
  * @param {Object} project
  * @param {BackupSlot} slot
- * @param {Object} [options]
- * @param {boolean} [options.asCopy=false] - the project is saved somewhere new: the assets saved at
- *   the backed up project's location are read from there, every asset counts as unsaved
  */
-export function addBackupAssetSources(project, slot, { asCopy = false } = {}) {
-  if (slot?.assets?.prefix)
-    addAssetSource(project, { type: 'storage', prefix: slot.assets.prefix });
-
-  if (!asCopy) {
-    markAssetsUnsaved(project, slot?.assets?.ids ?? []);
-    return;
-  }
+export function addBackupAssetSources(project, slot) {
+  if (slot?.assets)
+    addAssetSource(project, { type: 'storage', prefix: slot.assets.prefix, keys: slot.assets.files });
 
   const slotProject = getSlotProject(slot);
   for (const source of slotProject ? getProjectAssetSources(slotProject) : [])
@@ -110,29 +109,79 @@ export function addBackupAssetSources(project, slot, { asCopy = false } = {}) {
   markAssetsUnsaved(project);
 }
 
+/** blob -> hash, blobs never change */
+const _blobHashes = new WeakMap();
+
+async function _getBlobKey(asset, blob) {
+  if (!_blobHashes.has(blob))
+    _blobHashes.set(blob, await hashBlob(blob));
+  return _blobHashes.get(blob) ?? asset.id;
+}
+
+/** Equal bytes: by hash, without one by name and size. */
+function _isSameFile(a, b) {
+  return a.hash && b.hash
+    ? a.hash === b.hash
+    : a.size === b.size && a.name.toLowerCase() === b.name.toLowerCase();
+}
+
+/**
+ * Loads the bytes of the backup's assets into the open project. An asset whose bytes changed since
+ * the backup gets a new id, so undo still finds the current ones.
+ * @returns {Promise<Object[]>} the assets to restore
+ */
+async function _loadBackupAssets(project, slot, assets) {
+  const current = [...(project.assets ?? [])];
+  const restored = [];
+  for (const asset of assets) {
+    const key = slot.assets?.files?.[asset.id];
+    const own = current.find(item => item.id === asset.id);
+    const ownBlob = own ? await getAssetBlob(project, own) : null;
+    if (ownBlob && (!key || key === await _getBlobKey(own, ownBlob))) {
+      // folder: the file has the other name
+      if (own.name !== asset.name)
+        markAssetsUnsaved(project, [asset.id]);
+      restored.push(asset);
+      continue;
+    }
+
+    let blob = key ? await storageManager.loadBlob(`${slot.assets.prefix}:${key}`) : null;
+    if (!blob) {
+      const same = current.find(item => _isSameFile(item, asset));
+      blob = same ? await getAssetBlob(project, same) : null;
+    }
+    const id = blob && ownBlob ? generateAssetId() : asset.id;
+    if (blob)
+      setAssetBlob(project, id, new Blob([blob], { type: asset.mime }));
+    restored.push({ ...asset, id });
+  }
+
+  // undo after a save writes them again
+  const restoredIds = new Set(restored.map(asset => asset.id));
+  const dropped = current.filter(asset => !restoredIds.has(asset.id));
+  await keepAssetBytes(project, dropped);
+  markAssetsRemoved(project, dropped.map(asset => asset.id));
+  return restored;
+}
+
 /**
  * Replaces the content of the open project with a backup, in place (id, location
  * and session stay). The result counts as unsaved until the user saves it and is
  * one undo step ("Restore backup").
  * @param {BackupSlot} slot
- * @returns {boolean}
+ * @returns {Promise<boolean>}
  */
-export function restoreBackupIntoOpenProject(slot) {
+export async function restoreBackupIntoOpenProject(slot) {
   const project = getOpenProject();
   const backupProject = getSlotProject(slot);
   if (!project || !backupProject)
     return false;
 
-  addBackupAssetSources(project, slot);
-  // the backup can have the same files under other ids
-  const current = [...(project.assets ?? [])];
-  const currentIds = new Set(current.map(asset => asset.id));
-  const otherIds = (backupProject.assets ?? []).map(asset => asset.id).filter(id => !currentIds.has(id));
-  if (current.length && otherIds.length) {
-    addAssetSource(project, { type: 'assets', assets: current });
-    markAssetsUnsaved(project, otherIds);
-  }
-  notifyProjectChange(project, p => replaceProjectContent(p, cleanSaveProject(backupProject)), null, {
+  const assets = await _loadBackupAssets(project, slot, backupProject.assets ?? []);
+  if (getOpenProject() !== project)
+    return false;
+
+  notifyProjectChange(project, p => replaceProjectContent(p, cleanSaveProject({ ...backupProject, assets })), null, {
     history: { label: t('data.history.restoreBackup') },
   });
   notifyProjectReplaced(project);
@@ -294,29 +343,34 @@ class BackupManager {
   }
 
   /**
-   * Stores the bytes of the project's unsaved assets that the file doesn't have yet.
-   * @returns {Promise<{ prefix: string, ids: string[] }|null>} the slot's `assets`, null without unsaved assets
+   * Stores the bytes of the assets that the file doesn't have yet.
+   * @returns {Promise<{ prefix: string, files: Object<string, string> }|null>} the slot's `assets`, null without assets
    */
-  async _storeUnsavedAssets(fileId, file, project) {
-    const unsaved = getUnsavedAssets(project);
-    if (!unsaved.length)
+  async _storeAssets(fileId, file, project, assets) {
+    if (!assets.length)
       return null;
 
     const prefix = this._assetPrefix(fileId);
-    const stored = new Set(file.assetIds);
-    const { written } = await copyAssetsToStorage(project, prefix, unsaved.filter(asset => !stored.has(asset.id)));
-    written.forEach(id => stored.add(id));
-    file.assetIds = [...stored];
-    return { prefix, ids: unsaved.map(asset => asset.id).filter(id => stored.has(id)) };
+    const stored = new Set(file.assetKeys);
+    const files = {};
+    for (const { asset, blob } of await loadAssetBlobs(project, assets)) {
+      const key = await _getBlobKey(asset, blob);
+      if (!stored.has(key) && !(await storageManager.saveBlob(`${prefix}:${key}`, blob)))
+        continue;
+      stored.add(key);
+      files[asset.id] = key;
+    }
+    file.assetKeys = [...stored];
+    return { prefix, files };
   }
 
   /** Removes the stored asset bytes no slot of the file uses anymore. */
   async _pruneAssets(fileId, file) {
-    const used = new Set(file.slots.flatMap(slot => slot.assets?.ids ?? []));
+    const used = new Set(file.slots.flatMap(slot => Object.values(slot.assets?.files ?? {})));
     const prefix = this._assetPrefix(fileId);
-    for (const id of file.assetIds.filter(id => !used.has(id)))
-      await storageManager.deleteBlob(`${prefix}:${id}`);
-    file.assetIds = file.assetIds.filter(id => used.has(id));
+    for (const key of file.assetKeys.filter(key => !used.has(key)))
+      await storageManager.deleteBlob(`${prefix}:${key}`);
+    file.assetKeys = file.assetKeys.filter(key => used.has(key));
   }
 
   /** Deletes the file and its asset bytes; the index is saved by the caller. */
@@ -369,14 +423,15 @@ class BackupManager {
     const entry = this._getOrCreateEntry(project);
     const file = await this._loadFile(entry.fileId);
 
+    const content = structuredClone(cleanSaveProject(project));
     /** @type {BackupSlot} */
     const slot = {
       id:    'backup_' + generateId(),
       date:  new Date().toISOString(),
       label: 'Auto-Backup',
-      data:  { project: wrapStoredProject(structuredClone(cleanSaveProject(project))) },
+      data:  { project: wrapStoredProject(content) },
     };
-    const assets = await this._storeUnsavedAssets(entry.fileId, file, project);
+    const assets = await this._storeAssets(entry.fileId, file, project, content.assets ?? []);
     if (assets)
       slot.assets = assets;
 
@@ -402,7 +457,7 @@ class BackupManager {
       this._files.set(fileId, {
         version: BACKUP_VERSION,
         slots: Array.isArray(data?.slots) ? data.slots : [],
-        assetIds: Array.isArray(data?.assetIds) ? data.assetIds : [],
+        assetKeys: Array.isArray(data?.assetKeys) ? data.assetKeys : [],
       });
     }
     return this._files.get(fileId);

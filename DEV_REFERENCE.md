@@ -746,7 +746,7 @@ Images and other files of a project. Entries in `project.assets` (shape: §15 As
 |---|---|
 | `session.assetData` | `Map<assetId, Blob>`, loaded or added; a `.dfproj` loads all of them on open |
 | own source | file: the `.dfproj` (only in memory after open); folder: `<folder>/assets/<name>`; web: blob `assets:<projectId>:<assetId>` |
-| `session.assetSources` | `AssetSource[]` read after the own source: `{ type: 'storage', prefix }` (blobs `<prefix>:<assetId>`), `{ type: 'folder', path }`, `{ type: 'file', path }` (a .dfproj, read once), `{ type: 'assets', assets }` (earlier assets of the project: the same file under another id) |
+| `session.assetSources` | `AssetSource[]` read after the own source: `{ type: 'storage', prefix, keys? }` (blobs `<prefix>:<assetId>`, with `keys` (`{ assetId: key }`) `<prefix>:<key>`), `{ type: 'folder', path }`, `{ type: 'file', path }` (a .dfproj, read once) |
 | `session.unsavedAssetIds` | bytes not at the own source yet: written by the next save |
 
 ```js
@@ -772,7 +772,7 @@ Saving: file -> the whole ZIP with every asset (`buildProjectFile()`), folder ->
 are written, files in `assets/` that are no asset anymore are removed, web -> the unsaved assets to storage
 (`saveOpenProject()` / `saveProject()`). Removing a web project from the recents deletes its blobs. A project
 created from a template, imported or restored from a backup as a copy gets the place of its bytes as
-`AssetSource` and all assets unsaved. Backups store the bytes of the unsaved assets (§16 Backups).
+`AssetSource` and all assets unsaved. Backups store the bytes of all assets (§16 Backups).
 
 **Import** (`@data/AssetImport.js`): files dropped onto the app (`setAssetFileHandler()` of `FileImportManager`,
 set by `DocEditorArea`: every file that is no DocForge file, while an entry can be edited) or pasted into the
@@ -3480,13 +3480,15 @@ for the ack only 500 ms, then without a timeout) and, on web, `beforeunload` (br
 
 ```js
 'backups:index'     // { version, projects: [{ fileId, projectKey, projectName, sourcePath, lastBackupAt, resolvedAt }] }
-'backups:<fileId>'  // { version, slots: [{ id, date, label, data: { project: wrapStoredProject(…) }, assets? }], assetIds }  newest first, max 10
+'backups:<fileId>'  // { version, slots: [{ id, date, label, data: { project: wrapStoredProject(…) }, assets? }], assetKeys }  newest first, max 10
 ```
 
-A slot stores the bytes of the project's unsaved assets as blobs `backupAssets:<fileId>:<assetId>`
-(`slot.assets = { prefix, ids }`, `assetIds` = all stored for the file, unused ones are removed when slots go).
-`restoreBackupIntoOpenProject()` / `addBackupAssetSources(project, slot, { asCopy })` let the project read them.
-Assets of the backup with another id than in the open project get their bytes from the equal file (hash, else name and size).
+A slot stores the bytes of all assets as blobs `backupAssets:<fileId>:<key>`, the key is the SHA-256 of the
+bytes: every file is stored once for all slots (`slot.assets = { prefix, files: { assetId: key } }`, `assetKeys` =
+all stored for the file, unused ones are removed when slots go).
+`await restoreBackupIntoOpenProject(slot)` loads them into the open project; an asset whose bytes changed since the
+backup gets a new id (undo). Without stored bytes an equal file of the open project is used (hash, else name and size).
+`addBackupAssetSources(project, slot)` lets a project restored as a copy read them.
 
 `projectKey` (`getBackupProjectKey()`) is `<sourceKind>:<sourcePath>` on desktop, `id:<projectId>` on web.
 `resolvedAt` is set on save, "Don't save", reloading external changes and a declined recovery. If

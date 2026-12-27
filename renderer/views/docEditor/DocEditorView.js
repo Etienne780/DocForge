@@ -229,8 +229,8 @@ export class DocEditorView extends BaseView {
     });
 
     if (choice === 'restore' && getOpenProject() === project) {
-      restoreBackupIntoOpenProject(slot);
-      eventBus.emit('toast:show', { message: t('editor.view.restored'), type: 'success' });
+      if (await restoreBackupIntoOpenProject(slot))
+        eventBus.emit('toast:show', { message: t('editor.view.restored'), type: 'success' });
       return;
     }
 

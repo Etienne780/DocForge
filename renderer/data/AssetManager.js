@@ -31,11 +31,11 @@ import { generateId } from '@common/Common.js';
 
 /**
  * @typedef {Object} AssetSource
- * @property {'storage'|'folder'|'file'|'assets'} type
+ * @property {'storage'|'folder'|'file'} type
  * @property {string} [prefix] - storage: blobs at `<prefix>:<assetId>`
+ * @property {Object<string, string>} [keys] - storage: assetId -> key, then the blobs are at `<prefix>:<key>`
  * @property {string} [path]   - folder: a project folder, bytes at `<path>/assets/<name>`;
  *                               file: a .dfproj, read completely on first use
- * @property {Asset[]} [assets] - assets: earlier assets of the project, an equal file under another id
  */
 
 export function generateAssetId() {
@@ -355,7 +355,7 @@ export async function getAssetBlob(project, asset) {
   for (const source of session.assetSources) {
     if (blob)
       break;
-    blob = await _readSource(project, source, asset);
+    blob = await _readSource(source, asset);
   }
   if (!blob)
     return null;
@@ -392,24 +392,11 @@ async function _readOwnSource(project, asset) {
   return null;
 }
 
-/** @returns {boolean} equal bytes: by hash, without one by name and size */
-function _isSameFile(a, b) {
-  return a.hash && b.hash
-    ? a.hash === b.hash
-    : a.size === b.size && a.name.toLowerCase() === b.name.toLowerCase();
-}
-
-async function _readSource(project, source, asset) {
-  if (source?.type === 'assets') {
-    for (const other of source.assets.filter(item => _isSameFile(item, asset))) {
-      const blob = _assetSession(project).assetData.get(other.id) ?? await _readOwnSource(project, other);
-      if (blob)
-        return blob;
-    }
-    return null;
+async function _readSource(source, asset) {
+  if (source?.type === 'storage' && source.prefix) {
+    const key = source.keys ? source.keys[asset.id] : asset.id;
+    return key ? storageManager.loadBlob(`${source.prefix}:${key}`) : null;
   }
-  if (source?.type === 'storage' && source.prefix)
-    return storageManager.loadBlob(`${source.prefix}:${asset.id}`);
   if (source?.type === 'folder' && source.path)
     return readProjectAsset(source.path, asset.name);
   if (source?.type === 'file' && source.path) {

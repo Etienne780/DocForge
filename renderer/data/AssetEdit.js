@@ -69,7 +69,7 @@ export async function renameAsset(project, assetId, name) {
     return false;
 
   // folder: the bytes are read by name, so they must be in memory before
-  await _keepBytes(project, [asset]);
+  await keepAssetBytes(project, [asset]);
   if (project !== getOpenProject())
     return false;
 
@@ -116,7 +116,7 @@ export async function replaceAssetFile(project, assetId, { name, blob }) {
   else if (type === 'text' && asset.meta?.lang)
     replaced.meta = { lang: asset.meta.lang };
 
-  await _keepBytes(project, [asset]);
+  await keepAssetBytes(project, [asset]);
   if (project !== getOpenProject() || !findAsset(project, assetId))
     return null;
 
@@ -140,7 +140,7 @@ export async function deleteAssets(project, assetIds) {
   if (!assets.length)
     return false;
 
-  await _keepBytes(project, assets);
+  await keepAssetBytes(project, assets);
   if (project !== getOpenProject())
     return false;
 
@@ -264,7 +264,7 @@ function _flushInfo() {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 /** Loads the bytes into memory and marks them unsaved: a save (also after undo) writes them again. */
-async function _keepBytes(project, assets) {
+export async function keepAssetBytes(project, assets) {
   const loaded = [];
   for (const asset of assets) {
     if (await getAssetBlob(project, asset))

@@ -467,7 +467,7 @@ export function buildBackupManagerModal() {
         return;
     }
 
-    if (!restoreBackupIntoOpenProject(activeSlot)) {
+    if (!(await restoreBackupIntoOpenProject(activeSlot))) {
       eventBus.emit('toast:show', { message: t('backup.noProjectData'), type: 'error' });
       return;
     }
@@ -487,7 +487,7 @@ export function buildBackupManagerModal() {
       sourceKind: null,
       session: createProjectSession(),
     };
-    addBackupAssetSources(restored, activeSlot, { asCopy: true });
+    addBackupAssetSources(restored, activeSlot);
 
     if (!isPlatformWeb()) {
       // ask where to put it before writing anything
