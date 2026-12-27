@@ -106,7 +106,7 @@ export class SymbolsPanel {
       <section class="lang-preview__card">
         <header class="lang-preview__card-header">
           <div class="lang-preview__card-title">
-            <h3>${tx('predefined')}</h3>
+            <h3 class="section-title">${tx('predefined')}</h3>
             <span class="text-muted">${tx('predefinedHint')}</span>
           </div>
           <button type="button" class="button button--secondary" data-symbol-action="add">${getPlusIcon()}<span>${tx('add')}</span></button>
@@ -117,7 +117,7 @@ export class SymbolsPanel {
               className: 'lang-preview__symbol-search',
               attributes: `data-symbol-search value="${escapeHTML(this._query)}"`,
             })}
-            <div class="lang-preview__symbol-row lang-preview__symbol-row--head">${this._sortHeadHTML('name')}${this._sortHeadHTML('tokenType')}<span></span></div>
+            <div class="lang-preview__symbol-row section-label lang-preview__symbol-row--head">${this._sortHeadHTML('name')}${this._sortHeadHTML('tokenType')}<span></span></div>
             <div data-symbol-rows></div>`
           : `<p class="list-message">${tx('emptyPredefined')}</p>`}
       </section>
@@ -125,12 +125,12 @@ export class SymbolsPanel {
       <section class="lang-preview__card">
         <header class="lang-preview__card-header">
           <div class="lang-preview__card-title">
-            <h3>${tx('registered')}</h3>
+            <h3 class="section-title">${tx('registered')}</h3>
             <span class="text-muted">${tx('registeredHint')}</span>
           </div>
         </header>
         ${registered.length
-          ? `<div class="lang-preview__symbol-row lang-preview__symbol-row--read lang-preview__symbol-row--head"><span>${tx('name')}</span><span>${tx('tokenType')}</span><span>${tx('scope')}</span></div>${registeredRows}`
+          ? `<div class="lang-preview__symbol-row lang-preview__symbol-row--read section-label lang-preview__symbol-row--head"><span>${tx('name')}</span><span>${tx('tokenType')}</span><span>${tx('scope')}</span></div>${registeredRows}`
           : `<p class="list-message">${tx('emptyRegistered')}</p>`}
       </section>
       </div>`;

@@ -347,10 +347,10 @@ function _tableHTML({ props, targets }) {
     : String(props.striped ?? '').split(',').map(s => s.trim()).filter(Boolean);
 
   return `
-    <div class="setting-group__title">${tx('table.grid')}</div>
+    <div class="section-label setting-group__title">${tx('table.grid')}</div>
     <div class="structure-edit__grid" data-table-grid></div>
 
-    <div class="setting-group__title">${tx('table.properties')}</div>
+    <div class="section-label setting-group__title">${tx('table.properties')}</div>
     <div class="structure-edit__props">
       ${settingGroupHTML('', settingRowHTML({
         label: tx('table.striped'),

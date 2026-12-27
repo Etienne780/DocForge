@@ -18,11 +18,6 @@
   padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-xs);
   border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
-  font-size: var(--font-size-xs);
-  font-family: var(--font-family-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
 }
 
 .doc-sidebar-left-toolbar {

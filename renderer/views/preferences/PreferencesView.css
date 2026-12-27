@@ -82,9 +82,6 @@
   margin: 0 0 var(--spacing-xs);
   padding-bottom: var(--spacing-xxs);
   border-bottom: 1px solid var(--border-color);
-  font-size: var(--font-size-m, 1rem);
-  font-weight: 600;
-  color: var(--text-primary);
 }
 
 .preferences__section-actions {
@@ -94,14 +91,6 @@
   gap: var(--spacing-s);
   margin: var(--spacing-xs) 0;
   font-size: var(--font-size-s);
-  color: var(--text-muted);
-}
-
-.preferences__group-title {
-  margin: var(--spacing-m) 0 var(--spacing-xxs);
-  font-size: var(--font-size-s);
-  font-family: var(--font-family-mono);
-  letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 

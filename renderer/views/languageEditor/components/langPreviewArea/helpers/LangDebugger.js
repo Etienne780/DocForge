@@ -374,15 +374,15 @@ export class LangDebugger {
   _buildDetails() {
     this._details.innerHTML = `
       <div class="lang-debug__column lang-debug__column--attempts">
-        <div class="lang-debug__column-header"><span>${tx('triedIn')}</span><span class="lang-debug__mono" data-debug-state></span></div>
+        <div class="section-label lang-debug__column-header"><span>${tx('triedIn')}</span><span class="lang-debug__mono" data-debug-state></span></div>
         <div class="lang-debug__column-body" data-debug-attempts></div>
       </div>
       <div class="lang-debug__column">
-        <div class="lang-debug__column-header"><span>${tx('result')}</span></div>
+        <div class="section-label lang-debug__column-header"><span>${tx('result')}</span></div>
         <div class="lang-debug__column-body" data-debug-result></div>
       </div>
       <div class="lang-debug__column lang-debug__column--stack">
-        <div class="lang-debug__column-header" title="${tx('stackTitle')}"><span>${tx('stack')}</span></div>
+        <div class="section-label lang-debug__column-header" title="${tx('stackTitle')}"><span>${tx('stack')}</span></div>
         ${buildSearchFieldHTML({ placeholder: t('languageEditor.debug.stackSearch'), className: 'lang-debug__stack-search', attributes: 'data-debug-stack-search' })}
         <div class="lang-debug__column-body" data-debug-stack></div>
       </div>`;

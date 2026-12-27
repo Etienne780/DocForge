@@ -900,9 +900,6 @@
   margin: 0 0 var(--spacing-xs);
   padding-bottom: var(--spacing-xxs);
   border-bottom: 1px solid var(--border-color);
-  color: var(--text-primary);
-  font-size: var(--font-size-m, 1rem);
-  font-weight: 600;
 }
 
 .project-settings__block {

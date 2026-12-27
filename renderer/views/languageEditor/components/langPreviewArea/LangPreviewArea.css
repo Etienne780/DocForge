@@ -316,14 +316,6 @@
   height: 15px;
 }
 
-.lang-preview__drawer-title {
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
 .lang-preview__drawer-style {
   max-width: 120px;
   padding: 1px var(--spacing-xs);
@@ -363,10 +355,6 @@
 
 .lang-preview__drawer-section {
   padding: var(--spacing-s) var(--spacing-s) var(--spacing-xxs);
-  font-size: var(--font-size-xs);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   cursor: default;
 }
 
@@ -530,12 +518,6 @@ summary.lang-preview__drawer-section {
   font-size: var(--font-size-xs);
 }
 
-.lang-preview__card-title h3 {
-  font-size: var(--font-size-s);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
 .lang-preview__symbol-row {
   display: grid;
   grid-template-columns: 1fr 200px 28px;
@@ -558,9 +540,6 @@ summary.lang-preview__drawer-section {
 .lang-preview__symbol-row--head {
   min-height: 30px;
   font-size: var(--font-size-xs);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   background: var(--background);
 }
 
@@ -857,11 +836,6 @@ summary.lang-preview__drawer-section {
   height: 32px;
   flex-shrink: 0;
   padding: 0 var(--spacing-s);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--text-muted);
   border-bottom: 1px solid var(--border-color);
 }
 

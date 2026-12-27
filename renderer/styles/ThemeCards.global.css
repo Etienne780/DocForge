@@ -177,31 +177,6 @@
   border-radius: 0;
 }
 
-/* ─── Theme Card group ──────────────────────────────────────────────────────── */
-
-.theme-cards_group {
-  margin-bottom: var(--spacing-l);
-}
-
-.theme-cards_group:last-child {
-  margin-bottom: 0;
-}
-
-.theme-cards_group-header {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  margin-bottom: var(--spacing-s);
-  padding-bottom: var(--spacing-xs);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.theme-cards_group-title {
-  font-size: var(--font-size-m);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
 @media (max-width: 2000px) {
   .theme-cards_container .theme-cards {
     --theme-card-width: calc(((100% - (2 * var(--spacing-xs))) / 8) - var(--scrollbar-size));

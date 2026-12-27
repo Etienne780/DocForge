@@ -178,7 +178,7 @@ function _renderColors(overlay, view, render) {
   const list = overlay.querySelector('[data-list]');
   list.innerHTML = APP_THEME_GROUPS.map(group => `
     <div class="app-theme-colors__group" data-group>
-      <div class="app-theme-colors__group-title">${escapeHTML(group.name)}</div>
+      <div class="section-label app-theme-colors__group-title">${escapeHTML(group.name)}</div>
       ${group.colors.map(color => {
         const value = getAppThemeColor(theme, mode, color.var);
         const changed = !builtIn && value !== getAppThemeBaseColor(theme, mode, color.var);
@@ -360,7 +360,7 @@ function _renderCopyList(overlay, target, targetMode, { sourceId, sourceMode }, 
 
   list.innerHTML = APP_THEME_GROUPS.map(group => `
     <div class="app-theme-colors__group" data-group="${group.id}">
-      <div class="app-theme-colors__group-title app-theme-colors__group-title--check">
+      <div class="section-label app-theme-colors__group-title app-theme-colors__group-title--check">
         <button type="button" class="checkbox-element" data-checkbox="false" data-group-check="${group.id}" aria-label="${escapeHTML(group.name)}"></button>
         <span>${escapeHTML(group.name)}</span>
       </div>

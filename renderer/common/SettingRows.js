@@ -58,7 +58,7 @@ export const checkRowHTML = ({ checked, checkAttrs = '', className = '', ...row 
  */
 export const settingGroupHTML = (title, rows, hint = '', attrs = '') => `
   <div class="setting-group"${attrs}>
-    ${title ? `<div class="setting-group__title">${title}</div>` : ''}
+    ${title ? `<div class="section-label setting-group__title">${title}</div>` : ''}
     <div class="setting-group__rows">${rows}</div>
     ${hint ? `<div class="setting-group__hint">${hint}</div>` : ''}
   </div>`;

@@ -23,11 +23,6 @@
 .lang-sidebar-right__title {
   flex: 1;
   min-width: 0;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
 }
 
 /* ── content ──────────────────────────────────────────────────── */
@@ -168,11 +163,6 @@
   list-style: none;
   cursor: pointer;
   user-select: none;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .lang-props__section > summary::-webkit-details-marker {

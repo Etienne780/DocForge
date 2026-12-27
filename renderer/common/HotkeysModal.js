@@ -160,10 +160,10 @@ function _render(list) {
 
     return `
       <div class="hotkeys__group" data-group>
-        <div class="hotkeys__group-title">${escapeHTML(_contextLabel(context))}</div>
+        <div class="section-title hotkeys__group-title">${escapeHTML(_contextLabel(context))}</div>
         ${[...families].map(([family, entries]) => `
           <div data-family>
-            <div class="hotkeys__family-title">${escapeHTML(_familyLabel(family))}</div>
+            <div class="section-label hotkeys__family-title">${escapeHTML(_familyLabel(family))}</div>
             ${entries.map(entry => _rowHTML(entry)).join('')}
           </div>`).join('')}
       </div>`;

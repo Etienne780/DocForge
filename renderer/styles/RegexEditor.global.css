@@ -839,11 +839,6 @@
   justify-content: space-between;
 }
 
-.regex-glossary__title {
-  font-size: var(--font-size-s);
-  font-weight: 600;
-  color: var(--text-primary);
-}
 
 .regex-glossary__list {
   flex: 1;
@@ -858,11 +853,6 @@
 
 .regex-glossary__category-title {
   margin: 0 0 var(--spacing-xxs);
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .regex-glossary__summary {

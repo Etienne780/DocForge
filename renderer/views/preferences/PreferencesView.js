@@ -196,7 +196,7 @@ export class PreferencesView extends BaseView {
     this.element('preferences_content').innerHTML = PREFERENCE_SECTIONS
       .map(({ id, label }) => `
         <section class="preferences__section" data-section-id="${id}">
-          <h2 class="preferences__section-title">${escapeHTML(label)}</h2>
+          <h2 class="section-title preferences__section-title">${escapeHTML(label)}</h2>
           ${SECTION_DESCRIPTIONS[id] ? `<div class="setting-row__description">${escapeHTML(SECTION_DESCRIPTIONS[id])}</div>` : ''}
           <div class="preferences__section-body" data-section-body="${id}"></div>
         </section>`)

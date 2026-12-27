@@ -29,7 +29,7 @@ export class RegexGlossary {
     this._element = element;
     element.innerHTML = `
       <div class="regex-glossary__head">
-        <span class="regex-glossary__title">${tx('title')}</span>
+        <span class="section-title regex-glossary__title">${tx('title')}</span>
         <button type="button" class="icon-button icon-button--small" data-glossary-close title="${tx('close')}" aria-label="${tx('close')}">${getXIcon()}</button>
       </div>
       ${buildSearchFieldHTML({ placeholder: tr('search'), className: 'search-wrapper--flush', attributes: 'data-glossary-search' })}
@@ -61,7 +61,7 @@ export class RegexGlossary {
   _listHTML() {
     return REGEX_GLOSSARY.map(({ category, entries }) => `
       <section class="regex-glossary__category" data-category>
-        <h4 class="regex-glossary__category-title">${tx(`categories.${category}`)}</h4>
+        <h4 class="section-label regex-glossary__category-title">${tx(`categories.${category}`)}</h4>
         ${entries.map(entry => this._entryHTML(entry)).join('')}
       </section>`).join('');
   }

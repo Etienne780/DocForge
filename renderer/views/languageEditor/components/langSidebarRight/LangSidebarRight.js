@@ -332,7 +332,7 @@ export default class LangSidebarRight extends Component {
     const isOpen = this._openSections.has(key) ? this._openSections.get(key) : open;
     return `
       <details class="lang-props__section" data-section="${escapeHTML(key)}" ${isOpen ? 'open' : ''}>
-        <summary>
+        <summary class="section-label">
           <span class="lang-props__chevron" aria-hidden="true">${getChevronRightIcon()}</span>
           ${escapeHTML(title)}
           ${summary ? `<span class="lang-props__summary-value">${escapeHTML(summary)}</span>` : ''}

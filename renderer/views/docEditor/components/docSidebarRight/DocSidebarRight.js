@@ -198,7 +198,7 @@ export default class DocSidebarRight extends Component {
           <kbd class="search-hint__key" data-shortcut-label="${shortcut}" data-shortcut-context="docEditor"></kbd>
         </div>`;
       container.innerHTML = `<div class="search-hint">
-        <div class="search-hint__title">${escapeHTML(t('links.searchIn'))}</div>
+        <div class="section-label search-hint__title">${escapeHTML(t('links.searchIn'))}</div>
         ${row(escapeHTML(t('links.lastUsedScope')), 'Find')}
         ${row(escapeHTML(t('links.thisEntry')), 'Find:entry')}
         ${row(escapeHTML(t('links.thisTab')), 'Find:tab')}
@@ -228,7 +228,7 @@ export default class DocSidebarRight extends Component {
         break;
 
       if (tab !== lastTab) {
-        html += `<div class="search-results__tab">${escapeHTML(tab.name)}</div>`;
+        html += `<div class="section-label search-results__tab">${escapeHTML(tab.name)}</div>`;
         lastTab = tab;
       }
       html += `<div class="search-results__entry">
@@ -326,7 +326,7 @@ export default class DocSidebarRight extends Component {
     const backlinks = project ? getBacklinks(project, session.get('activeNodeId')) : [];
 
     container.innerHTML = backlinks.length ? `
-      <div class="links-section-label">${escapeHTML(t('links.linkedFrom'))}</div>
+      <div class="section-label links-section-label">${escapeHTML(t('links.linkedFrom'))}</div>
       ${backlinks.map(b => `
         <div class="link-item" data-open-node="${escapeHTML(b.nodeId)}" title="${escapeHTML(t('links.openNamed', { name: b.name }))}">
           <div class="link-item__content">
@@ -382,7 +382,7 @@ export default class DocSidebarRight extends Component {
 
     container.innerHTML = visibleEntries.map(({ link, status }) => this._linkItemHTML(project, link, status)).join('')
       + (visibleUnknown.length ? `
-        <div class="links-section-label">${escapeHTML(t('links.unknownLinks'))}</div>
+        <div class="section-label links-section-label">${escapeHTML(t('links.unknownLinks'))}</div>
         ${visibleUnknown.map(u => this._unknownItemHTML(u)).join('')}` : '');
 
     container.querySelectorAll('[data-link-id]').forEach(item => {

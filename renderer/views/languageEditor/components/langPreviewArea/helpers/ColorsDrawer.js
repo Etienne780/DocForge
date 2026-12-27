@@ -88,7 +88,7 @@ export class ColorsDrawer {
     const header = `
       <div class="lang-preview__drawer-header">
         <span class="lang-preview__drawer-icon">${getPaletteIcon()}</span>
-        <span class="lang-preview__drawer-title">${tx('title')}</span>
+        <span class="section-label lang-preview__drawer-title">${tx('title')}</span>
         ${style ? `<span class="lang-preview__drawer-style">${escapeHTML(style.name)}</span>` : ''}
         <span class="lang-preview__grow"></span>
         <button type="button" class="icon-button icon-button--small" data-drawer-action="close" title="${tx('close')}">${getXIcon()}</button>
@@ -131,9 +131,9 @@ export class ColorsDrawer {
     this._element.innerHTML = `${header}
       <div class="lang-preview__drawer-body">
         ${notice}
-        ${used.length ? `<div class="lang-preview__drawer-section">${tx('used')}</div>${used.map(row).join('')}` : ''}
+        ${used.length ? `<div class="section-label lang-preview__drawer-section">${tx('used')}</div>${used.map(row).join('')}` : ''}
         <details class="lang-preview__drawer-other"${used.length ? '' : ' open'}>
-          <summary class="lang-preview__drawer-section">${tx('other', { count: other.length })}</summary>
+          <summary class="section-label lang-preview__drawer-section">${tx('other', { count: other.length })}</summary>
           ${other.map(row).join('')}
         </details>
       </div>

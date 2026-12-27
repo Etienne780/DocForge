@@ -216,11 +216,11 @@ export default class LangStyleSidebarLeft extends Component {
     const typeRow = type => this._row({ kind: 'type', tokenType: type }, type, '', 'count');
 
     const usedSection = used.length
-      ? `<div class="lss-section">${tx('used')}</div>${used.map(typeRow).join('')}`
+      ? `<div class="section-label lss-section">${tx('used')}</div>${used.map(typeRow).join('')}`
       : '';
     const otherSection = other.length
       ? `<details class="lss-group" data-group="other"${open.other || !used.length || this._query ? ' open' : ''}>
-          <summary class="lss-section">${tx(used.length ? 'otherTypes' : 'allTypes', { count: other.length })}</summary>
+          <summary class="section-label lss-section">${tx(used.length ? 'otherTypes' : 'allTypes', { count: other.length })}</summary>
           ${other.map(typeRow).join('')}
         </details>`
       : '';
@@ -240,7 +240,7 @@ export default class LangStyleSidebarLeft extends Component {
     const isOpen = open.advanced || (!!this._query && count > 0);
     this._applyAdvancedSize(isOpen);
     this.element('advancedContent').innerHTML = `
-      <button type="button" class="lss-advanced__header" data-action="toggle-advanced" aria-expanded="${isOpen}">
+      <button type="button" class="section-label lss-advanced__header" data-action="toggle-advanced" aria-expanded="${isOpen}">
         <span class="lss-advanced__chevron" aria-hidden="true">${getChevronRightIcon()}</span>
         <span>${tx('advanced', { count })}</span>
       </button>

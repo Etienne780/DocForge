@@ -132,7 +132,7 @@ export default class AppearanceLanguageStyleCards extends Component {
 
   async _renderItem(item) {
     if (item.heading)
-      return `<div class="style-cards_group">${escapeHTML(item.name)}<span class="style-cards_group-count">${item.count}</span></div>`;
+      return `<div class="section-title style-cards_group">${escapeHTML(item.name)}<span class="style-cards_group-count">${item.count}</span></div>`;
 
     const lang = findSyntaxDefinition(item.langId, this._project.languages);
     return createThemeCard({

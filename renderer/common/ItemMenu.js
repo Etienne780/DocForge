@@ -102,7 +102,7 @@ export class ItemMenu extends Dropdown {
       </button>`).join('');
 
     this._panel.innerHTML = `
-      ${header ? `<div class="popup-header">${escapeHTML(header)}</div>` : ''}
+      ${header ? `<div class="section-label popup-header">${escapeHTML(header)}</div>` : ''}
       ${rows}
       ${footerHTML ? `<div class="popup-separator"></div>${footerHTML}` : ''}`;
   }

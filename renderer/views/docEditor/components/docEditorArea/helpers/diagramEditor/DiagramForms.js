@@ -106,7 +106,7 @@ export function createDiagramTypeForm(typeId, model, onChange) {
 function _part(title, list, buttons) {
   const part = document.createElement('div');
   part.className = 'dg-edit__part';
-  part.innerHTML = `<div class="setting-group__title">${escapeHTML(title)}</div>`;
+  part.innerHTML = `<div class="section-label setting-group__title">${escapeHTML(title)}</div>`;
   part.append(list.element);
   const row = document.createElement('div');
   row.className = 'dg-edit__add';

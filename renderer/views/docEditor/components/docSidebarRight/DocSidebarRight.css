@@ -197,11 +197,6 @@
 
 .links-section-label {
   margin: var(--spacing-s) var(--spacing-xs) var(--spacing-xxxs);
-  font-size: var(--font-size-xs);
-  font-family: var(--font-family-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
 }
 
 .link-item {
@@ -278,9 +273,6 @@
 
 .search-results__tab {
   margin: var(--spacing-s) var(--spacing-xs) var(--spacing-xxxs);
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .search-results__tab:first-child {
@@ -352,8 +344,6 @@
 
 .search-hint__title {
   margin-bottom: var(--spacing-xxxs);
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
 }
 
 .search-hint__row {
