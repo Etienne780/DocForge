@@ -11,7 +11,8 @@ import { ELEMENT_PROPERTIES, getPropertyElement } from './PropertyElements.js';
 // col / row / cell entries outside tables and property blocks above no element with properties.
 // Diagram blocks are checked by their type (DiagramCheck.js).
 
-const INLINE_CODE_PROPS_REGEX = /(\{[^{}\n]*\})(`+)[^\n]*?\2(?!`)/g;
+// also matches code without properties, so `{name}` in one code span isn't taken as those of the next (as in the parser)
+const INLINE_CODE_REGEX = /(\{[^{}\n]*\})?(`+)[^\n]*?\2(?!`)/g;
 
 /**
  * @param {string} content - Markdown of an entry
@@ -49,8 +50,8 @@ export function findPropertyProblems(content, project = null) {
 
     for (const embed of findEmbedsInLine(line).filter(embed => embed.propsText))
       _checkEmbed(embed, embed.props, embed.props, project, () => i + 1, problems);
-    for (const [, propsText] of line.matchAll(INLINE_CODE_PROPS_REGEX)) {
-      const properties = parsePropertyBlock(propsText.slice(1, -1));
+    for (const [, propsText] of line.matchAll(INLINE_CODE_REGEX)) {
+      const properties = propsText ? parsePropertyBlock(propsText.slice(1, -1)) : null;
       if (properties)
         _checkProps(properties.props, ELEMENT_PROPERTIES.inlineCode, 'inlineCode', () => i + 1, problems);
     }
