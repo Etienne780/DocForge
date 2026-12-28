@@ -8,6 +8,23 @@
 .diagram__scroll {
   display: flex;
   overflow-x: auto;
+  /* only active while it scrolls: no extra space below diagrams that fit */
+  animation: diagram-scroll-gap linear;
+  animation-timeline: scroll(self inline);
+}
+
+/* thin and without a track, so it doesn't draw attention */
+.diagram__scroll::-webkit-scrollbar {
+  height: calc(var(--scrollbar-size) / 2);
+}
+
+.diagram__scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* space between the diagram and its scrollbar */
+@keyframes diagram-scroll-gap {
+  from, to { padding-bottom: var(--sp-s); }
 }
 
 /* width: from the svg size down to the canvas width (DIAGRAM_MIN_SCALE), at most the space there is */
