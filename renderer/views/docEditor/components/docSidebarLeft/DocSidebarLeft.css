@@ -222,11 +222,6 @@
 
 /* ── Node types ──────────────────────────────────────────────── */
 
-.action-button--icon svg {
-  width: 14px;
-  height: 14px;
-}
-
 .project-manager-tree-node__type {
   display: inline-flex;
   align-items: center;

@@ -3,7 +3,7 @@ import { buildNoMatchHTML } from '@common/SearchField.js';
 import { escapeHTML } from '@common/Common.js'
 import { nodeMatchesSearch } from '@data/ProjectManager.js';
 import { NODE_TYPE, NODE_TYPE_INFO, ROOT_EXPORT_CONTEXT, getNodeType, getChildExportContext } from '@data/NodeTypes.js';
-import { getFolderIcon, getGripIcon, getMergedPageIcon, getSettingsIcon, getTagIcon } from '@ui/Icon.js';
+import { getFolderIcon, getGripIcon, getMergedPageIcon, getSettingsIcon, getTagIcon, getEditIcon, getTrashIcon } from '@ui/Icon.js';
 import { normalizeNodeTagFields, isNodeIncluded, getShownTagExpression } from '@data/TagManager.js';
 import { getEntryGitStatus } from '@data/GitStatus.js';
 import { parseTagExpression } from '@core/tags/TagExpression.js';
@@ -104,8 +104,8 @@ function renderNode(node, depth, options, exportContext, ancestors) {
         <button class="action-button project-manager-tree-node__more" data-node-id="${node.id}" data-action="more" title="${tx('menu.more')}" aria-haspopup="menu">⋯</button>
         <button class="action-button project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="add-child" title="${tx('menu.addChild')}">+</button>
         <button class="action-button action-button--icon project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="settings" title="${tx('menu.settings')}">${getSettingsIcon()}</button>
-        <button class="action-button project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="rename" title="${tx('menu.rename')}">✎</button>
-        <button class="action-button action-button--danger project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="delete" title="${tx('menu.delete')}">✕</button>
+        <button class="action-button action-button--icon project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="rename" title="${tx('menu.rename')}">${getEditIcon()}</button>
+        <button class="action-button action-button--icon action-button--danger project-manager-tree-node__quick-action" data-node-id="${node.id}" data-action="delete" title="${tx('menu.delete')}">${getTrashIcon()}</button>
       </div>
     </div>`;
 

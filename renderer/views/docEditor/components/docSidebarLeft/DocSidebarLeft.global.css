@@ -120,6 +120,11 @@
   color: var(--background-danger);
 }
 
+.action-button--icon svg {
+  width: 14px;
+  height: 14px;
+}
+
 /* ── Node type modal ─────────────────────────────────────────── */
 
 .node-type-modal_label-row {

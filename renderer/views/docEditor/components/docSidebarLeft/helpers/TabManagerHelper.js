@@ -3,7 +3,7 @@ import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js
 import { DragDropHelper } from '@common/DragDropHelper.js';
 import { escapeHTML } from '@common/Common.js'
 import { startInlineRename } from '@common/InlineRename.js';
-import { getGripIcon } from '@ui/Icon.js';
+import { getGripIcon, getEditIcon, getTrashIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
 export class TabManager {
@@ -56,10 +56,10 @@ export class TabManager {
           <div class="project-manager-tab-element__Drag${active ? ' project-manager-tab-element__Drag--active' : ''}" title="${escapeHTML(t('sidebar.drag'))}"><span class="drag-grip" aria-hidden="true">${getGripIcon()}</span></div>
           <span class="project-manager-tab-element__name">${escapeHTML(tab.name)}</span>
           <div class="project-manager-tab-element__actions">
-            <button class="action-button action-button--danger"
-                    data-action="delete" data-tab-id="${tab.id}" title="${escapeHTML(t('sidebar.menu.delete'))}">✕</button>
-            <button class="action-button"
-                    data-action="rename" data-tab-id="${tab.id}" title="${escapeHTML(t('sidebar.menu.rename'))}">✎</button>
+            <button class="action-button action-button--icon action-button--danger"
+                    data-action="delete" data-tab-id="${tab.id}" title="${escapeHTML(t('sidebar.menu.delete'))}">${getTrashIcon()}</button>
+            <button class="action-button action-button--icon"
+                    data-action="rename" data-tab-id="${tab.id}" title="${escapeHTML(t('sidebar.menu.rename'))}">${getEditIcon()}</button>
           </div>
         </div>`;
     }).join('');
