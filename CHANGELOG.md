@@ -3,119 +3,89 @@
 ## Version 3.0.0 — XXXX-XX-XX
 
 ### User Features
-- New language editor: create your own syntax highlighting for code blocks, or change a copy of a built-in language. Open it from the languages in the appearance manager:
-  - A language is built from states and rules, shown as a tree where you add, sort, rename and delete them
-  - A rule finds text with a regular expression, a list of keywords or a single word and gives it a type like keyword, string or comment; capture groups, switching to other states and conditions handle more complex code
-  - States and rules can be copied, cut and pasted, also into another language, with the right click menu or `Ctrl+C` / `Ctrl+X` / `Ctrl+V`
-  - The example code is highlighted live while you type it: hover a word to see which rule colored it, `Ctrl+Click` jumps to that rule, and every rule shows how often it matches
-  - A language can have several examples, one of them is shown on its card
-  - The colors of each type can be changed right in the editor, and new color styles can be created there
-  - Names the language should know from the start, like built-in functions, are set in the symbols tab
-  - A debugger goes through the highlighting step by step and shows which rules were tried, why one matched and which symbols are known globally and in each state (`F10` next step, `Shift+F10` step back, `F5` to the next match of the selected rule, `Shift+F5` restart)
-  - Every regular expression field opens a regex editor: see the expression as a diagram, test it on the example or your own text, see all matches with their capture groups, go through a match step by step, get warnings for things the highlighter handles differently, like line breaks, and look up any regex syntax in a searchable glossary with examples
-- New style editor to change the colors of a language with a live preview, also single words like `if` and `else` of built-in languages. Open it from the styles of a language in the appearance manager or from the language editor
-- The appearance manager has a new styles area that shows all language styles with a preview, grouped by language
-- New tutorials that guide you through a part of the app step by step and let you do each step yourself:
-  - The project hub tutorial starts the first time you open DocForge and shows templates, creating a project, recent projects, search and import
-  - The appearance manager tutorial starts the first time you open it and explains doc themes, languages and styles and how to use and share them
-  - The theme editor tutorial starts the first time you open the editor and shows colors, the preview, layout, spacing and code block colors in an example theme that you can delete at the end
-  - The style editor tutorial starts the first time you open the editor and shows how to change colors, give single words or states their own color and try your own code, in a copy of the style that you can delete at the end
-  - The language editor tutorial starts the first time you open the editor and builds a small example language with you, explaining states, rules, transitions, symbols and colors on the way, and you can delete it at the end
-  - The doc editor tutorial starts the first time you open a project and shows entries, writing, views, links, tags and the export in an example tab that you can delete at the end
-  - A tutorial can be started again at any time from the Help menu in the title bar
-- Tags: mark parts of an entry that only belong to some versions of your documentation, e.g. internal and public:
-  - Put `<!-- tag: intern -->` and `<!-- /tag -->` around any content, also in the middle of a sentence; conditions like `beta && !intern` are possible
-  - The editor shows tags in their color, marks mistakes like a missing end, an unknown tag or a tag section that cuts through a `:::` section, and suggests tag names
-  - The project settings have a list of tags with color and description; renaming or deleting a tag there can update it in the whole project
-  - Whole entries can get a tag condition in their settings, also right when creating them; child entries inherit it unless switched off, and the sidebar marks entries with a condition
-  - The eye button in the editor toolbar filters the preview by tags, so you can see what an export with these tags would contain; parts that are left out are dimmed in the editor, greyed out in the sidebar and skipped by find and replace
-  - The tag button in the editor toolbar highlights every tag section in the color of its tag, in the text and in the preview, and marks the entries with a tag condition in the sidebar
-  - Exports can contain only the parts for some tags, chosen in the export window
-- The export window shows a live preview next to its settings, and an HTML export can leave out tabs, contain only one tab or be just the page of one entry without navigation
-- Export settings can be saved as export profiles in the project and loaded again in the export window, the preview filter can use the tags of a profile
-- An HTML export can be split into one file per tab or per entry, saved together as a ZIP file with an optional index page, links between the files keep working
-- Links to entries or parts left out of an export become plain text, and the export window warns about them and about tag problems before exporting
-- Projects can be exported as PDF with a table of contents with page numbers, page numbers after links, optional bookmarks, a new page for every chapter or entry, paper size, orientation, margins, header and footer; also as one PDF per tab or per entry, the export window shows the pages as they will look
-- The export window lets you choose the doc theme of an HTML or PDF export, for example a light one for printing
-- After choosing where to save, the export window closes and the export continues in the background, the title bar shows its progress and can cancel it
-- When a new hotkey is already taken, you can now take it and give the other shortcut a new key right away, the hotkey list jumps to it
-- Lines in the doc editor can be moved up and down with `Shift+Alt+Up` / `Shift+Alt+Down`, also several selected lines at once
-- Leaving the doc theme editor or the new language or style editor with changes now asks whether to keep them, so you can try things out and leave without saving
-- When you close a project with changes in the text and in a doc theme or language, you can now choose which of them to save
-- The doc theme editor and the new language editor have a back button that returns to where you came from
-- A right click on a setting in the doc theme editor or in the preferences offers to reset just this one setting
-- The info window now also shows the newest DocForge version once the app found an update, so you can see that a newer version is out
-- The app can now follow the dark or light colors of your system, set with the new color mode in the preferences
-- Entries in the doc editor sidebar can be copied, cut and pasted with the right click menu or `Ctrl+C` / `Ctrl+X` / `Ctrl+V`, also into another project; text copied from other programs becomes a new entry
-- Values in the doc theme editor can be copied and pasted with a right click or `Ctrl+C` / `Ctrl+V`, colors also from other programs
-- Your preferences can be exported and imported as a file in the preferences, so you can take them to another computer, with or without your keyboard shortcuts
-- Keyboard shortcuts can also be exported and imported on their own in the preferences
-- Images and other files can now be embedded in entries: drag them onto the editor or paste them, and the preview shows the image, an excerpt of a text or code file, or a card for everything else; size, layout and the shown part of an image can be set in the edit window, and HTML and PDF exports contain them too. The editor highlights embeds, marks missing files and suggests files and settings while typing
-- The new assets window (Edit menu) lists the images and other files of a project, shows where they are used and lets you rename, replace or delete them
-- Folder projects can set up Git LFS for their images, videos and other large files with one click in the project settings
-- The backup manager can now delete all backups of a project at once
-- Diagrams drawn from plain text in code blocks: `diagram:memory` shows memory and file layouts as a bar of colored sections with offsets and a legend, `diagram:sequence` shows calls between participants over time with notes and frames for loops and alternatives, `diagram:flow` lays out boxes and arrows automatically, also in nested groups, `diagram:state` shows states and their transitions, `diagram:scatter` places points by x and y, also as bubbles or a matrix with four fields, `diagram:timeline` shows events and periods on a time axis, `diagram:gantt` shows project plans with tasks, dependencies and progress, `diagram:tree` shows hierarchies as an org chart, mind map or treemap, `diagram:sankey` shows amounts flowing between nodes, `diagram:er` shows database tables and their relations, `diagram:class` shows classes with members, inheritance and relations, `diagram:complexity` compares how runtimes like O(n log n) grow, `diagram:plot` draws mathematical functions with axes and points, `diagram:chart` draws numbers as bars, lines, areas, pie, radar, heatmap or funnel; the colors come from the doc theme, and a diagram editor with a live preview (toolbar or `Ctrl+Shift+M`) builds them without writing the text, and every diagram in the preview can be downloaded as SVG or PNG
-- New console below the doc editor that checks the whole project while you write: it lists problems in diagrams, properties without effect, broken links, missing files, tag problems, empty entries and unused anchors, and a click takes you to the place
-- New statistics window (Edit menu) that shows the words and the last change of every entry and tab, a click opens the entry
+- New language editor: create your own syntax highlighting for code blocks, or change a copy of a built-in language:
+  - Rules find text and give it a type like keyword, string or comment, the example code is highlighted live while you work
+  - A debugger shows step by step why a part of the code gets its color
+  - A regex editor shows regular expressions as a diagram, tests them on your own text and explains the syntax
+- New style editor to change the colors of a language with a live preview, also for single words like `if` and `else`
+- New styles area in the appearance manager that shows all language styles with a preview
+- New interactive tutorials for the project hub, the appearance manager and all editors. They start the first time you open an area and can be started again from the Help menu
+- Diagrams drawn from plain text in code blocks:
+  - 14 types, e.g. flowcharts, sequence and class diagrams, database tables, timelines, Gantt charts, mind maps, charts and mathematical functions
+  - A diagram editor with a live preview builds them without writing the text (toolbar or `Ctrl+Shift+M`)
+  - Every diagram can be downloaded as SVG or PNG from the preview
+- Images and other files can now be embedded in entries, just drag them onto the editor or paste them. HTML and PDF exports contain them too
+- New assets window (Edit menu) to see where the images and files of a project are used and to rename, replace or delete them
+- Tags: mark parts of your documentation that only belong to some versions of it, e.g. internal and public:
+  - Put `<!-- tag: internal -->` and `<!-- /tag -->` around any content, or give a whole entry a tag condition in its settings
+  - Filter the preview by tags or highlight all tagged parts with the new buttons in the editor toolbar
+  - Choose in the export window which tags an export contains
+- Projects can now be exported as PDF, with a table of contents, page numbers, bookmarks, headers and footers
+- New export window with a live preview:
+  - Export the whole project, single tabs or just one entry, with any doc theme
+  - Split an export into one file per tab or per entry
+  - Save your settings as export profiles in the project
+  - Broken links and other problems are shown before you export
+- Exports now run in the background, the title bar shows the progress and can cancel them
+- New console below the doc editor that lists problems in the whole project while you write, e.g. broken links or missing files. A click takes you to the place
+- New statistics window (Edit menu) with the words and the last change of every entry and tab
 - Folder projects in a Git repository now mark new and changed entries in the doc editor sidebar
+- Folder projects can set up Git LFS for images and other large files with one click in the project settings
+- Entries in the doc editor sidebar can be copied, cut and pasted, also into another project
+- Lines in the doc editor can be moved up and down with `Shift+Alt+Up` / `Shift+Alt+Down`
+- Values and colors in the doc theme editor can be copied and pasted
+- A right click on a setting in the doc theme editor or in the preferences resets just this one setting
+- Leaving the doc theme editor with changes now asks whether to keep them, so you can try things out safely
+- When closing a project, you can now choose whether to save the changes in the text, the doc themes and the languages separately
+- The app can now follow the dark or light mode of your system, set with the new color mode in the preferences
+- Preferences and keyboard shortcuts can be exported and imported as a file, e.g. to take them to another computer
+- When a new hotkey is already taken, you can now take it over and give the other shortcut a new key right away
+- The backup manager can now delete all backups of a project at once
+- The info window now shows when a newer version of DocForge is available
 
 ### Changes
-- The export preview is now part of the export window, "Preview Export" in the File menu, its command and its shortcut were removed
-- "Change type" in the menu of an entry in the doc editor sidebar is now "Entry settings", with the type and the new tag settings in one dialog
-- The dark mode switch in the preferences is now a color mode selection, and the dark mode button in the title bar was removed
-- The command bar command for dark mode now opens a list to choose the color mode
-- Language names and aliases can no longer contain spaces, since they are used as code block tags; spaces in existing languages become `-`
-- Entries in the doc editor sidebar, tabs in the tab manager and recent projects and templates in the hub are now renamed right in place instead of in a dialog, `Escape` cancels
-- `F2` is now one rename shortcut for the whole app: it renames the open entry in the doc editor, the open tab in the tab manager and the selected state or rule in the language editor
-- Projects, themes, languages and styles created with a newer version of DocForge are no longer opened or imported, a message asks you to update DocForge instead
-- The keys for the quick open search are now one setting for the whole app in the hotkey preferences instead of one per area, your own keys are kept
-- Dropdowns, menus, lists, search fields, headings and the top bars of the editors now look the same everywhere in the app
-- The backup manager has a new look and a search
-- The preview in the doc theme editor no longer flickers while you change the theme, it stays visible until the updated one is ready
-- Settings in the preferences are now reset with a right click instead of the reset button next to them
-- Language cards in the appearance manager now have a "⋯" menu (also on right click) to manage styles, export, rename, duplicate or delete the language, like the doc theme cards
-- Clicking a language card in the appearance manager now opens the language editor right away, the aliases are set in its settings
-- Styles in the style list of a language now have a "⋯" menu (also on right click, hold Shift for quick actions) to rename, duplicate, export or delete them, renaming happens right in the list and a click opens the style
-- The overview window in the Help menu was removed, the tutorials now show how the app works
-- The project settings moved from the File menu to the Edit menu
-- The project settings window has a new look
-- When creating a project, a file name changed in the save dialog is now used as the project name
-- Project files (`.dfproj`) are now saved compressed as a ZIP archive and are much smaller. Older project files can still be opened and are converted on the next save
+- Project files (`.dfproj`) are now much smaller. Older project files can still be opened and are converted on the next save, after that older versions of DocForge can't open them anymore
+- Files created with a newer version of DocForge are no longer opened or imported, a message asks you to update instead
 - Removing a project from the recent projects now also deletes its backups, and backups of projects that are no longer in the recent projects are deleted after 30 days
+- A more consistent look across the whole app, with a new design for the backup manager, the project settings and the property windows in the doc editor
+- The dark mode button in the title bar was removed, the color mode is now set in the preferences
+- "Preview Export" in the File menu and its shortcut were removed, the preview is now part of the export window
+- The project settings moved from the File menu to the Edit menu
+- The overview window in the Help menu was replaced by the tutorials
+- "Change type" in the menu of an entry is now part of the new "Entry settings"
+- Entries, tabs, recent projects and templates are now renamed right in place instead of in a dialog
+- `F2` is now one rename shortcut for the whole app
+- The keys for the quick open search are now one setting for the whole app, your own keys are kept
+- Languages and styles in the appearance manager now have a "⋯" menu (also on right click), and a click on a language opens it in the language editor
+- Language names and aliases can no longer contain spaces, spaces in existing languages become `-`
+- Lists now scroll on their own when you drag an entry to their top or bottom edge
+- `Escape` now cancels dragging everywhere in the app and puts everything back
+- Rows and columns in the table window of the doc editor are now moved by dragging them
 - A tab created in the tab manager is now opened right away
-- Lists such as the doc editor sidebar and the tab manager now scroll on their own when you drag an entry to their top or bottom edge
-- `Escape` while dragging now cancels it and puts everything back, whether you move entries in a list, resize a panel, pick a color or move the image clip
-- The CSS Reference template in the project hub was replaced by an example project that shows what DocForge can do, with diagrams, embedded images, tags and more
-- Opening a large project or one of its editors now shows a loading screen until it is ready instead of a frozen window
-- The property windows of code blocks, tables, lists, sections and other elements in the doc editor now have a tidier look, like the preferences
-- Rows and columns in the table window of the doc editor are now moved by dragging them instead of with arrow buttons
+- The preview in the doc theme editor no longer flickers while you change the theme
+- Large projects now show a loading screen while opening instead of a frozen window
+- The CSS Reference template in the project hub was replaced by an example project that shows what DocForge can do
 
 ### Fixes
-- Dragging a file into the app over the preview now shows the drop area right away instead of only after leaving the preview
-- Copying a language in the appearance manager now also copies its styles
-- Closing the window of a language or language style in the appearance manager without changes no longer marks the project as unsaved
-- The code preview on language cards without a style no longer indents the first line
-- Resetting values in the theme editor now also shows the reset values in the color pickers and other inputs
-- Sorting the doc themes and languages in the appearance manager by last opened now shows your recently opened ones first instead of the built-in ones
-- The "⋯" buttons of the cards in the appearance manager no longer show through the section header while scrolling
-- Clicking a search result in an HTML export now scrolls to the found text instead of only opening the page
-- The sidebar width of the doc theme now sets the width of the whole sidebar in exported documents
-- Applying changes in the property window of a table or code block in the doc editor no longer makes the editor jump to another scroll position
-- Deeply nested entries are now indented correctly in the doc editor sidebar and in the navigation of an HTML export
-- A long entry path in the navigation bar no longer pushes the buttons on the right out of the window
-- Entries and tabs with a name that is reserved in Windows, like `CON` or `NUL`, no longer create files in folder projects that Git and other programs can't open
+- Copying, renaming, moving or deleting entries and tabs directly in the folder of a project now works correctly
+- Saving a folder project no longer loses entries, doc themes or languages whose files are damaged, locked by another program or in a Git conflict
 - Renaming a tab of a folder project from e.g. `setup` to `Setup` no longer deletes its entries on save
-- The app no longer freezes when a line in an entry starts with many spaces
-- Doc themes and languages of a folder project whose files can't be read, e.g. after a Git conflict, are no longer deleted on save
-- Entries added directly in the folder of a project are no longer deleted on save when the config file of the project is damaged
-- Saving a folder project no longer empties an entry whose file could not be read when the project was opened, e.g. because another program locked it
-- Copying, renaming, moving or deleting entries and tabs directly in the folder of a project now works correctly instead of leaving empty or mixed up entries
-- On macOS the window can be opened again from the dock after closing it, and `Cmd+Q` quits the app instead of only closing the window
+- Entries and tabs named like a reserved Windows name, e.g. `CON`, no longer create files in folder projects that other programs can't open
 - Reloading the app with `Ctrl+Shift+R` now asks about unsaved changes instead of discarding them
-- The split view button of the doc editor now shows a proper icon instead of an empty box
-- The messages after undo and redo are now also shown in German when the app is set to German
 - A project that can't be opened now stays in the recent projects
 - Restoring a backup of the open project no longer leaves the doc editor without a selected entry
+- The app no longer freezes when a line in an entry starts with many spaces
+- On macOS the window can be opened again from the dock after closing it, and `Cmd+Q` quits the app
+- Clicking a search result in an HTML export now scrolls to the found text instead of only opening the page
+- The sidebar width of the doc theme now sets the width of the whole sidebar in exported documents
+- Deeply nested entries are now indented correctly in the doc editor sidebar and in HTML exports
+- A long entry path in the navigation bar no longer pushes the buttons on the right out of the window
+- Applying changes in the property window of a table or code block no longer makes the editor jump to another position
+- Dragging a file into the app over the preview now shows the drop area right away
+- Copying a language in the appearance manager now also copies its styles
+- Resetting values in the theme editor now also updates the color pickers and other inputs
+- Sorting the doc themes and languages by last opened now shows your recently opened ones first
+- The messages after undo and redo are now also shown in German
 
 ### Technical Changes
 - Project schema changed: `PROJECT_SCHEMA_VERSION` 4 -> 5, `themes`, `languages` and `languagesStyles` are stored in their own envelope (`theme` / `language` / `highlightStyle`), `docforge.config.json` is a `project` envelope; tags: `settings.tags` (`{ id, name, color, description }`) and per entry `tagExpression`, `inheritTags`, `propagateTags`; `assets` (`@data/AssetManager.js`); `updatedAt` per entry (set by `notifyProjectChange()`, in the frontmatter of folder projects)
@@ -168,6 +138,8 @@
 - The web version can now store much larger projects, templates and backups, it is no longer limited by the small browser storage
 - Dev presets (`DevProjectPresets.js`, new generated `StressTestProjectPreset.js`) are loaded with a dynamic import only in dev and are no longer in the release build; `registerPresets()` is async
 - App loading overlay `@common/AppLoading.js` (`showAppLoading()`, `runWithAppLoading()`), views can set `static appLoadingLabel`
+
+<!-- update-meta: minCompatibleVersion="2.0.0"; incompatibilityNote="This version is not compatible with previous versions. Every project that was created needs to be exported as a .dfproj file to avoid being lost. The exported project can be imported into the new version without any loss."; -->
 
 ## Version 2.5.0 — 2026-11-28
 
