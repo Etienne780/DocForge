@@ -6,6 +6,7 @@ import { TABLE_ALIGNS, TOC_STYLES, LIST_BULLETS } from '@core/markdownParser/Mar
 import { TableGridEditor } from './TableGridEditor.js';
 import { createEmbedForm } from './StructureEditEmbed.js';
 import { createDiagramForm } from './diagramEditor/StructureEditDiagram.js';
+import { getTrashIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = (key, vars) => escapeHTML(t(`structure.${key}`, vars));
@@ -467,7 +468,7 @@ function _targetHTML(target, key) {
         value="${escapeHTML(props.width ?? '')}" placeholder="${tx('table.width')}" title="${tx('table.widthTitle')}">
       <input class="form-input structure-edit__number" data-field="line" data-for="row col"
         value="${escapeHTML(props.line ?? '')}" placeholder="${tx('table.line')}" title="${tx('table.lineTitle')}">
-      <button class="icon-button icon-button--small" data-remove-target title="${tx('table.remove')}" aria-label="${tx('table.remove')}">✕</button>
+      <button class="icon-button icon-button--small" data-remove-target title="${tx('table.remove')}" aria-label="${tx('table.remove')}">${getTrashIcon()}</button>
     </div>`;
 }
 

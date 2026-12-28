@@ -1,6 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
 import { addDragEscape } from '@common/DragDropHelper.js';
-import { getGripIcon } from '@ui/Icon.js';
+import { getGripIcon, getTrashIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
 const ALIGN_CYCLE = [null, 'left', 'center', 'right'];
@@ -273,7 +273,7 @@ export class TableGridEditor {
           ${columns > 1 ? grip('col', col) : ''}
           ${button('col-align', ALIGN_LABEL[align] ?? '–', ['alignment', { align: align ? t(`structure.table.aligns.${align}`) : t('structure.grid.alignDefault') }], data)}
           ${button('col-insert', '+', 'insertCol', data)}
-          ${columns > 1 ? button('col-delete', '✕', 'deleteCol', data) : ''}
+          ${columns > 1 ? button('col-delete', getTrashIcon(), 'deleteCol', data) : ''}
         </th>`;
     }).join('');
 
@@ -288,7 +288,7 @@ export class TableGridEditor {
           <td class="table-grid__row-head">
             ${this._rows.length > 1 ? grip('row', row) : ''}
             ${button('row-insert', '+', 'insertRow', data)}
-            ${button('row-delete', '✕', 'deleteRow', data)}
+            ${button('row-delete', getTrashIcon(), 'deleteRow', data)}
           </td>
           ${cells(values, row)}
         </tr>`;

@@ -199,6 +199,13 @@
   border-radius: var(--spacing-xxs);
   font-size: var(--font-size-xs);
   color: var(--text-muted);
+  vertical-align: middle;
+}
+
+.table-grid__button svg {
+  display: block;
+  width: 14px;
+  height: 14px;
 }
 
 .table-grid__button:hover {

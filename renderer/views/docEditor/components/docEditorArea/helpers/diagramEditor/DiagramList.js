@@ -1,6 +1,6 @@
 import { escapeHTML } from '@common/Common.js';
 import { DragDropHelper } from '@common/DragDropHelper.js';
-import { getGripIcon } from '@ui/Icon.js';
+import { getGripIcon, getTrashIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
 const tx = key => escapeHTML(t(`diagramEditor.list.${key}`));
@@ -119,7 +119,7 @@ export class DiagramList {
         ${fields}
         <span class="dg-list__buttons">
           ${_button('insert', '+', tx('insert'))}
-          ${_button('remove', '✕', tx('remove'))}
+          ${_button('remove', getTrashIcon(), tx('remove'))}
         </span>
       </div>`;
   }
@@ -184,8 +184,8 @@ export class DiagramList {
   }
 }
 
-function _button(action, text, title) {
-  return `<button class="table-grid__button" data-list-action="${action}" title="${title}" aria-label="${title}">${text}</button>`;
+function _button(action, label, title) {
+  return `<button class="table-grid__button" data-list-action="${action}" title="${title}" aria-label="${title}">${label}</button>`;
 }
 
 function _optionsHTML(field, value) {
