@@ -5,6 +5,8 @@
 ### Changes
 - Column widths in pixels are now always kept in tables, a table that gets wider than the page scrolls sideways
 - The scrollbar below wide diagrams is now thinner and no longer sticks to the diagram
+- The console now warns about properties that can't be read, e.g. because a `;` is missing
+- Improved autocomplete in the doc editor
 
 ### Fixes
 - Images with only a height set no longer leave large gaps next to them

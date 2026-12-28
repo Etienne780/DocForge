@@ -2276,7 +2276,7 @@ Texts are plain UI texts (`t()`), the console escapes them.
 `startProblemChecks()` (while `DocConsole` is mounted) runs the checks of `CHECKS` (`source: content => problems`) over every
 entry of the project, 800 ms after the last change and only for entries whose content changed. New kind of problem that
 depends only on the text of an entry: add it to `CHECKS`. `diagram`: `findDiagramProblems()` (`diagrams/DiagramCheck.js`),
-new diagram types need nothing extra. `properties`: `findPropertyProblems()` (`markdownParser/PropertyCheck.js`) warns about
+new diagram types need nothing extra. `properties`: `findPropertyProblems()` (`markdownParser/PropertyCheck.js`) warns about blocks that look like properties but can't be read (`_findUnreadableBlock()`, e.g. a missing `;`),
 properties without effect in property blocks (code, tree, table with its col / row / cell entries, `[toc]`, list, section,
 embed alone on its line) and in front of inline embeds / inline code: `findPropertyIssues()` against the property definitions
 (§14 Property definitions: unknown names, missing / needless / invalid values), col / row / cell entries outside tables,

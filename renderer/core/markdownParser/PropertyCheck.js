@@ -8,11 +8,16 @@ import { ELEMENT_PROPERTIES, getPropertyElement } from './PropertyElements.js';
 
 // Properties without effect in an entry, for the console: names an element doesn't know (with the
 // probably meant one), missing or invalid values, embed properties its preview type doesn't use,
-// col / row / cell entries outside tables and property blocks above no element with properties.
+// col / row / cell entries outside tables, property blocks above no element with properties and blocks
+// that can't be read (they stay text).
 // Diagram blocks are checked by their type (DiagramCheck.js).
 
 // also matches code without properties, so `{name}` in one code span isn't taken as those of the next (as in the parser)
 const INLINE_CODE_REGEX = /(\{[^{}\n]*\})?(`+)[^\n]*?\2(?!`)/g;
+
+// what makes an unreadable {...} a property block and not just text: `name=value` or `col 1:`
+const PROPERTY_HINT_REGEX = /(?:^|[\s;])(?:[a-zA-Z][\w-]*=\S|(?:col|row|cell)[ \t]+\d[\d ,-]*:)/;
+const TARGET_IN_ENTRY_REGEX = /\s((?:col|row|cell)[ \t]+\d[\d ,-]*?)[ \t]*:/;
 
 /**
  * @param {string} content - Markdown of an entry
@@ -47,6 +52,12 @@ export function findPropertyProblems(content, project = null) {
       i = block.end;
       continue;
     }
+    const unreadable = _findUnreadableBlock(lines, i);
+    if (unreadable) {
+      problems.push(unreadable.problem);
+      i = unreadable.end;
+      continue;
+    }
 
     for (const embed of findEmbedsInLine(line).filter(embed => embed.propsText))
       _checkEmbed(embed, embed.props, embed.props, project, () => i + 1, problems);
@@ -57,6 +68,46 @@ export function findPropertyProblems(content, project = null) {
     }
   }
   return problems.map(problem => ({ ...problem, line: lineMap[problem.line - 1] + 1 }));
+}
+
+/**
+ * A block (on one or several lines) that looks like properties but has a mistake.
+ * @returns {{ end: number, problem: import('@data/ConsoleManager.js').ConsoleProblem }|null}
+ */
+function _findUnreadableBlock(lines, start) {
+  const single = lines[start].match(/^[ \t]*\{(.*)\}[ \t]*$/);
+  let end = start;
+  if (!single) {
+    if (!/^[ \t]*\{[ \t]*$/.test(lines[start]))
+      return null;
+    do {
+      end++;
+      if (end >= lines.length || !lines[end].trim())
+        return null;
+    } while (!/^[ \t]*\}[ \t]*$/.test(lines[end]));
+  }
+
+  const rows = single ? [single[1]] : lines.slice(start + 1, end);
+  // quoted values can hold anything: same length, so the positions stay
+  const plain = rows.map(row => row.replace(/"[^"]*"/g, text => `"${'_'.repeat(text.length - 2)}"`));
+  if (!plain.some(row => PROPERTY_HINT_REGEX.test(row)))
+    return null;
+
+  for (let i = 0; i < rows.length; i++) {
+    let from = 0;
+    for (const part of plain[i].split(';')) {
+      const entry = rows[i].slice(from, from + part.length).trim();
+      from += part.length + 1;
+      if (!entry || parsePropertyBlock(entry))
+        continue;
+      const target = part.trim().match(TARGET_IN_ENTRY_REGEX);
+      const message = target
+        ? t('structure.problems.missingSeparator', { entry: target[1] })
+        : t('structure.problems.unreadable', { entry });
+      return { end, problem: { severity: 'warning', message, line: start + (single ? 0 : i + 1) + 1 } };
+    }
+  }
+  return null;
 }
 
 function _checkBlock(lines, start, block, project, problems) {

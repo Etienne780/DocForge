@@ -57,6 +57,16 @@ export default {
       en: '{name} has no effect for an embed shown as {type}.',
       de: '{name} hat bei einer Einbettung, die als {type} angezeigt wird, keine Wirkung.'
     },
+    missingSeparator: {
+      vars: ['entry'],
+      en: 'A ; is missing before "{entry}". Without it none of these properties have an effect, they are shown as text.',
+      de: 'Vor „{entry}“ fehlt ein ;. Ohne das wirkt keine dieser Eigenschaften, sie werden als Text angezeigt.'
+    },
+    unreadable: {
+      vars: ['entry'],
+      en: '"{entry}" can\'t be read as properties. None of the properties in these braces have an effect, they are shown as text.',
+      de: '„{entry}“ ist nicht als Eigenschaft lesbar. Keine der Eigenschaften in diesen Klammern wirkt, sie werden als Text angezeigt.'
+    },
     noElement: {
       en: 'This property block is not directly above an element with properties and has no effect.',
       de: 'Dieser Eigenschafts-Block steht nicht direkt über einem Element mit Eigenschaften und hat keine Wirkung.'

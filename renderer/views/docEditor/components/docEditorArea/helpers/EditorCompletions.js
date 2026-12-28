@@ -254,7 +254,10 @@ function _embedPropertyCompletion(column, text, targetText, close, project) {
  */
 function _propertyCompletion(column, text, element, { definitions: own = null, close = '' } = {}) {
   // the current entry (entries are separated by ';')
-  const entry = text.slice(text.lastIndexOf(';') + 1);
+  let entry = text.slice(text.lastIndexOf(';') + 1);
+  // a table target also starts one if its ';' is missing (the console warns), else the properties of the one before count as used
+  if (!own && (!element || element.type === 'table'))
+    entry = entry.slice([...entry.matchAll(/(?<=^|[ \t])(?:col|row|cell)[ \t]+[\d ,-]*:/g)].at(-1)?.index ?? 0);
   const target = own ? null : entry.match(/^[ \t]*(col|row|cell)[ \t]+[\d ,-]*:[ \t]*/);
   const targetType = target?.[1] ?? null;
   const rest = target ? entry.slice(target[0].length) : entry;
