@@ -538,22 +538,19 @@
   pointer-events: none;
 }
 
-.tag-overlay__text,
-.tag-overlay__fill,
-.tag-overlay__box {
-  position: absolute;
-}
-
 .tag-overlay__text {
+  position: absolute;
   border-bottom: 2px solid var(--tag-color);
   background: color-mix(in srgb, var(--tag-color) 18%, transparent);
 }
 
 .tag-overlay__fill {
+  position: absolute;
   background: color-mix(in srgb, var(--tag-color) 10%, transparent);
 }
 
 .tag-overlay__box {
+  position: absolute;
   border-left: 2px solid var(--tag-color);
 }
 
