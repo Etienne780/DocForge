@@ -1,20 +1,35 @@
 # DocForge
 
-An Electron-based tool for writing and organizing project documentation.
+A desktop app for writing and organizing project documentation, for Windows, macOS and Linux.
 
-DocForge lets you write documentation in Markdown, organize it into tabs, pages and folders, style it with your own themes and export it as a standalone HTML site.
+Write your documentation in Markdown, organize it into tabs, pages and folders, style it with your own themes and export it as a standalone HTML site or as PDF.
+
+![The doc editor with the page tree, the Markdown text and the live preview](assets/screenshots/doc-editor.png)
 
 ## Features
 
-- **Document editor** with a live preview, split mode and a page tree with tabs, folders and merged pages
-- **Extended Markdown**: tables with highlights, stripes and custom column widths, code blocks with line numbers and a copy button, comments, reference links
-- **Syntax highlighting** for 45+ languages, with your own language definitions and highlight styles
-- **Theme editor** for colors, fonts, spacing and layout of your documents
-- **HTML export** as a responsive site with a sidebar and search
-- **Project hub** with recent projects and templates
-- **Backups** of unsaved changes and recovery after a crash
-- **Import / export** of projects (`.dfproj`), themes (`.dftheme`), language definitions (`.dflang`), highlight styles (`.dflangstyle`) and app themes (`.dfapptheme`)
-- **Auto updates** on Windows and Linux
+- **Document editor** with a live preview, suggestions while writing and a page tree with tabs and folders
+- **Extended Markdown**: tables, code blocks, collapsible sections, folder trees, footnotes, embedded images and files
+- **Diagrams** from plain text, e.g. flowcharts, sequence diagrams, Gantt charts and charts, also with a visual editor
+- **Tags** to build different versions of a documentation from one project, e.g. internal and public
+- **Export** as a responsive HTML site with navigation and search, or as PDF
+- **Themes** for colors, fonts, spacing and layout of your documents, with a theme editor
+- **Syntax highlighting** for over 40 languages, and an editor to create your own
+- **Project check** that finds broken links, missing files and other problems while you write
+- **Files or folders**: save a project as a single file, or as a folder of Markdown files that works well with Git
+- **Undo, backups and recovery** after a crash
+
+### Project hub
+
+Start from a template or continue with a recent project. The example project shows what DocForge can do.
+
+![The project hub with templates and recent projects](assets/screenshots/project-hub.png)
+
+### Appearance manager
+
+Manage the doc themes, languages and highlight styles of a project, and create your own.
+
+![The appearance manager with doc themes and languages](assets/screenshots/appearance-manager.png)
 
 ## Download
 
@@ -40,6 +55,7 @@ npm run dev
 Further documentation:
 
 - [DEV_REFERENCE.md](DEV_REFERENCE.md): architecture, state, events, APIs and the release process
+- [FILE_FORMATS.md](FILE_FORMATS.md): every file format DocForge reads and writes
 - [CHANGELOG.md](CHANGELOG.md): changes per version
 - [ROADMAP.md](ROADMAP.md): planned features
 
