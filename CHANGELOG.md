@@ -1,6 +1,6 @@
 # DocForge — Changelog
 
-## Version 3.0.0 — XXXX-XX-XX
+## Version 3.0.0 — 2026-12-28
 
 ### User Features
 - New language editor: create your own syntax highlighting for code blocks, or change a copy of a built-in language:
