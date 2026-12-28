@@ -219,6 +219,8 @@ function renderImage(env) {
   if (!clip) {
     if (width && height)
       boxCss.push(`object-fit: ${cover ? 'cover' : 'contain'};`);
+    else if (height)
+      boxCss.push('width: auto;'); // else the width attribute keeps the full width
     const cls = boxCss.length ? ' ' + env.rule(`& { ${boxCss.join(' ')} }`) : '';
     const imgClasses = caption ? `embed-img${cls}${loading}` : env.classes(['embed--image', 'embed-img', cls.trim(), loading.trim()]);
     box = `<img class="${imgClasses}" ${srcAttr} ${attrs.join(' ')}${title}>`;
