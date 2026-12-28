@@ -26,7 +26,7 @@ import { closeMenu } from '@common/MenuManager.js';
 import {
   getWordWrapIcon, getInlineCodeIcon, getCodeBlockIcon, getUnorderedListIcon, getOrderedListIcon, getCheckMarkIcon,
   getBlockquoteIcon, getLinkIcon, getAnchorIcon, getHorizontalRuleIcon, getFootnoteIcon, getTableIcon, getTreeIcon,
-  getSectionIcon, getEyeIcon, getTagIcon, getDiagramIcon
+  getSectionIcon, getEyeIcon, getTagIcon, getDiagramIcon, getSplitViewIcon, getEditIcon, getFileTextIcon
 } from '@ui/Icon.js';
 
 // SVG icons of the toolbar buttons (data-toolbar-action -> icon); the others show text (H1, B, I, ...)
@@ -592,6 +592,11 @@ export default class DocEditorArea extends Component {
     this._lineNumbers = new EditorLineNumbers(editorInput, this._highlighter, this.element('editor-input-container'));
     this._lineNumbers.setEnabled(settings.get('docEditorLineNumbersEnabled') !== false);
     this.subscribe('settings:change:docEditorLineNumbersEnabled', ({ value }) => this._lineNumbers.setEnabled(value !== false));
+
+    // ── View mode buttons ──────────────────────────────────────────────────
+    this.element('mode-split').innerHTML = getSplitViewIcon();
+    this.element('mode-editor').innerHTML = getEditIcon();
+    this.element('mode-preview').innerHTML = getFileTextIcon();
 
     // ── Word wrap ──────────────────────────────────────────────────────────
     const wordWrapBtn = this.element('word-wrap-btn');

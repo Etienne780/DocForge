@@ -112,6 +112,7 @@
 - Copying, renaming, moving or deleting entries and tabs directly in the folder of a project now works correctly instead of leaving empty or mixed up entries
 - On macOS the window can be opened again from the dock after closing it, and `Cmd+Q` quits the app instead of only closing the window
 - Reloading the app with `Ctrl+Shift+R` now asks about unsaved changes instead of discarding them
+- The split view button of the doc editor now shows a proper icon instead of an empty box
 - The messages after undo and redo are now also shown in German when the app is set to German
 - A project that can't be opened now stays in the recent projects
 - Restoring a backup of the open project no longer leaves the doc editor without a selected entry

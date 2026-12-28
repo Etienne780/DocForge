@@ -1,6 +1,8 @@
+/** Opening tag of the line icons (24 x 24, color of the text). */
+const _svgOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">';
+
 export function getWordWrapIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M3 6h15a3 3 0 1 1 0 6h-4"/>
   <polyline points="16 10 14 12 16 14"/>
   <path d="M3 12h4"/>
@@ -9,8 +11,7 @@ export function getWordWrapIcon() {
 }
 
 export function getCreateNodeIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <rect x="6" y="3" width="12" height="18" rx="2"/>
   <path d="M12 8v8"/>
   <path d="M9 12h6"/>
@@ -18,8 +19,7 @@ export function getCreateNodeIcon() {
 }
 
 export function getExpandAllIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M6 5h12"/>
   <path d="M9 9l3 3 3-3"/>
   <path d="M9 15l3 3 3-3"/>
@@ -28,8 +28,7 @@ export function getExpandAllIcon() {
 }
 
 export function getCollapseAllIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M6 5h12"/>
   <path d="M9 15l3-3 3 3"/>
   <path d="M9 9l3-3 3 3"/>
@@ -184,8 +183,7 @@ export function getSortOrderZaIcon() {
 }
 
 export function getMergedPageIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <rect x="5" y="3" width="14" height="18" rx="2"/>
   <path d="M9 8h6"/>
   <path d="M9 12h6"/>
@@ -194,24 +192,21 @@ export function getMergedPageIcon() {
 }
 
 export function getTagIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/>
   <path d="M8 8h.01"/>
 </svg>`;
 }
 
 export function getEyeIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/>
   <circle cx="12" cy="12" r="3"/>
 </svg>`;
 }
 
 export function getWarningIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
   <path d="M12 9v4"/>
   <path d="M12 17h.01"/>
@@ -219,8 +214,7 @@ export function getWarningIcon() {
 }
 
 export function getErrorIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <circle cx="12" cy="12" r="9"/>
   <path d="M9 9l6 6"/>
   <path d="M15 9l-6 6"/>
@@ -228,8 +222,7 @@ export function getErrorIcon() {
 }
 
 export function getInfoIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <circle cx="12" cy="12" r="9"/>
   <path d="M12 11v5"/>
   <path d="M12 8h.01"/>
@@ -237,8 +230,7 @@ export function getInfoIcon() {
 }
 
 export function getEyedropperIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="m2 22 1-1h3l9-9"/>
   <path d="M3 21v-3l9-9"/>
   <path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/>
@@ -246,8 +238,7 @@ export function getEyedropperIcon() {
 }
 
 export function getEditIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16z"/>
   <path d="M13.5 6.5l4 4"/>
 </svg>`;
@@ -257,8 +248,7 @@ export function getEditIcon() {
 
 /** </> on a text baseline */
 export function getInlineCodeIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <polyline points="8 6 4 10.5 8 15"/>
   <polyline points="16 6 20 10.5 16 15"/>
   <path d="M13.5 4.5l-3 12"/>
@@ -268,8 +258,7 @@ export function getInlineCodeIcon() {
 
 /** </> in a framed box */
 export function getCodeBlockIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <rect x="2.5" y="3.5" width="19" height="17" rx="2.5"/>
   <polyline points="9 9 6.5 12 9 15"/>
   <polyline points="15 9 17.5 12 15 15"/>
@@ -279,8 +268,7 @@ export function getCodeBlockIcon() {
 
 /** bullets + lines */
 export function getUnorderedListIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <circle cx="4.5" cy="6" r="1.25" fill="currentColor" stroke="none"/>
   <circle cx="4.5" cy="12" r="1.25" fill="currentColor" stroke="none"/>
   <circle cx="4.5" cy="18" r="1.25" fill="currentColor" stroke="none"/>
@@ -292,8 +280,7 @@ export function getUnorderedListIcon() {
 
 /** 1 / 2 + lines */
 export function getOrderedListIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M3.5 4.5L5.5 3v6"/>
   <path d="M3.5 14.25a2 2 0 0 1 4 0c0 1.5-4 2.75-4 5h4"/>
   <path d="M11 6h10"/>
@@ -303,8 +290,7 @@ export function getOrderedListIcon() {
 
 /** checked box */
 export function getCheckMarkIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <rect x="3.5" y="3.5" width="17" height="17" rx="3"/>
   <polyline points="8 12.5 11 15.5 16.5 9"/>
 </svg>`;
@@ -312,8 +298,7 @@ export function getCheckMarkIcon() {
 
 /** quote bar + text lines */
 export function getBlockquoteIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M4.5 4.5v15" stroke-width="2.75"/>
   <path d="M9.5 7h11"/>
   <path d="M9.5 12h11"/>
@@ -323,8 +308,7 @@ export function getBlockquoteIcon() {
 
 /** chain links (insert link) */
 export function getLinkIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M10 13.5a4.25 4.25 0 0 0 6 0l3-3a4.25 4.25 0 0 0-6-6l-1.5 1.5"/>
   <path d="M14 10.5a4.25 4.25 0 0 0-6 0l-3 3a4.25 4.25 0 0 0 6 6l1.5-1.5"/>
 </svg>`;
@@ -332,8 +316,7 @@ export function getLinkIcon() {
 
 /** ship anchor (link here: anchor + reference link) */
 export function getAnchorIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <circle cx="12" cy="4.75" r="2"/>
   <path d="M12 6.75V21"/>
   <path d="M8 10h8"/>
@@ -345,8 +328,7 @@ export function getAnchorIcon() {
 
 /** full-width rule between faint text lines */
 export function getHorizontalRuleIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M6 5.5h12" opacity="0.45"/>
   <path d="M2.5 12h19" stroke-width="2.25"/>
   <path d="M6 18.5h12" opacity="0.45"/>
@@ -355,8 +337,7 @@ export function getHorizontalRuleIcon() {
 
 /** text lines + superscript 1 */
 export function getFootnoteIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M3 13h11"/>
   <path d="M3 18.5h15"/>
   <path d="M17.5 4.5L19.5 3v6.5"/>
@@ -366,8 +347,7 @@ export function getFootnoteIcon() {
 
 /** grid with a highlighted header row */
 export function getTableIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <path d="M3 9.5V6a2.5 2.5 0 0 1 2.5-2.5h13A2.5 2.5 0 0 1 21 6v3.5z" fill="currentColor" opacity="0.3" stroke="none"/>
   <rect x="3" y="3.5" width="18" height="17" rx="2.5"/>
   <path d="M3 9.5h18"/>
@@ -378,8 +358,7 @@ export function getTableIcon() {
 
 /** collapsible section: chevron + title, indented body lines below */
 export function getSectionIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <polyline points="3 5.5 6 8.5 9 5.5"/>
   <path d="M12.5 7h8.5"/>
   <path d="M7 14h14"/>
@@ -389,8 +368,7 @@ export function getSectionIcon() {
 
 /** diagram: two boxes and a decision, connected by lines */
 export function getDiagramIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <rect x="2.5" y="3" width="7" height="5" rx="1"/>
   <rect x="14.5" y="16" width="7" height="5" rx="1"/>
   <path d="M18 3.5l3.5 3-3.5 3-3.5-3z"/>
@@ -402,8 +380,7 @@ export function getDiagramIcon() {
 
 /** folder structure: root, trunk, two children */
 export function getTreeIcon() {
-  return `
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
+  return `${_svgOpen}
   <rect x="2.5" y="2.5" width="7" height="4.5" rx="1"/>
   <path d="M5 7v12.25h6"/>
   <path d="M5 12.25h6"/>
@@ -411,8 +388,6 @@ export function getTreeIcon() {
   <rect x="11" y="17" width="10.5" height="4.5" rx="1"/>
 </svg>`;
 }
-
-const _svgOpen = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">';
 
 /** gear */
 export function getSettingsIcon() {
@@ -634,6 +609,14 @@ export function getTrackNextIcon() {
   <path d="M3 6l7 6-7 6z"/>
   <path d="M11 6l7 6-7 6z"/>
   <path d="M21 6v12"/>
+</svg>`;
+}
+
+/** window with two halves, "split view" */
+export function getSplitViewIcon() {
+  return `${_svgOpen}
+  <rect x="3" y="4" width="18" height="16" rx="2"/>
+  <path d="M12 4v16"/>
 </svg>`;
 }
 
