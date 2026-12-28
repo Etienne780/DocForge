@@ -587,9 +587,8 @@ export default {
     },
 
     settingsDescription: {
-      vars: ['extension'],
-      en: 'Take your settings to another computer as a {extension} file, the shortcuts too if you like.',
-      de: 'Nimm deine Einstellungen als {extension}-Datei auf einen anderen Rechner mit, auf Wunsch mit den Tastenkürzeln.'
+      en: 'Take your settings to another computer as a file, the shortcuts too if you like.',
+      de: 'Nimm deine Einstellungen als Datei auf einen anderen Rechner mit, auf Wunsch mit den Tastenkürzeln.'
     },
 
     shortcutsLabel: {
@@ -598,9 +597,8 @@ export default {
     },
 
     shortcutsDescription: {
-      vars: ['extension'],
-      en: 'Only your keyboard shortcuts as a {extension} file. The import also takes the shortcuts of a settings file.',
-      de: 'Nur deine Tastenkürzel als {extension}-Datei. Der Import übernimmt auch die Tastenkürzel einer Einstellungs-Datei.'
+      en: 'Only your keyboard shortcuts as a file. The import also takes the shortcuts of a settings file.',
+      de: 'Nur deine Tastenkürzel als Datei. Der Import übernimmt auch die Tastenkürzel einer Einstellungs-Datei.'
     },
 
     import: {
@@ -611,16 +609,6 @@ export default {
     export: {
       en: 'Export…',
       de: 'Exportieren…'
-    },
-
-    settingsFileName: {
-      en: 'DocForge settings',
-      de: 'DocForge-Einstellungen'
-    },
-
-    shortcutsFileName: {
-      en: 'DocForge shortcuts',
-      de: 'DocForge-Tastenkürzel'
     },
 
     exportTitle: {

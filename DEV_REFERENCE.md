@@ -104,7 +104,7 @@ Keys marked `state` are in `PERSISTED_KEYS` and saved together via
 ### Settings (`@core/Settings.js`)
 
 The preferences and the user keys of the shortcuts, apart from the UI state: own `StorageManager` slot
-`settings` (desktop `<userData>/data/settings.json`), exported as `.dfsettings` (FILE_FORMATS.md 3.6).
+`settings` (desktop `<userData>/data/settings.json`), exported as `docforge.settings.json` (FILE_FORMATS.md 3.6).
 
 **Import:** `import { settings, getSettingDefault, getSettingNumber, NUMBER_RANGES } from '@core/Settings.js'`
 
@@ -142,7 +142,7 @@ Old `shortcutOverrides` run the `shortcuts` migration (`migrateShortcuts()` in `
 
 Files (`@data/SettingsTransfer.js`, dialogs in `@common/SettingsTransferModal.js`, buttons in Preferences ->
 General / Hotkeys): `exportSettingsFile({ withShortcuts })`, `exportShortcutsFile()`, `pickSettingsFile()`,
-`pickShortcutsFile()` (also takes the shortcuts of a `.dfsettings`), `applySettingsData(data, { withShortcuts })`
+`pickShortcutsFile()` (also takes the shortcuts of a settings file), `applySettingsData(data, { withShortcuts })`
 (an unknown `appThemeId` is skipped), `applyShortcuts(overrides)` (replaces all user keys). The import asks
 whether to take the shortcuts; the checkbox is greyed out if the file has none (`askChoiceWithChecks` check `disabled`).
 
@@ -1210,7 +1210,7 @@ Shortcut context `preferences`.
 - App theme: theme select (built-in / custom), Edit (built-in: "Show") colors, Duplicate, Rename,
   Delete, Import, Export; see App themes below.
 - Hotkeys: a row with the number of changed shortcuts and "Edit hotkeys…" (plus the shortcut file row: Import /
-  Export `.dfshortcuts`), which opens
+  Export `docforge.shortcuts.json`), which opens
   `openHotkeysModal()` from `@common/HotkeysModal.js` (also File -> Preferences -> Hotkeys, as
   `openPreferences('hotkeys')` opens the modal over the current view). The modal lists the shortcuts
   grouped by context (`CONTEXT_ORDER`), inside by area with a sub title: the name family before ':'

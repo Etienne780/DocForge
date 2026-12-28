@@ -33,8 +33,8 @@ Markdown entry files of folder projects.
 | `.dflang` | One syntax definition (code highlighting of a language) | `language` | 2 | 1.0.0 |
 | `.dflangstyle` | One highlight style (token colors for a language) | `languageStyle` | 1 | 2.3.0 |
 | `.dfapptheme` | One app theme (colors of the DocForge interface) | `appTheme` | 1 | 2.4.0 |
-| `.dfsettings` | The app settings, optionally with the shortcuts | `settings` | 1 | 3.0.0 |
-| `.dfshortcuts` | The user keys of the keyboard shortcuts | `shortcuts` | 1 | 3.0.0 |
+| `docforge.settings.json` | The app settings, optionally with the shortcuts | `settings` | 1 | 3.0.0 |
+| `docforge.shortcuts.json` | The user keys of the keyboard shortcuts | `shortcuts` | 1 | 3.0.0 |
 | `docforge.config.json` | Structure of a folder project | `project` (since 3.0.0) | project schema | 2.0.0 |
 | `docforge.README.md` | Generated format guide of a folder project, never read back | – | – | 2.4.0 |
 | `docforge.exports.json` | Export profiles of a folder project | `exportProfiles` | export profile schema | 3.0.0 |
@@ -373,10 +373,11 @@ dropped. A color that is missing falls back to the `baseId` theme, then to the D
 The editable variable names are listed in `APP_THEME_GROUPS` (`renderer/data/AppThemeManager.js`).
 An imported file always becomes a new custom theme with a new ID.
 
-### 3.6 `.dfsettings` — app settings
+### 3.6 `docforge.settings.json` — app settings
 
 `kind: "settings"`. The preferences, written by **Export…** under Preferences → General; the same
-envelope is the internal `settings` slot (see [§5](#5-internal-app-data)). Since 3.0.0.
+envelope is the internal `settings` slot (see [§5](#5-internal-app-data)). The file name is only a
+suggestion, the import takes any `.json` file and checks its `kind`. Since 3.0.0.
 
 ```jsonc
 {
@@ -409,10 +410,10 @@ default in the slot), numbers are clamped into their range. On import an `appThe
 not installed is skipped; custom app themes themselves are `.dfapptheme` files. Without
 `shortcuts` the import can't take any shortcuts.
 
-### 3.7 `.dfshortcuts` — keyboard shortcuts
+### 3.7 `docforge.shortcuts.json` — keyboard shortcuts
 
 `kind: "shortcuts"`. The user keys of the shortcuts, written by **Export…** under Preferences →
-Hotkeys, also nested in a `.dfsettings` file. Since 3.0.0.
+Hotkeys, also nested in a `docforge.settings.json` file (the file name is only a suggestion too). Since 3.0.0.
 
 ```jsonc
 {
@@ -426,7 +427,7 @@ Hotkeys, also nested in a `.dfsettings` file. Since 3.0.0.
 ```
 
 Only shortcuts that differ from their original key are listed. An import replaces all user keys,
-the others get their original key back. The import also accepts a `.dfsettings` file with shortcuts.
+the others get their original key back. The import also accepts a settings file with shortcuts.
 
 ---
 
@@ -570,7 +571,7 @@ web IndexedDB store `blobs`.
 | Slot | Envelope `kind` | Schema | Contains |
 |---|---|---|---|
 | `state` | `state` | `UI_STATE_SCHEMA_VERSION` 2 | UI state (e.g. sort mode, tutorials seen, skipped update). Keys: DEV_REFERENCE §2 |
-| `settings` | `settings` | `SETTINGS_SCHEMA_VERSION` 1 | The preferences and the user keys of the shortcuts, same shape as `.dfsettings` (see 3.6) |
+| `settings` | `settings` | `SETTINGS_SCHEMA_VERSION` 1 | The preferences and the user keys of the shortcuts, same shape as the exported file (see 3.6) |
 | `recentProjects` | `recentProject` | `RECENT_PROJECT_SCHEMA_VERSION` 1 | Recent projects: `{ id, name, lastOpenedAt, sourcePath, sourceKind }`. On web `sourceKind` is `in-app` and the entry holds the whole project as a `project` envelope (with nested envelopes, see 3.1) |
 | `projectPresets` | `projectPresets` | `PRESET_PROJECT_SCHEMA_VERSION` 3 | Templates saved by the user: `{ id, name, description, createdAt, project }`. `project` is a `project` envelope (see 3.1), its `storageVersion` is the project schema the snapshot was saved with |
 | `themePresets` | `themePresets` | `PRESET_THEME_SCHEMA_VERSION` 2 | Doc themes saved by the user as templates, each a `theme` envelope |
@@ -667,8 +668,8 @@ steps are in `migrateHighlightStyle()`, the steps of the package around it in
 |---|---|---|---|
 | UI state | 1 | 2.0.0 | Envelope |
 | UI state | 2 | 3.0.0 | `isDarkMode` (bool) became `colorMode` (`'system'` \| `'dark'` \| `'light'`), `isDarkMode` is no longer stored. The preferences and `shortcutOverrides` moved into the new `settings` slot: taken from the UI state on the first start without one |
-| Settings | 1 | 3.0.0 | New slot / `.dfsettings` (`SettingsMigration.js`) |
-| Shortcuts | 1 | 3.0.0 | New envelope / `.dfshortcuts`. From the UI state (schema 0): keys of removed shortcuts are dropped, the entry / tab search key of a project view moves to the global shortcut |
+| Settings | 1 | 3.0.0 | New slot / `docforge.settings.json` (`SettingsMigration.js`) |
+| Shortcuts | 1 | 3.0.0 | New envelope / `docforge.shortcuts.json`. From the UI state (schema 0): keys of removed shortcuts are dropped, the entry / tab search key of a project view moves to the global shortcut |
 | Recent projects | 1 | 2.2.0 | Envelope (`RecentProjectMigration.js`) |
 | Project presets | 1 | 2.2.0 | Envelope (`PresetProjectMigration.js`) |
 | Project presets | 2 | 2.3.0 | Presets got `description`, `createdAt` and `projectVersion`; old presets run every project migration step |

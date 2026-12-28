@@ -31,8 +31,8 @@ const FILE_KIND_VERSIONS = {
   exportProfile:  EXPORT_PROFILE_SCHEMA_VERSION,   // profile inside a project
   exportProfiles: EXPORT_PROFILE_SCHEMA_VERSION,   // docforge.exports.json
   clipboard:      CLIPBOARD_SCHEMA_VERSION,        // copied items (@core/Clipboard.js)
-  settings:       SETTINGS_SCHEMA_VERSION,         // app settings, .dfsettings (@core/Settings.js)
-  shortcuts:      SHORTCUTS_SCHEMA_VERSION,        // user keys, .dfshortcuts / inside settings
+  settings:       SETTINGS_SCHEMA_VERSION,         // app settings, docforge.settings.json (@core/Settings.js)
+  shortcuts:      SHORTCUTS_SCHEMA_VERSION,        // user keys, docforge.shortcuts.json / inside settings
 };
 
 export function wrapEntity(kind, entityVersion, data) {

@@ -7,7 +7,7 @@ import { migrateSettings, migrateShortcuts } from '@migration/SettingsMigration.
 
 /**
  * App settings (Preferences and the user keys of the shortcuts). Stored in their own
- * StorageManager slot 'settings' (desktop: <userData>/data/settings.json), exported as .dfsettings.
+ * StorageManager slot 'settings' (desktop: <userData>/data/settings.json), exported as docforge.settings.json.
  * UI state that is no setting stays in @core/State.js.
  *
  * Events: 'settings:change' { key, value, previousValue }, 'settings:change:<key>' { value, previousValue }
@@ -113,7 +113,7 @@ export function readShortcutsData(raw) {
 }
 
 /**
- * Valid values and shortcuts of a settings envelope (stored slot or .dfsettings file).
+ * Valid values and shortcuts of a settings envelope (stored slot or exported file).
  * @returns {{ values: Object, shortcuts: Object<string, string>|null }|null} shortcuts: null if it has none
  */
 export function readSettingsData(raw) {
@@ -158,7 +158,7 @@ class SettingsManager {
 
   /**
    * @param {{ withShortcuts?: boolean }} [options]
-   * @returns {Object} settings envelope (storage slot, .dfsettings file)
+   * @returns {Object} settings envelope (storage slot, exported file)
    */
   snapshot({ withShortcuts = true } = {}) {
     const { shortcutOverrides, ...values } = this._values;

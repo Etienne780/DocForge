@@ -18,7 +18,7 @@ import { askChoice } from '@common/BaseModals.js';
 import { t } from '@core/i18n/I18n.js';
 import { UI_LANGUAGES, UI_LANGUAGE_AUTO } from '@core/i18n/Languages.js';
 import { eventBus } from '@core/EventBus.js';
-import { FILE_EXTENSION_APP_THEME, FILE_EXTENSION_SETTINGS, FILE_EXTENSION_SHORTCUTS } from '@core/AppMeta.js';
+import { FILE_EXTENSION_APP_THEME } from '@core/AppMeta.js';
 import { openAppThemeColorsModal, askAppThemeName } from '@common/AppThemeModal.js';
 import {
   COLOR_MODES,
@@ -637,12 +637,12 @@ export class PreferencesView extends BaseView {
 
   // ─── Settings file ─────────────────────────────────────────────────────────
 
-  /** Import / export of all settings (.dfsettings), at the end of the general section. */
+  /** Import / export of all settings, at the end of the general section. */
   _renderSettingsFiles(body) {
     body.insertAdjacentHTML('beforeend', this._rowHTML({
       id: 'settings-files',
       label: t('preferences.transfer.settingsLabel'),
-      description: t('preferences.transfer.settingsDescription', { extension: FILE_EXTENSION_SETTINGS }),
+      description: t('preferences.transfer.settingsDescription'),
       controlHTML: `
         <button type="button" class="button button--secondary" data-settings-action="import">${escapeHTML(t('preferences.transfer.import'))}</button>
         <button type="button" class="button button--secondary" data-settings-action="export">${escapeHTML(t('preferences.transfer.export'))}</button>`,
@@ -665,7 +665,7 @@ export class PreferencesView extends BaseView {
     }) + this._rowHTML({
       id: 'hotkeys-files',
       label: t('preferences.transfer.shortcutsLabel'),
-      description: t('preferences.transfer.shortcutsDescription', { extension: FILE_EXTENSION_SHORTCUTS }),
+      description: t('preferences.transfer.shortcutsDescription'),
       controlHTML: `
         <button type="button" class="button button--secondary" data-shortcuts-action="import">${escapeHTML(t('preferences.transfer.import'))}</button>
         <button type="button" class="button button--secondary" data-shortcuts-action="export">${escapeHTML(t('preferences.transfer.export'))}</button>`,

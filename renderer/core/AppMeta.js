@@ -10,8 +10,11 @@ export const FILE_EXTENSION_DOCTHEME = '.dftheme';
 export const FILE_EXTENSION_SYNTAXDEFINITION = '.dflang';
 export const FILE_EXTENSION_LANGUAGE_STYLE = '.dflangstyle';
 export const FILE_EXTENSION_APP_THEME = '.dfapptheme';
-export const FILE_EXTENSION_SETTINGS = '.dfsettings';
-export const FILE_EXTENSION_SHORTCUTS = '.dfshortcuts';
+
+export const SETTINGS_FILE = 'docforge.settings.json';
+export const SHORTCUTS_FILE = 'docforge.shortcuts.json';
+
+// ─── Schema versions ──────────────────────────────────────────────────
 
 export const PROJECT_SCHEMA_VERSION = 5;
 export const RECENT_PROJECT_SCHEMA_VERSION = 1;

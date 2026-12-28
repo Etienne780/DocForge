@@ -1,4 +1,4 @@
-import { APP_VERSION, FILE_EXTENSION_SETTINGS, FILE_EXTENSION_SHORTCUTS } from '@core/AppMeta.js';
+import { APP_VERSION, SETTINGS_FILE, SHORTCUTS_FILE } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { assertFileNotNewer, NewerFileVersionError } from '@core/Envelope.js';
 import { exportWithSaveDialog, pickImportFile } from '@core/PlatformFiles.js';
@@ -9,28 +9,33 @@ import { t } from '@core/i18n/I18n.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
 
 /*
- * Settings and shortcut files: .dfsettings (settings envelope, shortcuts optional inside)
- * and .dfshortcuts (shortcuts envelope). See FILE_FORMATS.md.
+ * Settings and shortcut files: docforge.settings.json (settings envelope, shortcuts optional inside)
+ * and docforge.shortcuts.json (shortcuts envelope). The import checks the envelope kind, not the file
+ * name. See FILE_FORMATS.md.
  */
 
+const JSON_EXTENSION = '.json';
 
 const _toast = (key, type = 'error') => eventBus.emit('toast:show', { message: t(`preferences.transfer.${key}`), type });
 
+function _exportFile(envelope, fileName) {
+  const content = JSON.stringify({ ...envelope, appVersion: APP_VERSION }, null, 2);
+  return exportWithSaveDialog(content, fileName.slice(0, -JSON_EXTENSION.length), JSON_EXTENSION, MIME_TYPE.json);
+}
+
 /** @param {{ withShortcuts: boolean }} options @returns {Promise<boolean>} written */
 export function exportSettingsFile({ withShortcuts }) {
-  const content = JSON.stringify({ ...settings.snapshot({ withShortcuts }), appVersion: APP_VERSION }, null, 2);
-  return exportWithSaveDialog(content, t('preferences.transfer.settingsFileName'), FILE_EXTENSION_SETTINGS, MIME_TYPE.json);
+  return _exportFile(settings.snapshot({ withShortcuts }), SETTINGS_FILE);
 }
 
 /** @returns {Promise<boolean>} written */
 export function exportShortcutsFile() {
-  const content = JSON.stringify({ ...wrapShortcuts(settings.get('shortcutOverrides')), appVersion: APP_VERSION }, null, 2);
-  return exportWithSaveDialog(content, t('preferences.transfer.shortcutsFileName'), FILE_EXTENSION_SHORTCUTS, MIME_TYPE.json);
+  return _exportFile(wrapShortcuts(settings.get('shortcutOverrides')), SHORTCUTS_FILE);
 }
 
 /** Parsed envelope of a picked file, null (with a toast) if it can't be used. */
-async function _pickEnvelope(extensions, kinds) {
-  const result = await pickImportFile(extensions.map(extension => extension.slice(1)));
+async function _pickEnvelope(kinds) {
+  const result = await pickImportFile([JSON_EXTENSION.slice(1)]);
   if (result.canceled || !result.data)
     return null;
   let raw;
@@ -55,20 +60,20 @@ async function _pickEnvelope(extensions, kinds) {
 }
 
 /**
- * Asks for a .dfsettings file.
+ * Asks for a settings file.
  * @returns {Promise<{ values: Object, shortcuts: Object<string, string>|null }|null>}
  */
 export async function pickSettingsFile() {
-  const raw = await _pickEnvelope([FILE_EXTENSION_SETTINGS], ['settings']);
+  const raw = await _pickEnvelope(['settings']);
   return raw ? readSettingsData(raw) : null;
 }
 
 /**
- * Asks for a .dfshortcuts file (or the shortcuts of a .dfsettings file).
+ * Asks for a shortcut file (or the shortcuts of a settings file).
  * @returns {Promise<Object<string, string>|null>}
  */
 export async function pickShortcutsFile() {
-  const raw = await _pickEnvelope([FILE_EXTENSION_SHORTCUTS, FILE_EXTENSION_SETTINGS], ['shortcuts', 'settings']);
+  const raw = await _pickEnvelope(['shortcuts', 'settings']);
   if (!raw)
     return null;
   const shortcuts = raw.kind === 'settings' ? readSettingsData(raw)?.shortcuts : readShortcutsData(raw);
