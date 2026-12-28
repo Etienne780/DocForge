@@ -1,7 +1,11 @@
+import { registerEmbedRule } from './Embeds.js';
+
 // ─── Tables ───────────────────────────────────────────────────────────────────
 
 // No style attributes: the app's CSP (style-src) blocks them in the preview.
-// align/line become classes, width the html width attribute (px or %).
+// align/line become classes, width the html width attribute (px or %). The browser only shares out
+// the page width by the attribute, so px widths also get a generated min-width rule: the table can
+// get wider than the page and scrolls.
 export const TABLE_HOVER_TYPES = ['cell', 'row', 'col'];
 export const TABLE_STRIPE_TYPES = ['row', 'col'];
 export const TABLE_ALIGNS = ['left', 'center', 'right'];
@@ -128,8 +132,12 @@ function createTableLayout(properties, colAligns) {
       if (rowLine.has(row)) classes.push(`tbl-line-b-${rowLine.get(row)}`);
       if (colLine.has(col)) classes.push(`tbl-line-r-${colLine.get(col)}`);
 
+      const width = row === 0 ? colWidth.get(col) : undefined;
+      if (width && !width.endsWith('%'))
+        classes.push(registerEmbedRule(`& { min-width: ${width}px; }`));
+
       return (classes.length ? ` class="${classes.join(' ')}"` : '')
-        + (row === 0 && colWidth.has(col) ? ` width="${colWidth.get(col)}"` : '');
+        + (width ? ` width="${width}"` : '');
     },
   };
 }

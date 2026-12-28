@@ -2579,7 +2579,7 @@ Table properties (`parseTables` / `createTableLayout`):
 | `hover=cell,row,col` (`hover` = `cell`) | table | `data-hover="..."` on `<table>`; col hover is set by `initTableColumnHover()` (`.tbl-hover-col`) |
 | `striped=row,col` (`striped` = `row`) | table | `data-striped="..."` on `<table>` (`TABLE_STRIPE_TYPES`) |
 | `hl` | row / col / cell | `.tbl-hl-row` on `<tr>`, `.tbl-hl-col` / `.tbl-hl-cell` on the cell |
-| `width=120` / `120px` / `20%` | col | `width` attribute on the header cell |
+| `width=120` / `120px` / `20%` | col | `width` attribute on the header cell; px also as `min-width` rule (`registerEmbedRule()`), so the table can get wider than the page and scrolls (not in the PDF, `Print.css`) |
 | `line=3` (px, 1 - `MAX_TABLE_LINE_WIDTH` = 10) | row / col | `.tbl-line-b-N` / `.tbl-line-r-N` (`buildTableLineCSS()`) |
 | `align=left\|center\|right` | col / cell | `.tbl-align-*` (cell > col > `:---:` of the separator row) |
 

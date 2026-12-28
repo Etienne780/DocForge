@@ -1,5 +1,20 @@
 # DocForge — Changelog
 
+## Version 3.1.0 — XXXX-XX-XX
+
+### Changes
+- Column widths in pixels are now always kept in tables, a table that gets wider than the page scrolls sideways
+- The scrollbar below wide diagrams is now thinner and no longer sticks to the diagram
+
+### Fixes
+- Images with only a height set no longer leave large gaps next to them
+- The console no longer warns about text in curly braces inside inline code, like `{name}`
+
+### Technical Changes
+- Table column widths in px also get a generated `min-width` rule (`registerEmbedRule()`)
+
+<!-- update-meta: minCompatibleVersion="2.0.0"; incompatibilityNote="This version is not compatible with previous versions. Every project that was created needs to be exported as a .dfproj file to avoid being lost. The exported project can be imported into the new version without any loss."; -->
+
 ## Version 3.0.0 — 2026-12-28
 
 ### User Features

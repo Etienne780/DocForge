@@ -75,6 +75,11 @@ html.print-doc body {
   display: none;
 }
 
+/* column widths in px only share out the page width */
+.print-doc th {
+  min-width: 0;
+}
+
 /* long lines wrap instead of being cut at the page edge */
 .print-doc pre,
 .print-doc pre code {
