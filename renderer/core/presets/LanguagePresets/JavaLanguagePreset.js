@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -416,7 +417,7 @@ export function createJavaLanguage() {
   });
 
   // Example code
-  def.exampleCode = `/**
+  def.examples = [createSyntaxExample('Example', `/**
  * A simple class demonstrating Java syntax.
  * @author Developer
  * @version 1.0
@@ -695,7 +696,7 @@ public class Person<T extends Number> implements Comparable<Person> {
         float ratio = 2.5e-3f;
         char unicode = '\\u0041';
     }
-}`;
+}`)];
   return def;
 }
 

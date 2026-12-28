@@ -5,13 +5,16 @@
     <div class="preferences__main">
         <div class="preferences__header">
             <button id="preferences_back" class="button button--secondary" type="button" title="{{t:preferences.backTitle}}">{{t:preferences.back}}</button>
-            <input id="preferences_search"
-                class="form-input preferences__search"
-                type="text"
-                placeholder="{{t:preferences.search}}"
-                autocomplete="off"
-                spellcheck="false"
-                aria-label="{{t:preferences.search}}">
+            <div class="search-wrapper search-wrapper--flush preferences__search">
+                <span class="search-wrapper__icon" aria-hidden="true">⌕</span>
+                <input id="preferences_search"
+                    class="search-input"
+                    type="search"
+                    placeholder="{{t:preferences.search}}"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="{{t:preferences.search}}">
+            </div>
         </div>
 
         <div id="preferences_content" class="preferences__content"></div>

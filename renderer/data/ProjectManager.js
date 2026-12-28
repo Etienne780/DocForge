@@ -1,22 +1,32 @@
 import {
   PROJECT_SCHEMA_VERSION,
+  THEME_SCHEMA_VERSION,
+  SYNTAX_DEFINITION_SCHEMA_VERSION,
+  LANGUAGE_STYLE_SCHEMA_VERSION,
+  EXPORT_PROFILE_SCHEMA_VERSION,
   FILE_EXTENSION_PROJECT,
   FILE_EXTENSION_PROJECT_CONFIG,
   RECENT_PROJECT_SOURCE_TYPE_FILE,
   RECENT_PROJECT_SOURCE_TYPE_FOLDER,
   RECENT_PROJECT_SOURCE_TYPE_IN_APP
 } from '@core/AppMeta.js';
-import { state, getStateNumber } from '@core/State.js';
+import { state } from '@core/State.js';
+import { getSettingNumber } from '@core/Settings.js';
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
 import { PROJECT_PRESETS } from '@core/presets/ProjectPresets.js';
-import { isPlatformWeb, isDevelopment, openFolder, showInFolder, trashPath, pathExists } from '@core/Platform.js';
+import { isPlatformWeb, isDevelopment } from '@core/Platform.js';
+import { openFolder, showInFolder, trashPath, pathExists } from '@core/PlatformFiles.js';
 import { combinePath } from '@core/Path.js';
 import { getPresetDocThemes } from '@data/DocThemeManager.js';
-import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
+import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields, stripUnknownNodeUpdatedAt } from '@data/NodeTypes.js';
+import { normalizeNodeTagFields, stripDefaultNodeTagFields, normalizeTagList, getProjectTags, renameTagInProject, removeTagFromProject } from '@data/TagManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
+import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
 import { removeNodeIdsFromLinkRefs } from '@data/LinkManager.js';
 import { prepareHistoryStep, commitHistoryStep } from '@data/ProjectHistory.js';
+import { addAssetSource, markAssetsUnsaved, copyAssetsToStorage, deleteWebProjectAssets } from '@data/AssetManager.js';
+import { storageManager } from '@core/storage/StorageManager.js';
 import { generateId, isQueryMatchesBuiltIn, normalizeTabSize, getProjectTabSize, DEFAULT_TAB_SIZE } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -65,8 +75,10 @@ export function createProject(name) {
     languages: [],        // all custome langs
     languagesStyles: [],  // all custome language styles
     links: [],            // reference links, see @data/LinkManager.js
+    exportProfiles: [],   // saved export settings, see @data/ExportProfileManager.js
+    assets: [],           // images and other files, see @data/AssetManager.js
     // only a new project takes the tab size of the preferences, loaded ones keep theirs (or the default)
-    settings: { ...createProjectSettings(), tabSize: normalizeTabSize(getStateNumber('defaultTabSize')) },
+    settings: { ...createProjectSettings(), tabSize: normalizeTabSize(getSettingNumber('defaultTabSize')) },
 
     sourcePath: null,   // absolute path. is null on web
     sourceKind: null,   // 'file' | 'folder' | null
@@ -83,7 +95,7 @@ export function createProject(name) {
  */ 
 export function createDefaultTab() {
   const nodeName = t('data.project.defaultEntry');
-  return { id: generateTabId(), name: t('data.project.defaultTab'), nodes: [ createNode(nodeName, `# ${nodeName}\n\n`) ] };
+  return { id: generateTabId(), name: t('data.project.defaultTab'), nodes: [ { ...createNode(nodeName, `# ${nodeName}\n\n`), updatedAt: Date.now() } ] };
 }
 
 /**
@@ -106,15 +118,20 @@ export function createTab(tabname, project = null) {
  * @param {Object} [options]
  * @param {string} [options.type] - see NODE_TYPE in @data/NodeTypes.js
  * @param {string} [options.mergeDescendants] - see NODE_MERGE_MODE in @data/NodeTypes.js
+ * @param {string} [options.tagExpression] - tag fields, see @data/TagManager.js
+ * @param {boolean} [options.inheritTags]
+ * @param {boolean} [options.propagateTags]
  * @returns {Object}
  */
-export function createNode(name, content = '', children = [], { type, mergeDescendants } = {}) {
+export function createNode(name, content = '', children = [], { type, mergeDescendants, ...tagFields } = {}) {
   return {
     id: generateNodeId(),
     name,
     content,
     type: normalizeNodeType(type),
     mergeDescendants: normalizeNodeMergeMode(mergeDescendants),
+    ...normalizeNodeTagFields(tagFields),
+    updatedAt: null, // set by notifyProjectChange
     children,
   };
 }
@@ -131,6 +148,7 @@ export function createProjectSettings() {
     currentThemeId: presetId, // isThemePreset ? preset id : theme id
     formatGuide: createFormatGuideSettings(),
     tabSize: DEFAULT_TAB_SIZE, // createProject() sets the preferences value (defaultTabSize)
+    tags: [],                  // known tags, see @data/TagManager.js
   }
 
   return defaultSettings;
@@ -172,6 +190,33 @@ export function setFormatGuideSettings(project, changes) {
 }
 
 /**
+ * Sets settings.tags in one undo step, after the rename / remove operations on the content.
+ * Emits `:settings` (+ `:tabs:nodes` if content changed).
+ * @param {Object} project
+ * @param {Array<{ id, name, color, description }>} tags
+ * @param {Array<{ type: 'rename', oldName: string, newName: string } | { type: 'remove', name: string }>} [operations]
+ */
+export function setProjectTags(project, tags, operations = []) {
+  const nextTags = normalizeTagList(tags);
+  if (!operations.length && JSON.stringify(nextTags) === JSON.stringify(getProjectTags(project)))
+    return;
+
+  let changedEntries = 0;
+  notifyProjectChange(project, p => {
+    for (const operation of operations) {
+      changedEntries += operation.type === 'rename'
+        ? renameTagInProject(p, operation.oldName, operation.newName)
+        : removeTagFromProject(p, operation.name);
+    }
+    p.settings.tags = nextTags;
+  }, 'settings');
+
+  // reload content in the views, no own undo step
+  if (changedEntries)
+    session.notify('openProject', { value: project, previousValue: project }, 'tabs:nodes');
+}
+
+/**
  * Creates a fresh, empty session object for a project.
  *
  * `deletedTabIds`/`deletedNodeIds` are populated by `removeTabById` /
@@ -194,10 +239,16 @@ export function createProjectSession() {
     renamedNodeIds: {}, // { [nodeId]: { tabFolderName, fileName } }
     deletedThemeIds: {},    // { [themeId]: true }
     deletedLanguageIds: {}, // { [langId]: true }
+    unreadNodes: {},    // { [nodeId]: '<folder>/<file>' } lower case, file couldn't be read when loading (DocumentManager)
     version: 0,        // unique id of the current state, new on every tracked change (notifyProjectChange)
     savedVersion: 0,   // version at the last save, unsaved changes if they differ
     history: null,     // undo / redo steps (@data/ProjectHistory.js), created on the first change
     recoveryChecked: false, // DocEditorView offered the crash backup already
+    // asset bytes, see @data/AssetManager.js
+    assetData: new Map(),        // assetId -> Blob
+    unsavedAssetIds: new Set(),  // bytes not at the project's own source yet
+    assetSources: [],            // other places to read bytes from
+    assetCache: null,            // loaded assets as object URLs (@data/AssetCache.js), created on first use
   };
 
   return defaultSession;
@@ -250,6 +301,32 @@ export function cleanSaveProject(project) {
 }
 
 /**
+ * Wraps the nested entries of a (cleaned) project in their own envelope, as they
+ * are stored in every persisted project (.dfproj, export, backups, recents, presets).
+ * Read back by migrateProject(). Does not change the given object.
+ * @param {Object} project - result of cleanSaveProject / cleanExportProject
+ * @returns {Object}
+ */
+export function wrapProjectEntries(project) {
+  return {
+    ...project,
+    themes:          (project.themes ?? []).map(theme => wrapEntity('theme', THEME_SCHEMA_VERSION, theme)),
+    languages:       (project.languages ?? []).map(lang => wrapEntity('language', SYNTAX_DEFINITION_SCHEMA_VERSION, lang)),
+    languagesStyles: (project.languagesStyles ?? []).map(style => wrapEntity('highlightStyle', LANGUAGE_STYLE_SCHEMA_VERSION, style)),
+    exportProfiles:  (project.exportProfiles ?? []).map(profile => wrapEntity('exportProfile', EXPORT_PROFILE_SCHEMA_VERSION, profile)),
+  };
+}
+
+/**
+ * The stored form of a whole project: its envelope with wrapped nested entries.
+ * @param {Object} project - result of cleanSaveProject / cleanExportProject
+ * @returns {Object}
+ */
+export function wrapStoredProject(project) {
+  return wrapEntity('project', PROJECT_SCHEMA_VERSION, wrapProjectEntries(project));
+}
+
+/**
  * Removes internal runtime fields from a project object
  * and returns a clean export-safe version.
  *
@@ -288,12 +365,33 @@ export function cleanExportProject(project) {
 }
 
 function _cleanNode(node) {
-  const rest = stripUnusedNodeTypeFields(node);
+  const rest = stripUnknownNodeUpdatedAt(stripDefaultNodeTagFields(stripUnusedNodeTypeFields(node)));
 
   return {
     ...rest,
     children: (node.children ?? []).map(child => _cleanNode(child))
   };
+}
+
+/**
+ * A node with its children as stored, without its file (fileName) and last change, e.g. for the clipboard.
+ * @param {Object} node
+ * @returns {Object}
+ */
+export function cleanCopyNode(node) {
+  const { fileName, updatedAt, children, ...rest } = _cleanNode(node);
+  return { ...rest, children: (node.children ?? []).map(child => cleanCopyNode(child)) };
+}
+
+/**
+ * The least recently opened project, which the next new one replaces.
+ * @returns {Object|null} recents entry, null while there is room
+ */
+export function getRecentProjectToDrop() {
+  const recentProjects = state.get('recentProjects');
+  if (!Array.isArray(recentProjects) || recentProjects.length < MAX_NUMBER_OF_RECENT_PROJECTS)
+    return null;
+  return recentProjects.reduce((oldest, entry) => (entry.lastOpenedAt < oldest.lastOpenedAt ? entry : oldest));
 }
 
 export function addRecentProject(project) {
@@ -310,21 +408,10 @@ export function addRecentProject(project) {
     }
   }
 
-  if (recentProjects.length + 1 > MAX_NUMBER_OF_RECENT_PROJECTS) {
-    // Delete the least recently opened project
-    let oldestIndex = 0;
-    let oldestDate = recentProjects[0]?.lastOpenedAt ?? Infinity;
-
-    recentProjects.forEach((recentProject, index) => {
-      if (recentProject.lastOpenedAt < oldestDate) {
-        oldestDate = recentProject.lastOpenedAt;
-        oldestIndex = index;
-      }
-    });
-
-    if (recentProjects.length > 0) {
-      recentProjects.splice(oldestIndex, 1);
-    }
+  const dropped = getRecentProjectToDrop();
+  if (dropped) {
+    recentProjects.splice(recentProjects.indexOf(dropped), 1);
+    _deleteRecentProjectAssets(dropped);
   }
 
   recentProjects.push(
@@ -342,7 +429,8 @@ export function removeRecentProject(projectId) {
 
   for (let i = 0; i < recentProjects.length; i++) {
     if (recentProjects[i].id === projectId) {
-      recentProjects.splice(i, 1);
+      const [removed] = recentProjects.splice(i, 1);
+      _deleteRecentProjectAssets(removed);
       break;
     }
   } 
@@ -350,17 +438,19 @@ export function removeRecentProject(projectId) {
   state.set('recentProjects', recentProjects);
 }
 
+/** Web: the project of a recents entry only lives there, its assets go with it. */
+function _deleteRecentProjectAssets(entry) {
+  if (entry?.project && entry.id)
+    deleteWebProjectAssets(entry.id);
+}
+
 /**
- * Opens a project from der recent-projects list by id and navigates to the
- * DocEditor.
+ * Opens a project of the recents by id and navigates to the DocEditor.
  *
- * - Web-Einträge tragen den kompletten Projekt-Snapshot inline (`entry.project`)
- *   und werden 1:1 geöffnet, da es keine Datei zum Nachladen gibt.
- * - Desktop-Einträge tragen `sourcePath`/`sourceKind` und werden über
- *   DocumentManager.openDocument() erneut geöffnet - das navigiert bei Erfolg
- *   selbst und fügt einen bekannten Pfad nie erneut zu recents hinzu.
- * - Ein kaputter/veralteter Eintrag (fehlende Daten, oder Datei/Ordner lässt
- *   sich nicht mehr öffnen) wird aus recents entfernt statt still zu scheitern.
+ * - Web entries hold the whole project (`entry.project`).
+ * - Desktop entries hold `sourcePath`/`sourceKind` and are read again by openDocument().
+ * - If the file/folder can't be opened (e.g. drive not connected, Git conflict), a toast
+ *   shows why and the entry stays, only the user removes it (Hub).
  *
  * @param {string} projectId
  * @returns {Promise<void>}
@@ -386,21 +476,25 @@ export async function openRecentProject(projectId) {
   }
 
   try {
+    const { pathExists } = await import('@core/PlatformFiles.js');
+    if (!(await pathExists(entry.sourcePath))) {
+      eventBus.emit('toast:show', { message: t('data.project.sourceMissing', { path: entry.sourcePath }), type: 'error' });
+      return;
+    }
+
     const { openDocument } = await import('@core/DocumentManager.js');
 
     // openDocument navigates itself on success; reopening a known path never
     // re-adds it to recents.
     const result = await openDocument(entry.sourceKind || RECENT_PROJECT_SOURCE_TYPE_FILE, entry.sourcePath);
-    if (!result)
-      removeRecentProject(projectId);
-    else 
+    // null: openDocument has shown the error
+    if (result)
       result.id = projectId;
   } catch (error) {
     eventBus.emit('toast:show', {
       message: t('data.project.openFailed', { message: error.message }),
       type: 'error'
     });
-    removeRecentProject(projectId);
   }
 }
 
@@ -431,6 +525,7 @@ export function openProject(project, options = { addToRecents: true }) {
     } 
   }
 
+  session.set('previewTagFilter', null);
   session.set('openProject', projToOpen);
   eventBus.emit('navigate:docEditor');
 }
@@ -454,6 +549,7 @@ export function closeProject() {
   session.set('openProject', null);
   session.set('activeTabId', null);
   session.set('activeNodeId', null);
+  session.set('previewTagFilter', null);
   eventBus.emit('navigate:projectHub');
 }
 
@@ -575,10 +671,12 @@ export function notifyProjectChange(project, mutateFn, extension = null, { track
   const historyStep = trackChange && project === getOpenProject()
     ? prepareHistoryStep(project, extension, history)
     : null;
+  const previousNodes = trackChange ? _snapshotNodeContents(project) : null;
 
   mutateFn(project);
 
   if (trackChange) {
+    _stampChangedNodes(project, previousNodes);
     project.session.version = _nextProjectVersion();
     commitHistoryStep(project, historyStep);
   }
@@ -586,6 +684,25 @@ export function notifyProjectChange(project, mutateFn, extension = null, { track
   session.notify('openProject', { value: project, previousValue: previousProject }, (extension ? extension : ''));
   _emitUnsavedChange(project, wasUnsaved);
   return true;
+}
+
+/** @returns {Map<string, { content: string, updatedAt: number|null }>} by node id */
+function _snapshotNodeContents(project) {
+  const nodes = (project.tabs ?? []).flatMap(tab => flattenNodes(tab.nodes));
+  return new Map(nodes.map(node => [node.id, { content: node.content, updatedAt: node.updatedAt ?? null }]));
+}
+
+/** Sets updatedAt of new entries and of entries with changed content, unless the change set it itself (backup). */
+function _stampChangedNodes(project, previousNodes) {
+  const now = Date.now();
+  for (const node of (project.tabs ?? []).flatMap(tab => flattenNodes(tab.nodes))) {
+    const previous = previousNodes.get(node.id);
+    const changed = previous
+      ? previous.content !== node.content && previous.updatedAt === (node.updatedAt ?? null)
+      : !node.updatedAt;
+    if (changed)
+      node.updatedAt = now;
+  }
 }
 
 // versions are unique (not counted per project), so a state that undo brings back
@@ -640,7 +757,17 @@ export function markProjectSaved(project, version = project?.session?.version) {
  * @returns {Object}
  */
 export function cloneProject(project) {
-  return { ...structuredClone(cleanSaveProject(project)), session: createProjectSession() };
+  const session = createProjectSession();
+  // asset bytes are immutable blobs: the copy can share them
+  if (project.session?.assetData instanceof Map)
+    session.assetData = new Map(project.session.assetData);
+  if (project.session?.unsavedAssetIds instanceof Set)
+    session.unsavedAssetIds = new Set(project.session.unsavedAssetIds);
+  if (Array.isArray(project.session?.assetSources))
+    session.assetSources = [...project.session.assetSources];
+  if (project.session?.knownAssetFiles instanceof Set)
+    session.knownAssetFiles = new Set(project.session.knownAssetFiles);
+  return { ...structuredClone(cleanSaveProject(project)), session };
 }
 
 function _emitUnsavedChange(project, wasUnsaved) {
@@ -797,8 +924,8 @@ export function getAllProjectPresets() {
       description: p.description || t('data.project.userPreset'),
       builtIn: false,
       factory: () => {
-        // templates keep the project schema they were saved with
-        const projectSnapshot = migrateProject(JSON.parse(JSON.stringify(p.project)), p.projectVersion ?? 0);
+        // templates keep the project schema they were saved with (in their envelope)
+        const projectSnapshot = unwrapEntity(JSON.parse(JSON.stringify(p.project)), migrateProject, PROJECT_SCHEMA_VERSION);
 
         const newProject = {
           ...projectSnapshot,
@@ -807,7 +934,10 @@ export function getAllProjectPresets() {
           lastOpenedAt: Date.now(),
           session: createProjectSession(),
         };
-        
+
+        // the asset bytes stay with the template until the new project is saved
+        addAssetSource(newProject, { type: 'storage', prefix: getPresetAssetPrefix(p.id) });
+        markAssetsUnsaved(newProject);
         return newProject;
       }
     };
@@ -816,25 +946,34 @@ export function getAllProjectPresets() {
   return [...builtInPresets, ...userMapped];
 }
 
+/** Storage key segment of the asset bytes of a user template. */
+export function getPresetAssetPrefix(presetId) {
+  return `presetAssets:${presetId}`;
+}
+
 /**
  * Saves a copy of the project as a user template (state.projectPresets).
- * Everything is kept except ids, paths and session data (see cleanExportProject).
+ * Everything is kept except ids, paths, session data (see cleanExportProject) and the last changes.
+ * The asset bytes are stored as blobs (getPresetAssetPrefix).
  * @param {Object} project
  * @param {Object} options
  * @param {string} options.name
  * @param {string} [options.description]
- * @returns {Object} the new preset entry
+ * @returns {Promise<Object>} the new preset entry
  */
-export function createProjectPreset(project, { name, description = '' }) {
+export async function createProjectPreset(project, { name, description = '' }) {
+  const stored = JSON.parse(JSON.stringify(wrapStoredProject(cleanExportProject(project))));
+  stored.data.tabs.flatMap(tab => flattenNodes(tab.nodes)).forEach(node => delete node.updatedAt);
+
   const preset = {
     id: generateId(),
     name,
     description,
     createdAt: Date.now(),
-    projectVersion: PROJECT_SCHEMA_VERSION,
-    project: JSON.parse(JSON.stringify(cleanExportProject(project))),
+    project: stored,
   };
 
+  await copyAssetsToStorage(project, getPresetAssetPrefix(preset.id));
   state.set('projectPresets', [...(state.get('projectPresets') ?? []), preset]);
   return preset;
 }
@@ -851,6 +990,7 @@ export function renameProjectPreset(presetId, newName) {
 export function removeProjectPreset(presetId) {
   const presets = state.get('projectPresets') ?? [];
   state.set('projectPresets', presets.filter(p => p.id !== presetId));
+  storageManager.deleteBlobs(getPresetAssetPrefix(presetId));
 }
 
 // ─── Node Tree Operations ─────────────────────────────────────────────────────
@@ -1024,9 +1164,11 @@ export function removeNodeById(nodeId, nodes, project = null, tabFolderName = nu
  * @param {string} nodeId
  * @param {string} targetTabId
  * @param {string|null} [targetParentId]
+ * @param {object} [options]
+ * @param {string|null} [options.afterNodeId] - sibling (child of targetParentId) to insert after, instead of the end
  * @returns {boolean} false if the move is not possible (e.g. into itself)
  */
-export function moveNodeToTab(project, nodeId, targetTabId, targetParentId = null) {
+export function moveNodeToTab(project, nodeId, targetTabId, targetParentId = null, { afterNodeId = null } = {}) {
   const sourceTab = project?.tabs?.find(tab => getNodePath(nodeId, tab.nodes));
   const targetTab = project?.tabs?.find(tab => tab.id === targetTabId);
   if (!sourceTab || !targetTab)
@@ -1056,7 +1198,9 @@ export function moveNodeToTab(project, nodeId, targetTabId, targetParentId = nul
           };
       });
     }
-    (parent ? parent.children : targetTab.nodes).push(node);
+    const list = parent ? parent.children : targetTab.nodes;
+    const after = afterNodeId ? list.findIndex(n => n.id === afterNodeId) : -1;
+    list.splice(after === -1 ? list.length : after + 1, 0, node);
   }, 'tabs');
 
   return true;

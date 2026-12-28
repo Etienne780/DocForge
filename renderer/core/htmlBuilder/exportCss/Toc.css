@@ -12,7 +12,7 @@
 }
 
 .doc-toc .doc-toc__list .doc-toc__list {
-  padding-left: 16px;
+  padding-left: var(--sp-m);
 }
 
 .doc-toc li {
@@ -31,7 +31,7 @@
 .doc-toc__link {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--sp-xs);
   color: var(--text2);
   text-decoration: none;
   border-bottom: none;
@@ -61,36 +61,36 @@
 }
 
 .doc-toc--card .doc-toc__title {
-  padding: 6px 14px;
+  padding: var(--sp-xs) var(--sp-m);
   border-bottom: 1px solid var(--brd);
 }
 
 .doc-toc--card>.doc-toc__list,
 .doc-toc--card>.doc-toc__empty {
   display: block;
-  padding: 8px 14px;
+  padding: var(--sp-xs) var(--sp-m);
 }
 
 /* tree: no box, a thin guide line per level */
 .doc-toc--tree .doc-toc__title {
-  margin-bottom: 4px;
+  margin-bottom: var(--sp-xxs);
 }
 
 .doc-toc--tree .doc-toc__list .doc-toc__list {
-  margin-left: 4px;
-  padding-left: 12px;
+  margin-left: var(--sp-xxs);
+  padding-left: var(--sp-s);
   border-left: 1px solid var(--brd);
 }
 
 /* outline: numbered, lines above and below */
 .doc-toc--outline {
-  padding: 8px 0;
+  padding: var(--sp-xs) 0;
   border-top: 1px solid var(--brd);
   border-bottom: 1px solid var(--brd);
 }
 
 .doc-toc--outline .doc-toc__title {
-  margin-bottom: 4px;
+  margin-bottom: var(--sp-xxs);
 }
 
 .doc-toc--outline .doc-toc__list .doc-toc__list {
@@ -103,7 +103,7 @@
 
 /* leader: like a book, dotted line to an arrow */
 .doc-toc--leader .doc-toc__title {
-  margin-bottom: 4px;
+  margin-bottom: var(--sp-xxs);
 }
 
 .doc-toc--leader .doc-toc__leader {

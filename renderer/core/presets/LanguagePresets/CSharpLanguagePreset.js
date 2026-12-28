@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -545,7 +546,7 @@ export function createCSharpLanguage() {
   });
 
   // Example code
-  def.exampleCode = `using System;
+  def.examples = [createSyntaxExample('Example', `using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -631,7 +632,7 @@ namespace MyApp
         public required string Name { get; init; }
     }
 }
-`;
+`)];
   return def;
 }
 

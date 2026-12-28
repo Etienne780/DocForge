@@ -4,6 +4,8 @@ import { state } from '@core/State.js';
 import { isPlatformWeb } from '@core/Platform.js';
 import {
   addRecentProject,
+  getRecentProjectToDrop,
+  MAX_NUMBER_OF_RECENT_PROJECTS,
   getOpenProject,
   findRecentProject,
   notifyOpenProjectChange,
@@ -11,6 +13,10 @@ import {
   cloneProject,
 } from '@data/ProjectManager.js';
 import { storageManager } from '@core/storage/StorageManager.js';
+import { saveWebProjectAssets } from '@data/AssetManager.js';
+import { settings } from '@core/Settings.js';
+import { askChoice } from '@common/BaseModals.js';
+import { t } from '@core/i18n/I18n.js';
 
 /**
  * Saves the open project: to its file/folder (desktop) or its recents entry (web).
@@ -40,17 +46,82 @@ export async function saveOpenProject() {
   return ok;
 }
 
+/**
+ * Saves only some items of the open project (e.g. an edited language) on top of its last
+ * saved state, the other changes of the open project are not written. The open project
+ * stays as it is (still unsaved). Used when leaving a project with only some changes kept.
+ * @param {Object} project - the open project
+ * @param {{ list: 'themes'|'languages'|'languagesStyles', item: Object }[]} items
+ * @returns {Promise<boolean>}
+ */
+export async function saveProjectItemsOnly(project, items) {
+  if (!project)
+    return false;
+
+  const putItems = saved => items.forEach(({ list, item }) => {
+    saved[list] ??= [];
+    const index = saved[list].findIndex(entry => entry.id === item.id);
+    const copy = structuredClone(item);
+    if (index >= 0)
+      saved[list][index] = copy;
+    else
+      saved[list].push(copy);
+  });
+
+  if (isPlatformWeb()) {
+    const entry = findRecentProject(project.id);
+    if (!entry?.project)
+      return false;
+    putItems(entry.project);
+    const recentProjects = state.get('recentProjects');
+    state.notify('recentProjects', { value: recentProjects, previousValue: recentProjects }, 'project');
+    return storageManager.saveNow('recentProjects');
+  }
+
+  if (!project.sourcePath)
+    return false;
+
+  const { openDocument, saveDocument } = await import('@core/DocumentManager.js');
+  const saved = await openDocument(project.sourceKind, project.sourcePath, { openInEditor: false, addToRecents: false });
+  if (!saved)
+    return false;
+  putItems(saved);
+  return saveDocument(saved);
+}
+
 async function _saveWebProject(project) {
   const entry = findRecentProject(project.id);
   if (!entry)
     return false;
 
+  const assetsOk = await saveWebProjectAssets(project);
   entry.name = project.name;
   entry.project = cloneProject(project);
 
   const recentProjects = state.get('recentProjects');
   state.notify('recentProjects', { value: recentProjects, previousValue: recentProjects }, 'project');
-  return storageManager.saveNow('recentProjects');
+  return await storageManager.saveNow('recentProjects') && assetsOk;
+}
+
+/**
+ * Web: asks before a new project deletes the least recently opened one (project limit).
+ * Call it before saveProject() and before confirmLeaveOpenProject().
+ * @returns {Promise<boolean>} false if the user cancels
+ */
+export async function confirmProjectLimit() {
+  const dropped = isPlatformWeb() ? getRecentProjectToDrop() : null;
+  if (!dropped || settings.get('hideWebProjectLimitWarn'))
+    return true;
+
+  const choice = await askChoice({
+    title: t('common.projectLimit.title'),
+    message: t('common.projectLimit.message', { max: MAX_NUMBER_OF_RECENT_PROJECTS, name: dropped.name }),
+    choices: [
+      { id: 'cancel', label: t('common.cancel') },
+      { id: 'delete', label: t('common.projectLimit.confirm'), style: 'danger' },
+    ],
+  });
+  return choice === 'delete';
 }
 
 /**
@@ -69,6 +140,10 @@ export async function saveProject(project) {
       throw new Error('Failed to write project file');
     }
   }
+
+  // ─── Web: the asset bytes go to storage ────────────────────
+  if (isPlatformWeb() && !(await saveWebProjectAssets(project)))
+    throw new Error('Failed to store the project assets');
 
   // ─── Web & Desktop: Add to recents (saves in state) ──────────
   const projectId = addRecentProject(project);

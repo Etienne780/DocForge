@@ -7,8 +7,10 @@ import {
   findSyntaxDefinitionByName,
   getHighlightStylesForLang,
   findHighlightStyle,
+  getPreviewExampleCode,
 } from '@data/SyntaxDefinitionManager.js';
 import { debounce, normalizeLineEndings } from '@common/Common.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
 
 const BLOB_SECTION = 'syntax-definition-css';
 
@@ -151,7 +153,7 @@ export class SyntaxHighlighter {
   }
 
   /**
-   * Highlights the example code of a syntax definition (by alias) into a DOM element.
+   * Highlights the preview example (getPreviewExample) of a syntax definition (by alias) into a DOM element.
    * @param {Object} options
    * @param {HTMLElement} options.outputElement - Target element.
    * @param {string} options.alias - Syntax definition alias.
@@ -160,14 +162,15 @@ export class SyntaxHighlighter {
    */
   highlightExampleToElement({ outputElement, alias, styleId }) {
     const def = findSyntaxDefinitionByName(alias);
-    if (!def || !def.exampleCode)
+    const code = getPreviewExampleCode(def);
+    if (!def || !code)
       return () => {};
 
     return this.highlightTextToElement({
       outputElement,
       langId: def.id,
       styleId,
-      text: def.exampleCode
+      text: code
     });
   }
 
@@ -230,13 +233,14 @@ export class SyntaxHighlighter {
       return null;
 
     const def = findSyntaxDefinitionByName(alias);
-    if (!def || !def.exampleCode)
+    const code = getPreviewExampleCode(def);
+    if (!def || !code)
       return null;
 
     return this.highlightTextByDef({
       syntaxDefinition: def,
       styleId,
-      text: def.exampleCode,
+      text: code,
       onChunk
     });
   }
@@ -254,13 +258,14 @@ export class SyntaxHighlighter {
       return null;
 
     const def = findSyntaxDefinition(syntaxDefinitionId);
-    if (!def || !def.exampleCode)
+    const code = getPreviewExampleCode(def);
+    if (!def || !code)
       return null;
 
     return this.highlightTextByDef({
       syntaxDefinition: def,
       styleId,
-      text: def.exampleCode,
+      text: code,
       onChunk
     });
   }
@@ -330,7 +335,7 @@ export class SyntaxHighlighter {
    * @param {(chunk: Object) => void} options.onChunk - Callback invoked for each highlight chunk.
    * @returns {() => void} Function that cancels the highlighting job.
    */
-  highlightTextByDef({ project, syntaxDefinition, styleId, text, onChunk }) {
+  highlightTextByDef({ project, syntaxDefinition, styleId, text, annotate = false, debug = false, onChunk }) {
     const style = findHighlightStyle(project, styleId)
       ?? getHighlightStylesForLang(project, syntaxDefinition.id)[0]
       ?? null;
@@ -339,7 +344,48 @@ export class SyntaxHighlighter {
       syntaxDefinition,
       style,
       text: normalizeLineEndings(text),
+      annotate,
+      debug,
       onChunk,
+    });
+  }
+
+  /**
+   * Highlights text with a given (e.g. edited) definition into an HTML string, its CSS is
+   * registered globally like for the other calls. With `annotate` every span carries
+   * data-t (token type), data-r (rule id), data-s (state id), data-k (state stack ids,
+   * '>' separated) and data-c (custom rule of the style, only if one matched), and the result has the stats of the run (language editor preview).
+   * With `debug` the result also has the run step by step (language editor debugger, see
+   * DebugStep in SyntaxHighlightWorker.js); only then the worker records it.
+   * @param {Object} options
+   * @param {Object} options.project
+   * @param {Object} options.syntaxDefinition
+   * @param {string|null} options.styleId
+   * @param {string} options.text
+   * @param {boolean} [options.annotate]
+   * @param {boolean} [options.debug]
+   * @returns {Promise<{ html: string, stats: { ruleHits: Object<string, number>, typeCounts: Object<string, number>, symbols: Array<{ name: string, tokenType: string, scope: string, ruleId: string|null }>, tokenCount: number }|null, debug: { steps: Object[], truncated: boolean, symbols: Array<{ name: string, type: string, source: 'predefined'|'hoisted' }> }|null }>}
+   */
+  highlightDefAsHTML({ project, syntaxDefinition, styleId, text, annotate = false, debug = false }) {
+    return new Promise((resolve, reject) => {
+      const container = document.createElement('div');
+      this.highlightTextByDef({
+        project,
+        syntaxDefinition,
+        styleId,
+        text,
+        annotate,
+        debug,
+        onChunk: chunk => {
+          if (!chunk.ok) {
+            reject(new Error(chunk.error));
+            return;
+          }
+          this._onChunk(chunk, container);
+          if (chunk.done)
+            resolve({ html: container.innerHTML, stats: chunk.stats ?? null, debug: chunk.debug ?? null });
+        },
+      });
     });
   }
 
@@ -384,17 +430,25 @@ export class SyntaxHighlighter {
    */
   _registerCssGlobally(defId, styleId, css) {
     const cachKey = this._createCssCachKey(defId, styleId);
-    if (this._cssCache.has(cachKey))
+    const cached = this._cssCache.get(cachKey);
+    if (cached && cached.css === css)
       return;
 
-    const entry = blobManager.add(BLOB_SECTION, cachKey, { data: css, type: 'text/css' });
+    // the style changed (e.g. colors edited in the language editor): replace the old sheet
+    if (cached) {
+      cached.link?.remove();
+      blobManager.remove(BLOB_SECTION, cachKey);
+      this._cssCache.delete(cachKey);
+    }
+
+    const entry = blobManager.add(BLOB_SECTION, cachKey, { data: css, type: MIME_TYPE.css });
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = entry.url;
     link.dataset.syntaxDef = defId;
     document.head.appendChild(link);
 
-    this._cssCache.set(cachKey, { link, entry });
+    this._cssCache.set(cachKey, { link, entry, css });
   }
 
   /**

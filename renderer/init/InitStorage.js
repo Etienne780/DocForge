@@ -1,5 +1,8 @@
 import { state } from '@core/State.js'
+import { settings } from '@core/Settings.js'
 import { storageManager } from '@core/storage/StorageManager.js'
+import { isPlatformWeb } from '@core/Platform.js'
+import { STORAGE_CLASS } from '@core/storage/StorageAdapter.js'
 import { eventBus } from '@core/EventBus.js'
 import { saveOpenProject } from '@common/ProjectPersistence.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js'
@@ -17,19 +20,27 @@ export async function registerStorageKeys() {
     merge: null,
   });
 
+  // own file: <userData>/data/settings.json (web: docforge:settings)
+  storageManager.subscribe('settings', {
+    save: () => settings.snapshot(),
+    load: (data) => settings.load(data),
+    reset: () => settings.reset(),
+    merge: null,
+  });
+
   storageManager.subscribe('recentProjects', {
     save: () => state.recentProjectsSnapshot(),
     load: (data) => state.loadRecentProjects(data),
     reset: () => state.resetRecentProjects(),
     merge: null,
-  });
+  }, { storageClass: STORAGE_CLASS.large }); // web: holds whole projects
 
   storageManager.subscribe('projectPresets', {
     save: () => state.projectPresetsSnapshot(),
     load: (data) => state.loadProjectPresets(data),
     reset: () => state.resetProjectPresets(),
     merge: null,
-  });
+  }, { storageClass: STORAGE_CLASS.large }); // whole projects
 
   storageManager.subscribe('themePresets', {
     save: () => state.themePresetsSnapshot(),
@@ -43,7 +54,8 @@ export async function registerStorageKeys() {
   eventBus.on('save:request:openProject', () => saveOpenProject());
 
   window.addEventListener('keydown', async (e) => {
-    if (e.ctrlKey && e.key === 'r') {
+    // Ctrl+Shift+R too, on web it stays the hard reload of the browser (asks via beforeunload)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'r' && !(e.shiftKey && isPlatformWeb())) {
       e.preventDefault();
       if (!(await confirmLeaveOpenProject()))
         return;
@@ -54,4 +66,6 @@ export async function registerStorageKeys() {
   });
 
   await storageManager.loadNow();
+  // settings of the app state before 3.0.0, if there was no settings slot
+  settings.finishLoad();
 }

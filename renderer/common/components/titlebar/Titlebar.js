@@ -1,12 +1,6 @@
 import { initWindowControls } from '@ui/WindowControls.js';
-import { 
-  isPlatformMatch, 
-  isPlatformWeb, 
-  isPlatformMacOS, 
-  isDevelopment, 
-  openFolder, 
-  getUserDataPath 
-} from '@core/Platform.js';
+import { isPlatformMatch, isPlatformWeb, isPlatformMacOS, isDevelopment } from '@core/Platform.js';
+import { openFolder, getUserDataPath } from '@core/PlatformFiles.js';
 import { Component } from '@core/Component.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
@@ -18,14 +12,13 @@ import { revealOpenProject, getOpenProject } from '@data/ProjectManager.js';
 import { undoProjectChange, redoProjectChange, canUndo, canRedo, getUndoLabel, getRedoLabel } from '@data/ProjectHistory.js';
 import { openPreferences, PREFERENCE_SECTIONS } from '@common/PreferencesNav.js';
 import { setHTML } from '@common/Common.js'
-import { openMenu, closeMenu, isMenuOpenFor } from '@common/MenuManager.js';
+import { openMenu, closeMenu, isMenuOpenFor, toggleMenu } from '@common/MenuManager.js';
+import { exportProgress } from '@core/ExportProgress.js';
 import { t } from '@core/i18n/I18n.js';
+import { hasTutorial, startTutorial, resetTutorialsSeen } from '@common/tutorial/TutorialManager.js';
 
 /** Menu texts are read when the menu opens (current UI language). */
 const tr = key => () => t(`titlebar.${key}`);
-
-/** Delay after the last dark mode toggle click before the theme is applied and saved. */
-const DARK_MODE_APPLY_DELAY_MS = 300;
 
 
 // ─── File Dropdown ──────────────────────────────────────────────────────────────
@@ -43,7 +36,7 @@ export const FILE_DROP_DOWN_ITEMS = [
     name: tr('file.saveProject'),
     description: tr('file.saveProjectDescription'),
     platform: 'any',
-    views: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor'],
+    views: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor', 'languageStyleEditor'],
     shortcut: 'SaveOpenProject',
     shortcutContext: 'docEditor',
   },
@@ -78,22 +71,7 @@ export const FILE_DROP_DOWN_ITEMS = [
     shortcut: 'ExportProject',
     shortcutContext: 'docEditor',
   },
-  {
-    name: tr('file.previewExport'),
-    description: tr('file.previewExportDescription'),
-    platform: 'any',
-    views: ['docEditor'],
-    shortcut: 'PreviewExport',
-    shortcutContext: 'docEditor',
-  },
   { divider: true },
-  {
-    name: tr('file.projectSettings'),
-    description: tr('file.projectSettingsDescription'),
-    platform: 'any',
-    views: ['docEditor'],
-    action: (view) => { eventBus.emit('show:modal:projectSettings', { project: getOpenProject() }); },
-  },
   {
     name: tr('file.reveal'),
     description: tr('file.revealDescription'),
@@ -151,14 +129,37 @@ export const EDIT_DROP_DOWN_ITEMS = [
     disabled: () => !canRedo(),
     action: () => { redoProjectChange(); },
   },
+  { divider: true },
+  {
+    name: tr('edit.projectSettings'),
+    description: tr('edit.projectSettingsDescription'),
+    platform: 'any',
+    views: ['docEditor'],
+    action: (view) => { eventBus.emit('show:modal:projectSettings', { project: getOpenProject() }); },
+  },
+  {
+    name: tr('edit.assets'),
+    description: tr('edit.assetsDescription'),
+    platform: 'any',
+    views: ['docEditor'],
+    action: (view) => { eventBus.emit('show:modal:assetManager'); },
+  },
+  {
+    name: tr('edit.statistics'),
+    description: tr('edit.statisticsDescription'),
+    platform: 'any',
+    views: ['docEditor'],
+    action: (view) => { eventBus.emit('show:modal:projectStatistics'); },
+  },
 ];
 
 export const HELP_DROP_DOWN_ITEMS = [
   {
-    name: tr('help.overview'),
-    description: tr('help.overviewDescription'),
+    name: tr('help.tutorial'),
+    description: () => hasTutorial(session.get('activeView')) ? t('titlebar.help.tutorialDescription') : t('titlebar.help.tutorialNone'),
     platform: 'any',
-    action: (view) => { eventBus.emit('show:modal:overview', { view }); },
+    disabled: () => !hasTutorial(session.get('activeView')),
+    action: () => { startTutorial(session.get('activeView')); },
   },
   {
     name: tr('help.changelog'),
@@ -204,6 +205,23 @@ export const HELP_DROP_DOWN_ITEMS = [
     developmentOnly: true,
     action: (view) => { state.set('isFirstLaunch', true); },
   },
+  {
+    name: tr('help.fakeNewVersion'),
+    description: tr('help.fakeNewVersionDescription'),
+    group: 'Dev',
+    platform: 'any',
+    developmentOnly: true,
+    // only shows the info modal as with a found update, latestKnownVersion stays as it is
+    action: (view) => { eventBus.emit('show:modal:info', { latestVersion: '9.9.9' }); },
+  },
+  {
+    name: tr('help.resetTutorials'),
+    description: tr('help.resetTutorialsDescription'),
+    group: 'Dev',
+    platform: 'any',
+    developmentOnly: true,
+    action: () => { resetTutorialsSeen(); },
+  },
 ];
 
 /**
@@ -212,7 +230,6 @@ export const HELP_DROP_DOWN_ITEMS = [
  * Responsibilities:
  *   - Tab navigation (Explanation / Examples / Reference)
  *   - Global search input
- *   - Dark/light mode toggle
  *   - Theme customization modal
  *   - Save button
  *   - Autosave status indicator
@@ -224,14 +241,8 @@ export default class Titlebar extends Component {
 
     this.element('logo').innerHTML = getAppLogo();
 
-    this._updateModeIcon();
     this._setupElementEvents();
 
-    // dark mode changed elsewhere (preferences)
-    this.subscribe('state:change:isDarkMode', ({ value }) => {
-      if (this._pendingDarkMode == null)
-        this._updateModeIcon(value);
-    });
     this.subscribe('session:change:activeView', () => {
       closeMenu();
       this._updateQuickOpen();
@@ -242,6 +253,8 @@ export default class Titlebar extends Component {
     this.subscribe('save:complete:openProject', () => this._flashAutosaveIndicator());
     this.subscribe('save:complete:projectPresets', () => this._flashAutosaveIndicator());
     this.subscribe('save:complete:themePresets', () => this._flashAutosaveIndicator());
+    this.subscribe('export:progress', state => this._renderExportProgress(state));
+    this._renderExportProgress(exportProgress.getState());
   }
 
   // ─── Private ─────────────────────────────────────────────────────────────
@@ -288,6 +301,12 @@ export default class Titlebar extends Component {
     // ── quick open (Navigate:quickOpen, init/InitCommands.js) ─────────────
     this.element('quick-open').addEventListener('click', () => eventBus.emit('quickOpen:open'));
 
+    // ── background export ─────────────────────────────────────────────────
+    const exportButton = this.element('export-progress');
+    exportButton.addEventListener('click', () => toggleMenu(exportButton, () => [
+      { name: t('titlebar.exportCancel'), danger: true, action: () => exportProgress.cancel() },
+    ], 'end'));
+
     // ── brand button  ──────────────────────────────────────────────────────
     this.element('brand-button').addEventListener('click', () => {
       closeModals();
@@ -319,28 +338,6 @@ export default class Titlebar extends Component {
           openTitlebarMenu(button);
       });
     });
-
-    // ── Dark mode toggle ──────────────────────────────────────────────────────
-    // icon flips per click; theme + save are debounced so spamming doesn't flash
-    this.element('dark-mode-button').addEventListener('click', () => {
-      this._pendingDarkMode = !(this._pendingDarkMode ?? state.get('isDarkMode'));
-      this._updateModeIcon(this._pendingDarkMode);
-
-      clearTimeout(this._darkModeTimer);
-      this._darkModeTimer = setTimeout(() => this._applyPendingDarkMode(), DARK_MODE_APPLY_DELAY_MS);
-    });
-  }
-
-  _applyPendingDarkMode() {
-    const isDark = this._pendingDarkMode;
-    this._pendingDarkMode = null;
-    this._darkModeTimer = null;
-
-    if (isDark === state.get('isDarkMode'))
-      return;
-
-    state.set('isDarkMode', isDark);
-    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
   }
 
   /** Menu items for the shared menu host (see @common/MenuManager.js), built on open. */
@@ -395,6 +392,8 @@ export default class Titlebar extends Component {
         result.push(toMenuItem(entry));
       }
     }
+    if (result.at(-1)?.divider)
+      result.pop();
     return result;
   }
 
@@ -414,7 +413,7 @@ export default class Titlebar extends Component {
         if (!groupSlots.has(item.group)) {
           const slot = { __group: item.group, items: [] };
           groupSlots.set(item.group, slot);
-          result.push(slot); // placeholder an erster Stelle der Group
+          result.push(slot); // placeholder at the first position of the group
         }
         groupSlots.get(item.group).items.push(item);
       } else {
@@ -425,8 +424,23 @@ export default class Titlebar extends Component {
     return result;
   };
 
-  _updateModeIcon(isDark = state.get('isDarkMode')) {
-    this.element('mode-icon').innerHTML = this._getModeIconSVG(isDark);
+  /** Ring with the percent of the background export, click: cancel. */
+  _renderExportProgress(state) {
+    const button = this.element('export-progress');
+    button.classList.toggle('hidden', !state);
+    if (!state) {
+      if (isMenuOpenFor(button))
+        closeMenu();
+      return;
+    }
+    const ring = this.element('export-ring');
+    const length = 2 * Math.PI * Number(ring.getAttribute('r'));
+    ring.style.strokeDasharray = String(length);
+    ring.style.strokeDashoffset = String(length * (1 - state.percent / 100));
+    this.element('export-percent').textContent = `${state.percent} %`;
+    const title = t('titlebar.exportProgress', { label: state.label, percent: state.percent });
+    button.title = title;
+    button.setAttribute('aria-label', title);
   }
 
   _flashAutosaveIndicator() {
@@ -437,19 +451,5 @@ export default class Titlebar extends Component {
       indicator.textContent = '●';
       indicator.classList.remove('autosave-indicator--active');
     }, 1500);
-  }
-
-  _getModeIconSVG(isDark) {
-    if (isDark) {
-      return `<path d="M21 12.8A9 9 0 0 1 11.2 3 7 7 0 1 0 21 12.8Z" fill="currentColor"/>`;
-    }
-    return `
-      <circle cx="12" cy="12" r="5" fill="currentColor"/>
-      <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <line x1="12" y1="1"  x2="12" y2="4"/>
-        <line x1="12" y1="20" x2="12" y2="23"/>
-        <line x1="1"  y1="12" x2="4"  y2="12"/>
-        <line x1="20" y1="12" x2="23" y2="12"/>
-      </g>`;
   }
 }

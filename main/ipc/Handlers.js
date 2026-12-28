@@ -3,18 +3,19 @@ import updater from 'electron-updater';
 import fs from 'fs';
 import path from 'path';
 import { registerWatcherHandlers } from './ProjectHandler.js';
+import { registerPdfHandlers } from './PdfHandler.js';
+import { registerGitHandlers } from './GitHandler.js';
 import { registerFileOpenIpcHandlers } from '../fs/FileOpenManager.js';
 import { tempFileManager } from '../fs/TempFileManager.js';
 import { stepZoom } from '../window/SetupZoom.js';
 
 const { autoUpdater } = updater;
 
-export function registerIpcHandlers(mainWindow) {
-  if (!mainWindow) {
-    console.error('[Electron][Handlers] registerIpcHandlers: Failed to regiester ipc Handlers, main window was invalid!');
-    return;
-  }
-
+/**
+ * Once per app start, not per window (ipcMain allows one handler per channel).
+ * @param {() => BrowserWindow|null} getMainWindow
+ */
+export function registerIpcHandlers(getMainWindow) {
   ipcMain.handle('ping', () => 'pong');
 
   ipcMain.on('app:save-complete', () => {
@@ -59,10 +60,7 @@ export function registerIpcHandlers(mainWindow) {
       win.close();
   }); 
 
-  ipcMain.handle('window:isFullScreen', () => mainWindow.isFullScreen());
-
-  mainWindow.on('enter-full-screen', () => mainWindow.webContents.send('window:fullscreen-changed', true));
-  mainWindow.on('leave-full-screen', () => mainWindow.webContents.send('window:fullscreen-changed', false));
+  ipcMain.handle('window:isFullScreen', () => getMainWindow()?.isFullScreen() ?? false);
 
   // step: 1 in, -1 out, 0 reset (renderer shortcuts zoomIn / zoomOut / zoomReset) -> new factor
   ipcMain.handle('window:zoom', (event, step) => stepZoom(event.sender, step));
@@ -78,15 +76,29 @@ export function registerIpcHandlers(mainWindow) {
 
   ipcMain.handle('path:join', (event, ...segments) => path.join(...segments));
 
-  ipcMain.handle('fs:write', async (event, absolutePath, data) => {
+  ipcMain.handle('fs:write', (event, absolutePath, data) => writeFileAtomic(absolutePath, data, 'utf8'));
+
+  // data: Uint8Array
+  ipcMain.handle('fs:writeBinary', (event, absolutePath, data) => writeFileAtomic(absolutePath, Buffer.from(data)));
+
+  ipcMain.handle('fs:readBinary', async (event, absolutePath) => {
+    try {
+      const data = await fs.promises.readFile(absolutePath);
+      return { ok: true, data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength) };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
+  });
+
+  async function writeFileAtomic(absolutePath, data, encoding = undefined) {
     const tempPath = tempFileManager.createTempPath(absolutePath);
-  
+
     try {
       await fs.promises.mkdir(path.dirname(absolutePath), {
         recursive: true
       });
-    
-      await fs.promises.writeFile(tempPath, data, 'utf8');
+
+      await fs.promises.writeFile(tempPath, data, encoding);
       await fs.promises.rename(tempPath, absolutePath);
     
       tempFileManager.forget(tempPath);
@@ -106,7 +118,7 @@ export function registerIpcHandlers(mainWindow) {
         error: error.message
       };
     }
-  });
+  }
 
   ipcMain.handle('fs:read', async (event, absolutePath) => {
     try {
@@ -145,6 +157,15 @@ export function registerIpcHandlers(mainWindow) {
     const { recursive = false } = options;
     try {
       await fs.promises.rm(absolutePath, { recursive, force: true });
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('fs:rename', async (event, oldPath, newPath) => {
+    try {
+      await fs.promises.rename(oldPath, newPath);
       return { ok: true };
     } catch (error) {
       return { ok: false, error: error.message };
@@ -280,6 +301,8 @@ export function registerIpcHandlers(mainWindow) {
     }
   });
 
-  registerWatcherHandlers(mainWindow);
+  registerWatcherHandlers(getMainWindow);
+  registerPdfHandlers();
+  registerGitHandlers();
   registerFileOpenIpcHandlers();
 }

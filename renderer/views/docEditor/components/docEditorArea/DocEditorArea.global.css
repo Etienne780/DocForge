@@ -1,0 +1,575 @@
+/* DocEditorArea.global.css - unscoped: elements outside the editor area in document.body
+   (property modal of tables / code blocks, table grid, suggestions popover). */
+
+/* ── Property modal (StructureEditModal.js) ──────────────────── */
+
+.structure-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+/* groups (SettingRows.js) and titles keep a distance to the content above */
+.structure-edit .setting-group,
+.structure-edit .setting-group__title:not(:first-child) {
+  flex-shrink: 0;
+  margin-top: var(--spacing-s);
+}
+
+.structure-edit > .setting-group:first-child,
+.structure-edit__props > .setting-group:first-child,
+.dg-edit > .setting-group:first-child {
+  margin-top: 0;
+}
+
+.structure-edit__hint {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.structure-edit__check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-xs);
+  cursor: pointer;
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.structure-edit__check .checkbox-element {
+  width: 18px;
+  flex-shrink: 0;
+}
+
+/* only as wide as the option text (the global input/select rule sets width: 100%) */
+.structure-edit__select {
+  flex-shrink: 0;
+  width: auto;
+  font-size: var(--font-size-s);
+}
+
+.structure-edit__targets {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.structure-edit__target {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border: 1px solid var(--border-color);
+  border-radius: var(--spacing-xxs);
+}
+
+.structure-edit__target .form-input {
+  padding: var(--spacing-xxxs) var(--spacing-xxs);
+}
+
+.structure-edit__index {
+  width: 110px;
+  font-family: var(--font-family-mono);
+}
+
+.structure-edit__number {
+  width: 64px;
+}
+
+.structure-edit__target [data-remove-target] {
+  margin-left: auto;
+}
+
+.structure-edit__add {
+  align-self: flex-start;
+}
+
+.structure-edit .form-input.structure-edit__invalid,
+.structure-edit select.structure-edit__invalid {
+  border-color: var(--background-danger);
+}
+
+.structure-edit__subsection {
+  margin-top: var(--spacing-xs);
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+}
+
+/* table modal: the properties below the grid */
+.structure-edit__props {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.structure-edit__props > * {
+  flex-shrink: 0;
+}
+
+/* ── Table grid (TableGridEditor.js) ─────────────────────────── */
+
+/* only the table scrolls (min-width 0: the grid would otherwise grow with the table) */
+.structure-edit__grid {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  min-height: 120px;
+  max-height: 360px;
+}
+
+.table-grid__scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--spacing-xxs);
+  background: var(--background);
+}
+
+/* separate borders: collapsed borders stay in place when cells are sticky,
+   so the scrolled cells showed through them */
+.table-grid {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table-grid th,
+.table-grid td {
+  padding: var(--spacing-xxxs);
+  border-right: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+}
+
+/* control row, table header row and control column stay visible while scrolling */
+.table-grid {
+  --table-grid-controls-height: 24px;
+}
+
+.table-grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: var(--table-grid-controls-height);
+  background: var(--background-elevated);
+}
+
+.table-grid__header-row td {
+  position: sticky;
+  top: var(--table-grid-controls-height);
+  z-index: 1;
+  background: var(--background-elevated);
+  /* collapsed borders don't move with sticky cells */
+  box-shadow: inset 0 -2px 0 var(--border-color-secondary);
+}
+
+.table-grid__header-row .table-grid__row-head {
+  z-index: 2;
+}
+
+.table-grid__row-head {
+  position: sticky;
+  left: 0;
+  white-space: nowrap;
+  background: var(--background-elevated);
+}
+
+.table-grid__corner {
+  left: 0;
+  z-index: 2 !important;
+}
+
+.table-grid__col-head {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.table-grid__button {
+  min-width: var(--icon-button-size-xs);
+  height: var(--icon-button-size-xs);
+  padding: 0 var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+
+.table-grid__button svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.table-grid__button:hover {
+  color: var(--text-primary);
+  background: var(--background-raised);
+}
+
+.table-grid__button[data-grid-action$="delete"]:hover {
+  color: var(--background-danger);
+}
+
+/* drag handle of a body row / column (TableGridEditor._startDrag) */
+.table-grid__grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--icon-button-size-xs);
+  padding: 0 var(--spacing-xxs);
+  vertical-align: middle;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+
+.table-grid__grip:hover {
+  color: var(--text-primary);
+}
+
+.table-grid__grip svg {
+  width: 12px;
+  height: 12px;
+}
+
+.table-grid__grip--col svg {
+  transform: rotate(90deg);
+}
+
+.table-grid__scroll--dragging,
+.table-grid__scroll--dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.table-grid__dragging {
+  opacity: 0.5;
+}
+
+/* the gap where the dragged row / column lands */
+tr.table-grid__row--drop-before > td {
+  box-shadow: inset 0 2px 0 var(--accent-color);
+}
+
+tr.table-grid__row--drop-after > td {
+  box-shadow: inset 0 -2px 0 var(--accent-color);
+}
+
+.table-grid__col--drop-before {
+  box-shadow: inset 2px 0 0 var(--accent-color);
+}
+
+.table-grid__col--drop-after {
+  box-shadow: inset -2px 0 0 var(--accent-color);
+}
+
+/* header row: the line and its bottom border (also a shadow) */
+.table-grid__header-row td.table-grid__col--drop-before {
+  box-shadow: inset 2px 0 0 var(--accent-color), inset 0 -2px 0 var(--border-color-secondary);
+}
+
+.table-grid__header-row td.table-grid__col--drop-after {
+  box-shadow: inset -2px 0 0 var(--accent-color), inset 0 -2px 0 var(--border-color-secondary);
+}
+
+.table-grid__cell {
+  min-width: 90px;
+  height: 24px;
+  padding: 0 var(--spacing-xxs);
+  border-color: transparent;
+  background: transparent;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-s);
+}
+
+.table-grid__cell:focus {
+  border-color: var(--accent-color);
+  background: var(--input-bg);
+}
+
+.table-grid__cell--header {
+  font-weight: var(--font-weight-bold);
+}
+
+.table-grid__cell--center {
+  text-align: center;
+}
+
+.table-grid__cell--right {
+  text-align: right;
+}
+
+.table-grid__toolbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.table-grid__size {
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+/* ── Embed form (StructureEditEmbed.js) ──────────────────── */
+
+.structure-edit__unused-row--removed code {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* ── Clip editor (ClipEditor.js) ─────────────────────────── */
+
+.clip-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.clip-editor__fields {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.clip-editor__field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+.clip-editor__field .form-input {
+  width: 64px;
+}
+
+/* as big as the shown image: the rect is placed in % of it */
+.clip-editor__stage {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.clip-editor__img {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  pointer-events: none;
+}
+
+/* the area outside the clip is darkened by the shadow */
+.clip-editor__rect {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--accent-color);
+  box-shadow: 0 0 0 9999px var(--backdrop-color);
+  cursor: move;
+}
+
+.clip-editor__handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--accent-color);
+  background: var(--background);
+}
+
+.clip-editor__handle--nw { left: -5px;  top: -5px;    cursor: nwse-resize; }
+.clip-editor__handle--ne { right: -5px; top: -5px;    cursor: nesw-resize; }
+.clip-editor__handle--sw { left: -5px;  bottom: -5px; cursor: nesw-resize; }
+.clip-editor__handle--se { right: -5px; bottom: -5px; cursor: nwse-resize; }
+
+/* ── Whole text file (AssetTextModal.js) ──────────────────── */
+
+.asset-text-modal .modal__body {
+  padding: 0;
+}
+
+.asset-text-modal__frame {
+  display: block;
+  width: 100%;
+  height: 70vh;
+  border: none;
+}
+
+/* embed form: the asset of the target, button to the asset manager */
+.structure-edit__asset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-s);
+  margin-top: var(--spacing-m);
+  padding-top: var(--spacing-s);
+  border-top: 1px solid var(--border-color);
+}
+
+/* ── Diagram editor (diagramEditor/) ─────────────────────── */
+
+.dg-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.dg-edit__warning {
+  color: var(--text-warning);
+}
+
+/* stays in view while the lists scroll; the height can be dragged */
+.dg-edit__preview {
+  position: sticky;
+  top: calc(-1 * var(--spacing-m));
+  z-index: 3;
+  display: grid;
+  flex-shrink: 0;
+  height: 260px;
+  min-height: 120px;
+  resize: vertical;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--spacing-xxs);
+  background: var(--background);
+}
+
+/* the new frame lies over the old one until it is loaded */
+.dg-edit__frame {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.dg-edit__frame--loading {
+  visibility: hidden;
+}
+
+.dg-edit__lists {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.dg-edit__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+
+.dg-edit__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-xxs);
+}
+
+/* long lists scroll on their own, the parts below stay reachable */
+.dg-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.dg-list__row {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  /* no padding on the left: the grip has it, so it is wider to grab */
+  padding: var(--spacing-xxs) var(--spacing-xs) var(--spacing-xxs) 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--spacing-xxs);
+}
+
+.dg-list__row--depth-1 { margin-left: var(--spacing-l); }
+.dg-list__row--depth-2 { margin-left: calc(2 * var(--spacing-l)); }
+.dg-list__row--depth-3 { margin-left: calc(3 * var(--spacing-l)); }
+.dg-list__row--depth-4 { margin-left: calc(4 * var(--spacing-l)); }
+.dg-list__row--depth-5 { margin-left: calc(5 * var(--spacing-l)); }
+.dg-list__row--depth-6 { margin-left: calc(6 * var(--spacing-l)); }
+
+.dg-list__label {
+  flex-shrink: 0;
+  min-width: 80px;
+  padding-top: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.dg-list__field.form-input {
+  padding: var(--spacing-xxxs) var(--spacing-xxs);
+}
+
+.dg-list__field--id {
+  flex: 0 0 110px;
+  font-family: var(--font-family-mono);
+}
+
+.dg-list__field--short {
+  flex: 0 1 auto;
+  max-width: 160px;
+}
+
+input.dg-list__field--short {
+  flex: 0 0 90px;
+}
+
+.dg-list__field--grow {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* grows with its lines */
+.dg-list__area {
+  resize: none;
+  field-sizing: content;
+  min-height: 0;
+  line-height: 1.4;
+}
+
+.dg-list__buttons {
+  display: flex;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.dg-list__grip {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 24px;
+  padding-left: var(--spacing-xs);
+  color: var(--text-muted);
+  cursor: grab;
+  opacity: 0.6;
+}
+
+.dg-list__grip svg {
+  width: 12px;
+  height: 12px;
+}
+
+.dg-list__row:hover .dg-list__grip {
+  opacity: 1;
+}

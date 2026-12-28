@@ -1,11 +1,11 @@
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
-import { closeModals } from '@core/ModalBuilder.js';
+import { requestCloseModals, runModalSaveHandler } from '@core/ModalBuilder.js';
 import { toggleDeveloperTools, zoomWindow } from '@core/Platform.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { undoProjectChange, redoProjectChange } from '@data/ProjectHistory.js';
-import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { openPreferences } from '@common/PreferencesNav.js';
 import { openAppearanceManager } from '@common/AppearanceNav.js';
 import { PROJECT_VIEWS } from '@core/CommandRegistry.js';
@@ -27,10 +27,13 @@ function _isTextFieldFocused() {
   return element.tagName === 'INPUT' && TEXT_INPUT_TYPES.includes((element.type || 'text').toLowerCase());
 }
 
+/** shortcuts of the entry / tab search: one global key, only active in the views with a project */
+const QUICK_OPEN_SEARCH = ['Navigate:quickOpen', 'Navigate:quickOpenTabs', 'Navigate:quickOpenEntries'];
+
 export function registerKeyboardShortcuts() {
-  // user keys from the preferences, applied by register(); changes are saved right away
-  shortcutManager.setOverrides(state.get('shortcutOverrides'));
-  shortcutManager.onChange(overrides => state.set('shortcutOverrides', overrides));
+  // user keys from the settings (migrated when loaded), applied by register(); changes are saved right away
+  shortcutManager.setOverrides(settings.get('shortcutOverrides'));
+  shortcutManager.onChange(overrides => settings.set('shortcutOverrides', overrides));
 
     // ─── global ──────────────────────────────────────────────────────────────
   // Ctrl+shift+S - Save everything (app state and the open project)
@@ -47,7 +50,7 @@ export function registerKeyboardShortcuts() {
   shortcutManager.register('escape', () => {
     if (document.querySelector('select:open'))
       return false;
-    closeModals();
+    requestCloseModals();
   }, {
     context: 'global',
     name: 'closemodal',
@@ -98,9 +101,43 @@ export function registerKeyboardShortcuts() {
   ];
   for (const [combo, name, run] of projectHistoryShortcuts) {
     shortcutManager.register(combo, event => {
-      if (event && (_isTextFieldFocused() || document.querySelector('.modal-overlay--open')))
+      // only modals that update themselves on project changes allow it (data-history-aware)
+      if (event && (_isTextFieldFocused() || document.querySelector('.modal-overlay--open:not([data-history-aware])')))
         return false;
       run();
+    }, { context: 'global', name, description: desc(name) });
+  }
+
+  // F2 - Rename what is selected in the current view (rename:request with the shortcut context):
+  // the open entry in the doc editor, the open tab in the tab manager, the selected state / rule
+  // in the language editor. Not while a text field has the focus (the editor input is fine) or a
+  // modal is open (the tab manager itself excepted).
+  shortcutManager.register('f2', () => {
+    const element = document.activeElement;
+    if (element?.tagName === 'INPUT' && TEXT_INPUT_TYPES.includes((element.type || 'text').toLowerCase()))
+      return false;
+    const context = shortcutManager.getContext();
+    const openModals = document.querySelectorAll('.modal-overlay--open').length;
+    if (openModals > (context === 'tabManager' ? 1 : 0))
+      return false;
+    eventBus.emit('rename:request', { context });
+  }, { context: 'global', name: 'Edit:rename', description: desc('Edit:rename') });
+
+  // Ctrl+C / Ctrl+X / Ctrl+V - Copy, cut, paste what is selected in the current view
+  // (clipboard:request with the shortcut context): the open entry in the doc editor, the
+  // selected state / rule in the language editor, the focused field in the theme editor.
+  // Text fields, selected text and open modals keep the normal clipboard keys.
+  const clipboardShortcuts = [
+    ['ctrl+c', 'Edit:copy',  'copy'],
+    ['ctrl+x', 'Edit:cut',   'cut'],
+    ['ctrl+v', 'Edit:paste', 'paste'],
+  ];
+  for (const [combo, name, action] of clipboardShortcuts) {
+    shortcutManager.register(combo, event => {
+      if (event && (_isTextFieldFocused() || !document.getSelection()?.isCollapsed
+        || document.querySelector('.modal-overlay--open')))
+        return false;
+      eventBus.emit('clipboard:request', { action, context: shortcutManager.getContext() });
     }, { context: 'global', name, description: desc(name) });
   }
 
@@ -121,8 +158,12 @@ export function registerKeyboardShortcuts() {
 
   // ─── docEditor ──────────────────────────────────────────────────────────────
   // Ctrl+S - Save projects
-  shortcutManager.register('ctrl+s', () => eventBus.emit('save:request:openProject'), {
-    context: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor'],
+  // a modal with its own save (export dialog: its profile) handles it instead
+  shortcutManager.register('ctrl+s', () => {
+    if (!runModalSaveHandler())
+      eventBus.emit('save:request:openProject');
+  }, {
+    context: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor', 'languageStyleEditor'],
     name: 'SaveOpenProject',
     description: desc('SaveOpenProject'),
   });
@@ -139,13 +180,6 @@ export function registerKeyboardShortcuts() {
     context: 'docEditor',
     name: 'ExportProject',
     description: desc('ExportProject'),
-  });
-
-  // Ctrl+shift+alt+p - Preview exported HTML (like Export, Ctrl+P is quick open)
-  shortcutManager.register('ctrl+shift+alt+p',() => eventBus.emit('show:modal:exportPreview', { project: getOpenProject() }), {
-    context: 'docEditor',
-    name: 'PreviewExport',
-    description: desc('PreviewExport'),
   });
 
   // Markdown formatting in the editor input. Names are 'Format:<toolbar action>'
@@ -167,6 +201,7 @@ export function registerKeyboardShortcuts() {
     ['ctrl+shift+l', 'hr'],
     ['ctrl+shift+t', 'table'],
     ['ctrl+shift+g', 'tree'],
+    ['ctrl+shift+m', 'diagram'],
     ['ctrl+shift+d', 'section'],
     ['ctrl+alt+n', 'footnote'],
   ];
@@ -179,24 +214,38 @@ export function registerKeyboardShortcuts() {
     });
   }
 
+  // Shift+Alt+Up / Down - Move the line (or the selected lines) up / down. Only in the editor input.
+  const moveLineShortcuts = [
+    ['shift+alt+arrowup',   'Editor:moveLineUp',   'move-line-up'],
+    ['shift+alt+arrowdown', 'Editor:moveLineDown', 'move-line-down'],
+  ];
+  for (const [combo, name, action] of moveLineShortcuts) {
+    shortcutManager.register(combo, () => {
+      if (!document.activeElement?.classList.contains('editor-input'))
+        return false;
+      eventBus.emit('editor:format', { action });
+    }, { context: 'docEditor', name, description: desc(name) });
+  }
+
   // Word wrap and view mode of the doc editor. No key by default (''): they do nothing until
   // a key is set in the preferences (Hotkeys), the toolbar tooltips show it then.
   const VIEW_MODES = ['split', 'editor', 'preview'];
   const editorViewShortcuts = [
-    ['Editor:wordWrapOn',     () => state.set('docEditorWordWrapEnabled', true)],
-    ['Editor:wordWrapOff',    () => state.set('docEditorWordWrapEnabled', false)],
-    ['Editor:wordWrapToggle', () => state.set('docEditorWordWrapEnabled', !state.get('docEditorWordWrapEnabled'))],
-    ['Editor:lineNumbersOn',     () => state.set('docEditorLineNumbersEnabled', true)],
-    ['Editor:lineNumbersOff',    () => state.set('docEditorLineNumbersEnabled', false)],
-    ['Editor:lineNumbersToggle', () => state.set('docEditorLineNumbersEnabled', !state.get('docEditorLineNumbersEnabled'))],
+    ['Editor:wordWrapOn',     () => settings.set('docEditorWordWrapEnabled', true)],
+    ['Editor:wordWrapOff',    () => settings.set('docEditorWordWrapEnabled', false)],
+    ['Editor:wordWrapToggle', () => settings.set('docEditorWordWrapEnabled', !settings.get('docEditorWordWrapEnabled'))],
+    ['Editor:lineNumbersOn',     () => settings.set('docEditorLineNumbersEnabled', true)],
+    ['Editor:lineNumbersOff',    () => settings.set('docEditorLineNumbersEnabled', false)],
+    ['Editor:lineNumbersToggle', () => settings.set('docEditorLineNumbersEnabled', !settings.get('docEditorLineNumbersEnabled'))],
+    ['Editor:tagOverlayToggle', () => settings.set('docEditorTagOverlayEnabled', !settings.get('docEditorTagOverlayEnabled'))],
     // split -> editor only -> preview only -> split ...
     ['View:cycle', () => {
-      const index = VIEW_MODES.indexOf(state.get('projectEditorMode'));
-      state.set('projectEditorMode', VIEW_MODES[(index + 1) % VIEW_MODES.length]);
+      const index = VIEW_MODES.indexOf(settings.get('projectEditorMode'));
+      settings.set('projectEditorMode', VIEW_MODES[(index + 1) % VIEW_MODES.length]);
     }],
-    ['View:split',   () => state.set('projectEditorMode', 'split')],
-    ['View:editor',  () => state.set('projectEditorMode', 'editor')],
-    ['View:preview', () => state.set('projectEditorMode', 'preview')],
+    ['View:split',   () => settings.set('projectEditorMode', 'split')],
+    ['View:editor',  () => settings.set('projectEditorMode', 'editor')],
+    ['View:preview', () => settings.set('projectEditorMode', 'preview')],
   ];
   for (const [name, run] of editorViewShortcuts) {
     shortcutManager.register('', () => {
@@ -226,7 +275,7 @@ export function registerKeyboardShortcuts() {
       if (event?.defaultPrevented)
         return false;
       const inEditor = document.activeElement?.classList.contains('editor-input');
-      const inPreviewMode = state.get('projectEditorMode') === 'preview'
+      const inPreviewMode = settings.get('projectEditorMode') === 'preview'
         && !_isTextFieldFocused() && !document.querySelector('.modal-overlay--open');
       if (!inEditor && !inPreviewMode)
         return false;
@@ -251,7 +300,7 @@ export function registerKeyboardShortcuts() {
 }
 
   // ─── tabManager ──────────────────────────────────────────────────────────────
-  // Own context while the tab manager modal is open (SidebarLeft sets it, restores it on close).
+  // Own context while the tab manager modal is open (DocSidebarLeft sets it, restores it on close).
   // Only while it is the only open modal (not with the rename / delete / create dialogs on top);
   // the tab manager list holds the focus, so no text field behind it gets the keys.
   const tabManagerShortcuts = [
@@ -261,7 +310,6 @@ export function registerKeyboardShortcuts() {
     ['alt+arrowdown',  'TabManager:moveDown',  'tabManager:move', { direction: 1 }],
     ['delete',         'TabManager:delete',    'tabManager:delete', {}],
     ['backspace',      'TabManager:deleteAlt', 'tabManager:delete', {}],
-    ['f2',             'TabManager:rename',    'tabManager:rename', {}],
     ['enter',          'TabManager:done',      'tabManager:done', {}],
     ['ctrl+shift+n',   'TabManager:create',    'tabManager:create', {}],
   ];
@@ -292,6 +340,40 @@ export function registerKeyboardShortcuts() {
         return false;
       eventBus.emit(event, payload);
     }, { context: 'themeEditor', name, description: desc(name) });
+  }
+
+  // ─── languageEditor ──────────────────────────────────────────────────────────
+  // Debugger of the preview (LangPreviewArea): only while the debug mode is on, else the key is free.
+  // With the regex editor open, the same keys drive its step debugger (F5 = to the end there).
+  const languageDebugShortcuts = [
+    ['f10',       'LanguageEditor:debugStep',      'next',  'next'],
+    ['shift+f10', 'LanguageEditor:debugBack',      'back',  'back'],
+    ['f5',        'LanguageEditor:debugRunToRule', 'run',   'last'],
+    ['shift+f5',  'LanguageEditor:debugRestart',   'first', 'first'],
+  ];
+  for (const [combo, name, action, regexAction] of languageDebugShortcuts) {
+    shortcutManager.register(combo, () => {
+      if (document.querySelector('.regex-editor-overlay.modal-overlay--open')) {
+        eventBus.emit('regexEditor:debug-step', { action: regexAction });
+        return;
+      }
+      if (document.querySelector('.modal-overlay--open') || !document.querySelector('.language-editor__preview-area.is-debugging'))
+        return false;
+      eventBus.emit('languageEditor:debug-step', { action });
+    }, { context: 'languageEditor', name, description: desc(name) });
+  }
+
+  // Regex editor (@common/regexEditor): previous / next match, only while it is open
+  const regexEditorShortcuts = [
+    ['f3',       'LanguageEditor:regexNextMatch',  1],
+    ['shift+f3', 'LanguageEditor:regexPrevMatch', -1],
+  ];
+  for (const [combo, name, direction] of regexEditorShortcuts) {
+    shortcutManager.register(combo, () => {
+      if (!document.querySelector('.regex-editor-overlay.modal-overlay--open'))
+        return false;
+      eventBus.emit('regexEditor:step', { direction });
+    }, { context: 'languageEditor', name, description: desc(name) });
   }
 
   // Alt+Left / Alt+Right - Back / forward between the opened entries (not while a modal is open)
@@ -325,19 +407,23 @@ export function registerKeyboardShortcuts() {
 
   // Command bar (QuickOpen.js, created in InitCommands.js): the query prefix picks the mode,
   // '' = entries and tabs, '#' = tabs, '@' = entries, '>' = commands. The mode is not stored.
-  // The commands everywhere, the entry / tab search in the views with an open project.
+  // All global (one key for the whole app): the commands everywhere, the entry / tab search only
+  // in the views with an open project (elsewhere the key stays free).
   const quickOpenShortcuts = [
-    ['ctrl+p',       'Navigate:quickOpen',        '',  PROJECT_VIEWS],
-    ['',             'Navigate:quickOpenTabs',    '#', PROJECT_VIEWS],
-    ['',             'Navigate:quickOpenEntries', '@', PROJECT_VIEWS],
-    ['ctrl+shift+p', 'Navigate:commands',         '>', 'global'],
+    ['ctrl+p',       'Navigate:quickOpen',        ''],
+    ['',             'Navigate:quickOpenTabs',    '#'],
+    ['',             'Navigate:quickOpenEntries', '@'],
+    ['ctrl+shift+p', 'Navigate:commands',         '>'],
   ];
-  for (const [combo, name, query, context] of quickOpenShortcuts) {
+  for (const [combo, name, query] of quickOpenShortcuts) {
+    const needsProject = QUICK_OPEN_SEARCH.includes(name);
     shortcutManager.register(combo, () => {
       if (document.querySelector('.modal-overlay--open'))
         return false;
+      if (needsProject && !PROJECT_VIEWS.includes(shortcutManager.getContext()))
+        return false;
       eventBus.emit('quickOpen:open', { query });
-    }, { context, name, description: desc(name) });
+    }, { context: 'global', name, description: desc(name) });
   }
 
   // Ctrl+G - Go to line of the open entry (command bar in ':' mode, like VS Code)
@@ -365,7 +451,7 @@ export function registerKeyboardShortcuts() {
     description: desc('Edit:structure'),
   });
 
-  // Find / replace in the editor (FindWidget). Find / Replace use the last scope chosen in the dropdown,
+  // Find / replace in the editor (DocFindWidget). Find / Replace use the last scope chosen in the dropdown,
   // the others open with their scope only for this search. One shortcut per scope, so each can get its own combo.
   const findShortcuts = [
     ['ctrl+f',           'Find',              {}],

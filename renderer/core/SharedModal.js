@@ -3,11 +3,11 @@ import { buildInfoModal } from './modal/InfoModal.js';
 import { buildUpdateModal } from './modal/UpdateModal.js';
 import { buildCreateProjectModal } from './modal/CreateProjectModal.js';
 import { buildCreateTemplateModal } from './modal/CreateTemplateModal.js';
-import { buildOverviewModal } from './modal/OverviewModal.js';
 import { buildChangelogModal } from './modal/ChangelogModal.js';
-import { buildExportPreviewModal } from './modal/ExportPreviewModal.js';
 import { buildBackupManagerModal } from './modal/BackupManagerModal.js';
 import { buildProjectSettingsModal } from './modal/ProjectSettingsModal.js';
+import { buildAssetManagerModal } from './modal/AssetManagerModal.js';
+import { buildProjectStatisticsModal } from './modal/ProjectStatisticsModal.js';
 import { buildExportProjectModal } from './modal/export/ExportProjectModal.js';
 import { buildImportProjectModal } from './modal/import/ImportProjectModal.js';
 import { buildExportDocThemeModal } from './modal/export/ExportDocThemeModal.js';
@@ -16,6 +16,7 @@ import { buildExportLanguageStyleModal } from './modal/export/ExportLanguageStyl
 import { buildImportDocThemeModal } from './modal/import/ImportDocThemeModal.js';
 import { buildImportLanguageModal } from './modal/import/ImportLanguageModal.js';
 import { buildImportLanguageStyleModal } from './modal/import/ImportLanguageStyleModal.js';
+import { buildImportAssetsModal } from './modal/import/ImportAssetsModal.js';
 
 /* 
   Call following events to open a specific modal:
@@ -26,12 +27,12 @@ import { buildImportLanguageStyleModal } from './modal/import/ImportLanguageStyl
   UpdateModal | show:modal:update | {} | application-update-modal
   CreateProjectModal | show:modal:createProject | {} | application-create_project-modal
   CreateTemplateModal | show:modal:createTemplate | { project? , recentProjectId? } | application-create_template-modal
-  OverviewModal | show:modal:overview | {} | application-overview-modal
   ChangelogModal | show:modal:changelog | {} | application-changelog-modal
   BackupModal | show:modal:backupManager | {} | application-backup_manager-modal
   ProjectSettingsModal | show:modal:projectSettings | { project } | application-project_settings-modal
+  AssetManagerModal | show:modal:assetManager | { assetId?, onClose?({ leave }) } | application-asset_manager-modal
+  ProjectStatisticsModal | show:modal:projectStatistics | {} | application-project_statistics-modal
   ExportProjectModal | show:modal:exportProject | { Project: Object } | application-export_project-modal
-  ExportPreviewModal | show:modal:exportPreview | { project: Object } | application-export_preview-modal
   ImportProjectModal | show:modal:importProject | { } | application-import_project-modal
   ExportDocThemeModal | show:modal:exportDocTheme | { project, themeId } | application-export_doc_theme-modal
   ExportLanguageModal | show:modal:exportLanguage | { project, langId } | application-export_language-modal
@@ -39,6 +40,7 @@ import { buildImportLanguageStyleModal } from './modal/import/ImportLanguageStyl
   ImportDocThemeModal | show:modal:importDocTheme | { projectId?, data?, filePath? } | application-import_doc_theme-modal
   ImportLanguageModal | show:modal:importLanguage | { projectId?, data?, filePath? } | application-import_language-modal
   ImportLanguageStyleModal | show:modal:importLanguageStyle | { projectId?, langId?, data?, filePath? } | application-import_language_style-modal
+  ImportAssetsModal | show:modal:importAssets | { items, resolve } | application-import_assets-modal
 
 */
 
@@ -47,12 +49,12 @@ const _sharedModals = {
   update: null,
   createProject: null,
   createTemplate: null,
-  overview: null,
   changelog: null,
   backupManager: null,
   projectSettings: null,
+  assetManager: null,
+  projectStatistics: null,
   exportProject: null,
-  exportPreview: null,
   importProject: null,
   exportDocTheme: null,
   exportLanguage: null,
@@ -60,6 +62,7 @@ const _sharedModals = {
   importDocTheme: null,
   importLanguage: null,
   importLanguageStyle: null,
+  importAssets: null,
 };
 
 const _builders = {
@@ -67,12 +70,12 @@ const _builders = {
   update: buildUpdateModal,
   createProject: buildCreateProjectModal,
   createTemplate: buildCreateTemplateModal,
-  overview: buildOverviewModal,
   changelog: buildChangelogModal,
   backupManager: buildBackupManagerModal,
   projectSettings: buildProjectSettingsModal,
+  assetManager: buildAssetManagerModal,
+  projectStatistics: buildProjectStatisticsModal,
   exportProject: buildExportProjectModal,
-  exportPreview: buildExportPreviewModal,
   importProject: buildImportProjectModal,
   exportDocTheme: buildExportDocThemeModal,
   exportLanguage: buildExportLanguageModal,
@@ -80,6 +83,7 @@ const _builders = {
   importDocTheme: buildImportDocThemeModal,
   importLanguage: buildImportLanguageModal,
   importLanguageStyle: buildImportLanguageStyleModal,
+  importAssets: buildImportAssetsModal,
 };
 
 /** Per modal: event subscriptions and overlays (body children) made while it was built. */

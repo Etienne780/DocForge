@@ -7,8 +7,11 @@ import {
   RECENT_PROJECT_SOURCE_TYPE_FILE,
 } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
-import { isPlatformWeb, getPendingFiles, readTextFile } from '@core/Platform.js';
+import { isPlatformWeb } from '@core/Platform.js';
+import { getPendingFiles, readTextFile, readBinaryFile } from '@core/PlatformFiles.js';
 import { onModalClose } from '@core/ModalBuilder.js';
+import { getMimeTypeByFileName } from '@core/MimeTypes.js';
+import { getFileExtension } from '@core/Path.js';
 import { closeProject, getOpenProject } from '@data/ProjectManager.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
 import { t } from '@core/i18n/I18n.js';
@@ -18,8 +21,12 @@ import { t } from '@core/i18n/I18n.js';
 // "open with", see main/fs/FileOpenManager.js). Files are handled one after
 // another; each import modal has to be closed before the next file is shown.
 //
-// An incoming file: { name, path, read } - path is null on web,
-// read() resolves with the file content as string (null on failure).
+// An incoming file: { name, path, read, readBytes, isFolder? } - path is null on web,
+// read() resolves with the file content as string, readBytes() as Uint8Array (null on failure).
+// Folders (isFolder) are refused with a message.
+//
+// Other files (no DocForge file) go to the asset handler (setAssetFileHandler, the doc
+// editor while an entry is open): they become assets of the open project.
 
 const _handlers = {
   [FILE_EXTENSION_PROJECT]:          _handleProject,
@@ -32,6 +39,18 @@ const _handlers = {
 const _queue = [];
 let _ready = false;
 let _processing = false;
+
+/** @type {((files: Array<{ name: string, blob: Blob }>) => boolean)|null} */
+let _assetFileHandler = null;
+
+/**
+ * Receiver of files that are no DocForge files. It returns false if it can't
+ * take them now (they are reported as unsupported).
+ * @param {((files: Array<{ name: string, blob: Blob }>) => boolean)|null} handler - null removes it
+ */
+export function setAssetFileHandler(handler) {
+  _assetFileHandler = handler;
+}
 
 /**
  * Marks the app as ready (loader done) and handles everything queued so far,
@@ -54,16 +73,49 @@ export function importFilePaths(paths) {
     name: path.split(/[\\/]/).pop(),
     path,
     read: () => readTextFile(path),
+    readBytes: () => readBinaryFile(path),
   })));
 }
 
 /**
  * Queues incoming files, see the file shape above.
- * @param {Array<{ name: string, path: string|null, read: Function }>} files
+ * @param {Array<{ name: string, path: string|null, read: Function, readBytes: Function }>} files
  */
 export function importFiles(files) {
+  files.filter(file => file.isFolder).forEach(file =>
+    eventBus.emit('toast:show', { message: t('data.fileImport.folder', { name: file.name }), type: 'error' }));
+  files = files.filter(file => !file.isFolder);
+
+  // every other file is an asset, it needs an open entry
+  const assetFiles = files.filter(file => !isImportableFile(file.name));
+  if (assetFiles.length) {
+    if (_assetFileHandler)
+      _importAssetFiles(assetFiles);
+    else
+      _reportNeedEntry(assetFiles.length);
+    files = files.filter(file => isImportableFile(file.name));
+  }
   _queue.push(...files);
   _processQueue();
+}
+
+async function _importAssetFiles(files) {
+  const loaded = [];
+  for (const file of files) {
+    const bytes = await Promise.resolve().then(() => file.readBytes()).catch(() => null);
+    if (bytes)
+      loaded.push({ name: file.name, blob: new Blob([bytes], { type: getMimeTypeByFileName(file.name) }) });
+    else
+      eventBus.emit('toast:show', { message: t('data.fileImport.openFailed', { name: file.name, error: '-' }), type: 'error' });
+  }
+  if (!loaded.length)
+    return;
+  if (!_assetFileHandler?.(loaded))
+    _reportNeedEntry(loaded.length);
+}
+
+function _reportNeedEntry(count) {
+  eventBus.emit('toast:show', { message: t('data.fileImport.needEntry', { count }), type: 'error' });
 }
 
 /**
@@ -109,7 +161,7 @@ async function _handleFile(file) {
 async function _handleProject(file) {
   // web: there is no live file, the project gets imported as a copy
   if (isPlatformWeb()) {
-    await _showImportModal('importProject', file);
+    await _showImportModal('importProject', file, { binary: true });
     return;
   }
 
@@ -143,8 +195,8 @@ async function _handleAppTheme(file) {
   eventBus.emit('toast:show', { message: t('data.fileImport.appThemeImported', { name: theme.name }), type: 'success' });
 }
 
-async function _showImportModal(modalName, file) {
-  const data = await file.read();
+async function _showImportModal(modalName, file, { binary = false } = {}) {
+  const data = await (binary ? file.readBytes() : file.read());
   if (data == null) {
     eventBus.emit('toast:show', { message: t('data.fileImport.readFailed', { name: file.name }), type: 'error' });
     return;
@@ -171,7 +223,8 @@ function _waitForOpenModal() {
   });
 }
 
+/** '.dfproj' etc., the keys of _handlers */
 function _getExtension(fileName) {
-  const index = fileName.lastIndexOf('.');
-  return index !== -1 ? fileName.substring(index).toLowerCase() : '';
+  const extension = getFileExtension(fileName);
+  return extension ? `.${extension}` : '';
 }

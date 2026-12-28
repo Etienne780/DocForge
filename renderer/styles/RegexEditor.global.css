@@ -1,0 +1,1039 @@
+/* ============================================================
+   RegexEditor.global.css - regex editor modal (@common/regexEditor/RegexEditorModal.js)
+   ============================================================ */
+
+/* The modal never scrolls: it has a fixed height (as high as the window allows), the diagram and
+   the example share the room that is left, every list scrolls on its own. In a small window the
+   diagram shrinks first (down to its min height), then the example. */
+.regex-editor-overlay .modal {
+  height: min(900px, calc(100vh - var(--titlebar-height, 0px) - 40px));
+  max-height: none;
+}
+
+/* the editor and (when open) the glossary column next to each other */
+.regex-editor-overlay .modal__body {
+  display: flex;
+  gap: var(--spacing-m);
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* wider while the glossary is open */
+.regex-editor-overlay .modal.has-glossary {
+  width: min(1360px, calc(100vw - 40px));
+}
+
+.regex-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-s);
+  min-width: 0;
+  min-height: 0;
+}
+
+.regex-editor > * {
+  flex-shrink: 0;
+}
+
+.regex-editor > .regex-editor__example {
+  flex: 1 1 0;
+  min-height: 190px;
+}
+
+.regex-editor__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.regex-editor__label {
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+/* ─── Diagram (RegexDiagram.js) ───────────────────────────────────────────── */
+
+/* fixed viewport (the modal keeps its size): the SVG is moved and zoomed in it by a transform
+   (RegexDiagramView.js); no text selection or native drag while dragging */
+.regex-editor > .regex-editor__diagram {
+  flex: 0 1 220px;
+  min-height: 80px;
+}
+
+.regex-editor__diagram {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+  background: var(--background-elevated);
+}
+
+.regex-editor__diagram-canvas {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.regex-editor__diagram-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+/* fit / center / zoom, over the canvas top right */
+.regex-editor__diagram-tools {
+  position: absolute;
+  top: var(--spacing-xxs);
+  right: var(--spacing-xxs);
+  z-index: 1;
+  display: flex;
+  gap: var(--spacing-xxxs);
+  padding: var(--spacing-xxxs);
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+  background: var(--background-elevated);
+}
+
+.regex-editor__diagram .rx-diagram {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: none;
+  max-height: none;
+  transform-origin: 0 0;
+}
+
+.regex-editor__diagram * {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.regex-editor__placeholder {
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+.rx-diagram {
+  display: block;
+}
+
+.rx-line {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.rx-end,
+.rx-arrow {
+  fill: var(--text-muted);
+}
+
+.rx-terminal rect {
+  fill: var(--background-raised);
+  stroke: var(--border-color-secondary);
+  stroke-width: 1;
+}
+
+.rx-terminal--literal rect {
+  fill: var(--accent-bg);
+  stroke: var(--accent-color);
+}
+
+.rx-terminal--class rect,
+.rx-terminal--set rect {
+  stroke: var(--link-color);
+}
+
+.rx-terminal--anchor rect {
+  stroke: var(--text-warning);
+}
+
+.rx-terminal--backref rect {
+  stroke: var(--editor-color-anchor);
+}
+
+.rx-text,
+.rx-frame-label,
+.rx-quantifier-label {
+  font-family: var(--font-family-base);
+  font-size: 11px;
+  fill: var(--text-primary);
+}
+
+.rx-text-mono,
+.rx-frame-capture {
+  font-family: var(--font-family-mono);
+  font-size: 12px;
+  fill: var(--text-primary);
+}
+
+.rx-quantifier-label {
+  fill: var(--text-muted);
+}
+
+/* label on the top line of the frame: a stroke in the background color cuts the line */
+.rx-frame-label,
+.rx-frame-capture {
+  stroke: var(--background-elevated);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.rx-frame-label {
+  fill: var(--text-muted);
+}
+
+.rx-frame-capture {
+  fill: var(--accent-color);
+}
+
+/* hit also inside an unfilled frame: hovering a group anywhere marks it */
+.rx-frame-box {
+  fill: none;
+  stroke: var(--border-color-secondary);
+  stroke-width: 1;
+  pointer-events: visible;
+}
+
+.rx-frame--group > .rx-frame-box {
+  stroke-dasharray: 2 3;
+}
+
+.rx-frame--look > .rx-frame-box {
+  stroke: var(--link-color);
+  stroke-dasharray: 5 3;
+}
+
+.rx-frame--look.rx-frame--negate > .rx-frame-box {
+  stroke: var(--background-danger);
+}
+
+.rx-frame--color-1 > .rx-frame-box { fill: var(--regex-group-1); }
+.rx-frame--color-2 > .rx-frame-box { fill: var(--regex-group-2); }
+.rx-frame--color-3 > .rx-frame-box { fill: var(--regex-group-3); }
+.rx-frame--color-4 > .rx-frame-box { fill: var(--regex-group-4); }
+.rx-frame--color-5 > .rx-frame-box { fill: var(--regex-group-5); }
+.rx-frame--color-6 > .rx-frame-box { fill: var(--regex-group-6); }
+
+/* node under the mouse / at the caret, also marked in the pattern */
+.rx-node.is-active > rect,
+.rx-node.is-active > .rx-frame-box {
+  stroke: var(--accent-color);
+  stroke-width: 2;
+}
+
+.rx-node.is-active > .rx-line {
+  stroke: var(--accent-color);
+}
+
+/* ─── Pattern ─────────────────────────────────────────────────────────────── */
+
+.regex-editor__pattern-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+
+/* the input is transparent over a layer with the same text, in which the range of the active
+   diagram node is marked; the font is set on the wrapper and inherited, like the example */
+.regex-editor__input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: var(--spacing-xxs);
+  background: var(--background-raised);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-s);
+}
+
+.regex-editor__input-wrap .regex-editor__input {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+  font: inherit;
+}
+
+.regex-editor__mirror {
+  position: absolute;
+  inset: 0;
+  padding: var(--spacing-xs);
+  border: 1px solid transparent;
+  overflow: hidden;
+  white-space: pre;
+  color: transparent;
+  font: inherit;
+  pointer-events: none;
+}
+
+.regex-editor__source-mark {
+  border-radius: var(--spacing-xxxs);
+  background: var(--editor-color-search-active);
+}
+
+.regex-editor__delimiter,
+.regex-editor__flags {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-m);
+  color: var(--text-muted);
+}
+
+.regex-editor__flags {
+  min-width: 3ch;
+}
+
+/* at most three rows, then the list scrolls (the modal doesn't) */
+.regex-editor__issues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxxs);
+  max-height: 76px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.regex-editor__issue {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-left: 3px solid var(--text-warning);
+  border-radius: var(--spacing-xxs);
+  background: var(--background-elevated);
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.regex-editor__issue:hover {
+  background: var(--background-raised);
+}
+
+.regex-editor__issue--error {
+  border-left-color: var(--background-danger);
+}
+
+.regex-editor__issue-level {
+  flex-shrink: 0;
+  font-weight: 600;
+  color: var(--text-warning);
+}
+
+.regex-editor__issue--error .regex-editor__issue-level {
+  color: var(--background-danger);
+}
+
+.regex-editor__issue-where {
+  flex-shrink: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  font-family: var(--font-family-mono);
+}
+
+/* ─── Example ─────────────────────────────────────────────────────────────── */
+
+.regex-editor__example-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-s);
+}
+
+.regex-editor__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xxxs);
+  margin-left: auto;
+}
+
+.regex-editor__nav .icon-button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.regex-editor__count {
+  margin-right: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+/* info icon with the hint of the mode in its tooltip */
+.regex-editor__hint {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+
+.regex-editor__hint svg {
+  width: 16px;
+  height: 16px;
+}
+
+.regex-editor__hint:hover {
+  color: var(--text-primary);
+}
+
+/* example left, match list right: fill the room of the example section, both scroll on their own */
+.regex-editor__example-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--spacing-s);
+  flex: 1;
+  min-height: 0;
+}
+
+.regex-editor__code-scroll {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+  background: var(--background-elevated);
+}
+
+.regex-editor__code-scroll:focus-within {
+  border-color: var(--input-border-focus);
+}
+
+/* the font of the lines and the textarea is set here once and only inherited below: if they
+   differ by a fraction of a pixel per char, the caret drifts away from the text along the line */
+.regex-editor__code {
+  position: relative;
+  min-width: max-content;
+  min-height: 100%;
+  font-family: var(--font-family-mono);
+  font-size: var(--text-code-font-size, 13px);
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  word-spacing: normal;
+  tab-size: var(--code-tab-size, 4);
+  font-variant-ligatures: none;
+  font-kerning: none;
+  font-feature-settings: normal;
+  font-synthesis: none;
+}
+
+.regex-editor__code .regex-editor__lines,
+.regex-editor__code .regex-editor__line,
+.regex-editor__code .regex-editor__text {
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  tab-size: inherit;
+  font-variant-ligatures: inherit;
+  font-kerning: inherit;
+  font-feature-settings: inherit;
+  font-synthesis: inherit;
+}
+
+.regex-editor__lines,
+.regex-editor__text {
+  padding: var(--spacing-xs) var(--spacing-s);
+  white-space: pre;
+}
+
+.regex-editor__lines {
+  min-height: 100%;
+  color: var(--text-primary);
+}
+
+.regex-editor__line {
+  min-height: 1.5em;
+}
+
+/* line of the selected match / of the debugger start */
+.regex-editor__line.is-marked {
+  background: var(--background-surface);
+}
+
+.regex-editor__text {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text-primary);
+  z-index: 1;
+}
+
+.regex-editor__text::selection {
+  background: var(--editor-color-selection);
+  color: transparent;
+}
+
+.regex-editor__text::placeholder {
+  color: var(--text-muted);
+}
+
+.regex-editor__code-scroll.is-readonly .regex-editor__text {
+  caret-color: transparent;
+}
+
+/* matches: alternating shade, so neighbors stay apart */
+.regex-editor__mark {
+  border-radius: var(--spacing-xxxs);
+  background: var(--regex-match-bg);
+  box-shadow: inset 0 -1px 0 var(--regex-match-border);
+}
+
+.regex-editor__mark.is-odd {
+  background: var(--regex-match-bg-alt);
+}
+
+.regex-editor__mark.is-selected-match {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 0;
+}
+
+/* empty match: a bar between two chars, without width (the text must not move) */
+.regex-editor__mark--empty {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1.2em;
+  vertical-align: text-bottom;
+  background: none;
+  box-shadow: none;
+}
+
+.regex-editor__mark--empty::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: var(--regex-match-border);
+}
+
+.regex-editor__group-mark--1 { background: var(--regex-group-1); }
+.regex-editor__group-mark--2 { background: var(--regex-group-2); }
+.regex-editor__group-mark--3 { background: var(--regex-group-3); }
+.regex-editor__group-mark--4 { background: var(--regex-group-4); }
+.regex-editor__group-mark--5 { background: var(--regex-group-5); }
+.regex-editor__group-mark--6 { background: var(--regex-group-6); }
+
+/* ─── Match list ──────────────────────────────────────────────────────────── */
+
+.regex-editor__matches {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+}
+
+/* position + text in the first line, groups below */
+.regex-editor__match-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--spacing-xxxs) var(--spacing-s);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  font-size: var(--font-size-xs);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.regex-editor__match-row + .regex-editor__match-row {
+  border-top: 1px solid var(--border-color);
+}
+
+.regex-editor__match-row:hover {
+  background: var(--background-raised);
+}
+
+.regex-editor__match-row.is-selected {
+  background: var(--accent-bg);
+}
+
+.regex-editor__match-pos {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.regex-editor__match-text,
+.regex-editor__match-groups {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.regex-editor__match-row code {
+  font-family: var(--font-family-mono);
+  white-space: pre;
+}
+
+.regex-editor__match-groups {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xxs) var(--spacing-xs);
+  white-space: normal;
+}
+
+.regex-editor__match-groups:empty {
+  display: none;
+}
+
+.regex-editor__group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--spacing-xxs);
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0 var(--spacing-xxs);
+  border-radius: var(--spacing-xxxs);
+}
+
+.regex-editor__group--1 { background: var(--regex-group-1); }
+.regex-editor__group--2 { background: var(--regex-group-2); }
+.regex-editor__group--3 { background: var(--regex-group-3); }
+.regex-editor__group--4 { background: var(--regex-group-4); }
+.regex-editor__group--5 { background: var(--regex-group-5); }
+.regex-editor__group--6 { background: var(--regex-group-6); }
+
+.regex-editor__group-label {
+  color: var(--text-muted);
+}
+
+.regex-editor__undefined {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+
+.regex-editor__debug-toggle.is-active {
+  color: var(--accent-color);
+  background: var(--background-raised);
+}
+
+/* ─── Step debugger (RegexDebugBar.js) ───────────────────────────────────────── */
+
+.regex-debug {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+  background: var(--background-elevated);
+  overflow: hidden;
+}
+
+/* the buttons right in the bar, like the other tool rows of the app */
+.regex-debug__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  min-height: 40px;
+  padding: var(--spacing-xxs) var(--spacing-s);
+}
+
+.regex-debug__step-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.regex-debug__step-button:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.regex-debug__count {
+  min-width: 100px;
+  margin: 0 var(--spacing-xs);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.regex-debug__count b {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* the slider has the shared style (.range-input: track 20px with a 1px border, handle 8px) */
+.regex-debug__scrub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 120px;
+  height: 20px;
+  margin-right: var(--spacing-xs);
+}
+
+.regex-debug__slider {
+  width: 100%;
+}
+
+/* a tick per step over the track (few steps only): the handle center moves between
+   border + half the handle on both sides (1px + 4px), the ticks are centered on those points,
+   as high as the track minus 4px at the top and bottom */
+.regex-debug__ticks {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 5px;
+  right: 5px;
+  pointer-events: none;
+}
+
+.regex-debug__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--border-color-secondary);
+}
+
+.regex-debug__tick.is-current {
+  visibility: hidden;
+}
+
+.regex-debug__start {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* one line, fixed height: the modal keeps its size */
+.regex-debug__info {
+  height: 26px;
+  padding: 0 var(--spacing-s);
+  line-height: 26px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  border-top: 1px solid var(--border-color);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-primary);
+}
+
+.regex-debug__info.is-muted {
+  color: var(--text-muted);
+}
+
+.regex-debug__info.is-error {
+  color: var(--background-danger);
+}
+
+.regex-debug__info.is-success {
+  color: var(--accent-color);
+}
+
+/* example: the range from the start to the position and a cursor bar (no width, the text stays) */
+.regex-debug__range {
+  border-radius: var(--spacing-xxxs);
+  background: var(--editor-color-selection);
+}
+
+.regex-debug__cursor {
+  position: relative;
+  display: inline-block;
+  width: 0;
+  height: 1.2em;
+  vertical-align: text-bottom;
+}
+
+.regex-debug__cursor::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
+  width: 2px;
+  background: var(--text-primary);
+}
+
+.regex-debug__cursor--fail::after,
+.regex-debug__cursor--failure::after {
+  background: var(--background-danger);
+}
+
+.regex-debug__cursor--success::after {
+  background: var(--accent-color);
+}
+
+/* diagram: node of the current step */
+.rx-node.is-step > rect,
+.rx-node.is-step > .rx-frame-box {
+  stroke: var(--accent-color);
+  stroke-width: 2.5;
+}
+
+.rx-node.is-step > .rx-line {
+  stroke: var(--accent-color);
+}
+
+.rx-node.is-step--fail > rect,
+.rx-node.is-step--fail > .rx-frame-box,
+.rx-node.is-step--failure > .rx-line {
+  stroke: var(--background-danger);
+}
+
+.rx-node.is-step--success > rect,
+.rx-node.is-step--success > .rx-line {
+  stroke: var(--accent-color);
+}
+
+/* ─── Footer ──────────────────────────────────────────────────────────────── */
+
+/* hidden, but keeps its place: the modal doesn't change its size */
+.regex-editor .is-invisible,
+.regex-editor-overlay .is-invisible {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.regex-editor__apply-warning {
+  margin-right: auto;
+  font-size: var(--font-size-xs);
+  color: var(--text-warning);
+}
+
+/* ─── Glossary (RegexGlossary.js) ─────────────────────────────────────────── */
+
+.regex-editor__glossary-toggle.is-active {
+  color: var(--accent-color);
+  background: var(--background-raised);
+}
+
+.regex-glossary {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 360px;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  min-height: 0;
+  padding-left: var(--spacing-m);
+  border-left: 1px solid var(--border-color);
+}
+
+.regex-glossary__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+
+.regex-glossary__list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--spacing-xxs);
+}
+
+.regex-glossary__category + .regex-glossary__category {
+  margin-top: var(--spacing-s);
+}
+
+.regex-glossary__category-title {
+  margin: 0 0 var(--spacing-xxs);
+}
+
+.regex-glossary__summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-radius: var(--spacing-xxs);
+  list-style: none;
+  cursor: pointer;
+  font-size: var(--font-size-s);
+  color: var(--text-primary);
+}
+
+.regex-glossary__summary::-webkit-details-marker {
+  display: none;
+}
+
+.regex-glossary__summary:hover,
+.regex-glossary__entry[open] > .regex-glossary__summary {
+  background: var(--background-raised);
+}
+
+.regex-glossary__token {
+  flex-shrink: 0;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+  padding: 0 var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
+  background: var(--background-surface);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--accent-color);
+}
+
+.regex-glossary__entry-title {
+  min-width: 0;
+}
+
+.regex-glossary__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-s);
+}
+
+.regex-glossary__text,
+.regex-glossary__hl,
+.regex-glossary__note {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  line-height: var(--line-height-normal);
+}
+
+.regex-glossary__text {
+  color: var(--text-primary);
+}
+
+/* how the syntax highlighter handles it */
+.regex-glossary__hl {
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-left: 3px solid var(--link-color);
+  border-radius: var(--spacing-xxs);
+  background: var(--background-raised);
+  color: var(--text-primary);
+}
+
+.regex-glossary__hl-label {
+  font-weight: 600;
+  color: var(--link-color);
+}
+
+.regex-glossary__example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  padding: var(--spacing-xs);
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+}
+
+.regex-glossary__example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xs);
+}
+
+.regex-glossary__pattern {
+  min-width: 0;
+  overflow-x: auto;
+  white-space: pre;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--accent-color);
+}
+
+.regex-glossary__sample {
+  overflow-x: auto;
+  padding: var(--spacing-xxs) var(--spacing-xs);
+  border-radius: var(--spacing-xxs);
+  background: var(--background);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  line-height: 1.6;
+  tab-size: 4;
+  color: var(--text-primary);
+}
+
+.regex-glossary__sample-line {
+  white-space: pre;
+}
+
+.regex-glossary__note {
+  color: var(--text-muted);
+}
+
+.regex-glossary__no-match {
+  font-style: italic;
+}
+
+/* narrower windows: a narrower column */
+@media (max-width: 1100px) {
+  .regex-glossary {
+    flex-basis: 300px;
+  }
+}
+
+/* ─── Low windows ─────────────────────────────────────────────────────────── */
+
+/* tighter: no "Regex" label, smaller gaps, the diagram can shrink further */
+@media (max-height: 760px) {
+  .regex-editor {
+    gap: var(--spacing-xs);
+  }
+
+  .regex-editor__pattern > .regex-editor__label {
+    display: none;
+  }
+
+  .regex-editor__issues {
+    max-height: 50px;
+  }
+
+  .regex-editor > .regex-editor__diagram {
+    min-height: 60px;
+  }
+
+  .regex-debug__bar {
+    min-height: 34px;
+    padding-top: var(--spacing-xxxs);
+    padding-bottom: var(--spacing-xxxs);
+  }
+
+  .regex-debug__info {
+    height: 22px;
+    line-height: 22px;
+  }
+}
+
+/* the example and the debugger need the room: no diagram */
+@media (max-height: 580px) {
+  .regex-editor > .regex-editor__diagram {
+    display: none;
+  }
+
+  .regex-editor > .regex-editor__example {
+    min-height: 110px;
+  }
+}
+
+/* lower than the parts fit at their smallest: last resort, the body scrolls */
+@media (max-height: 440px) {
+  .regex-editor-overlay .modal__body {
+    overflow-y: auto;
+  }
+
+  .regex-editor > .regex-editor__example {
+    flex: none;
+    height: 180px;
+  }
+}

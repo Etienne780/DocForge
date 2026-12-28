@@ -6,16 +6,15 @@ import {
 } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { isPlatformWeb } from '@core/Platform.js';
-import { getNumberOfSegments, normalizePath, combinePath, slicePath } from '@core/Path.js';
+import { getNumberOfSegments, getPathSegment, normalizePath, combinePath, slicePath } from '@core/Path.js';
 import {
   createProject,
   getAllProjectPresets,
   openProjectInEditor,
 } from '@data/ProjectManager.js';
-import { isNameValid } from '@common/Common.js';
-import { getValidation, getValidationError } from '@common/Validations.js';
+import { validateName, getValidationMessage, VALIDATION_TYPE, VALIDATION_CODE } from '@common/Validations.js';
 import { addModalEnterAction } from '@common/BaseModals.js';
-import { saveProject } from '@common/ProjectPersistence.js';
+import { saveProject, confirmProjectLimit } from '@common/ProjectPersistence.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
 import { escapeHTML } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
@@ -46,7 +45,7 @@ export function buildCreateProjectModal() {
         <input type="text" class="form-input" id="${projectInputId}"
                autocomplete="off" placeholder="${tx('namePlaceholder')}">
 
-        <span id="${projectErrorId}" class="body-label text-error" data-error-msg>${getValidationError('PROJECT', 'NAME_MIN_LENGTH')}</span>
+        <span id="${projectErrorId}" class="body-label text-error" data-error-msg>${escapeHTML(getValidationMessage(VALIDATION_TYPE.PROJECT, VALIDATION_CODE.EMPTY))}</span>
 
         <!-- Save location – visible only on desktop -->
         <div class="form-group project-create-location desktop-only" data-section="location">
@@ -79,11 +78,9 @@ export function buildCreateProjectModal() {
 
     onPrimary: async () => {
       const value = document.getElementById(projectInputId).value.trim();
-      if (!isNameValid(value, 'PROJECT')) {
-        eventBus.emit('toast:show', {
-          message: t('projectModals.create.nameTooShort', { min: getValidation('PROJECT', 'NAME_MIN_LENGTH') }),
-          type: 'error'
-        });
+      const nameError = validateName(VALIDATION_TYPE.PROJECT, value);
+      if (nameError) {
+        eventBus.emit('toast:show', { message: nameError.message, type: 'error' });
         return;
       }
 
@@ -115,7 +112,7 @@ export function buildCreateProjectModal() {
       }
 
       // ─── Leave the open project (doc editor shortcut) ──
-      if (!(await confirmLeaveOpenProject()))
+      if (!(await confirmProjectLimit()) || !(await confirmLeaveOpenProject()))
         return;
 
       // ─── Create project ────────────────────────────────
@@ -217,6 +214,23 @@ export function buildCreateProjectModal() {
     _updatePathTooltip();
   }
 
+  /** A name changed in the save dialog becomes the project name, if it is valid. */
+  function _adoptFileName(fileName) {
+    const input = document.getElementById(projectInputId);
+    const hasExtension = fileName.toLowerCase().endsWith(FILE_EXTENSION_PROJECT);
+    const name = (hasExtension ? fileName.slice(0, -FILE_EXTENSION_PROJECT.length) : fileName).trim();
+    if (!input || !name || name === input.value.trim())
+      return;
+
+    const error = validateName(VALIDATION_TYPE.PROJECT, name);
+    if (error) {
+      eventBus.emit('toast:show', { message: t('projectModals.create.fileNameNotUsed', { message: error.message }), type: 'error' });
+      return;
+    }
+    input.value = name;
+    input.dispatchEvent(new Event('input'));
+  }
+
   function _setSavePathWithoutProjectName() {
     const pathInput = document.getElementById(projectPathId);
     const selectedPath = createProjectModal._state.selectedPath;
@@ -238,12 +252,14 @@ export function buildCreateProjectModal() {
       const pathInput = document.getElementById(projectPathId);
       const errorElement = document.getElementById(projectErrorId);
 
-      const validName = isNameValid(value, 'PROJECT');
+      const nameError = validateName(VALIDATION_TYPE.PROJECT, value);
 
       if (!errorElement || !pathInput)
         return;
 
-      if (validName) {
+      input.classList.toggle('is-invalid', !!nameError);
+      errorElement.textContent = nameError?.message ?? '';
+      if (!nameError) {
         errorElement.classList.add('invisible');
         createProjectModal._state.projectName = value;
       } else {
@@ -326,6 +342,7 @@ export function buildCreateProjectModal() {
               selectedPath = result.filePath;
 
               const sCount = getNumberOfSegments(selectedPath);
+              _adoptFileName(getPathSegment(selectedPath, sCount - 1));
               selectedPath = slicePath(selectedPath, 0, sCount - 1);
             }
           } else {
@@ -431,6 +448,7 @@ export function buildCreateProjectModal() {
     }
 
     if (input) {
+      input.classList.remove('is-invalid');
       input.focus();
       input.select();
     }

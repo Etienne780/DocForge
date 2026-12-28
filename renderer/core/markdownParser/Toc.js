@@ -1,5 +1,13 @@
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, clamp } from '@common/Common.js';
 import { FOOTNOTE_REF_HTML_REGEX } from './Footnotes.js';
+
+/** Properties of [toc], read below (see CODE_BLOCK_PROPERTIES). @type {import('./PropertyDefs.js').PropertyDef[]} */
+export const TOC_PROPERTIES = Object.freeze([
+  { name: 'depth', values: ['1', '2', '3', '4'] },
+  { name: 'title', hasValue: true },
+  { name: 'style', values: () => TOC_STYLES },
+  { name: 'numbered' },
+]);
 
 // ─── Table of contents ([toc]) ─────────────────────────────────────────────────
 
@@ -51,7 +59,7 @@ export function buildTocs(ctx) {
   ctx.html = ctx.html.replace(TOC_PLACEHOLDER_REGEX, (_, index) => {
     const props = ctx.tocs[Number(index)]?.props ?? {};
     const position = source.indexOf(`\x04TOC${index}\x04`);
-    const depth = Math.min(Math.max(parseInt(props.depth, 10) || 4, 1), 4);
+    const depth = clamp(parseInt(props.depth, 10) || 4, 1, 4);
     const items = headings.filter(h => h.offset > position && h.level <= depth);
     return buildTocHTML(items, {
       title: typeof props.title === 'string' ? props.title : null,

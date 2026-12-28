@@ -1,6 +1,7 @@
 import { buildDoneModal, openModal, onModalClose } from '@core/ModalBuilder.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { escapeHTML } from '@common/Common.js';
+import { buildSearchFieldHTML, toggleNoMatch } from '@common/SearchField.js';
 import { askChoice } from '@common/BaseModals.js';
 import { t, getStringEntry } from '@core/i18n/I18n.js';
 import { UI_LANGUAGE_IDS } from '@core/i18n/Languages.js';
@@ -11,7 +12,8 @@ import { UI_LANGUAGE_IDS } from '@core/i18n/Languages.js';
  *
  * Click a key to record the next key combination (window keydown in capture, nothing else
  * reacts; Esc or a click elsewhere cancels). A key that is already used asks whether to take
- * it from the other shortcut(s), keep both (only for other contexts) or cancel.
+ * it from the other shortcut(s), take it and give the other one a new key (jumps there and records),
+ * keep both (only for other contexts) or cancel.
  */
 
 /** Contexts in list order, label: hotkeys.contexts.<context> */
@@ -32,7 +34,7 @@ const CONTEXT_ORDER = [
  * The family of a shortcut is the part of its name before ':' (FAMILY_ALIASES joins related ones),
  * names without ':' are 'general'.
  */
-const FAMILY_ORDER = ['general', 'Edit', 'Format', 'Find', 'View', 'Navigate', 'Entry', 'Tab', 'ThemeEditor'];
+const FAMILY_ORDER = ['general', 'Edit', 'Format', 'Find', 'View', 'Navigate', 'Entry', 'Tab', 'ThemeEditor', 'LanguageEditor'];
 // TabManager: own context, its shortcuts need no sub title
 const FAMILY_ALIASES = { Replace: 'Find', FindNext: 'Find', FindPrevious: 'Find', Editor: 'View', TabManager: 'general' };
 
@@ -54,8 +56,12 @@ export function openHotkeysModal() {
     bodyHTML: `
       <div class="hotkeys">
         <div class="hotkeys__header">
-          <input class="form-input hotkeys__search" data-search-input type="text" placeholder="${escapeHTML(t('hotkeys.searchPlaceholder'))}"
-            autocomplete="off" spellcheck="false" aria-label="${escapeHTML(t('hotkeys.searchLabel'))}">
+          ${buildSearchFieldHTML({
+            placeholder: t('hotkeys.searchPlaceholder'),
+            label: t('hotkeys.searchLabel'),
+            className: 'search-wrapper--flush',
+            attributes: 'data-search-input',
+          })}
           <button type="button" class="button button--secondary" data-reset-all>${escapeHTML(t('hotkeys.resetAll'))}</button>
         </div>
         <div class="hotkeys__hint">${escapeHTML(t('hotkeys.hint'))}</div>
@@ -76,6 +82,19 @@ export function openHotkeysModal() {
   };
 
   search.addEventListener('input', () => _applySearch(list, search.value));
+
+  // after "use here and change the other one": that row, visible and recording
+  const jumpTo = ({ context, name }) => {
+    search.value = '';
+    render();
+    const id = _id({ context, name });
+    const row = [...list.querySelectorAll('[data-hotkey]')].find(element => element.dataset.hotkey === id);
+    if (!row)
+      return;
+    row.scrollIntoView({ block: 'center' });
+    row.classList.add('hotkeys__row--target');
+    _startRecording(state, row, context, name, render, jumpTo);
+  };
 
   overlay.querySelector('[data-reset-all]').addEventListener('click', async () => {
     const choice = await askChoice({
@@ -99,7 +118,7 @@ export function openHotkeysModal() {
     const [context, name] = _parseId(row.dataset.hotkey);
 
     if (event.target.closest('[data-key]')) {
-      _startRecording(state, row, context, name, render);
+      _startRecording(state, row, context, name, render, jumpTo);
     } else if (event.target.closest('[data-remove]')) {
       shortcutManager.setShortcutCombo(context, name, '');
       render();
@@ -141,10 +160,10 @@ function _render(list) {
 
     return `
       <div class="hotkeys__group" data-group>
-        <div class="hotkeys__group-title">${escapeHTML(_contextLabel(context))}</div>
+        <div class="section-title hotkeys__group-title">${escapeHTML(_contextLabel(context))}</div>
         ${[...families].map(([family, entries]) => `
           <div data-family>
-            <div class="hotkeys__family-title">${escapeHTML(_familyLabel(family))}</div>
+            <div class="section-label hotkeys__family-title">${escapeHTML(_familyLabel(family))}</div>
             ${entries.map(entry => _rowHTML(entry)).join('')}
           </div>`).join('')}
       </div>`;
@@ -272,11 +291,12 @@ function _applySearch(list, value) {
     });
     group.classList.toggle('hidden', groupVisible === 0);
   });
+  toggleNoMatch(list, !list.querySelector('[data-group]:not(.hidden)'));
 }
 
 // ─── Recording a key ─────────────────────────────────────────────────────────
 
-function _startRecording(state, row, context, name, render) {
+function _startRecording(state, row, context, name, render, jumpTo) {
   state.recording?.();
   const button = row.querySelector('[data-key]');
   button.classList.add('hotkeys__key--recording');
@@ -304,8 +324,10 @@ function _startRecording(state, row, context, name, render) {
       return; // only a modifier so far
 
     stop();
-    await _assignCombo(context, name, combo);
+    const next = await _assignCombo(context, name, combo);
     render();
+    if (next)
+      jumpTo(next);
   };
 
   const onPointerDown = event => {
@@ -320,7 +342,10 @@ function _startRecording(state, row, context, name, render) {
   state.recording = stop;
 }
 
-/** Sets the combo; if other shortcuts use it, asks whether to take it from them. */
+/**
+ * Sets the combo; if other shortcuts use it, asks whether to take it from them.
+ * @returns {Promise<Object|null>} shortcut that lost the key and gets a new one ("change other")
+ */
 async function _assignCombo(context, name, combo) {
   const conflicts = shortcutManager.findConflicts(context, combo, name);
   if (conflicts.length) {
@@ -333,13 +358,17 @@ async function _assignCombo(context, name, combo) {
       choices: [
         { id: 'cancel', label: t('common.cancel') },
         ...(canKeepBoth ? [{ id: 'both', label: t('hotkeys.keepBoth') }] : []),
+        { id: 'change', label: t('hotkeys.useHereChangeOther') },
         { id: 'move', label: t('hotkeys.useHere'), style: 'primary' },
       ],
     });
     if (choice === 'cancel')
-      return;
-    if (choice === 'move')
+      return null;
+    if (choice === 'move' || choice === 'change')
       conflicts.forEach(c => shortcutManager.setShortcutCombo(c.context, c.name, ''));
+    shortcutManager.setShortcutCombo(context, name, combo);
+    return choice === 'change' ? conflicts[0] : null;
   }
   shortcutManager.setShortcutCombo(context, name, combo);
+  return null;
 }

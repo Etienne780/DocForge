@@ -9,8 +9,8 @@
 .doc-section__title {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
+  gap: var(--sp-s);
+  padding: var(--sp-xs) var(--sp-m);
   list-style: none;
   cursor: pointer;
   user-select: none;
@@ -52,7 +52,7 @@
 }
 
 .doc-section__body {
-  padding: 12px 16px;
+  padding: var(--sp-s) var(--sp-m);
 }
 
 .doc-section__body> :first-child:not(.code-block-wrapper) {

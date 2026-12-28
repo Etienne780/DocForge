@@ -1,5 +1,5 @@
 import { strings } from './strings/index.js';
-import { isStringEntry, PLACEHOLDER_REGEX } from './I18n.js';
+import { isStringEntry, getPlaceholderNames } from './I18n.js';
 import { UI_LANGUAGE_IDS } from './Languages.js';
 
 /**
@@ -121,7 +121,8 @@ function _validateEntry(entry, key, { error, warn }) {
 
     const used = new Set();
     for (const text of texts) {
-      for (const [, name] of text.matchAll(PLACEHOLDER_REGEX))
+      // escaped placeholders (\{name}) are plain text
+      for (const name of getPlaceholderNames(text))
         used.add(name);
     }
 

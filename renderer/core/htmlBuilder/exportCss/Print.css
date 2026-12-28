@@ -1,0 +1,205 @@
+/* -- Print layout (buildPrintDocument: PDF export) ----------------------------
+   Linear document without navigation: table of contents, then every entry.
+   Page size and margins come from the page stylesheet of the document
+   (@page, --print-page-width, --print-margin-*). */
+
+html.print-doc,
+html.print-doc body {
+  height: auto;
+  overflow: visible;
+}
+
+/* the background also fills the page margins (printBackground) */
+@page {
+  background: var(--bg);
+}
+
+.print-doc .print-content {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  will-change: auto;
+}
+
+.print-doc .print-entry--break {
+  break-before: page;
+}
+
+/* entries without a page break of their own */
+.print-doc .print-entry + .print-entry:not(.print-entry--break) {
+  margin-top: var(--sp-xl);
+}
+
+/* short code blocks (marked by buildPrintDocument) stay on one page */
+.print-doc .print-keep {
+  break-inside: avoid;
+}
+
+/* language tag (in the flow, CodeBlocks.css) kept on the page of the block */
+.print-doc .code-language-tag {
+  break-after: avoid;
+}
+
+/* inline code broken over two lines: border and padding on both parts */
+.print-doc :not(pre) > code {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* nothing to open or close on paper (space kept, the rows stay aligned) */
+.print-doc .doc-tree__chevron {
+  visibility: hidden;
+}
+
+.print-doc h1,
+.print-doc h2,
+.print-doc h3,
+.print-doc h4,
+.print-doc h5,
+.print-doc h6 {
+  break-after: avoid;
+}
+
+.print-doc img,
+.print-doc .diagram__svg {
+  break-inside: avoid;
+}
+
+.print-doc .diagram__source {
+  display: none;
+}
+
+/* no scrolling on paper: the diagram shrinks to the page */
+.print-doc .diagram__min {
+  display: none;
+}
+
+/* long lines wrap instead of being cut at the page edge */
+.print-doc pre,
+.print-doc pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.print-doc .code-copy {
+  display: none;
+}
+
+/* table stripes / highlights as colors: Chromium prints the gradient layers of Tables.css as
+   images (a few hundred cells: a minute instead of seconds). Row layer on the row, column / cell layer on the cell. */
+.print-doc tr {
+  break-inside: avoid;
+  background-color: var(--tbl-hl-row, var(--tbl-stripe-row, transparent));
+}
+
+.print-doc td {
+  background-image: none !important;
+  background-color: var(--tbl-hl-cell, var(--tbl-hl-col, var(--tbl-stripe-col, transparent)));
+}
+
+/* ::: sections are printed open */
+.print-doc .doc-section::details-content {
+  content-visibility: visible;
+  height: auto;
+}
+
+/* link to another PDF of the export: the file name after the text */
+.doc-ref-file {
+  color: var(--muted);
+}
+
+/* page number after a link (filled in by the PDF printer, hidden until then, the space is kept) */
+.print-ref-page {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.print-ref-page--pending {
+  visibility: hidden;
+}
+
+/* -- Table of contents ------------------------------------------------------ */
+
+.print-toc {
+  break-after: page;
+}
+
+.print-toc__title {
+  margin-bottom: var(--sp-m);
+}
+
+.print-toc__list {
+  list-style: none;
+  padding: 0;
+}
+
+.print-toc__group {
+  margin-top: var(--sp-m);
+  font-weight: 600;
+  color: var(--heading-color);
+}
+
+.print-toc__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-xs);
+  /* every name keeps 200px, deeper rows are flat */
+  padding-left: min(var(--indent-spacing) * var(--depth, 0), 100% - 200px);
+}
+
+.print-toc__item[data-depth="0"] {
+  margin-top: var(--sp-s);
+  font-weight: 600;
+}
+
+.print-toc__item a {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: none;
+}
+
+/* folder: no page of its own */
+.print-toc__label {
+  color: var(--muted);
+}
+
+.print-toc__dots {
+  flex: 1;
+  min-width: var(--sp-m);
+  border-bottom: 1px dotted var(--brd);
+}
+
+.print-toc__page {
+  min-width: 2.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the web print has no page numbers */
+.print-toc--no-pages .print-toc__dots,
+.print-toc--no-pages .print-toc__page {
+  display: none;
+}
+
+/* -- Screen: preview in the export dialog ------------------------------------ */
+
+@media screen {
+  html.print-doc {
+    background: var(--bg);
+  }
+
+  .print-doc .print-content {
+    max-width: var(--print-page-width);
+    margin: 0 auto;
+    padding: var(--print-margin-top) var(--print-margin-right) var(--print-margin-bottom) var(--print-margin-left);
+  }
+
+  /* where a new page starts */
+  .print-doc .print-entry--break,
+  .print-doc .print-toc + .print-entry {
+    margin-top: var(--sp-xl);
+    padding-top: var(--sp-xl);
+    border-top: 1px dashed var(--brd);
+  }
+}

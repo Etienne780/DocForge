@@ -1,12 +1,20 @@
 import { PROJECT_SCHEMA_VERSION } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
+import { state } from '@core/State.js';
 import { storageManager } from '@core/storage/StorageManager.js';
+import { STORAGE_CLASS } from '@core/storage/StorageAdapter.js';
 import { isDevelopment } from '@core/Platform.js';
-import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
+import { unwrapEntity } from '@core/Envelope.js';
 import { generateId } from '@common/Common.js';
-import { getOpenProject, hasUnsavedChanges, cleanSaveProject, notifyProjectChange } from '@data/ProjectManager.js';
+import { getOpenProject, hasUnsavedChanges, cleanSaveProject, wrapStoredProject, notifyProjectChange } from '@data/ProjectManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { replaceProjectContent, notifyProjectReplaced } from '@data/ProjectHistory.js';
+import {
+  addAssetSource, generateAssetId, getAssetBlob, getProjectAssetSources, loadAssetBlobs,
+  markAssetsRemoved, markAssetsUnsaved, setAssetBlob,
+} from '@data/AssetManager.js';
+import { keepAssetBytes } from '@data/AssetEdit.js';
+import { hashBlob } from '@data/AssetImport.js';
 import { t } from '@core/i18n/I18n.js';
 
 export const BACKUP_VERSION = 2;
@@ -14,8 +22,12 @@ export const BACKUP_VERSION = 2;
 const _INTERVAL_SEC = 60 * 5;
 const _MAX_SLOTS_PER_PROJECT = 10;
 const _SECONDS_TO_MILLISECONDS = 1000;
+const _PRUNE_AFTER_DAYS = 30; // backups of projects no longer in the recents
+const _DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 const _INDEX_KEY = 'backups:index';
 const _LEGACY_KEY = 'backup'; // version 1: every backup of every project in one slot
+// backup files hold whole projects (web: IndexedDB)
+const _FILE_OPTIONS = { storageClass: STORAGE_CLASS.large };
 
 /**
  * Crash protection for the open project: while it has unsaved changes, a copy
@@ -31,13 +43,17 @@ const _LEGACY_KEY = 'backup'; // version 1: every backup of every project in one
  * @property {string} date  - ISO 8601 creation timestamp
  * @property {string} label - e.g. `"Auto-Backup"`
  * @property {{ project: object }} data - `wrapEntity('project', …)` of the project (raw project in slots migrated from version 1)
+ * @property {{ prefix: string, files: Object<string, string> }} [assets] - assetId -> key of its bytes,
+ *   storage blobs `<prefix>:<key>` (see _assetPrefix)
  */
 
 /**
  * @typedef {Object} BackupFile
  * @brief Stored under `backups:<fileId>`, one per project.
- * @property {number}       version - @see BACKUP_VERSION
- * @property {BackupSlot[]} slots   - newest first (max: _MAX_SLOTS_PER_PROJECT)
+ * @property {number}       version  - @see BACKUP_VERSION
+ * @property {BackupSlot[]} slots    - newest first (max: _MAX_SLOTS_PER_PROJECT)
+ * @property {string[]}     assetKeys - asset bytes stored for the slots (`<_assetPrefix>:<key>`), each
+ *   file once: the key is the hash of its bytes
  */
 
 /**
@@ -78,19 +94,94 @@ export function getSlotProject(slot) {
 }
 
 /**
+ * For a backup restored as a new project: its asset bytes are read from the backup, else from where
+ * the backed up project is saved. Every asset counts as unsaved.
+ * @param {Object} project
+ * @param {BackupSlot} slot
+ */
+export function addBackupAssetSources(project, slot) {
+  if (slot?.assets)
+    addAssetSource(project, { type: 'storage', prefix: slot.assets.prefix, keys: slot.assets.files });
+
+  const slotProject = getSlotProject(slot);
+  for (const source of slotProject ? getProjectAssetSources(slotProject) : [])
+    addAssetSource(project, source);
+  markAssetsUnsaved(project);
+}
+
+/** blob -> hash, blobs never change */
+const _blobHashes = new WeakMap();
+
+async function _getBlobKey(asset, blob) {
+  if (!_blobHashes.has(blob))
+    _blobHashes.set(blob, await hashBlob(blob));
+  return _blobHashes.get(blob) ?? asset.id;
+}
+
+/** Equal bytes: by hash, without one by name and size. */
+function _isSameFile(a, b) {
+  return a.hash && b.hash
+    ? a.hash === b.hash
+    : a.size === b.size && a.name.toLowerCase() === b.name.toLowerCase();
+}
+
+/**
+ * Loads the bytes of the backup's assets into the open project. An asset whose bytes changed since
+ * the backup gets a new id, so undo still finds the current ones.
+ * @returns {Promise<Object[]>} the assets to restore
+ */
+async function _loadBackupAssets(project, slot, assets) {
+  const current = [...(project.assets ?? [])];
+  const restored = [];
+  for (const asset of assets) {
+    const key = slot.assets?.files?.[asset.id];
+    const own = current.find(item => item.id === asset.id);
+    const ownBlob = own ? await getAssetBlob(project, own) : null;
+    if (ownBlob && (!key || key === await _getBlobKey(own, ownBlob))) {
+      // folder: the file has the other name
+      if (own.name !== asset.name)
+        markAssetsUnsaved(project, [asset.id]);
+      restored.push(asset);
+      continue;
+    }
+
+    let blob = key ? await storageManager.loadBlob(`${slot.assets.prefix}:${key}`) : null;
+    if (!blob) {
+      const same = current.find(item => _isSameFile(item, asset));
+      blob = same ? await getAssetBlob(project, same) : null;
+    }
+    const id = blob && ownBlob ? generateAssetId() : asset.id;
+    if (blob)
+      setAssetBlob(project, id, new Blob([blob], { type: asset.mime }));
+    restored.push({ ...asset, id });
+  }
+
+  // undo after a save writes them again
+  const restoredIds = new Set(restored.map(asset => asset.id));
+  const dropped = current.filter(asset => !restoredIds.has(asset.id));
+  await keepAssetBytes(project, dropped);
+  markAssetsRemoved(project, dropped.map(asset => asset.id));
+  return restored;
+}
+
+/**
  * Replaces the content of the open project with a backup, in place (id, location
  * and session stay). The result counts as unsaved until the user saves it and is
  * one undo step ("Restore backup").
  * @param {BackupSlot} slot
- * @returns {boolean}
+ * @returns {Promise<boolean>}
  */
-export function restoreBackupIntoOpenProject(slot) {
+export async function restoreBackupIntoOpenProject(slot) {
   const project = getOpenProject();
   const backupProject = getSlotProject(slot);
   if (!project || !backupProject)
     return false;
 
-  notifyProjectChange(project, p => replaceProjectContent(p, cleanSaveProject(backupProject)), null, {
+  const assets = await _loadBackupAssets(project, slot, backupProject.assets ?? []);
+  if (getOpenProject() !== project)
+    return false;
+
+  notifyProjectChange(project, p => replaceProjectContent(p, cleanSaveProject({ ...backupProject, assets })), null, {
     history: { label: t('data.history.restoreBackup') },
   });
   notifyProjectReplaced(project);
@@ -118,6 +209,7 @@ class BackupManager {
 
     await this._loadIndex();
     await this._migrateLegacyBackup();
+    await this._pruneOrphans();
 
     this._timer = setInterval(() => this.backupOpenProject(), intervalSec * _SECONDS_TO_MILLISECONDS);
 
@@ -179,18 +271,35 @@ class BackupManager {
       return false;
 
     file.slots = slots;
-    if (slots.length > 0) {
-      const ok = await storageManager.saveOnce(this._fileKey(fileId), file);
-      eventBus.emit('backupManager:change');
-      return ok;
-    }
+    if (slots.length === 0)
+      return this.removeProject(fileId);
 
-    this._index.projects = this._index.projects.filter(e => e.fileId !== fileId);
-    this._files.delete(fileId);
-    await storageManager.clearOnce(this._fileKey(fileId));
+    await this._pruneAssets(fileId, file);
+    const ok = await storageManager.saveOnce(this._fileKey(fileId), file, _FILE_OPTIONS);
+    eventBus.emit('backupManager:change');
+    return ok;
+  }
+
+  /**
+   * Removes all backups of a project and its index entry.
+   * @param {string} fileId
+   * @returns {Promise<boolean>}
+   */
+  async removeProject(fileId) {
+    await this._removeFile(fileId);
     const ok = await this._saveIndex();
     eventBus.emit('backupManager:change');
     return ok;
+  }
+
+  /**
+   * Removes all backups of a project or recents entry (matched by getBackupProjectKey()).
+   * @param {Object} project
+   * @returns {Promise<boolean>} true if there were none or they were removed
+   */
+  async removeBackupsOf(project) {
+    const entry = this._findEntry(getBackupProjectKey(project));
+    return entry ? this.removeProject(entry.fileId) : true;
   }
 
   /**
@@ -228,6 +337,67 @@ class BackupManager {
     return `backups:${fileId}`;
   }
 
+  /** Storage key segment of the asset bytes of a backup file. */
+  _assetPrefix(fileId) {
+    return `backupAssets:${fileId}`;
+  }
+
+  /**
+   * Stores the bytes of the assets that the file doesn't have yet.
+   * @returns {Promise<{ prefix: string, files: Object<string, string> }|null>} the slot's `assets`, null without assets
+   */
+  async _storeAssets(fileId, file, project, assets) {
+    if (!assets.length)
+      return null;
+
+    const prefix = this._assetPrefix(fileId);
+    const stored = new Set(file.assetKeys);
+    const files = {};
+    for (const { asset, blob } of await loadAssetBlobs(project, assets)) {
+      const key = await _getBlobKey(asset, blob);
+      if (!stored.has(key) && !(await storageManager.saveBlob(`${prefix}:${key}`, blob)))
+        continue;
+      stored.add(key);
+      files[asset.id] = key;
+    }
+    file.assetKeys = [...stored];
+    return { prefix, files };
+  }
+
+  /** Removes the stored asset bytes no slot of the file uses anymore. */
+  async _pruneAssets(fileId, file) {
+    const used = new Set(file.slots.flatMap(slot => Object.values(slot.assets?.files ?? {})));
+    const prefix = this._assetPrefix(fileId);
+    for (const key of file.assetKeys.filter(key => !used.has(key)))
+      await storageManager.deleteBlob(`${prefix}:${key}`);
+    file.assetKeys = file.assetKeys.filter(key => used.has(key));
+  }
+
+  /** Deletes the file and its asset bytes; the index is saved by the caller. */
+  async _removeFile(fileId) {
+    this._index.projects = this._index.projects.filter(e => e.fileId !== fileId);
+    this._files.delete(fileId);
+    await storageManager.clearOnce(this._fileKey(fileId), _FILE_OPTIONS);
+    await storageManager.deleteBlobs(this._assetPrefix(fileId));
+  }
+
+  /**
+   * Removes the backups of projects that are no longer in the recents (dropped because of the limit)
+   * once their newest backup is older than _PRUNE_AFTER_DAYS.
+   */
+  async _pruneOrphans() {
+    const recents = state.get('recentProjects');
+    const kept = new Set((Array.isArray(recents) ? recents : []).map(getBackupProjectKey));
+    const cutoff = new Date(Date.now() - _PRUNE_AFTER_DAYS * _DAY_MILLISECONDS).toISOString();
+    const old = this._index.projects.filter(e => !kept.has(e.projectKey) && e.lastBackupAt < cutoff);
+    if (!old.length)
+      return;
+
+    for (const entry of old)
+      await this._removeFile(entry.fileId);
+    await this._saveIndex();
+  }
+
   _findEntry(projectKey) {
     return this._index.projects.find(e => e.projectKey === projectKey) ?? null;
   }
@@ -253,20 +423,25 @@ class BackupManager {
     const entry = this._getOrCreateEntry(project);
     const file = await this._loadFile(entry.fileId);
 
+    const content = structuredClone(cleanSaveProject(project));
     /** @type {BackupSlot} */
     const slot = {
       id:    'backup_' + generateId(),
       date:  new Date().toISOString(),
       label: 'Auto-Backup',
-      data:  { project: wrapEntity('project', PROJECT_SCHEMA_VERSION, structuredClone(cleanSaveProject(project))) },
+      data:  { project: wrapStoredProject(content) },
     };
+    const assets = await this._storeAssets(entry.fileId, file, project, content.assets ?? []);
+    if (assets)
+      slot.assets = assets;
 
     file.slots = [slot, ...file.slots].slice(0, _MAX_SLOTS_PER_PROJECT);
+    await this._pruneAssets(entry.fileId, file);
     entry.projectName = project.name;
     entry.sourcePath = project.sourcePath ?? null;
     entry.lastBackupAt = slot.date;
 
-    const ok = await storageManager.saveOnce(this._fileKey(entry.fileId), file) && await this._saveIndex();
+    const ok = await storageManager.saveOnce(this._fileKey(entry.fileId), file, _FILE_OPTIONS) && await this._saveIndex();
 
     if (isDevelopment())
       eventBus.emit('toast:show', { message: `(dev): created backup of '${project.name}'`, type: 'info' });
@@ -278,10 +453,11 @@ class BackupManager {
   /** @returns {Promise<BackupFile>} */
   async _loadFile(fileId) {
     if (!this._files.has(fileId)) {
-      const data = await storageManager.loadOnce(this._fileKey(fileId));
+      const data = await storageManager.loadOnce(this._fileKey(fileId), _FILE_OPTIONS);
       this._files.set(fileId, {
         version: BACKUP_VERSION,
         slots: Array.isArray(data?.slots) ? data.slots : [],
+        assetKeys: Array.isArray(data?.assetKeys) ? data.assetKeys : [],
       });
     }
     return this._files.get(fileId);
@@ -303,7 +479,7 @@ class BackupManager {
    * trigger a recovery prompt.
    */
   async _migrateLegacyBackup() {
-    const legacy = await storageManager.loadOnce(_LEGACY_KEY);
+    const legacy = await storageManager.loadOnce(_LEGACY_KEY, _FILE_OPTIONS);
     if (!Array.isArray(legacy?.slots))
       return;
 
@@ -327,11 +503,11 @@ class BackupManager {
 
     let ok = true;
     for (const fileId of touched)
-      ok = await storageManager.saveOnce(this._fileKey(fileId), this._files.get(fileId)) && ok;
+      ok = await storageManager.saveOnce(this._fileKey(fileId), this._files.get(fileId), _FILE_OPTIONS) && ok;
     ok = await this._saveIndex() && ok;
 
     if (ok)
-      await storageManager.clearOnce(_LEGACY_KEY);
+      await storageManager.clearOnce(_LEGACY_KEY, _FILE_OPTIONS);
     else
       console.warn('[BackupManager] failed to migrate the old backups, keeping them.');
   }

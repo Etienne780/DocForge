@@ -19,6 +19,9 @@ const __dirname = path.dirname(__filename);
 
 let mainWindow = null;
 
+const getMainWindow = () => mainWindow;
+
+/** macOS: the app keeps running without a window, so this can run several times. */
 async function createWindow() {
   const isMac = process.platform === 'darwin';
   const isDev = !app.isPackaged && process.env.NODE_ENV !== 'production';
@@ -44,11 +47,17 @@ async function createWindow() {
     }
   });
 
-  setupWindowState(mainWindow);
-  setupAutoUpdater();
-  setupLinkOpen(mainWindow);
+  const win = mainWindow;
+  win.on('closed', () => {
+    if (mainWindow === win)
+      mainWindow = null;
+  });
+  win.on('enter-full-screen', () => win.webContents.send('window:fullscreen-changed', true));
+  win.on('leave-full-screen', () => win.webContents.send('window:fullscreen-changed', false));
 
-  registerIpcHandlers(mainWindow);
+  tempFileManager.start(); // stopped when the window closes
+  setupWindowState(win);
+  setupLinkOpen(win);
 
   if (isDev) {
     await mainWindow.loadURL('http://localhost:5173');
@@ -61,7 +70,10 @@ async function createWindow() {
 
 // Must be registered before whenReady, otherwise early mac open-file
 // events on cold start (double-clicking a file) would be lost.
-registerMacOpenFileHandler(() => mainWindow);
+registerMacOpenFileHandler(getMainWindow, () => {
+  if (app.isReady())
+    createWindow();
+});
 collectStartupFiles(); // Windows/Linux: file argument on the very first launch
 
 const gotLock = app.requestSingleInstanceLock();
@@ -74,14 +86,15 @@ if (!gotLock) {
 }
 
 app.whenReady().then(() => {
-  tempFileManager.start();
   setupAppMenu();
+  setupAutoUpdater();
+  registerIpcHandlers(getMainWindow);
   createWindow();
 
+  // macOS: click on the dock icon
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
+    if (!mainWindow)
       createWindow();
-    }
   });
 });
 

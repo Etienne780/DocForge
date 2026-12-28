@@ -220,3 +220,27 @@ function _findFirstPageId(navItems) {
   }
   return null;
 }
+
+// ─── Last change ──────────────────────────────────────────────────────────────
+
+/**
+ * node.updatedAt from any stored form (ms or ISO string).
+ * @param {*} value
+ * @returns {number|null} null: unknown
+ */
+export function normalizeNodeUpdatedAt(value) {
+  if (value == null || value === '')
+    return null;
+  const time = typeof value === 'number' ? value : Date.parse(value);
+  return Number.isFinite(time) && time > 0 ? time : null;
+}
+
+/**
+ * Drops updatedAt while it is unknown, for saving.
+ * @param {Object} node
+ * @returns {Object}
+ */
+export function stripUnknownNodeUpdatedAt(node) {
+  const { updatedAt, ...rest } = node;
+  return updatedAt ? node : rest;
+}

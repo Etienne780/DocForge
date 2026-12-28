@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -314,7 +315,7 @@ export function createBatchLanguage() {
   });
 
   // ── Example code ──────────────────────────────────────────────────────────
-  def.exampleCode = `@echo off
+  def.examples = [createSyntaxExample('Example', `@echo off
 :: This is a comment
 REM Another comment
 
@@ -358,7 +359,7 @@ set "SCRIPT_DIR=%~dp0"
 echo Prefix: %MY_VAR:~0,3% Replaced: %MY_VAR:l=L%
 if /i "%~1"=="/?" goto :usage
 mkdir "%TEMP%\\build" 2>nul || echo Could not create folder ^& exit /b 1
-`;
+`)];
   return def;
 }
 

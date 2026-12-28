@@ -1,6 +1,7 @@
 import { eventBus } from '@core/EventBus.js';
 import { strings } from './strings/index.js';
 import { UI_LANGUAGE_IDS, FALLBACK_UI_LANGUAGE, UI_LANGUAGE_AUTO } from './Languages.js';
+import { escapeHTML } from '@common/StringUtils.js';
 
 /**
  * Texts of the app UI.
@@ -18,6 +19,9 @@ import { UI_LANGUAGE_IDS, FALLBACK_UI_LANGUAGE, UI_LANGUAGE_AUTO } from './Langu
  *     de: '{name} wurde geöffnet'
  *   },
  *
+ *   A backslash before { escapes it: '\\p\\{L}' is the text \p{L} (no placeholder), '\\\\{name}'
+ *   a backslash and the value of name (see PLACEHOLDER_REGEX).
+ *
  *   count: {
  *     vars: ['count'],
  *     plural: 'count',                // the var that picks the form (Intl.PluralRules)
@@ -31,8 +35,27 @@ import { UI_LANGUAGE_IDS, FALLBACK_UI_LANGUAGE, UI_LANGUAGE_AUTO } from './Langu
  * worker loads (no State, Platform or Common here).
  */
 
-/** Matches {name} placeholders. */
-export const PLACEHOLDER_REGEX = /\{([A-Za-z_$][\w$]*)\}/g;
+/**
+ * Matches {name} placeholders with the backslashes right before them (group 1), name in group 2.
+ * Escape: an odd number of backslashes before { makes {name} plain text ('\\{L}' -> {L}); of
+ * the backslashes half are kept ('\\\\{p}' -> a backslash and the value of p). Backslashes
+ * anywhere else stay as they are.
+ */
+export const PLACEHOLDER_REGEX = /(\\*)\{([A-Za-z_$][\w$]*)\}/g;
+
+/**
+ * Names of the real (not escaped) placeholders of a text.
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function getPlaceholderNames(text) {
+  const names = [];
+  for (const [, slashes, name] of text.matchAll(PLACEHOLDER_REGEX)) {
+    if (slashes.length % 2 === 0)
+      names.push(name);
+  }
+  return names;
+}
 
 let _language = FALLBACK_UI_LANGUAGE;
 const _pluralRules = new Map();
@@ -48,7 +71,7 @@ export function isStringEntry(value) {
 }
 
 /**
- * Language that is used for a value of state.uiLanguage.
+ * Language that is used for a value of settings.uiLanguage.
  * @param {string} setting - 'auto' or a language id
  * @returns {string} language id
  */
@@ -70,14 +93,14 @@ export function resolveUiLanguage(setting) {
 }
 
 /**
- * Sets the language from state.uiLanguage and follows its changes.
- * Call once after the state is loaded. A change emits 'i18n:change' { language }.
- * @param {{ get: (key: string) => * }} state - @core/State.js (passed in, see the imports above)
+ * Sets the language from settings.uiLanguage and follows its changes.
+ * Call once after the settings are loaded. A change emits 'i18n:change' { language }.
+ * @param {{ get: (key: string) => * }} settings - @core/Settings.js (passed in, see the imports above)
  */
-export function initI18n(state) {
-  _setLanguage(resolveUiLanguage(state.get('uiLanguage')));
+export function initI18n(settings) {
+  _setLanguage(resolveUiLanguage(settings.get('uiLanguage')));
 
-  eventBus.on('state:change:uiLanguage', ({ value }) => {
+  eventBus.on('settings:change:uiLanguage', ({ value }) => {
     const language = resolveUiLanguage(value);
     if (language === _language)
       return;
@@ -98,7 +121,7 @@ export function getUiLanguage() {
 }
 
 /**
- * Entry of a key ('preferences.settings.isDarkMode.label'), null if there is none.
+ * Entry of a key ('preferences.settings.colorMode.label'), null if there is none.
  * @param {string} key
  */
 export function getStringEntry(key) {
@@ -143,12 +166,16 @@ export function t(key, vars = {}) {
     return key;
   }
 
-  return text.replace(PLACEHOLDER_REGEX, (match, name) => {
+  return text.replace(PLACEHOLDER_REGEX, (match, slashes, name) => {
+    // escape (see PLACEHOLDER_REGEX): half of the backslashes stay, an odd count keeps {name} as text
+    const kept = slashes.slice(0, Math.floor(slashes.length / 2));
+    if (slashes.length % 2 === 1)
+      return `${kept}{${name}}`;
     if (vars[name] === undefined || vars[name] === null) {
       _devWarn(`var:${key}:${name}`, `[i18n] ${key}: no value for {${name}}`);
-      return match;
+      return `${kept}{${name}}`;
     }
-    return String(vars[name]);
+    return kept + String(vars[name]);
   });
 }
 
@@ -159,17 +186,7 @@ export function t(key, vars = {}) {
  * @returns {string}
  */
 export function translateTemplate(html) {
-  return String(html).replace(/\{\{t:([^}]+)\}\}/g, (_, key) => _escapeHTML(t(key.trim())));
-}
-
-/** Same as escapeHTML() of @common/Common.js (not imported, see the imports above). */
-function _escapeHTML(text) {
-  return String(text)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+  return String(html).replace(/\{\{t:([^}]+)\}\}/g, (_, key) => escapeHTML(t(key.trim())));
 }
 
 function _getPluralRules(language) {

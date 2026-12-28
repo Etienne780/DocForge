@@ -1,18 +1,53 @@
-import { PROJECT_SCHEMA_VERSION } from '@core/AppMeta.js';
+import {
+  PROJECT_SCHEMA_VERSION,
+  PROJECT_TABS_DIR,
+  THEME_SCHEMA_VERSION,
+  SYNTAX_DEFINITION_SCHEMA_VERSION,
+  LANGUAGE_STYLE_SCHEMA_VERSION,
+  EXPORT_PROFILE_SCHEMA_VERSION,
+} from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
-import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
-import { isPlatformWeb, watcherAPI } from '@core/Platform.js';
+import { session } from '@core/SessionState.js';
+import {
+  wrapEntity,
+  unwrapEntity,
+  isEnvelope,
+  unwrapNestedEntity,
+  assertFileNotNewer,
+  findNewerEnvelope,
+  NewerFileVersionError,
+} from '@core/Envelope.js';
+import { isPlatformWeb } from '@core/Platform.js';
+import { watcherAPI } from '@core/PlatformFiles.js';
 import { ElectronDocumentIOAdapter } from '@core/documentIO/ElectronDocumentIOAdapter.js';
 import { WebDocumentIOAdapter } from '@core/documentIO/WebDocumentIOAdapter.js';
-import { cleanSaveProject, openProjectInEditor, generateTabId, generateNodeId } from '@data/ProjectManager.js';
-import { stripUnusedNodeTypeFields } from '@data/NodeTypes.js';
+import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId, getOpenProject, flattenNodes, createProjectSession } from '@data/ProjectManager.js';
+import { findNodeInProject } from '@data/LinkManager.js';
+import { stripUnusedNodeTypeFields, normalizeNodeUpdatedAt } from '@data/NodeTypes.js';
+import { stripDefaultNodeTagFields } from '@data/TagManager.js';
 import { buildFormatGuide, isFormatGuideEnabled } from '@common/FormatGuideBuilder.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
+import { migrateTheme } from '@migration/ThemeMigration.js';
+import { migrateSyntaxDefinition } from '@migration/SyntaxDefinitionMigration.js';
+import { readProjectArchive, writeProjectArchive } from '@core/ProjectArchive.js';
+import {
+  createAsset,
+  findAssetByName,
+  normalizeAssetList,
+  setAssetBlob,
+  loadAssetBlobs,
+  getUnsavedAssets,
+  markAssetsSaved,
+  setKnownAssetFiles,
+  isKnownAssetFile,
+} from '@data/AssetManager.js';
+import { getAssetCache, ASSET_PRIORITY } from '@data/AssetCache.js';
 import { t } from '@core/i18n/I18n.js';
+import { showAppLoading } from '@common/AppLoading.js';
 
 // Handles opening/saving projects as a live file or folder on disk.
 // This is a desktop-only concept: on web there is no persistent file reference -
-// importing a project on web is a one-time read (see ImportHelper.js / Toolbar.js) and the
+// importing a project on web is a one-time read (see ImportHelper.js / HubToolbar.js) and the
 // full project snapshot is what gets stored in `recentProjects`, not a reference to a file.
 
 const documentIO = isPlatformWeb()
@@ -40,7 +75,75 @@ export async function exportProjectAsFolder(project, targetFolderPath) {
   }
 
   const payload = JSON.stringify(serializeProject(project, 'folder'), null, 2);
-  return documentIO.write(targetFolderPath, 'folder', payload);
+  const assetFiles = (await loadAssetBlobs(project)).map(({ asset, blob }) => ({ name: asset.name, blob }));
+  return documentIO.write(targetFolderPath, 'folder', payload, { assetFiles });
+}
+
+/**
+ * The .dfproj bytes of a project: the stored project and the bytes of its assets.
+ * @param {Object} project
+ * @param {Object} storedProject - wrapStoredProject(cleanSaveProject / cleanExportProject)
+ * @returns {Promise<Uint8Array>}
+ */
+export async function buildProjectFile(project, storedProject) {
+  const assetFiles = (await loadAssetBlobs(project)).map(({ asset, blob }) => ({ name: asset.name, mime: asset.mime, blob }));
+  return writeProjectArchive(storedProject, assetFiles);
+}
+
+/**
+ * Reads the bytes of a .dfproj (ZIP or plain JSON from before 3.0.0).
+ * @param {Uint8Array} bytes
+ * @returns {Promise<{ parsed: Object, assetFiles: Map<string, Uint8Array> }>} parsed: the project envelope
+ * @throws if the file is no valid project file
+ */
+export async function readProjectFile(bytes) {
+  const { project, assetFiles } = await readProjectArchive(bytes);
+  return { parsed: project, assetFiles };
+}
+
+/**
+ * Puts the asset files of a .dfproj into the project's memory. Files without an
+ * entry in project.assets become new assets.
+ * @param {Object} project
+ * @param {Map<string, Uint8Array>} assetFiles - name -> bytes
+ * @param {Object} [options]
+ * @param {boolean} [options.unsaved=false] - true: the project is saved somewhere else (import)
+ */
+export function attachProjectFileAssets(project, assetFiles, { unsaved = false } = {}) {
+  project.assets ??= [];
+  for (const [name, bytes] of assetFiles) {
+    let asset = findAssetByName(project, name);
+    if (!asset) {
+      asset = createAsset({ name, size: bytes.byteLength });
+      project.assets.push(asset);
+    }
+    setAssetBlob(project, asset.id, new Blob([bytes], { type: asset.mime }), { unsaved });
+  }
+}
+
+/**
+ * The asset files of a .dfproj on disk (desktop), read completely.
+ * @param {string} filePath
+ * @returns {Promise<Map<string, Uint8Array>>} empty if the file can't be read
+ */
+export async function readProjectFileAssets(filePath) {
+  try {
+    const bytes = await documentIO.read(filePath, 'file');
+    return bytes ? (await readProjectFile(bytes)).assetFiles : new Map();
+  } catch (error) {
+    console.warn('[DocumentManager] reading the assets of a project file failed:', error);
+    return new Map();
+  }
+}
+
+/**
+ * Bytes of an asset of a folder project, null if missing (or on web).
+ * @param {string} folderPath
+ * @param {string} name
+ * @returns {Promise<Blob|null>}
+ */
+export function readProjectAsset(folderPath, name) {
+  return documentIO.readAsset(folderPath, name);
 }
 
 /**
@@ -56,6 +159,17 @@ export async function exportProjectAsFolder(project, targetFolderPath) {
  * @returns {Promise<Object|null>} The loaded project, or null on failure/cancel.
  */
 export async function openDocument(kind, directPath = null, options = {}) {
+  // app overlay while reading (after the file dialog): large projects take a while
+  const label = (options.openInEditor ?? true) ? t('common.openingProject') : undefined;
+  let hide = directPath ? showAppLoading({ label }) : null;
+  try {
+    return await _openDocument(kind, directPath, options, () => { hide ??= showAppLoading({ label }); });
+  } finally {
+    hide?.();
+  }
+}
+
+async function _openDocument(kind, directPath, options, onRead) {
   const addToRecents = options.addToRecents ?? !directPath;
   const openInEditor = options.openInEditor ?? true;
 
@@ -65,10 +179,16 @@ export async function openDocument(kind, directPath = null, options = {}) {
 
   if (!result)
     return null;
+  onRead();
 
+  const sourceKind = result.kind ?? kind;
   let parsed;
+  let assetFiles = new Map();
   try {
-    parsed = JSON.parse(result.data);
+    if (sourceKind === 'folder')
+      parsed = JSON.parse(result.data);
+    else
+      ({ parsed, assetFiles } = await readProjectFile(result.data));
   } catch (error) {
     eventBus.emit('toast:show', {
       message: t('data.document.invalidFile'),
@@ -77,7 +197,14 @@ export async function openDocument(kind, directPath = null, options = {}) {
     return null;
   }
 
-  const project = _deserializeProject(parsed, result.kind ?? kind);
+  try {
+    assertFileNotNewer(parsed);
+  } catch (error) {
+    eventBus.emit('toast:show', { message: error.message, type: 'error' });
+    return null;
+  }
+
+  const project = _deserializeProject(parsed, sourceKind);
   if (!project) {
     eventBus.emit('toast:show', {
       message: t('data.document.missingData'),
@@ -87,10 +214,23 @@ export async function openDocument(kind, directPath = null, options = {}) {
   }
 
   project.sourcePath = result.ref;
-  project.sourceKind = result.kind ?? kind;
+  project.sourceKind = sourceKind;
+  if (sourceKind === 'folder')
+    setKnownAssetFiles(project, parsed.__assetFiles ?? []);
+  // a .dfproj can't be read in parts: its assets stay in memory
+  attachProjectFileAssets(project, assetFiles);
 
   if (openInEditor)
     openProjectInEditor(project, { addToRecents });
+
+  const unreadable = parsed.__unreadableFiles ?? [];
+  if (unreadable.length) {
+    const more = unreadable.length > 3 ? t('data.history.more', { count: unreadable.length - 3 }) : '';
+    eventBus.emit('toast:show', {
+      message: t('data.document.unreadableFiles', { files: unreadable.slice(0, 3).join(', ') + more }),
+      type: 'warning'
+    });
+  }
 
   return project;
 }
@@ -132,8 +272,28 @@ export async function saveDocument(project) {
       await _absorbNewDiskContent(project);
     }
 
-    const payload = JSON.stringify(serializeProject(project, project.sourceKind), null, 2);
-    ok = await documentIO.write(project.sourcePath, project.sourceKind, payload);
+    if (project.sourceKind === 'folder') {
+      const payload = JSON.stringify({ ...serializeProject(project, 'folder'), __unreadNodes: project.session?.unreadNodes ?? {} }, null, 2);
+      const unsaved = await loadAssetBlobs(project, getUnsavedAssets(project));
+      const assetFiles = unsaved.map(({ asset, blob }) => ({ name: asset.name, blob }));
+      ok = await documentIO.write(project.sourcePath, 'folder', payload, { assetFiles });
+      if (ok) {
+        markAssetsSaved(project, unsaved.map(({ asset }) => asset.id));
+        // assets/ holds exactly the assets now
+        setKnownAssetFiles(project, (project.assets ?? []).map(asset => asset.name));
+      }
+    } else {
+      const assetIds = (project.assets ?? []).map(asset => asset.id);
+      ok = await documentIO.write(project.sourcePath, project.sourceKind, await buildProjectFile(project, serializeProject(project, 'file')));
+      if (ok)
+        markAssetsSaved(project, assetIds);
+    }
+  } catch (error) {
+    // a file of a newer app version appeared in the folder: saving would delete it as orphan
+    if (!(error instanceof NewerFileVersionError))
+      throw error;
+    eventBus.emit('toast:show', { message: t('data.document.newerOnDisk'), type: 'error' });
+    return false;
   } finally {
     if (!isPlatformWeb())
       await watcherAPI.releasePathTree(project);
@@ -160,12 +320,14 @@ export async function saveDocument(project) {
  * project with fresh ids).
  *
  * @param {string} folderPath
- * @returns {Promise<Object>} project-shaped data: { name, settings, tabs, themes, languages }
+ * @returns {Promise<Object>} migrated project: { name, settings, tabs, themes, languages, ... }
+ * @throws {NewerFileVersionError} if the folder contains files of a newer app version
  */
 export async function readFolderProjectData(folderPath) {
   const raw = await documentIO.read(folderPath, 'folder');
   const parsed = JSON.parse(raw);
-  return _reconcileFolderProject(parsed);
+  assertFileNotNewer(parsed);
+  return _deserializeProject(parsed, 'folder');
 }
 
 export function getSaveCapabilities(project) {
@@ -213,12 +375,23 @@ async function _absorbNewDiskContent(project) {
 
   let disk;
   try {
-    disk = JSON.parse(await documentIO.read(project.sourcePath, 'folder'));
+    // also with a broken config: the save writes a new one, but must not delete new files
+    disk = JSON.parse(await documentIO.read(project.sourcePath, 'folder', { knownTabs: project.tabs ?? [] }));
   } catch {
     return project;
   }
 
+  // the save would delete a newer file it can't read as orphan -> stop the save
+  const newer = findNewerEnvelope(disk);
+  if (newer)
+    throw new NewerFileVersionError(newer);
+
+  // theme/language files come as stored (envelope)
+  disk.themes = (disk.themes ?? []).map(entry => unwrapNestedEntity(entry, migrateTheme, THEME_SCHEMA_VERSION)).filter(Boolean);
+  disk.languages = (disk.languages ?? []).map(entry => unwrapNestedEntity(entry, migrateSyntaxDefinition, SYNTAX_DEFINITION_SCHEMA_VERSION)).filter(Boolean);
+
   const nodeContentsByFolder = disk.__nodeContents ?? {};
+  _restoreUnreadNodes(project, nodeContentsByFolder);
 
   const pendingDeletedFolders = new Set(Object.values(project.session?.deletedTabIds ?? {}));
   const pendingRenamedFolders = new Set(Object.values(project.session?.renamedTabIds ?? {}));
@@ -236,19 +409,14 @@ async function _absorbNewDiskContent(project) {
 
   project.tabs = project.tabs ?? [];
   const knownFolderNames = new Set(project.tabs.map(tab => tab.folderName));
+  const usedIds = new Set(project.tabs.flatMap(tab => _collectNodeIds(tab.nodes)));
 
   // New tab folders found on disk that the project doesn't know about yet.
   for (const [folderName, folderContents] of Object.entries(nodeContentsByFolder)) {
     if (knownFolderNames.has(folderName) || pendingDeletedFolders.has(folderName) || pendingRenamedFolders.has(folderName))
       continue;
 
-    const nodes = Object.entries(folderContents).map(([fileName, file]) => ({
-      id: file.id ?? generateNodeId(),
-      name: file.name,
-      fileName,
-      content: file.content ?? '',
-      children: [],
-    }));
+    const nodes = Object.entries(folderContents).map(([fileName, file]) => _createNodeFromFile(fileName, file, usedIds));
 
     project.tabs.push({ id: generateTabId(), name: folderName, folderName, nodes });
   }
@@ -267,13 +435,7 @@ async function _absorbNewDiskContent(project) {
       if (knownFileNames.has(fileName) || pendingDeletedNodeKeys.has(key) || pendingRenamedNodeKeys.has(key))
         continue;
 
-      tab.nodes.push({
-        id: file.id ?? generateNodeId(),
-        name: file.name,
-        fileName,
-        content: file.content ?? '',
-        children: [],
-      });
+      tab.nodes.push(_createNodeFromFile(fileName, file, usedIds));
     }
   }
 
@@ -293,11 +455,154 @@ async function _absorbNewDiskContent(project) {
       project.languages.push(lang);
   }
 
+  // files put into assets/ outside the app (not the old file of an asset renamed / deleted here)
+  project.assets = project.assets ?? [];
+  for (const name of disk.__assetFiles ?? []) {
+    if (findAssetByName(project, name) || isKnownAssetFile(project, name))
+      continue;
+    const asset = createAsset({ name });
+    project.assets.push(asset);
+    // its size etc. come with its bytes (syncAssetInfo)
+    if (project === getOpenProject())
+      getAssetCache(project).load(asset.id, ASSET_PRIORITY.background);
+  }
+
   return project;
+}
+
+/** docforge.exports.json -> profile envelopes (migrated by migrateProject); none without the file. */
+function _unpackExportProfiles(file) {
+  if (!isEnvelope(file) || !Array.isArray(file.data?.profiles))
+    return [];
+  return file.data.profiles.map(profile => wrapEntity('exportProfile', file.storageVersion, profile));
+}
+
+/**
+ * Remembers the entries whose file couldn't be read (e.g. locked): they are empty, but the save
+ * must not overwrite or delete their file.
+ * @param {Object} project - just loaded
+ * @param {string[]} unreadableFiles - of the folder read
+ */
+function _markUnreadNodes(project, unreadableFiles) {
+  const unreadable = new Set(unreadableFiles.map(path => path.toLowerCase()));
+  if (!unreadable.size)
+    return;
+
+  project.session ??= createProjectSession();
+  for (const tab of project.tabs ?? []) {
+    for (const node of flattenNodes(tab.nodes)) {
+      const path = `${tab.folderName}/${node.fileName}`.toLowerCase();
+      if (!node.content && (unreadable.has(`${PROJECT_TABS_DIR}/${tab.folderName}`.toLowerCase()) || unreadable.has(`${PROJECT_TABS_DIR}/${path}.md`)))
+        project.session.unreadNodes[node.id] = path;
+    }
+  }
+}
+
+/**
+ * Before a save: entries that couldn't be read when loading get their content now if their file is
+ * readable again. Edited or deleted ones are saved like any other.
+ * @param {Object} project - mutated in place
+ * @param {Object} nodeContentsByFolder - as on disk, the files of these entries are taken out
+ */
+function _restoreUnreadNodes(project, nodeContentsByFolder) {
+  const unread = project.session?.unreadNodes ?? {};
+  let isRestored = false;
+
+  for (const [nodeId, path] of Object.entries(unread)) {
+    const node = findNodeInProject(project, nodeId)?.node;
+    if (!node || node.content) {
+      delete unread[nodeId];
+      continue;
+    }
+
+    const folderName = Object.keys(nodeContentsByFolder).find(name => path.startsWith(`${name.toLowerCase()}/`));
+    const folder = nodeContentsByFolder[folderName];
+    const fileName = Object.keys(folder ?? {}).find(name => `${folderName}/${name}`.toLowerCase() === path);
+    if (fileName !== undefined) {
+      node.content = folder[fileName].content;
+      node.updatedAt = normalizeNodeUpdatedAt(folder[fileName].updatedAt);
+      delete folder[fileName];
+      delete unread[nodeId];
+      isRestored = true;
+    }
+    // the old folder of a renamed tab is no new tab
+    if (folder && !Object.keys(folder).length && !project.tabs.some(tab => tab.folderName === folderName))
+      delete nodeContentsByFolder[folderName];
+  }
+
+  if (!isRestored)
+    return;
+  // the undo steps still have the empty content
+  project.session.history = null;
+  eventBus.emit('history:change', { project });
+  if (project === getOpenProject())
+    session.notify('openProject', { value: project, previousValue: project }, 'tabs:nodes');
 }
 
 function _collectFileNames(nodes) {
   return (nodes ?? []).flatMap(node => [node.fileName ?? node.name, ..._collectFileNames(node.children)]);
+}
+
+/**
+ * The tabs of the config by their folder. A tab without a folder takes the unknown folder with
+ * most of its files (renamed outside the app), including the new name.
+ * @param {Object[]} configTabs
+ * @param {Object} nodeContentsByFolder
+ * @returns {Map<string, Object>}
+ */
+function _matchTabFolders(configTabs, nodeContentsByFolder) {
+  const folderOf = tab => tab.folderName ?? tab.name;
+  const known = new Set(configTabs.map(folderOf));
+  const free = new Set(Object.keys(nodeContentsByFolder).filter(folderName => !known.has(folderName)));
+
+  return new Map(configTabs.map(tab => {
+    if (nodeContentsByFolder[folderOf(tab)])
+      return [folderOf(tab), tab];
+
+    const ids = new Set(_collectNodeIds(tab.nodes));
+    let folderName = null;
+    let most = 0;
+    for (const candidate of free) {
+      const count = Object.values(nodeContentsByFolder[candidate]).filter(file => ids.has(file.id)).length;
+      if (count > most)
+        [folderName, most] = [candidate, count];
+    }
+    if (!folderName)
+      return [folderOf(tab), tab];
+
+    free.delete(folderName);
+    return [folderName, { ...tab, name: folderName, folderName }];
+  }));
+}
+
+function _collectNodeIds(nodes) {
+  return (nodes ?? []).flatMap(node => [node.id, ..._collectNodeIds(node.children)]);
+}
+
+/** Name of an entry whose file was copied or renamed outside the app: its frontmatter still has the old one. */
+function _nameFromFile(fileName, file) {
+  return slugify(file.name) === fileName ? file.name : fileName;
+}
+
+/**
+ * Entry for a file the project doesn't know yet. A copy of a known file has its ID, it gets an own one.
+ * @param {string} fileName
+ * @param {Object} file - of `__nodeContents`
+ * @param {Set<string>} usedIds - every node ID of the project, the new one is added
+ * @returns {Object}
+ */
+function _createNodeFromFile(fileName, file, usedIds) {
+  const isCopy = usedIds.has(file.id);
+  const id = isCopy ? generateNodeId() : file.id ?? generateNodeId();
+  usedIds.add(id);
+  return {
+    id,
+    name: isCopy ? _nameFromFile(fileName, file) : file.name,
+    fileName,
+    content: file.content ?? '',
+    updatedAt: normalizeNodeUpdatedAt(file.updatedAt),
+    children: [],
+  };
 }
 
 // ─── Filesystem-safe naming ─────────────────────────────────────────────────
@@ -323,6 +628,9 @@ function _collectFileNames(nodes) {
 
 const INVALID_FS_CHARS = /[<>:"/\\|?*\x00-\x1f]/g;
 
+/** Device names on Windows, also with an extension (CON.md): git and other programs can't open such files. */
+const RESERVED_FS_NAME = /^(con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9¹²³])(?=\s*(?:\.|$))/i;
+
 /**
  * Turns an arbitrary tab/node/theme/language name into a filesystem-safe
  * base name. Falls back to a generic name if nothing usable remains (e.g. a
@@ -334,7 +642,8 @@ export function slugify(name) {
   const cleaned = (name ?? '')
     .replace(INVALID_FS_CHARS, '')
     .trim()
-    .replace(/\.+$/, ''); // trailing dots are invalid/stripped on Windows
+    .replace(/\.+$/, '') // trailing dots are invalid/stripped on Windows
+    .replace(RESERVED_FS_NAME, '$1_');
 
   return cleaned || 'Unnamed';
 }
@@ -379,7 +688,7 @@ export function uniqueSlug(name, usedNames) {
  */
 export function serializeProject(project, kind) {
   if (kind !== 'folder')
-    return wrapEntity('project', PROJECT_SCHEMA_VERSION, cleanSaveProject(project));
+    return wrapStoredProject(cleanSaveProject(project));
 
   const nodeContents = {};
   const usedTabNames = new Set();
@@ -387,14 +696,18 @@ export function serializeProject(project, kind) {
   const stripContent = (nodes, tabFolderName, usedNodeNames) => (nodes ?? []).map(node => {
     const fileName = uniqueSlug(node.name, usedNodeNames);
     node.fileName = fileName;
-    nodeContents[tabFolderName][fileName] = { id: node.id, name: node.name, content: node.content ?? '' };
+    nodeContents[tabFolderName][fileName] = { id: node.id, name: node.name, content: node.content ?? '', updatedAt: node.updatedAt ?? null };
     const { type, mergeDescendants } = stripUnusedNodeTypeFields(node);
+    const { tagExpression, inheritTags, propagateTags } = stripDefaultNodeTagFields(node);
     return {
       id: node.id,
       name: node.name,
       fileName,
       type,
       ...(mergeDescendants !== undefined ? { mergeDescendants } : {}),
+      ...(tagExpression !== undefined ? { tagExpression } : {}),
+      ...(inheritTags !== undefined ? { inheritTags } : {}),
+      ...(propagateTags !== undefined ? { propagateTags } : {}),
       children: stripContent(node.children, tabFolderName, usedNodeNames),
     };
   });
@@ -412,8 +725,19 @@ export function serializeProject(project, kind) {
     };
   });
 
+  // the config file is the project envelope; themes/languages get their own files (wrapped by the adapter)
+  const config = {
+    id: project.id,
+    name: project.name,
+    settings: project.settings,
+    languagesStyles: (project.languagesStyles ?? []).map(style => wrapEntity('highlightStyle', LANGUAGE_STYLE_SCHEMA_VERSION, style)),
+    links: project.links ?? [],
+    assets: project.assets ?? [],
+    tabs,
+  };
+
   return {
-    project: { id: project.id, name: project.name, settings: project.settings, languagesStyles: project.languagesStyles ?? [], links: project.links ?? [], tabs },
+    project: wrapEntity('project', PROJECT_SCHEMA_VERSION, config),
     themes: project.themes ?? [],
     languages: project.languages ?? [],
     __nodeContents: nodeContents,
@@ -421,6 +745,10 @@ export function serializeProject(project, kind) {
     __deletedNodeFiles: Object.values(project.session?.deletedNodeIds ?? {}),
     // null -> the adapter removes a previously generated guide
     __formatGuide: isFormatGuideEnabled(project) ? buildFormatGuide(project) : null,
+    // docforge.exports.json, the profiles in the file's version
+    exportProfiles: wrapEntity('exportProfiles', EXPORT_PROFILE_SCHEMA_VERSION, { profiles: project.exportProfiles ?? [] }),
+    // assets/: every other file there is removed
+    __assetNames: (project.assets ?? []).map(asset => asset.name),
   };
 }
 
@@ -431,9 +759,19 @@ export function serializeProject(project, kind) {
  * @returns {Object|null}
  */
 function _deserializeProject(parsed, kind) {
-  if (kind === 'folder')
-    return migrateProject(_reconcileFolderProject(parsed), parsed.storageVersion ?? 0);
-  return unwrapEntity(parsed, migrateProject, PROJECT_SCHEMA_VERSION);
+  if (kind !== 'folder')
+    return unwrapEntity(parsed, migrateProject, PROJECT_SCHEMA_VERSION);
+
+  // config files without envelope (before project schema 5) run every step
+  const configIsEnvelope = isEnvelope(parsed.project);
+  const config = configIsEnvelope ? parsed.project.data : parsed.project;
+  const storedVersion = configIsEnvelope ? parsed.project.storageVersion : 0;
+  if (!config || typeof config !== 'object')
+    return null;
+
+  const project = migrateProject(_reconcileFolderProject({ ...parsed, project: config }), storedVersion);
+  _markUnreadNodes(project, parsed.__unreadableFiles ?? []);
+  return project;
 }
 
 /**
@@ -444,12 +782,17 @@ function _deserializeProject(parsed, kind) {
  *   keeps its `id` (and therefore its selection/session state etc.) even if
  *   its file was renamed on disk between reads, as long as the config still
  *   lists it
+ * - a node whose file was deleted is dropped, unless it still has children
  * - any node file that exists but isn't referenced anywhere in a tab's node
  *   tree is appended flat at the root of the tab it was found in. Its id is
  *   recovered from the file's frontmatter (`__nodeContents[...].id`) when
  *   present, so it survives across reads instead of getting a new one every
  *   time the same orphan is re-discovered; only truly new files (no
- *   frontmatter id, e.g. hand-created on disk) get a freshly generated one
+ *   frontmatter id, e.g. hand-created on disk) get a freshly generated one,
+ *   and copies of another file (its id is already in use)
+ * - a node whose file is missing takes the unreferenced file of its tab with
+ *   the same id (renamed outside the app); if that file is in another tab, the
+ *   node moves there
  * - any tab folder that exists on disk but isn't in the config file's tab
  *   list becomes a new tab (folder name used as name, fresh id generated)
  * - `themes` / `languages` are taken as-is from their own files, never from
@@ -471,61 +814,105 @@ function _deserializeProject(parsed, kind) {
 function _reconcileFolderProject(parsed) {
   const nodeContentsByFolder = parsed.__nodeContents ?? {};
   const configTabs = parsed.project.tabs ?? [];
-  const configTabsByFolder = new Map(
-    configTabs.map(tab => [tab.folderName ?? tab.name, tab])
-  );
+  const configTabsByFolder = _matchTabFolders(configTabs, nodeContentsByFolder);
 
   // Every folder found on disk (incl. ones the config file doesn't know
   // about yet) drives the tab list - not just what's listed in the config.
   const allFolderNames = new Set([...configTabsByFolder.keys(), ...Object.keys(nodeContentsByFolder)]);
 
+  const usedIds = new Set();
+
+  const newFileIds = new Set([...allFolderNames].flatMap(folderName => {
+    const known = new Set(_collectFileNames(configTabsByFolder.get(folderName)?.nodes));
+    return Object.entries(nodeContentsByFolder[folderName] ?? {}).filter(([fileName]) => !known.has(fileName)).map(([, file]) => file.id);
+  }));
+  // files that are there but can't be read are not deleted; no tab folder at all: an incomplete copy, nothing is dropped
+  const unreadable = new Set((parsed.__unreadableFiles ?? []).map(path => path.toLowerCase()));
+  const isDeleted = (folderName, fileName) => Object.keys(nodeContentsByFolder).length > 0
+    && ![folderName, `${folderName}/${fileName}.md`].some(path => unreadable.has(`${PROJECT_TABS_DIR}/${path}`.toLowerCase()));
+  const movedNodes = new Map(); // node ID -> config node whose file is in another tab folder now
+
   const tabs = Array.from(allFolderNames).map(folderName => {
     const configTab = configTabsByFolder.get(folderName);
     const folderContents = nodeContentsByFolder[folderName] ?? {};
 
-    const usedFileNames = new Set();
-    const mergeTree = (nodes) => (nodes ?? []).map(node => {
-      const fileName = node.fileName ?? node.name;
-      usedFileNames.add(fileName);
-      const file = folderContents[fileName];
+    const usedFileNames = new Set(_collectFileNames(configTab?.nodes));
+    const newFileNames = Object.keys(folderContents).filter(fileName => !usedFileNames.has(fileName));
+    const mergeTree = (nodes) => (nodes ?? []).flatMap(node => {
+      let fileName = node.fileName ?? node.name;
+      let file = folderContents[fileName];
+      const renamed = file ? undefined : newFileNames.find(name => folderContents[name].id === node.id && !usedFileNames.has(name));
+      if (renamed !== undefined) {
+        fileName = renamed;
+        file = { ...folderContents[renamed], name: _nameFromFile(renamed, folderContents[renamed]) };
+        usedFileNames.add(renamed);
+      }
+
+      const isMoved = !file && newFileIds.has(node.id);
+      if (isMoved)
+        movedNodes.set(node.id, node);
+      // older versions could save the same ID twice
+      const id = isMoved || usedIds.has(node.id) ? generateNodeId() : node.id;
+      usedIds.add(id);
+
+      const children = mergeTree(node.children);
+      // stays (empty) only as the parent of the entries that are still here
+      if (!children.length && (isMoved || (!file && isDeleted(folderName, fileName))))
+        return [];
+
       return {
-        id: node.id,
+        id,
         name: file?.name ?? node.name,
         fileName,
         content: file?.content ?? '',
         type: node.type,
         mergeDescendants: node.mergeDescendants,
-        children: mergeTree(node.children),
+        tagExpression: node.tagExpression,
+        inheritTags: node.inheritTags,
+        propagateTags: node.propagateTags,
+        updatedAt: file?.updatedAt,
+        children,
       };
     });
-
-    const nodes = mergeTree(configTab?.nodes);
-
-    // Node files not referenced anywhere in the tree -> flat at the tab root.
-    for (const [fileName, file] of Object.entries(folderContents)) {
-      if (usedFileNames.has(fileName))
-        continue;
-      nodes.push({
-        id: file.id ?? generateNodeId(),
-        name: file.name,
-        fileName,
-        content: file.content,
-        children: [],
-      });
-    }
 
     return {
       id: configTab?.id ?? generateTabId(),
       name: configTab?.name ?? folderName,
       folderName,
-      nodes,
+      nodes: mergeTree(configTab?.nodes),
+      newFileNames: newFileNames.filter(fileName => !usedFileNames.has(fileName)),
     };
   });
+
+  // Node files not referenced anywhere in the tree -> flat at the tab root. After all
+  // trees, so that a copy in an earlier tab doesn't take the ID of its original.
+  for (const tab of tabs) {
+    for (const fileName of tab.newFileNames) {
+      const node = _createNodeFromFile(fileName, nodeContentsByFolder[tab.folderName][fileName], usedIds);
+      const { type, mergeDescendants, tagExpression, inheritTags, propagateTags } = movedNodes.get(node.id) ?? {};
+      tab.nodes.push({ ...node, type, mergeDescendants, tagExpression, inheritTags, propagateTags });
+    }
+    delete tab.newFileNames;
+  }
+
+  // assets: the entries of the config whose file is there, plus a new one for every other file in assets/
+  // (size, hash, image size: syncAssetInfo when the bytes load)
+  let assets = normalizeAssetList(parsed.project.assets);
+  if (Array.isArray(parsed.__assetFiles)) {
+    const files = new Set(parsed.__assetFiles.map(name => name.toLowerCase()));
+    assets = assets.filter(asset => files.has(asset.name.toLowerCase()));
+    for (const name of parsed.__assetFiles) {
+      if (!findAssetByName({ assets }, name))
+        assets.push(createAsset({ name }));
+    }
+  }
 
   return {
     ...parsed.project,
     tabs,
     themes: parsed.themes ?? [],
     languages: parsed.languages ?? [],
+    exportProfiles: _unpackExportProfiles(parsed.exportProfiles),
+    assets,
   };
 }

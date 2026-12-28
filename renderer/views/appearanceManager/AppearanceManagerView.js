@@ -2,21 +2,19 @@ import { BaseView } from '@core/BaseView.js';
 import { shortcutManager } from '@core/ShortcutManager';
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
-import { setCardState } from '@common/ThemeCardHelper.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { 
   getFourSquaresEmptyIcon,
   getDocFileWithContentIcon,
   getTerminalIcon,
+  getPaletteIcon,
   getArrowDownIcon
 } from '@ui/Icon.js';
 import {
-  langSectionName,
   styleListSectionName,
-  buildSectionModal,
-  openLangSectionModal,
+  buildStyleListModal,
+  refreshStyleListModal,
   openStyleListSectionModal,
-  closeLangSectionModal,
 } from './components/helpers/SectionModalHelper.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -24,10 +22,12 @@ const TABS = [
   { id: 'all',  icon: () => getFourSquaresEmptyIcon() },
   { id: 'doc',  icon: () => getDocFileWithContentIcon() },
   { id: 'lan',  icon: () => getTerminalIcon() },
+  { id: 'sty',  icon: () => getPaletteIcon() },
 ].map(tab => Object.defineProperty(tab, 'label', { get: () => t(`appearance.tabs.${tab.id}`) }));
 
 export class AppearanceManagerView extends BaseView {
   static viewId = 'appearanceManager';
+  static appLoadingLabel = () => t('common.loading');
 
   _viewPath() {
     return this._buildBasePath(this.constructor.viewId);
@@ -38,8 +38,9 @@ export class AppearanceManagerView extends BaseView {
     const viewPrefix = `${this._getViewPath()}/components`;
 
     const instances = await Promise.all([
-      componentLoader.load(`${viewPrefix}/docThemeCards/DocThemeCards`, this.slot('docThemeCards'), { project: this._project }),
-      componentLoader.load(`${viewPrefix}/languageThemeCards/LanguageThemeCards`, this.slot('languageThemeCards'), { project: this._project }),
+      componentLoader.load(`${viewPrefix}/appearanceDocThemeCards/AppearanceDocThemeCards`, this.slot('docThemeCards'), { project: this._project }),
+      componentLoader.load(`${viewPrefix}/appearanceLanguageThemeCards/AppearanceLanguageThemeCards`, this.slot('languageThemeCards'), { project: this._project }),
+      componentLoader.load(`${viewPrefix}/appearanceLanguageStyleCards/AppearanceLanguageStyleCards`, this.slot('languageStyleCards'), { project: this._project }),
       componentLoader.load('SortingActions', this.slot('themeSortContainer'), { target: 'appereanceSortAction', type: 'state' }),
     ]);
 
@@ -63,8 +64,10 @@ export class AppearanceManagerView extends BaseView {
 
     this.subscribe('session:change:appearanceManagerDisplay', ({ value }) => refreshDisplay(value));
 
-    this.subscribe(`appearanceManager:openModal:${langSectionName}`,  ({ id, builtIn }) => this._openSectionModal(langSectionName, id, builtIn));
     this.subscribe(`appearanceManager:openModal:${styleListSectionName}`, ({ id }) => this._openStyleListModal(id));
+    // e.g. undo / redo while the style list is open
+    this.subscribe('session:change:openProject', () => refreshStyleListModal(this._styleListModal));
+    this.subscribe('session:change:openProject:languagesStyles', () => refreshStyleListModal(this._styleListModal));
 
     // openAppearanceManager({ create }) from another view: open the creation dialog once. The prop is
     // removed so the route kept for undo / back (same props object) does not open it again.
@@ -75,7 +78,7 @@ export class AppearanceManagerView extends BaseView {
   }
 
   onDestroy() {
-    [this._langModal, this._styleModal, this._styleListModal].forEach(el => el?.remove());
+    this._styleListModal?.remove();
   }
 
   _setupElementEvents() {
@@ -116,12 +119,13 @@ export class AppearanceManagerView extends BaseView {
   _updateDisplaySection(value) {
     const active = 'appearance-manager_slot-active';
     const slots = {
-      all:   ['docThemeCards', 'languageThemeCards'],
+      all:   ['docThemeCards', 'languageThemeCards', 'languageStyleCards'],
       doc:   ['docThemeCards'],
       lan:   ['languageThemeCards'],
+      sty:   ['languageStyleCards'],
     };
 
-    ['docThemeCards', 'languageThemeCards'].forEach(name => {
+    ['docThemeCards', 'languageThemeCards', 'languageStyleCards'].forEach(name => {
       document.querySelector(`[data-slot="${name}"]`)?.classList.remove(active);
     });
 
@@ -140,35 +144,10 @@ export class AppearanceManagerView extends BaseView {
   // ─── Modals ───────────────────────────────────────────────────────────────
 
   _buildModals() {
-    const modals = buildSectionModal(
-      'appearance-manager_lang-open-modal',
-      'appearance-manager_lang-style-open-modal',
-      'appearance-manager_lang-style-list-modal',
-    );
-
-    this._langModal = modals.lang;
-    this._styleModal = modals.style;
-    this._styleListModal = modals.styleList;
-  }
-
-  _openSectionModal(section, id, builtIn) {
-    this._setCardState(id, true);
-    closeLangSectionModal(this._langModal);
-
-    const resetCb = () => this._setCardState(id, false);
-
-    if (section === langSectionName)
-      openLangSectionModal(this._langModal, this._project, id, builtIn, resetCb);
+    this._styleListModal = buildStyleListModal('appearance-manager_lang-style-list-modal');
   }
 
   _openStyleListModal(langId) {
     openStyleListSectionModal(this._styleListModal, this._project, langId);
-  }
-
-  _setCardState(id, active) {
-    setCardState(active, this.container, [
-      `[data-theme-id="${id}"]`,
-      `[data-lang-id="${id}"]`
-    ]);
   }
 }

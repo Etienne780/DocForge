@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -550,7 +551,7 @@ export function createKotlinLanguage() {
   });
 
   // Example code
-  def.exampleCode = `/**
+  def.examples = [createSyntaxExample('Example', `/**
  * Kotlin example demonstrating various language features
  * @author Developer
  * @since 1.0
@@ -780,7 +781,7 @@ sealed interface UiState
 data object Idle : UiState
 data class Ready(val value: Int) : UiState
 
-fun interface Validator { fun validate(input: String): Boolean }`;
+fun interface Validator { fun validate(input: String): Boolean }`)];
   return def;
 }
 

@@ -9,6 +9,11 @@
 //  - Code blocks: languages, diff, diff:lang, unknown tags, nested fences,
 //    code properties (copy, numbers, label, indent), inline highlighted code
 //  - Sections (::: Title ... :::): collapsed / open, nested, unclosed, stray close
+//  - Lists (bullets, check marks, auto numbers), footnotes, trees, toc styles
+//  - Diagrams (memory, sequence, flow, state, chart, scatter, timeline, gantt, tree, sankey, er, class, complexity, plot) with every property and error cases
+//  - Assets + embeds (image, text, card, clip, fit, float, inline, missing, remote)
+//  - Tags: project list, regions (nested, inline, invalid), node conditions
+//  - Export profiles (every format, scope and split)
 //  - Node types: page, folder, merged (embed + separate), deep nesting
 //  - Reference links + anchors, incl. broken / unknown / missing anchors
 //  - Several tabs: an empty tab, names that need a filesystem-safe slug
@@ -20,6 +25,9 @@ import { NODE_TYPE, NODE_MERGE_MODE } from '@data/NodeTypes.js';
 import { generateLinkId } from '@data/LinkManager.js';
 import { createDocTheme, modifyThemeValue } from '@data/DocThemeManager.js';
 import { findSyntaxDefinitionByAlias, getHighlightStylesForLang } from '@data/SyntaxDefinitionManager.js';
+import { createTag } from '@data/TagManager.js';
+import { createAsset, setAssetBlob } from '@data/AssetManager.js';
+import { createExportProfile } from '@data/ExportProfileManager.js';
 
 export function createDevTestProject() {
   const project = createProject('DocForge Test Project');
@@ -35,12 +43,18 @@ export function createDevTestProject() {
   const { nodes: linkNodes, targets } = _createLinkNodes();
   linksTab.nodes = linkNodes;
 
+  const featuresTab = createTab('Features', project);
+  featuresTab.nodes = _createFeatureNodes();
+
   createTab('Empty Tab', project);
 
   const specialTab = createTab('Special / Chars: *?"<>|', project);
   specialTab.nodes = _createSpecialNameNodes();
 
   project.links = _createLinks(project, targets);
+  project.settings.tags = _createTags();
+  _createAssets(project);
+  project.exportProfiles = _createExportProfiles(project);
 
   const themes = _createThemes();
   project.themes = themes;
@@ -422,6 +436,1056 @@ Last text.
 `);
 
   return [text, lists, tables, code, sections];
+}
+
+// ─── Features (lists, trees, toc, diagrams, embeds, tags) ───────────────────
+
+function _createFeatureNodes() {
+  const lists = createNode('Lists & Checks', `# Lists & Checks
+
+{bullet=dash}
+- Dash
+  - Dash on every level
+
+{bullet=disc,circle,square,dash,arrow,none}
+- disc
+  - circle
+    - square
+      - dash
+        - arrow
+          - none
+            - disc again
+
+{bullet=nope}
+- Invalid bullet value is ignored
+
+- [x] Checked
+- [ ] Unchecked
+  - [x] Nested checked
+1. [x] Ordered checked
+2. [ ] Ordered unchecked
+
+Inline a[x]b and a[ ]b, escaped \\[ ] stays text, [x](https://example.com) is a link.
+
+n. Auto number
+n. Next auto number
+7. Written number
+n. After written number
+
+Footnotes[^a] in order of use[^b], reused[^a], unknown[^missing].
+
+[^b]: Second footnote, defined first.
+[^a]: First footnote with **bold** and \`code\`.
+[^unused]: Never used, not listed.
+`);
+
+  const trees = createNode('Trees', `# Trees
+
+\`\`\`tree
+src/              # sources
+  core/
+    Parser.js     # comment
+  + assets/
+    logo.png
+README.md
+\`\`\`
+
+{collapsible}
+\`\`\`tree
++ collapsed/
+  a.txt
+- open/
+  b.txt
+! fixed/
+  c.txt
+\`\`\`
+
+{collapsed=1}
+\`\`\`tree
+level1/
+  level2/
+    level3/
+      file.txt
+\`\`\`
+
+From the tree command:
+
+\`\`\`tree
+.
+├── package.json
+├── src
+│   ├── index.js
+│   └── util
+│       └── math.js
+└── README.md
+\`\`\`
+
+Pipe prefixes and tabs (tab size 4):
+
+\`\`\`tree
+root/
+|-a.txt
+|-sub/
+|-|-b.txt
+	tabbed/
+		deep.txt
+\`\`\`
+
+Empty tree:
+
+\`\`\`tree
+\`\`\`
+`);
+
+  const toc = createNode('TOC Styles', `# TOC Styles
+
+[toc]
+
+## Default {#toc-default}
+
+{style=card depth=2 title="Card, depth 2"}
+[toc]
+
+### Card
+
+{style=tree numbered}
+[toc]
+
+### Tree numbered
+
+{style=outline depth=3}
+[toc]
+
+#### Outline
+
+{style=leader}
+[toc]
+
+## Leader
+
+{style=nope depth=99}
+[toc]
+
+## Invalid values are ignored
+`);
+
+  const diagrams = createNode('Diagrams', `# Diagrams
+
+## Memory
+
+{unit=B offsets=hex caption="Memory with caption" source}
+\`\`\`diagram:memory
+# comment line
+0x0000 +16  header  File header
+       +4   header  Version
+       +236 data    Payload
+0x0100 ..0x0104 check CRC32
+0b1_0000_0100 +0x10 -  Binary start, no group
+group header color=2 Header data
+group data Payload text
+\`\`\`
+
+{unit=bit wrap=32 offsets=dec legend=off}
+\`\`\`diagram:memory
++4  ver   Version
++4  ihl   IHL
++8  tos   TOS
++16 len   Total length
++16 id    Identification
++3  flags Flags
++13 frag  Fragment offset
+\`\`\`
+
+{scale=equal offsets=none width=300 align=right}
+\`\`\`diagram:memory
++1 a Small
++1000 b Large
+\`\`\`
+
+## Sequence
+
+{numbered mirror spacing=24}
+\`\`\`diagram:sequence
+participant a Alice
+participant b "Bob Builder"
+a -> b: call
+b --> a: reply
+a ->> b: async
+a ->x b: lost
+b -->> a: dashed async
+b -->x a: dashed lost
+a -> a: self\\nwith break
+note left of a: left
+note right of b: right
+note over a, b: over both
+loop retry
+  opt optional
+    alt ok
+      b --> a: fine
+    else fail
+      b --> a: error
+    end
+  end
+end
+c -> a: implicit participant
+\`\`\`
+
+## Flow
+
+{direction=right edges=straight spacing=48}
+\`\`\`diagram:flow
+start (Start) -> input [Read\\ninput] -> check <Valid?>
+check --> input: no
+check -.-> skip [Skip]
+group Backend {
+  save [[Save]] -> db [(Database)]
+  group Cache {
+    cache [Cache]
+  }
+  db ==> cache
+}
+check -> save: yes
+cache -> done (Done)
+a <-> b
+b -- c
+group Tools: a, b
+done -> done: retry
+\`\`\`
+
+{edges=curved}
+\`\`\`diagram:flow
+x -> y -> z -> x
+\`\`\`
+
+## State
+
+\`\`\`diagram:state
+# comment
+[*] -> Idle
+Idle -> Running: start()
+state Running "Running\\nnow" {
+  [*] -> Loading
+  Loading -> Ready --> [*]
+  state Inner {
+    [*] -> Deep
+  }
+}
+Running -> Paused: pause()
+Paused -> Running: resume()
+Running -> [*]: stop()
+Idle -> Idle: tick
+choice check
+fork f
+join j
+Paused -> check
+check -> f: ok
+f -> A
+f -> B
+A -> j
+B -> j
+j -> Idle
+Lonely
+note Paused: keeps\\nthe timer
+\`\`\`
+
+{direction=right edges=curved spacing=48}
+\`\`\`diagram:state
+[*] -> A -> B -> [*]
+B --> A: back
+\`\`\`
+
+{edges=straight}
+\`\`\`diagram:state
+[*] -> X
+state X {
+  [*] -> Y
+}
+X -> Z
+\`\`\`
+
+## Chart
+
+{type=bar orientation=horizontal values=on unit=ms legend=right}
+\`\`\`diagram:chart
+series Release, Debug color=4
+Startup: 120, 340
+Parse: 45, 90 "slow in debug"
+Render: 80, 210
+\`\`\`
+
+{type=bar stacked=percent values=percent grid=off height=200}
+\`\`\`diagram:chart
+series A, B, C
+Q1: 10, 20, 30
+Q2: 25, 25, 10
+Q3: 5, 40, 15
+\`\`\`
+
+{type=bar min=-20 max=40 format=short}
+\`\`\`diagram:chart
+Gain: 32000
+Loss: -15000
+Flat: 0
+\`\`\`
+
+{type=line points=off values=on}
+\`\`\`diagram:chart
+series Up, Gap
+1: 1, 5
+2: 3,
+3: 2, 4
+4: 6, 7
+\`\`\`
+
+{type=radar max=10}
+\`\`\`diagram:chart
+series Before layer=1, After
+Speed: 6, 9
+Size: 8, 7
+Safety: 5, 9
+Docs: 3, 8
+\`\`\`
+
+{type=pie sort=desc others=5 values=on legend=bottom}
+\`\`\`diagram:chart
+A: 50
+B: 3
+C: 2
+D: 30
+E: 1
+F: 14
+\`\`\`
+
+{type=heatmap values=percent min=0 max=1}
+\`\`\`diagram:chart
+series One, Two color=3
+X: 0.2, 0.9
+Y: , 0.5
+\`\`\`
+
+{type=funnel values=percent caption="Funnel in percent"}
+\`\`\`diagram:chart
+Step 1: 200
+Step 2: 120
+Step 3: 30
+\`\`\`
+
+## Scatter
+
+{x="Effort" y="Value" quadrants="Quick, Big, Later, Drop" labels=on}
+\`\`\`diagram:scatter
+# comment
+group cloud color=5 Cloud services
+A: 0.2, 0.8
+B: 0.85, 0.9, 30 cloud
+C: 0.7, 0.65, 10 cloud
+D: 0.3, 0.2, 5 local
+Ratio a:b: 0.5, 0.5
+\`\`\`
+
+{trend legend=right format=short min-x=0 max-x=50000 min-y=-10 max-y=100 grid=off labels=off height=220}
+\`\`\`diagram:scatter
+P1: 1000, 10 g1
+P2: 12000, 30 g1
+P3: 30000ms, 70 g2
+P4: 45000, 95 g2
+Out: 90000, 200 g2
+\`\`\`
+
+## Timeline
+
+{today legend=off}
+\`\`\`diagram:timeline
+# comment
+group a color=2 Group A
+2025              Year only
+2026-02..2026-03  Period  a
+2026-04-10        Day  with text  a milestone
+2026-04-12        Close by
+2026-04-14        Close by too
+\`\`\`
+
+{orientation=vertical scale=week today=2026-03-01}
+\`\`\`diagram:timeline
+2026-02-02        Start
+2026-02-02..2026-03-15  Long period  milestone
+2026-02-20..2026-02-28  Overlap
+2026-03-20        End
+\`\`\`
+
+{scale=year}
+\`\`\`diagram:timeline
+2020  A
+2026  B
+\`\`\`
+
+## Gantt
+
+{weekends=skip today scale=day progress=on}
+\`\`\`diagram:gantt
+# comment
+free  Without section  2027-01-01  3d
+section One
+a  Task with a long text that gets cut  2027-01-04  1w  50%
+b  After a          after a     2d
+m  Milestone        after b     milestone
+section Two
+c  After m and a    after m, a  2027-01-29
+d  Short            2027-01-05  1d  0%
+marker 2027-01-15 "Marker"
+marker 2027-01-20
+\`\`\`
+
+{scale=month progress=off weekends=show}
+\`\`\`diagram:gantt
+x  Months  2027-01  2027-03  30%
+y  Weeks   after x  4w
+\`\`\`
+
+## Tree
+
+{layout=right spacing=16}
+\`\`\`diagram:tree
+# comment
+First tree
+  [Box]
+  (Round)  [detail line]
+    <Diamond>
+      [[Sub]]
+        [(DB)]
+  Text\\nwith break
+Second tree
+  Child
+\`\`\`
+
+{layout=down depth=2}
+\`\`\`diagram:tree
+Root
+  A
+    A1
+    A2
+  B
+    B1
+      B11
+\`\`\`
+
+{layout=radial depth=3}
+\`\`\`diagram:tree
+Center
+  One
+    1a
+    1b
+    1c
+  Two
+    2a
+  Three
+  Four
+    4a
+      4a1
+      4a2
+\`\`\`
+
+{layout=treemap values=on unit=kB depth=2}
+\`\`\`diagram:tree
+Root
+  Big: 1_000
+  Group
+    Small: 5
+    Medium: 120
+    Deep
+      Hidden: 50
+  Zero: 0
+\`\`\`
+
+{layout=treemap values=off}
+\`\`\`diagram:tree
+No values
+  A
+  B
+    B1
+    B2
+\`\`\`
+
+## Sankey
+
+{values=percent}
+\`\`\`diagram:sankey
+# comment
+Solar -> Grid: 30
+Wind -> Grid: 50
+Grid -> Homes: 45
+Grid -> Industry: 35
+Wind -> Industry: 10
+Homes -> Losses: 5
+Solar -> Grid: 10
+\`\`\`
+
+{direction=down values=off}
+\`\`\`diagram:sankey
+A -> B: 5
+A -> C: 3
+B -> D: 5
+C -> D: 1
+C -> E: 2
+\`\`\`
+
+## ER
+
+{notation=crow types=on fields=all direction=right}
+\`\`\`diagram:er
+# comment
+Customer {
+  id     int   PK
+  name   text  "Full name"
+  email  text  UK
+}
+Order {
+  id          int   PK
+  customerId  int   FK
+  total       num
+}
+Item {
+  id       int   PK
+  order_id int   FK
+  sku      text
+}
+Customer 1--* Order: places
+Order 1--1..* Item
+Customer 0..1--0..* Customer: refers
+Order.total 1--0..1 Invoice.amount
+\`\`\`
+
+{notation=uml types=off fields=keys direction=down}
+\`\`\`diagram:er
+A {
+  id   int  PK
+  bId  int  FK
+  x    text
+}
+B {
+  id  int  PK
+}
+A *--1 B: belongs to
+\`\`\`
+
+{fields=none}
+\`\`\`diagram:er
+A {
+  id  int  PK
+}
+A 1--* B
+\`\`\`
+
+## Class
+
+{direction=down members=all}
+\`\`\`diagram:class
+# comment
+interface Shape {
+  + area(): number
+}
+abstract class Base : Shape {
+  # id: string
+  # a comment inside
+  ~ pkg
+  + static count: int
+  + abstract draw()
+}
+class Circle : Base {
+  - radius: number
+  + area(): number
+}
+class Empty
+enum Color {
+  RED
+  GREEN
+}
+Canvas "1" *-- "*" Shape: contains
+Canvas o-- Color
+Circle ..> Color: uses
+Logger <-- Canvas
+Square --|> Base
+Thing -- Other: links
+Thing .. Other
+Child <|.. Shape
+\`\`\`
+
+{direction=right members=public}
+\`\`\`diagram:class
+class A {
+  + pub
+  - priv
+  # prot: int
+}
+A --o B
+B --* C
+\`\`\`
+
+## Complexity
+
+\`\`\`diagram:complexity
+# comment
+Constant:     1
+Logarithmic:  O(log n)
+Root:         sqrt n
+Linear:       2n + 1
+Linearithmic: n log n
+Quadratic:    n^2
+Exponential:  2^n
+Factorial:    n!
+\`\`\`
+
+{n=1..1000 y=log marker=512 labels=legend unit=ops}
+\`\`\`diagram:complexity
+Cubic:      n^3
+Quadratic:  n^2/2
+Min:        min(n, 100)
+\`\`\`
+
+{n=1..20 max=100}
+\`\`\`diagram:complexity
+Same:   n
+Same:   n
+Gap:    1/(n - 5)
+\`\`\`
+
+## Plot
+
+\`\`\`diagram:plot
+# comment
+f(x) = x^2/10
+g(x) = 1/x  "Pole at 0"
+h(x) = ln x
+point 2, 0.4  "f(2)"
+point -pi, -1
+\`\`\`
+
+{x=-2pi..2pi y=-1.5..1.5 axes=box grid=off legend=off}
+\`\`\`diagram:plot
+s(x) = sin x
+c(x) = cos(x)^2
+t(x) = tan x
+\`\`\`
+
+{x=-3..3 aspect=equal}
+\`\`\`diagram:plot
+a(x) = sqrt(9 - x^2)
+b(x) = -sqrt(9 - x^2)
+point 0, 0  "Center"
+\`\`\`
+
+{x=-2pi..2pi y=-6..6}
+\`\`\`diagram:plot
+t(x) = 1/sin(x) * tan(x) + 1 + s(x)
+s(x) = cos(x) + sin(x)
+d(x) = s(2x) - s(x - 1)
+\`\`\`
+
+## Errors
+
+\`\`\`diagram:memory
+0 +8 a First
+4 +8 b Overlaps
+nonsense line
++x c Bad length
+group a color=9 Bad color
+\`\`\`
+
+\`\`\`diagram:sequence
+a -> b: ok
+alt never closed
+a ~> b: bad arrow
+end
+end
+\`\`\`
+
+\`\`\`diagram:flow
+a -> -> b
+group Open {
+a -> b
+\`\`\`
+
+\`\`\`diagram:state
+a -> -> b
+a -> [*] -> b
+state A
+state A
+}
+state Box {
+  b
+}
+Box -> b
+state Open {
+c -> d
+\`\`\`
+
+\`\`\`diagram:scatter
+group a color=9
+group a
+Only x: 1
+Bad size: 1, 2, -3
+Bad value: x, 2
+\`\`\`
+
+\`\`\`diagram:timeline
+group g color=0
+group g
+2026-13           Bad month
+2026-02-30        Bad day
+2026-05..2026-02  Backwards
+no date here
+\`\`\`
+
+{scale=hour today=tomorrow orientation=up}
+\`\`\`diagram:timeline
+2026  Invalid props
+\`\`\`
+
+\`\`\`diagram:gantt
+a  Twice  2027-01-01  1d
+a  Twice  2027-01-02  1d
+b  Unknown  after nope  1d
+c  Loop  after d  1d
+d  Loop  after c  1d
+e  Bad date  2027-02-30  1d
+f  Ends before  2027-03-01  2027-02-01
+g  Too much  2027-01-01  1d  150%
+marker 2027-13-01 "Bad marker"
+not a task
+\`\`\`
+
+{weekends=never progress=maybe}
+\`\`\`diagram:gantt
+a  Invalid props  2027-01-01  1d
+\`\`\`
+
+\`\`\`diagram:tree
+Root: 5
+    Deep
+  Wrong indent
+  Negative: -3
+\`\`\`
+
+{layout=treemap spacing=10 depth=0}
+\`\`\`diagram:tree
+Root: 10
+  With: 4
+  Without
+\`\`\`
+
+{layout=circle values=percent}
+\`\`\`diagram:tree
+Invalid props
+\`\`\`
+
+\`\`\`diagram:sankey
+A -> B: 5
+A -> A: 2
+B -> A: 1
+A -> C: 0
+A -> D: -4
+not a flow
+A -> E: lots
+\`\`\`
+
+{direction=up values=maybe}
+\`\`\`diagram:sankey
+A -> B: 1
+\`\`\`
+
+\`\`\`diagram:er
+T {
+  id int PK "a" extra
+  id int
+  two words more
+}
+T {
+}
+T 2--* U
+T 1--* Missing
+T.nope 1--1 T
+U {
+  open
+\`\`\`
+
+{notation=chen fields=some types=maybe}
+\`\`\`diagram:er
+T {
+}
+\`\`\`
+
+\`\`\`diagram:class
+class A {
+}
+class A
+A <|-- A
+A <=> B
+nonsense
+class Open {
+  + x
+\`\`\`
+
+{members=private direction=left}
+\`\`\`diagram:class
+class A
+\`\`\`
+
+\`\`\`diagram:complexity
+No colon here
+Empty:
+Paren:     (n + 1
+Close:     n + 1)
+Unknown:   x^2
+Args:      max(n)
+Bare:      log
+End:       n +
+Syntax:    n $ 2
+\`\`\`
+
+{n=5..1 y=cubic max=lots marker=? labels=top}
+\`\`\`diagram:complexity
+A: n
+\`\`\`
+
+\`\`\`diagram:plot
+f(x) = x^2
+f(x) = x^3
+g(x) = n + 1
+point a, 1
+point 1
+nonsense
+\`\`\`
+
+\`\`\`diagram:plot
+a(x) = b(x) + 1
+b(x) = a(x / 2)
+c(x) = a(x) * 2
+d(x) = (x
+k(x) = d(x) + 1
+sin(x) = x
+\`\`\`
+
+{x=abc y=1..0 axes=none grid=maybe aspect=wide legend=no}
+\`\`\`diagram:plot
+f(x) = x
+\`\`\`
+
+\`\`\`diagram:chart
+series A, B color=9 layer=x
+series again
+Row one: 1, 2
+Not a row
+Bad value: 3, abc
+Too many: 1, 2, 3
+\`\`\`
+
+{type=pie}
+\`\`\`diagram:chart
+Plus: 10
+Minus: -5
+\`\`\`
+
+{type=radar}
+\`\`\`diagram:chart
+Only: 1
+Two: 2
+\`\`\`
+
+{type=bar stacked donut=55 curve=smooth ds}
+\`\`\`diagram:chart
+series A, B
+Row: 1, 2
+\`\`\`
+
+Empty:
+
+\`\`\`diagram:memory
+\`\`\`
+
+\`\`\`diagram:chart
+\`\`\`
+
+\`\`\`diagram:state
+\`\`\`
+
+\`\`\`diagram:scatter
+\`\`\`
+
+\`\`\`diagram:timeline
+\`\`\`
+
+\`\`\`diagram:gantt
+\`\`\`
+
+\`\`\`diagram:tree
+\`\`\`
+
+\`\`\`diagram:sankey
+\`\`\`
+
+\`\`\`diagram:er
+\`\`\`
+
+\`\`\`diagram:class
+\`\`\`
+
+\`\`\`diagram:complexity
+\`\`\`
+
+\`\`\`diagram:plot
+\`\`\`
+
+Unknown type (normal code block):
+
+\`\`\`diagram:nope
+a -> b
+\`\`\`
+`);
+
+  const embeds = createNode('Embeds', `# Embeds
+
+{width=50% caption="Image, 50 %"}![Image](assets/test-image.svg)
+
+{width=200 height=100 fit=cover align=right}![Cover](assets/test-image.svg)
+
+{width=200 height=100 fit=contain align=center}![Contain](assets/test-image.svg)
+
+{clip=0,0,50%,50% width=120}![Clip](assets/test-image.svg)
+
+{float=left width=80}![Float left](assets/test-image.svg)
+Text flowing around a left float. Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco.
+
+Inline {height=16}![icon](assets/test-image.svg) and {display=block width=40}![block](assets/test-image.svg) in a line.
+
+{lines=6 lang=json caption="Text excerpt"}![JSON](assets/test-data.json)
+
+{lines=2}![Code without lang](assets/test-code.cpp)
+
+{as=text}![Image as text](assets/test-image.svg)
+
+{as=card}![Image as card](assets/test-image.svg)
+
+![Binary card](assets/test-binary.bin)
+
+![Name with spaces](<assets/name with spaces.txt>)
+
+![Escaped spaces](assets/name%20with%20spaces.txt)
+
+[Link to a file](assets/test-binary.bin)
+
+![Missing asset](assets/does-not-exist.png)
+
+![Remote image](https://example.com/image.png)
+
+{width=nope clip=bad}![Invalid props](assets/test-image.svg)
+`);
+
+  const tags = createNode('Tag Regions', `# Tag Regions
+
+<!-- tag: intern -->
+Only intern.
+
+<!-- tag: beta -->
+Intern and beta (nested).
+<!-- /tag -->
+<!-- /tag -->
+
+Text with <!-- tag: beta && !intern -->an inline part<!-- /tag --> in a sentence.
+
+<!-- tag: (intern || beta) && !legacy -->
+::: Section inside a tag region
+Content.
+:::
+<!-- /tag -->
+
+<!-- tag: unknownTag -->
+Uses a tag that is not in the project list.
+<!-- /tag -->
+
+<!-- tag: intern && -->
+Invalid expression.
+<!-- /tag -->
+
+\`\`\`
+<!-- tag: intern --> inside code is text
+\`\`\`
+
+<!-- /tag -->
+Stray close above.
+
+<!-- tag: beta -->
+Unclosed region until the end of the entry.
+`);
+
+  const conditions = createNode('Node Conditions', `# Node Conditions
+
+Children have conditions on the entry.
+`, [
+    createNode('Intern Only', '# Intern Only\n\nCondition `intern`.\n', [
+      createNode('Inherits Intern', '# Inherits Intern\n\nNo own condition, inherits `intern`.\n'),
+      createNode('Does Not Inherit', '# Does Not Inherit\n\nCondition `beta`, inheritTags off.\n', [], { tagExpression: 'beta', inheritTags: false }),
+    ], { tagExpression: 'intern' }),
+    createNode('Beta Not Propagated', '# Beta Not Propagated\n\nCondition `beta`, propagateTags off.\n', [
+      createNode('Free Child', '# Free Child\n\nParent condition does not apply.\n'),
+    ], { tagExpression: 'beta', propagateTags: false }),
+    createNode('Complex Condition', '# Complex Condition\n\n`(intern || beta) && !legacy`.\n', [], { tagExpression: '(intern || beta) && !legacy' }),
+    createNode('Unknown Tag Condition', '# Unknown Tag Condition\n\nUses `ghost`, not in the project list.\n', [], { tagExpression: 'ghost' }),
+  ]);
+
+  return [lists, trees, toc, diagrams, embeds, tags, conditions];
+}
+
+function _createTags() {
+  return [
+    createTag('intern', { color: '#d65a6a', description: 'Internal docs' }),
+    createTag('beta', { color: '#c9a73e' }),
+    createTag('legacy', { description: 'No color' }),
+    createTag('unused', { color: '#4f8fd8', description: 'Not used anywhere' }),
+  ];
+}
+
+const DEV_IMAGE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120" viewBox="0 0 200 120">
+  <rect width="200" height="120" fill="#4f8fd8"/>
+  <rect x="100" width="100" height="60" fill="#e0864a"/>
+  <rect y="60" width="100" height="60" fill="#57b26b"/>
+  <circle cx="100" cy="60" r="24" fill="#ffffff"/>
+</svg>
+`;
+
+function _createAssets(project) {
+  const add = (name, data, meta = {}) => {
+    const asset = createAsset({ name, meta });
+    const blob = new Blob([data], { type: asset.mime });
+    asset.size = blob.size;
+    project.assets.push(asset);
+    setAssetBlob(project, asset.id, blob);
+  };
+  const binary = new Uint8Array(1024).map((_, i) => (i * 13) & 0xff);
+
+  add('test-image.svg', DEV_IMAGE_SVG, { width: 200, height: 120 });
+  add('test-data.json', '{\n  "name": "test",\n  "values": [1, 2, 3],\n  "nested": { "ok": true },\n  "more": null,\n  "last": "line"\n}\n');
+  add('test-code.cpp', '#include <vector>\n\nint main() {\n  std::vector<int> v{1, 2, 3};\n  return 0;\n}\n');
+  add('test-binary.bin', binary);
+  add('name with spaces.txt', 'A file name with spaces.\nSecond line.\n');
+  add('unused-asset.txt', 'Not embedded anywhere.\n');
+}
+
+function _createExportProfiles(project) {
+  const tab = name => project.tabs.find(t => t.name === name);
+  const features = tab('Features');
+  return [
+    createExportProfile('HTML, everything', { format: 'html' }),
+    createExportProfile('HTML per tab, public', { format: 'html', split: 'perTab', tags: [], options: { includeIndex: true } }),
+    createExportProfile('PDF intern, landscape', {
+      format: 'pdf', tags: ['intern'],
+      options: { pageSize: 'A5', landscape: true, header: true, pageBreak: 'entry', refPages: true },
+    }),
+    createExportProfile('Features tab only', { format: 'html', scope: { mode: 'tab', tabId: features.id } }),
+    createExportProfile('One entry', { format: 'pdf', scope: { mode: 'entry', tabId: features.id, nodeId: features.nodes[3].id } }),
+    createExportProfile('Project copy without empty tab', { format: 'project', scope: { mode: 'project', excludedTabIds: [tab('Empty Tab').id] } }),
+    createExportProfile('Folder export', { format: 'folder', fileName: 'dev-test-folder' }),
+  ];
 }
 
 // ─── Structure (node types) ─────────────────────────────────────────────────

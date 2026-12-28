@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -321,7 +322,7 @@ export function createYamlLanguage() {
   });
 
   // Example code
-  def.exampleCode = `# YAML example
+  def.examples = [createSyntaxExample('Example', `# YAML example
 # This is a comment
 
 # Basic key-value pairs
@@ -424,7 +425,7 @@ missing: ~
 ? [complex, key]
 : value
 ...
-`;
+`)];
   return def;
 }
 

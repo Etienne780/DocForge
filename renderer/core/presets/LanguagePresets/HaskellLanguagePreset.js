@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -364,7 +365,7 @@ export function createHaskellLanguage() {
   });
 
   // Example code
-  def.exampleCode = `--
+  def.examples = [createSyntaxExample('Example', `--
 -- Haskell example
 -- This is a comment
 
@@ -458,7 +459,7 @@ describe = \\case
 {- outer {- nested -} still comment -}
 big :: Integer
 big = 1_000_000
-`;
+`)];
   return def;
 }
 

@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -315,7 +316,7 @@ export function createHTMLLanguage() {
     r.innerStateId = tagInside.id;
   });
 
-  def.exampleCode = `<!DOCTYPE html>
+  def.examples = [createSyntaxExample('Example', `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -336,7 +337,7 @@ export function createHTMLLanguage() {
   </script>
 </body>
 </html>
-`;
+`)];
   return def;
 }
 

@@ -1,0 +1,27 @@
+/* keyword text modal (language editor, style editor; in document.body) */
+.keyword-text__separator {
+  width: 120px;
+  font-family: var(--font-family-mono);
+}
+
+.keyword-text__hint {
+  margin: var(--spacing-xxs) 0 var(--spacing-s);
+  font-size: var(--font-size-s);
+}
+
+.keyword-text__area {
+  width: 100%;
+  height: 250px;
+  padding: var(--spacing-xs) var(--input-padding-x);
+  resize: none;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-s);
+  line-height: var(--line-height-normal);
+  white-space: pre-wrap;
+}
+
+.keyword-text__count {
+  display: block;
+  margin-top: var(--spacing-xxs);
+  font-size: var(--font-size-s);
+}

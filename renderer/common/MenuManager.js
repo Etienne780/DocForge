@@ -1,3 +1,5 @@
+import { clamp } from '@common/Common.js';
+
 // fallback if the panel has no --dropdown-viewport-margin (main.global.css)
 const DEFAULT_VIEWPORT_MARGIN = 12;
 const SUBMENU_OPEN_DELAY = 300;
@@ -20,6 +22,8 @@ let panelClassName = ''; // extra class for every panel of the open menu
  * @param {Array<Object>} items - Menu items.
  * @param {object} position
  * @param {HTMLElement} [position.anchor] - Element the menu is attached to (below it, flipped up if needed).
+ * @param {{left: number, right: number, top: number, bottom: number}} [position.rect] - Like anchor, as a box in the
+ *   viewport (e.g. a button inside an iframe).
  * @param {'start'|'end'} [position.align='start'] - Aligns the menu to the left or right edge of the anchor.
  * @param {number} [position.x] - Cursor position (used when no anchor is given).
  * @param {number} [position.y]
@@ -28,7 +32,7 @@ let panelClassName = ''; // extra class for every panel of the open menu
  * @param {() => void} [options.onClose]
  * @param {string} [options.className] - Extra class for the menu panels (e.g. 'dropdown--compact').
  */
-export function openMenu(items, { anchor = null, align = 'start', x = 0, y = 0 } = {}, { trigger: triggerEl = null, onClose = null, className = '' } = {}) {
+export function openMenu(items, { anchor = null, rect: anchorRect = null, align = 'start', x = 0, y = 0 } = {}, { trigger: triggerEl = null, onClose = null, className = '' } = {}) {
   closeMenu();
   if (!items?.length)
     return;
@@ -41,7 +45,7 @@ export function openMenu(items, { anchor = null, align = 'start', x = 0, y = 0 }
   onCloseCallback = onClose;
   panelClassName = className;
 
-  const rect = anchor ? anchor.getBoundingClientRect() : { left: x, right: x, top: y, bottom: y };
+  const rect = anchorRect ?? anchor?.getBoundingClientRect() ?? { left: x, right: x, top: y, bottom: y };
   _openPanel(items, 0, rect, { side: 'bottom', align });
 }
 
@@ -137,7 +141,7 @@ function _openPanel(items, depth, rect, placement) {
   _closePanelsFrom(depth);
 
   const panel = document.createElement('div');
-  panel.className = panelClassName ? `dropdown ${panelClassName}` : 'dropdown';
+  panel.className = panelClassName ? `popup-panel dropdown ${panelClassName}` : 'popup-panel dropdown';
   panel.setAttribute('role', 'menu');
   for (const item of items)
     panel.append(_createItem(item, depth));
@@ -155,7 +159,7 @@ function _closePanelsFrom(depth) {
 function _createItem(item, depth) {
   if (item.divider) {
     const divider = document.createElement('div');
-    divider.className = 'dropdown-divider';
+    divider.className = 'popup-separator';
     return divider;
   }
 
@@ -163,14 +167,14 @@ function _createItem(item, depth) {
     return _createGroup(item, depth);
 
   const element = document.createElement('div');
-  element.className = 'dropdown-item';
+  element.className = 'popup-row dropdown-item';
   element.setAttribute('role', 'menuitem');
   if (item.description)
     element.title = item.description;
   if (item.danger)
-    element.classList.add('dropdown-item--danger');
+    element.classList.add('popup-row--danger');
   if (item.disabled) {
-    element.classList.add('dropdown-item--disabled');
+    element.classList.add('popup-row--disabled');
     element.setAttribute('aria-disabled', 'true');
   }
 
@@ -204,7 +208,7 @@ function _createGroup(item, depth) {
   group.dataset.group = item.name;
 
   const label = document.createElement('div');
-  label.className = 'dropdown-group-label';
+  label.className = 'popup-row dropdown-group-label';
   label.setAttribute('role', 'menuitem');
 
   const labelText = document.createElement('span');
@@ -289,10 +293,7 @@ function _place(panel, rect, { side, align }) {
     top = height <= spaceBelow || spaceBelow >= spaceAbove ? rect.bottom : rect.top - height;
   }
 
-  panel.style.left = `${_clamp(left, margin, viewportWidth - width - margin)}px`;
-  panel.style.top = `${_clamp(top, margin, viewportHeight - height - margin)}px`;
+  panel.style.left = `${clamp(left, margin, viewportWidth - width - margin)}px`;
+  panel.style.top = `${clamp(top, margin, viewportHeight - height - margin)}px`;
 }
 
-function _clamp(value, min, max) {
-  return Math.max(min, Math.min(value, max));
-}

@@ -2,6 +2,7 @@ import { buildDoneModal, buildStandardModal, openModal, closeModal, onModalClose
 import { eventBus } from '@core/EventBus.js';
 import { isDevelopment } from '@core/Platform.js';
 import { escapeHTML } from '@common/Common.js';
+import { buildSearchFieldHTML, toggleNoMatch } from '@common/SearchField.js';
 import { t } from '@core/i18n/I18n.js';
 import { askChoice, addModalEnterAction } from '@common/BaseModals.js';
 import { bindColorSwatch, setSwatchColor, closeColorPicker } from '@common/ColorPicker.js';
@@ -106,8 +107,12 @@ export function openAppThemeColorsModal(themeId) {
           <div class="icon-button-group-hor" data-modes>
             ${APP_THEME_MODES.map(mode => `<button type="button" data-mode="${mode}">${MODE_LABELS[mode]}</button>`).join('')}
           </div>
-          <input class="form-input app-theme-colors__search" data-search type="text" placeholder="${escapeHTML(t('appTheme.searchPlaceholder'))}"
-            autocomplete="off" spellcheck="false" aria-label="${escapeHTML(t('appTheme.searchLabel'))}">
+          ${buildSearchFieldHTML({
+            placeholder: t('appTheme.searchPlaceholder'),
+            label: t('appTheme.searchLabel'),
+            className: 'search-wrapper--flush',
+            attributes: 'data-search',
+          })}
           <button type="button" class="button button--secondary" data-copy>${escapeHTML(t('appTheme.copyFrom'))}</button>
         </div>
         <div class="app-theme-colors__notice hidden" data-notice>
@@ -173,7 +178,7 @@ function _renderColors(overlay, view, render) {
   const list = overlay.querySelector('[data-list]');
   list.innerHTML = APP_THEME_GROUPS.map(group => `
     <div class="app-theme-colors__group" data-group>
-      <div class="app-theme-colors__group-title">${escapeHTML(group.name)}</div>
+      <div class="section-label app-theme-colors__group-title">${escapeHTML(group.name)}</div>
       ${group.colors.map(color => {
         const value = getAppThemeColor(theme, mode, color.var);
         const changed = !builtIn && value !== getAppThemeBaseColor(theme, mode, color.var);
@@ -272,6 +277,7 @@ function _applySearch(list, value) {
     });
     group.classList.toggle('hidden', visible === 0);
   });
+  toggleNoMatch(list, !list.querySelector('[data-group]:not(.hidden)'));
 }
 
 // ─── Copy colors from another theme ───────────────────────────────────────────
@@ -354,7 +360,7 @@ function _renderCopyList(overlay, target, targetMode, { sourceId, sourceMode }, 
 
   list.innerHTML = APP_THEME_GROUPS.map(group => `
     <div class="app-theme-colors__group" data-group="${group.id}">
-      <div class="app-theme-colors__group-title app-theme-colors__group-title--check">
+      <div class="section-label app-theme-colors__group-title app-theme-colors__group-title--check">
         <button type="button" class="checkbox-element" data-checkbox="false" data-group-check="${group.id}" aria-label="${escapeHTML(group.name)}"></button>
         <span>${escapeHTML(group.name)}</span>
       </div>

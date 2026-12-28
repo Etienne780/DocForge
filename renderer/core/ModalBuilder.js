@@ -79,12 +79,12 @@ export function buildModal(overlayId, {
 
   // Wire close buttons
   overlay.querySelectorAll('[data-modal-close]').forEach(btn => {
-    btn.addEventListener('click', () => closeModal(overlay));
+    btn.addEventListener('click', () => requestCloseModal(overlay));
   });
 
   // Wire backdrop click
   overlay.addEventListener('click', e => {
-    if (e.target === overlay) closeModal(overlay);
+    if (e.target === overlay) requestCloseModal(overlay);
   });
 
   // Wire primary action
@@ -124,6 +124,73 @@ export function isAnyModalOpen() {
  */
 export function closeModal(overlay) {
   overlay?.classList.remove('modal-overlay--open');
+}
+
+const _closeGuards = new WeakMap();
+const _pendingCloses = new WeakMap();
+
+/**
+ * Asks before the user closes the modal (close buttons, backdrop, Escape). closeModal() itself is not guarded.
+ * @param {HTMLElement} overlay
+ * @param {() => boolean|Promise<boolean>} guard - true: may close
+ */
+export function setModalCloseGuard(overlay, guard) {
+  _closeGuards.set(overlay, guard);
+}
+
+/**
+ * Closes the modal like the user would: its close guard decides first.
+ * @param {HTMLElement} overlay
+ * @returns {Promise<boolean>} closed
+ */
+export function requestCloseModal(overlay) {
+  const guard = _closeGuards.get(overlay);
+  if (!guard) {
+    closeModal(overlay);
+    return Promise.resolve(true);
+  }
+
+  // one question at a time
+  if (!_pendingCloses.has(overlay)) {
+    _pendingCloses.set(overlay, Promise.resolve(guard()).then(ok => {
+      if (ok)
+        closeModal(overlay);
+      return Boolean(ok);
+    }).finally(() => _pendingCloses.delete(overlay)));
+  }
+  return _pendingCloses.get(overlay);
+}
+
+const _saveHandlers = new WeakMap();
+
+/**
+ * What the save shortcut (SaveOpenProject) does while this modal is the top one, instead of
+ * saving the project (e.g. the export dialog saves its profile).
+ * @param {HTMLElement} overlay
+ * @param {() => void} handler
+ */
+export function setModalSaveHandler(overlay, handler) {
+  _saveHandlers.set(overlay, handler);
+}
+
+/** @returns {boolean} the top open modal handled the save shortcut */
+export function runModalSaveHandler() {
+  const top = [...document.querySelectorAll('.modal-overlay--open')].pop();
+  const handler = top ? _saveHandlers.get(top) : null;
+  if (!handler)
+    return false;
+  handler();
+  return true;
+}
+
+/**
+ * Escape: closes the open modals. Guarded ones only when nothing else is open (a dialog on top,
+ * e.g. their own question, closes first).
+ */
+export function requestCloseModals() {
+  const open = [...document.querySelectorAll('.modal-overlay--open')];
+  const unguarded = open.filter(overlay => !_closeGuards.has(overlay));
+  (unguarded.length ? unguarded : open).forEach(overlay => requestCloseModal(overlay));
 }
 
 /**

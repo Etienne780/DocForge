@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -238,7 +239,7 @@ export function createDockerfileLanguage() {
   });
 
   // Example code
-  def.exampleCode = `# syntax=docker/dockerfile:1
+  def.examples = [createSyntaxExample('Example', `# syntax=docker/dockerfile:1
 # This is a comment
 
 # Use an official Python runtime as a parent image
@@ -297,7 +298,7 @@ apt-get update
 apt-get install -y curl
 EOF
 HEALTHCHECK --interval=30s CMD curl -f http://localhost:8000/ || exit 1
-`;
+`)];
   return def;
 }
 

@@ -10,6 +10,7 @@ import {
   PROJECT_TABS_DIR,
   FORMAT_GUIDE_FILE,
   FORMAT_GUIDE_MARKER,
+  PROJECT_EXPORTS_FILE,
 } from '@core/AppMeta.js';
 import {
   NODE_TYPE,
@@ -23,7 +24,7 @@ import {
 import { getPresetLanguages, getLanguages, getBuiltInLanguageOverlaps } from '@data/SyntaxDefinitionManager.js';
 import { getPresetDocThemes } from '@data/DocThemeManager.js';
 import { getProjectLinks, findNodeInProject } from '@data/LinkManager.js';
-import { MAX_TABLE_LINE_WIDTH } from '@core/markdownParser/MarkdownParser.js';
+import { MAX_TABLE_LINE_WIDTH, EMBED_TEXT_DEFAULT_LINES } from '@core/markdownParser/MarkdownParser.js';
 
 // same as the code fence regex in MarkdownParser.extractFencedCode
 const CODE_FENCE_TAG_REGEX = /^[\w#+.-]+$/;
@@ -104,6 +105,7 @@ function _buildLayout() {
 <project folder>/
   ${FILE_EXTENSION_PROJECT_CONFIG}   project settings, links, tabs and the entry tree (no content)
   ${FORMAT_GUIDE_FILE}     this file (generated)
+  ${PROJECT_EXPORTS_FILE}  saved export settings (export profiles, edited in ${APP_NAME})
   ${PROJECT_TABS_DIR}/
     <tab>/               one folder per tab
       <entry>.md         one file per entry, all flat - the nesting lives in the config
@@ -124,34 +126,41 @@ function _buildConfig() {
 
   return `## ${FILE_EXTENSION_PROJECT_CONFIG}
 
+The project data sits in \`data\`. \`kind\` and \`storageVersion\` are the format version: leave them as they are.
+
 \`\`\`json
 {
-  "id": "project_…",
-  "name": "Project name",
-  "settings": {
-    "isThemePreset": true,
-    "currentThemeId": "theme_…",
-    "formatGuide": { "enabled": true, "preferences": "" },
-    "tabSize": 2
-  },
-  "languagesStyles": [],
-  "links": [],
-  "tabs": [
-    {
-      "id": "tab_…",
-      "name": "Documentation",
-      "folderName": "Documentation",
-      "nodes": [
-        {
-          "id": "node_…",
-          "name": "Getting started",
-          "fileName": "Getting started",
-          "type": "${DEFAULT_NODE_TYPE}",
-          "children": []
-        }
-      ]
-    }
-  ]
+  "kind": "project",
+  "storageVersion": ${PROJECT_SCHEMA_VERSION},
+  "data": {
+    "id": "project_…",
+    "name": "Project name",
+    "settings": {
+      "isThemePreset": true,
+      "currentThemeId": "theme_…",
+      "formatGuide": { "enabled": true, "preferences": "" },
+      "tabSize": 2,
+      "tags": []
+    },
+    "languagesStyles": [],
+    "links": [],
+    "tabs": [
+      {
+        "id": "tab_…",
+        "name": "Documentation",
+        "folderName": "Documentation",
+        "nodes": [
+          {
+            "id": "node_…",
+            "name": "Getting started",
+            "fileName": "Getting started",
+            "type": "${DEFAULT_NODE_TYPE}",
+            "children": []
+          }
+        ]
+      }
+    ]
+  }
 }
 \`\`\`
 
@@ -163,27 +172,33 @@ function _buildConfig() {
 | \`settings.currentThemeId\` | Active theme. Built-in themes: ${themeIds}. |
 | \`settings.formatGuide\` | Settings of this file: \`enabled\` and the author \`preferences\`. |
 | \`settings.tabSize\` | Tab size of the project (1 to 16): spaces the Tab key inserts, width of a tab character in code blocks, tab width in tree blocks and of \`indent=tab\`. Indent new content with this many spaces. |
+| \`settings.tags\` | Optional list of known tags: \`{ id, name, color, description }\`. \`name\` is \`[A-Za-z][A-Za-z0-9_-]*\`, unique ignoring case. \`color\` is \`#rrggbb\` or empty (default color). |
 | \`languagesStyles\` | Project highlight colors for languages. Edited in ${APP_NAME}, leave as is. |
 | \`links\` | Reference links, see [Reference links](#reference-links). |
+| \`assets\` | Files of the project, stored in \`assets/\` (\`{ id, name, mime, size, hash, previewType, meta }\`). Managed by ${APP_NAME}, leave as is. |
 | \`tabs[]\` | Tabs in display order. \`folderName\` is the folder in \`${PROJECT_TABS_DIR}/\`. |
 | \`tabs[].nodes[]\` | Entry tree in display order. \`children\` holds the child entries. |
 | \`node.fileName\` | File name of the entry in its tab folder, without \`.md\`. |
 | \`node.type\` | Entry type, see [Entry types](#entry-types). Missing = \`${DEFAULT_NODE_TYPE}\`. |
 | \`node.mergeDescendants\` | Only for \`${NODE_TYPE.MERGED}\` entries. Missing = \`${DEFAULT_NODE_MERGE_MODE}\`. |
+| \`node.tagExpression\` | Condition of the entry for filtered exports, e.g. \`intern && !beta\` (tag names, \`!\`, \`&&\`, \`\\|\\|\`, parentheses). Missing = none. |
+| \`node.inheritTags\` | \`false\`: the entry does not need the condition of its parent. Missing = \`true\`. |
+| \`node.propagateTags\` | \`false\`: the children do not inherit the condition of this entry. Missing = \`true\`. |
 
-Ids are a prefix plus random lower case letters and digits (\`tab_…\`, \`node_…\`, \`link_…\`).
+Ids are a prefix plus random lower case letters and digits (\`tab_…\`, \`node_…\`, \`link_…\`, \`tag_…\`).
 They must be unique in the project.`;
 }
 
 function _buildEntryFiles() {
   return `## Entry files
 
-Every entry file starts with a frontmatter block that holds its id and name, followed by the content:
+Every entry file starts with a frontmatter block that holds its id, name and last change, followed by the content:
 
 \`\`\`md
 ---
 id: node_lf3k2def4
 name: Getting started
+updatedAt: 2026-01-31T09:30:00.000Z
 ---
 
 # Getting started
@@ -193,6 +208,7 @@ Content in Markdown…
 
 - \`id\` must be the same as the \`id\` of the entry in the config. Without an id, ${APP_NAME} assigns a new one.
 - \`name\` is the display name and wins over the name in the config. Keep it on one line.
+- \`updatedAt\` (optional) is the time of the last content change (ISO 8601).
 - Everything after the frontmatter is the entry content.
 - Entries in the config without a file are kept as empty entries.
 - Files that are not in the config are added at the end of their tab (top level).
@@ -246,13 +262,14 @@ ${APP_NAME} uses its own Markdown parser. Only the following syntax is supported
 | \`---\` | Horizontal rule, on its own line. |
 | \`[toc]\` | Table of contents of the headings below it, on its own line. Properties: \`depth=2\` (up to ##), \`title="Contents"\`, \`numbered\`, \`style=card\\|tree\\|outline\\|leader\`. |
 | \`[^label]\` + \`[^label]: text\` | Footnote: the reference in the text becomes a number (1, 2, 3 in the order of use), the definition stands on its own line anywhere in the entry. The used footnotes are listed at the end of the entry, the text also shows on hover. |
-| \`[text](https://…)\` | External link, opens in a new tab. |
+| \`[text](https://…)\` | External link, opens in a new tab. \`[text](assets/name)\` links to a file of the project. |
+| \`![alt](assets/name)\` | Embed of a file of the project (\`assets/\` folder; spaces as \`%20\` or the path in \`<…>\`) or of an \`https://\` URL: an image, the first lines of a text / code file, or a card for anything else. Alone on a line it is a block, else inline. Properties directly in front without a space: \`{width=50% caption="Logo"}![alt](assets/logo.png)\`, see below. |
 | \`[[slug]]\`, \`{#anchor}\` | Reference links and anchors, see [Reference links](#reference-links). |
 | \`<!-- comment -->\` | Not shown in ${APP_NAME} and not exported. Can span several lines. Inside code it is normal text. |
 | \`\\*\` | A backslash before a punctuation character shows that character as text, e.g. \`\\*\` (no italic), \`\\#\` (no heading), \`\\[\` (no link), \`\\<!--\` (no comment), \`\\{\` (no property block). \`\\\\\` is a backslash. A backslash before a letter, digit or space stays as it is. Inside code it is normal text. |
-| \`{...}\` above an element | Properties of tables, code blocks, tree blocks, lists and \`[toc]\`, see [Properties](#properties). |
+| \`{...}\` above an element | Properties of tables, code blocks, tree blocks, diagrams, lists and \`[toc]\`, see [Properties](#properties). |
 
-Not supported: raw HTML (it is shown as text, except comments), images, strikethrough,
+Not supported: raw HTML (it is shown as text, except comments), strikethrough,
 and underlined (setext) headings.
 
 Code blocks:
@@ -282,6 +299,284 @@ README.md
 - In a collapsible tree: \`+ name/\` starts collapsed, \`- name/\` starts open, \`! name/\` never collapses.
   \`+ name/\` also works without \`collapsible\`.
 
+Diagram blocks (\`\`\`\` \`\`\`diagram:<type> \`\`\`\`) are drawn from their text. A line that can't be read is skipped.
+Unknown types show as a normal code block.
+
+\`diagram:memory\`: a bar of sections, e.g. a file format, a struct or a register. One section per line:
+
+\`\`\`\`md
+{unit=B}
+\`\`\`diagram:memory
+0x0000 +16  header  File header
+       +4   header  Version
+       +236 data    Payload
+0x0100 ..0x0104 check CRC32
+group header color=2 Header data
+\`\`\`
+\`\`\`\`
+
+- \`[start] +length [group] [text]\` or \`[start] ..end [group] [text]\` (end exclusive).
+  Without a start the section follows the one before. Numbers: decimal, \`0x\` hex, \`0b\` binary, \`_\` as separator.
+- The group is one word (\`-\` for none). The same group has the same color and an entry in the legend.
+- \`group <name> [color=1-8] [text]\`: text of the group in the legend and its palette color.
+- Space between sections is shown as free. Sections must not overlap. \`#\` starts a comment line.
+
+\`diagram:sequence\`: calls between participants over time, one statement per line:
+
+\`\`\`\`md
+\`\`\`diagram:sequence
+participant client Client
+participant api "API Server"
+client -> api: GET /items
+alt found
+  api --> client: 200 OK
+else missing
+  api --> client: 404
+end
+client ->> api: event
+api -> api: refresh cache
+note over api: kept 5 min
+\`\`\`
+\`\`\`\`
+
+- \`participant <id> [name]\`: a participant and its shown name. Participants that are only used get created in the order they appear.
+- \`a -> b: text\` call, \`a --> b\` reply (dashed), \`a ->> b\` async (open arrow), \`a ->x b\` lost; \`-->>\` / \`-->x\` dashed. \`a -> a\` calls itself.
+- \`note left of a: text\`, \`note right of a: …\`, \`note over a: …\`, \`note over a, b: …\`.
+- \`loop text\`, \`alt text\` (with \`else text\` parts), \`opt text\` … \`end\`: a frame around the lines between, can be nested.
+- \`\\n\` in a text breaks the line. Ids are letters, digits, \`_\` and \`.\`. \`#\` starts a comment line.
+
+\`diagram:flow\`: boxes and arrows, laid out automatically. One statement per line:
+
+\`\`\`\`md
+\`\`\`diagram:flow
+start (Start) -> input [Read input] -> check <Valid?>
+check --> input: no
+group Backend {
+  save [[Save]] -> db [(Database)]
+}
+check -> save: yes
+db -> done (Done)
+\`\`\`
+\`\`\`\`
+
+- A box: \`id [text]\`, \`id (text)\` rounded, \`<text>\` decision, \`[[text]]\` subprocess, \`[(text)]\` database.
+  Without a shape a box shows its id. The shape can be given where the box is first used, also inside an arrow line.
+- \`a -> b\` arrow, \`a --> b\` / \`a -.-> b\` dashed, \`a ==> b\` thick, \`a -- b\` line, \`a <-> b\` both ends.
+  Chains work: \`a -> b -> c\`. \`: text\` at the end labels the arrows of the line.
+- \`group Name {\` … \`}\`: a frame around the boxes first used inside, can be nested. \`group Name: a, b\` puts boxes into a frame.
+  A box belongs to the group it is first used in.
+- \`\\n\` in a text breaks the line. Ids are letters, digits, \`_\` and \`.\`. \`#\` starts a comment line.
+
+\`diagram:chart\`: numbers as bars, lines, areas, pie, radar, heatmap or funnel (\`type=\`), all from the same text:
+
+\`\`\`\`md
+{type=bar unit=ms}
+\`\`\`diagram:chart
+series Release, Debug
+Startup: 120, 340
+Parse:   45, 90 "slow in debug"
+\`\`\`
+\`\`\`\`
+
+- One category per line: \`name: value, value, …\`. An empty value is missing, \`"text"\` at the end is a tooltip.
+  A unit behind a value is ignored (\`12ms\`), \`unit=\` is shown.
+- \`series A, B\`: names of the value columns (legend), \`color=1\`…\`8\` after a name sets its palette color, \`layer=N\` (default 0) puts it above lower layers where series overlap (same layer: later on top). Without it: one row of values, no legend.
+- \`pie\` and \`funnel\` use the first value of a line, \`radar\` needs 3 categories, \`heatmap\`: lines are rows, series are columns.
+
+\`diagram:scatter\`: points with x and y, as a scatter plot or a matrix with 4 labeled fields:
+
+\`\`\`\`md
+{x="Effort" y="Value" quadrants="Quick wins, Big projects, Later, Drop"}
+\`\`\`diagram:scatter
+group cloud color=2 Cloud
+Dark mode:   0.2, 0.8
+Sync server: 0.9, 0.9, 30 cloud
+New icons:   0.3, 0.2
+\`\`\`
+\`\`\`\`
+
+- One point per line: \`name: x, y\`. A third value is the size (bubble), a group id at the end gives the color and a legend entry.
+  A unit behind a value is ignored (\`12ms\`).
+- \`group id [color=1…8] [text]\`: color and legend text of a group, optional.
+- \`#\` starts a comment line.
+
+\`diagram:timeline\`: events and periods on a time axis, e.g. a roadmap or a version history:
+
+\`\`\`\`md
+\`\`\`diagram:timeline
+group beta color=3 Beta
+2026-01-15        v2.0  First version with folder projects
+2026-03..2026-05  Beta phase  beta
+2026-06           v2.5  Export profiles
+2026-12           v3.0  Diagrams, tags  milestone
+\`\`\`
+\`\`\`\`
+
+- One per line: a date, a title and after two spaces an optional text. \`from..to\` is a period (a bar).
+  Dates are \`YYYY\`, \`YYYY-MM\` or \`YYYY-MM-DD\`, a date stands for its whole month / year.
+- At the end the id of a group (color and legend) and/or \`milestone\` (highlighted). Groups must be declared:
+  \`group id [color=1…8] [text]\`.
+- \`#\` starts a comment line.
+
+\`diagram:gantt\`: a project plan with tasks in rows, sections and dependencies:
+
+\`\`\`\`md
+\`\`\`diagram:gantt
+section Planning
+concept  Concept         2027-01-04        5d  100%
+review   Review          after concept     2d
+section Build
+impl     Implementation  after review      3w  40%
+release  Release         after impl        milestone
+marker 2027-02-01 "Feature freeze"
+\`\`\`
+\`\`\`\`
+
+- One task per line: \`id text start length [progress%]\`. Start: a date or \`after id[, id]\` (when the latest of
+  them ends, drawn as arrows). Length: \`5d\` days, \`2w\` weeks, an end date (inclusive) or \`milestone\` (a diamond).
+- \`section Name\`: the tasks below it form a row group in its own palette color.
+- \`marker date "text"\`: a vertical line with a text. \`#\` starts a comment line.
+
+\`diagram:tree\`: a hierarchy by indentation, as an org chart, a mind map or a treemap:
+
+\`\`\`\`md
+\`\`\`diagram:tree
+Management
+  Development  [Team A]
+    Frontend
+    Backend
+  (Sales)
+\`\`\`
+\`\`\`\`
+
+- One node per line, a line indented deeper than the one above is its child. Several lines without indentation: several trees.
+- A text in a shape like in \`diagram:flow\`: \`[box]\` \`(round)\` \`<diamond>\` \`[[sub]]\` \`[(db)]\`; after a text a shape adds a second line.
+- \`Text: 420\`: the size of a node for \`layout=treemap\`, a node with children is the sum of its children.
+- Each main branch gets its own palette color. \`#\` starts a comment line.
+
+\`diagram:sankey\`: amounts flowing between nodes, each band as wide as its amount:
+
+\`\`\`\`md
+\`\`\`diagram:sankey
+Budget -> Development: 60
+Budget -> Marketing: 25
+Development -> Frontend: 35
+Development -> Backend: 25
+\`\`\`
+\`\`\`\`
+
+- One flow per line: \`source -> target: amount\`. Nodes are created on first use, the same flow twice is added up.
+- Columns by the longest path from the sources, each band in the color of its source. \`#\` starts a comment line.
+
+\`diagram:er\`: database tables with their fields and relations:
+
+\`\`\`\`md
+\`\`\`diagram:er
+User {
+  id     int   PK
+  email  text  UK
+}
+Post {
+  id      int  PK
+  userId  int  FK  "Author"
+}
+User 1--* Post: writes
+\`\`\`
+\`\`\`\`
+
+- A table: \`Name {\`, one field per line \`name [type] [PK] [FK] [UK] ["note"]\`, \`}\`.
+- A relation: \`A card--card B[: label]\` with the cardinalities \`1\`, \`0..1\`, \`*\`, \`0..*\`, \`1..*\`.
+- The line docks at a field like \`userId\` / \`user_id\` (direction right), or at the fields written: \`User.id 1--* Post.userId\`.
+- \`#\` starts a comment line.
+
+\`diagram:class\`: classes with fields, methods, inheritance and relations:
+
+\`\`\`\`md
+\`\`\`diagram:class
+interface Shape {
+  + area(): number
+}
+class Circle : Shape {
+  - radius: number
+  + area(): number
+}
+Canvas "1" *-- "*" Shape: contains
+\`\`\`
+\`\`\`\`
+
+- \`class\`, \`abstract class\`, \`interface\` or \`enum\` with a name, \`: Base, Other\` inherits / implements, the members in \`{ }\`.
+- Members with visibility \`+ - # ~\`, a \`(\` makes a method, \`static\` / \`abstract\` in front; an enum has one value per line.
+- Relations \`A OP B[: label]\` with cardinalities in quotes at the ends: \`<|--\` inheritance, \`<|..\` implementation,
+  \`*--\` composition, \`o--\` aggregation, \`-->\` dependency, \`..>\` uses, \`--\` association, \`..\` dashed (also mirrored: \`--|>\`, \`--*\` …).
+- \`#\` starts a comment line; inside a class \`# name: type\` is a protected member.
+
+\`diagram:complexity\`: how runtimes grow with n, one curve per formula:
+
+\`\`\`\`md
+{n=1..64 marker=32}
+\`\`\`diagram:complexity
+Binary search:  log n
+Mergesort:      O(n log n)
+Bubblesort:     n^2
+\`\`\`
+\`\`\`\`
+
+- One curve per line: \`name: formula\` in the variable \`n\`, an \`O( )\` around it is allowed. \`#\` starts a comment line.
+
+Formulas (\`diagram:complexity\` and \`diagram:plot\`):
+
+- \`+ - * / ^\` and \`!\` (factorial), \`^\` binds to the right: \`2^n^2\` is \`2^(n^2)\`. \`2n\` and \`n log n\` multiply without \`*\`.
+- Functions \`log\` (base 2 in \`diagram:complexity\`, base 10 in \`diagram:plot\`), \`log2\`, \`ln\`, \`sqrt\`, \`abs\`, \`exp\`, \`sin\`, \`cos\`, \`tan\`, \`floor\`, \`ceil\`, \`min(a, b)\`, \`max(a, b)\`;
+  without brackets they take the next term: \`log n\`, \`sin x^2\` is \`sin(x^2)\`. Constants \`pi\` and \`e\`.
+- Where a formula has no value (\`log 0\`, \`1/0\`), the curve has a gap. Errors name the column in the line.
+
+\`diagram:plot\`: mathematical functions with axes, points and a legend:
+
+\`\`\`\`md
+{x=-pi..pi}
+\`\`\`diagram:plot
+f(x) = sin x
+g(x) = x - x^3/6  "Taylor"
+point pi/2, 1  "Maximum"
+\`\`\`
+\`\`\`\`
+
+- One function per line: \`name(x) = formula ["label"]\`, the label replaces the formula in the legend.
+- A formula may call the other functions of the block with any value: \`t(x) = s(2x) + 1\`; the order doesn't matter, circles are left out.
+- \`point x, y ["text"]\`: a marked point, both values may be formulas like \`pi/2\`. \`#\` starts a comment line.
+
+\`diagram:state\`: states and transitions, laid out like \`diagram:flow\`:
+
+\`\`\`\`md
+\`\`\`diagram:state
+[*] -> Idle
+Idle -> Running: start()
+state Running "Running" {
+  [*] -> Loading -> Ready
+}
+Running -> Paused: pause()
+Paused -> Running: resume()
+Running -> [*]: stop()
+note Paused: keeps the timer
+\`\`\`
+\`\`\`\`
+
+- \`a -> b: event\` transition, \`a --> b\` dashed, chains work. \`[*]\` before an arrow is the start, after it the end.
+- \`state id "text"\` gives a state a text (otherwise it shows its id). \`state id "text" {\` … \`}\`: a composite state
+  around the states declared or first used inside, with its own \`[*]\`, can be nested. Transitions can go to the composite itself.
+- \`choice id\` decision (diamond), \`fork id\` / \`join id\` bar for parallel states, \`note id: text\` a note next to a state.
+- A declaration puts a state into its block, otherwise a state belongs to the block it is first used in.
+- \`\\n\` in a text breaks the line. Ids are letters, digits, \`_\` and \`.\`. \`#\` starts a comment line.
+
+Embed properties (\`{...}\` directly in front of \`![\`):
+
+- \`width\` / \`height\`: px or %, e.g. \`width=300\`, \`width=50%\`.
+- \`align=left|center|right\` (as a block), \`float=left|right\` (text flows around it), \`display=block|inline\`.
+- \`caption="…"\`: text below it.
+- \`as=image|text|card\`: shows the target as this type instead of the detected one.
+- Images: \`fit=contain|cover\` (with width and height), \`clip=x,y,w,h\` (cut-out, each px or %).
+- Text / code files: \`lines=N\` (default ${EMBED_TEXT_DEFAULT_LINES}), \`lang=cpp\` (language of the excerpt).
+
 Sections are collapsible areas around any other content (text, lists, tables, code blocks, other sections).
 \`::: Title\` on its own line opens one, \`:::\` alone closes the innermost open one. They start collapsed;
 the property \`open\` (see [Properties](#properties)) starts one open. An open section without \`:::\` ends at the end of the entry.
@@ -295,7 +590,22 @@ Run the installer.
 ./install.sh
 \`\`\`
 :::
-\`\`\`\``;
+\`\`\`\`
+
+Tag sections mark content that only belongs to some versions of the documentation (e.g. internal / public).
+Filtered exports leave out the sections whose condition is false; without a filter everything is shown.
+
+\`\`\`md
+<!-- tag: intern -->
+Only in the internal version.
+<!-- /tag -->
+
+Text with <!-- tag: beta && !intern -->an inline part<!-- /tag --> in a sentence.
+\`\`\`
+
+- \`<!-- tag: EXPR -->\` opens a section, \`<!-- /tag -->\` closes the innermost open one. Sections can be nested and contain anything (also \`:::\` sections).
+- \`EXPR\`: tag names (\`[A-Za-z][A-Za-z0-9_-]*\`, case is ignored), \`!\` (not), \`&&\` (and), \`||\` (or) and parentheses.
+- If \`settings.tags\` is not empty, use only its names. Markers inside code are normal text.`;
 }
 
 function _buildProperties() {
@@ -358,6 +668,138 @@ Tree block properties:
 |---|---|
 | \`collapsible\` | Folders open and close on click. |
 | \`collapsed\` / \`collapsed=2\` | Folders start collapsed: all of them, or only the given number of levels stays open. Makes the tree collapsible. |
+
+Diagram properties (every type):
+
+| Property | Effect |
+|---|---|
+| \`caption="Text"\` | Caption below the diagram. |
+| \`width=480\` | Width in px. Default: the content width of the theme. |
+| \`align=left\\|center\\|right\` | Position when the diagram is narrower than the content. |
+| \`source\` | Also shows the text of the block, folded below the diagram. |
+
+\`diagram:memory\` properties:
+
+| Property | Effect |
+|---|---|
+| \`unit=B\` | Unit shown with the lengths. |
+| \`offsets=hex\\|dec\\|none\` | Labels of the section borders (default \`hex\`). |
+| \`scale=size\\|equal\` | Width of a section by its length (default) or all the same width. |
+| \`legend=off\` | No legend. |
+| \`wrap=32\` | Starts a new row every N units (e.g. 32 bit per row of a header). |
+
+\`diagram:sequence\` properties:
+
+| Property | Effect |
+|---|---|
+| \`numbered\` | Numbers the calls. |
+| \`mirror\` | Shows the participants also below. |
+| \`spacing=16\` | Space between the lines in px. |
+
+\`diagram:flow\` properties:
+
+| Property | Effect |
+|---|---|
+| \`direction=down\\|right\` | Direction of the flow (default \`down\`). |
+| \`edges=ortho\\|curved\\|straight\` | Arrows with right angles (default), as curves or straight. |
+| \`spacing=32\` | Space between the boxes in px. |
+
+\`diagram:state\` properties: the same as \`diagram:flow\` (\`direction\`, \`edges\`, \`spacing\`).
+
+\`diagram:scatter\` properties:
+
+| Property | Effect |
+|---|---|
+| \`x="…"\`, \`y="…"\` | Titles of the axes. |
+| \`quadrants="a, b, c, d"\` | Splits into 4 labeled fields (top left, top right, bottom left, bottom right), without numbers and grid. |
+| \`min-x\`, \`max-x\`, \`min-y\`, \`max-y\` | Range of the axes (default: from the values). |
+| \`labels=off\` | Hides the names next to the points. |
+| \`trend\` | Trend line (least squares), one per group. |
+| \`grid=off\`, \`legend=bottom\|right\|off\`, \`format=short\`, \`height=300\` | Grid lines, legend, short numbers, height in px. |
+
+\`diagram:timeline\` properties:
+
+| Property | Effect |
+|---|---|
+| \`scale=day\|week\|month\|year\|auto\` | Steps of the time axis (default \`auto\`: the finest that fits). |
+| \`orientation=horizontal\|vertical\` | Time to the right (default) or downwards. |
+| \`today\` / \`today=2026-12-26\` | Line at today or at a fixed date. |
+| \`legend=off\` | Hides the legend of the groups. |
+
+\`diagram:gantt\` properties:
+
+| Property | Effect |
+|---|---|
+| \`scale=day\|week\|month\|year\|auto\` | Steps of the time axis (default \`auto\`). |
+| \`weekends=skip\` | Lengths count only Monday to Friday, tasks start on the next work day, weekends are shaded. |
+| \`today\` / \`today=2027-01-20\` | Line at today or at a fixed date. |
+| \`progress=off\` | Hides the progress of the tasks. |
+
+\`diagram:tree\` properties:
+
+| Property | Effect |
+|---|---|
+| \`layout=down\|right\|radial\|treemap\` | Org chart downwards (default) or to the right, mind map around the root, or areas by size. |
+| \`depth=2\` | Shows only the first levels, nodes with hidden children get a dashed border. |
+| \`spacing=24\` | Space between the nodes in px (not \`treemap\`). |
+| \`values=off\`, \`unit=MB\` | \`treemap\`: hides the sizes, unit of the sizes. |
+
+\`diagram:sankey\` properties:
+
+| Property | Effect |
+|---|---|
+| \`unit=€\` | Unit of the amounts. |
+| \`values=on\|off\|percent\` | Amounts at the nodes, \`percent\`: share of the total of the sources. |
+| \`direction=right\|down\` | Flow to the right (default) or downwards. |
+
+\`diagram:er\` properties:
+
+| Property | Effect |
+|---|---|
+| \`direction=right\|down\` | Tables from left to right (default) or from the top. |
+| \`fields=all\|keys\|none\` | All fields, only the ones with a key or only the table names. |
+| \`types=off\` | Hides the types of the fields. |
+| \`notation=crow\|uml\` | Line ends as crow's feet (default) or as numbers. |
+
+\`diagram:class\` properties:
+
+| Property | Effect |
+|---|---|
+| \`direction=down\|right\` | Base classes on top (default) or on the left. |
+| \`members=all\|public\|none\` | All members, only the public ones or only the names. |
+
+\`diagram:complexity\` properties:
+
+| Property | Effect |
+|---|---|
+| \`n=1..64\` | Range of n (default \`1..32\`). |
+| \`y=linear\|log\` | Scale of the y axis; \`log\` in powers of ten shows very different curves at once. |
+| \`max=1000\` | Top of the linear y axis (default: 4 times the second steepest curve, steeper ones leave the top). |
+| \`marker=32\` | Vertical line with the values of all curves at this n. |
+| \`labels=end\|legend\`, \`unit=ops\` | Names at the curve ends or in a legend, unit of the y axis. |
+
+\`diagram:plot\` properties:
+
+| Property | Effect |
+|---|---|
+| \`x=-10..10\`, \`y=auto\|-1..1\` | Ranges of the axes, may be formulas like \`-2pi..2pi\`; \`y=auto\` (default) leaves out single spikes. |
+| \`axes=cross\|box\` | Axes through zero (default) or a frame with the scale outside. |
+| \`aspect=auto\|equal\` | \`equal\`: one unit is as long on both axes, e.g. for circles. |
+| \`grid=off\`, \`legend=off\` | Hides the grid lines or the legend. |
+
+\`diagram:chart\` properties:
+
+| Property | Effect |
+|---|---|
+| \`type=bar\|line\|area\|pie\|radar\|heatmap\|funnel\` | How the numbers are drawn (default \`bar\`). |
+| \`orientation=horizontal\` | Bars to the right instead of upwards. |
+| \`stacked\` / \`stacked=percent\` | Stacks the series of bars or areas, \`percent\`: up to 100 %. |
+| \`values=on\|off\|percent\` | Values at the bars, points or pieces. |
+| \`unit=ms\`, \`format=short\` | Unit of the values; \`short\`: 1.5k instead of 1500. |
+| \`min=0\`, \`max=100\` | Range of the value axis (default: from the values). |
+| \`grid=off\`, \`legend=bottom\|right\|off\`, \`height=300\` | Grid lines, legend, height in px. |
+| \`points=on\|off\`, \`curve=smooth\` | Points and smooth lines of \`line\` / \`area\`. |
+| \`donut=55\`, \`total\`, \`sort=desc\`, \`others=5\` | \`pie\`: ring with a hole in % of the radius, sum in the middle, largest first, pieces below 5 % joined. |
 
 Section properties:
 
@@ -454,7 +896,8 @@ function _buildRecipes() {
 ${APP_NAME} reloads the project when files change while it is open. Unsaved changes in ${APP_NAME}
 overwrite the files on the next save, so make external changes while the project is saved.
 
-- **Edit content:** change the Markdown below the frontmatter. Keep the frontmatter as it is.
+- **Edit content:** change the Markdown below the frontmatter. In the frontmatter only set
+  \`updatedAt\` to the current time, or remove that line if you don't know the time.
 - **Add an entry at the end of a tab:** create \`${PROJECT_TABS_DIR}/<tab folder>/<Name>.md\` with a frontmatter
   that only has \`name\` (or none). ${APP_NAME} adds it and assigns an id.
 - **Add an entry at a specific position or as a child:** create the file with a new unique id in the

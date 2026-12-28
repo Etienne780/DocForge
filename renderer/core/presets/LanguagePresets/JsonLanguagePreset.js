@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -133,7 +134,7 @@ export function createJsonLanguage() {
   });
 
   // Example code
-  def.exampleCode = `{
+  def.examples = [createSyntaxExample('Example', `{
   // This is a comment (jsonc)
   /*
     Block comment also supported
@@ -149,7 +150,7 @@ export function createJsonLanguage() {
   },
   "nullValue": null,
   "pi": 3.14159
-}`;
+}`)];
   return def;
 }
 

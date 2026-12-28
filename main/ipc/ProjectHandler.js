@@ -1,16 +1,16 @@
 import { ipcMain } from 'electron';
 import projectWatcherManager from '../fs/ProjectWatcherManager.js';
 
-export function registerWatcherHandlers(mainWindow) {
+export function registerWatcherHandlers(getMainWindow) {
   ipcMain.handle('watcher:watch-project', (event, { projectId, projectPath }) => {
     projectWatcherManager.watchProject({
       projectId: projectId,
       projectPath: projectPath,
       onChangeCallback: (payload) => {
-        mainWindow.webContents.send('watcher:file-changed', payload);
+        getMainWindow()?.webContents.send('watcher:file-changed', payload);
       },
       onErrorCallback: (payload) => {
-        mainWindow.webContents.send('watcher:error', payload);
+        getMainWindow()?.webContents.send('watcher:error', payload);
       }
     });
   });

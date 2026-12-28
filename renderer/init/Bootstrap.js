@@ -1,4 +1,4 @@
-import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { session } from '@core/SessionState.js';
 import { isDevelopment } from '@core/Platform.js';
 import { domObserver } from '@core/DOMObserver.js';
@@ -13,8 +13,13 @@ import { updateManager } from '@core/UpdateManager.js';
 import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js';
 import { setCodeHighlighter, setHtmlCodeLineSplitter } from '@core/markdownParser/MarkdownParser.js';
 import { confirmLeaveOpenProject, initUnsavedChangesGuard } from '@common/UnsavedChangesGuard.js';
-import { initAppThemes } from '@data/AppThemeManager.js';
+import { initAppThemes, initColorMode } from '@data/AppThemeManager.js';
+import { initAssetCache } from '@data/AssetCache.js';
+import { initAssetInfoSync } from '@data/AssetEdit.js';
+import { initGitStatus } from '@data/GitStatus.js';
+import { initConsole } from '@data/ConsoleManager.js';
 import { initI18n } from '@core/i18n/I18n.js';
+import { initTutorials } from '@common/tutorial/TutorialManager.js';
 
 import { registerGlobalEvents } from './InitEvents.js';
 import { registerPresets } from './InitPresets.js';
@@ -27,7 +32,7 @@ export async function bootstrap() {
   session.set('isDev', isDev);
 
   await registerStorageKeys();
-  initI18n(state);
+  initI18n(settings);
   await initBackup();
 
   if (!isPlatformWeb()) {
@@ -55,8 +60,9 @@ export async function bootstrap() {
   shortcutManager.init();
 
   syntaxHighlighter.warmpUp();
-  setCodeHighlighter(({ langId, styleId, text }) =>
-    syntaxHighlighter.highlightTextAsHTML({ langId, styleId, text })
+  // the project: its own languages and styles are only found in it
+  setCodeHighlighter(({ project, langId, styleId, text }) =>
+    syntaxHighlighter.highlightTextAsHTML({ project, langId, styleId, text })
   );
   setHtmlCodeLineSplitter((htmlCodeStr) => 
     syntaxHighlighter.splitHighlightedHtmlIntoLines(htmlCodeStr)
@@ -64,20 +70,22 @@ export async function bootstrap() {
 
   viewManager.init(document.getElementById('app'));
   initUnsavedChangesGuard();
+  initAssetCache();
+  initAssetInfoSync();
+  initConsole();
+  initGitStatus();
   updateManager.init();
   
-  document.documentElement.setAttribute(
-    'data-theme',
-    state.get('isDarkMode') ? 'dark' : 'light',
-  );
+  initColorMode();
   await initAppThemes();
   
   registerGlobalEvents();
   registerKeyboardShortcuts();
   initCommands();
-  registerPresets();
+  await registerPresets();
   
   initSharedModals();
+  initTutorials();
   
   if(isDev) {
     console.info(

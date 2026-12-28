@@ -2,19 +2,15 @@ import { getThemeValue } from '@data/DocThemeManager.js';
 import { MAX_TABLE_LINE_WIDTH } from '@core/markdownParser/MarkdownParser.js';
 import { DEFAULT_TAB_SIZE, TAB_SIZE_RANGE, normalizeLineEndings } from '@common/Common.js';
 import { EXPORT_CSS } from './exportCss/ExportCss.js';
+import { FONT_STACKS, FONT_MONO_STACK } from './ThemeFonts.js';
 
 // line endings depend on the checkout (git autocrlf), the output must not
 const baseCss = normalizeLineEndings(EXPORT_CSS);
 
+/** Deepest data-depth with a rule (buildDepthCSS), more than fits in a navigation or on a page. */
+export const MAX_INDENT_DEPTH = 60;
+
 // ─── Theme -> CSS ──────────────────────────────────────────────────────────────
-
-const FONT_STACKS = {
-  system: `-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`,
-  serif:  `Georgia, 'Times New Roman', serif`,
-  mono:   `ui-monospace, 'Cascadia Code', 'Fira Code', monospace`,
-};
-
-const FONT_MONO_STACK = `ui-monospace, 'Cascadia Code', 'Fira Code', monospace`;
 
 const THEME_COLOR_MAP = {
   'background':           '--bg',
@@ -46,6 +42,20 @@ const THEME_COLOR_MAP = {
   'section-title':        '--section-title',
   'section-border':       '--section-brd',
   'section-icon':         '--section-icon',
+  'diagram-text':         '--dg-text',
+  'diagram-line':         '--dg-line',
+  'diagram-box':          '--dg-box',
+  'diagram-box-border':   '--dg-box-brd',
+  'diagram-note':         '--dg-note',
+  'diagram-background':   '--dg-bg',
+  'diagram-color-1':      '--dg-c1',
+  'diagram-color-2':      '--dg-c2',
+  'diagram-color-3':      '--dg-c3',
+  'diagram-color-4':      '--dg-c4',
+  'diagram-color-5':      '--dg-c5',
+  'diagram-color-6':      '--dg-c6',
+  'diagram-color-7':      '--dg-c7',
+  'diagram-color-8':      '--dg-c8',
   // only set while active, used by buildAreaColorCSS()
   'header-background':    '--header-bg',
   'header-text':          '--header-text',
@@ -132,6 +142,11 @@ const FALLBACK_MAP = {
   '--section-title': '--heading-color',
   '--section-brd': '--brd',
   '--section-icon': '--accent',
+  '--dg-text': '--text',
+  '--dg-line': '--text2',
+  '--dg-box': '--bg1',
+  '--dg-box-brd': '--brd',
+  // --dg-note / --dg-bg have none: the CSS default is an accent tint / transparent
 };
 
 export function buildThemeCSS(theme) {
@@ -244,10 +259,16 @@ function buildTabSizeCSS() {
   return `pre { tab-size: var(--code-tab-size, ${DEFAULT_TAB_SIZE}); }\n` + rules.join(' ');
 }
 
+/** --depth of the [data-depth] rows (navigation, PDF table of contents), without inline styles or a script. */
+function buildDepthCSS() {
+  return Array.from({ length: MAX_INDENT_DEPTH + 1 }, (_, depth) => `[data-depth="${depth}"] { --depth: ${depth}; }`).join(' ');
+}
+
 /** Static CSS of the export and the previews (exportCss/) with the generated rules filled in. */
 export function buildBaseCSS() {
   return baseCss
     .replace('/* @generated tab-size */', () => buildTabSizeCSS())
+    .replace('/* @generated depths */', () => buildDepthCSS())
     .replace('/* @generated table-lines */', () => buildTableLineCSS())
     .trim();
 }

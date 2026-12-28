@@ -80,6 +80,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
   /** Reads a file from an absolute path. Returns { ok, data, error }. */
   readFile: (absolutePath) => ipcRenderer.invoke('fs:read', absolutePath),
 
+  /** Writes binary data (Uint8Array) to an absolute path. Returns { ok, error }. */
+  writeBinaryFile: (absolutePath, data) => ipcRenderer.invoke('fs:writeBinary', absolutePath, data),
+
+  /** Reads a file as binary. Returns { ok, data: Uint8Array, error }. */
+  readBinaryFile: (absolutePath) => ipcRenderer.invoke('fs:readBinary', absolutePath),
+
   /** Reads a folder from an absolute path. Returns { ok, entries: { name, isDirectory }, error }. */
   readDir: (absolutePath, options) => ipcRenderer.invoke('fs:readdir', absolutePath, options),
 
@@ -88,6 +94,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   /** Removes a path (file or folder) at an absolute path. Returns { ok, error }. */
   removePath: (absolutePath, options) => ipcRenderer.invoke('fs:rm', absolutePath, options),
+
+  /** Renames a file or folder. Returns { ok, error }. */
+  renamePath: (oldPath, newPath) => ipcRenderer.invoke('fs:rename', oldPath, newPath),
 
   /** Checks if an absolute path exists. Returns { ok, exists }. */
   pathExists: (absolutePath) => ipcRenderer.invoke('fs:exists', absolutePath),
@@ -137,6 +146,22 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
   /** Moves a file or folder to the OS trash / recycle bin. Returns { ok, error }. */
   trashPath: (targetPath) => ipcRenderer.invoke('fs:trash', targetPath),
+
+  // ─── Git ─────────────────────────────────────────────────────
+  /** Changed files below folderPath/subFolder: [{ path, status: 'new'|'changed' }], null without repository or git. */
+  gitStatus: (folderPath, subFolder) => ipcRenderer.invoke('git:status', folderPath, subFolder),
+
+  // ─── PDF ─────────────────────────────────────────────────────
+  /** Prints a standalone HTML document to PDF (main/ipc/PdfHandler.js). Returns a Uint8Array. */
+  printToPDF: (html, options) => ipcRenderer.invoke('pdf:print', html, options),
+  /** Stops the print with this options.progressId. */
+  cancelPdf: (progressId) => ipcRenderer.send('pdf:cancel', progressId),
+  /** cb({ id, fraction }) while printing (options.progressId); returns an unsubscribe fn. */
+  onPdfProgress: (cb) => {
+    const listener = (event, progress) => cb(progress);
+    ipcRenderer.on('pdf:progress', listener);
+    return () => ipcRenderer.removeListener('pdf:progress', listener);
+  },
 });
 
 // ─── Project File Watching ──────────────────────────────────────

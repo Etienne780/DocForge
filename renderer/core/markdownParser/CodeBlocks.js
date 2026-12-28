@@ -6,7 +6,23 @@ import { FENCED_CODE_REGEX, addLineAttribute } from './ParserUtils.js';
 import { parsePropertyBlock } from './Properties.js';
 import { getDiffLineNumbers, splitCodeblockDiff, buildDiffBodyHtml, buildPlainDiffLines } from './CodeDiff.js';
 import { isTreeBlock, buildTreeHTML } from './CodeTree.js';
+import { isDiagramBlock, renderDiagramBlock } from './diagrams/Diagrams.js';
 import { parseIndentProperty, addIndentGuides } from './CodeIndentGuides.js';
+
+/**
+ * Properties of a code block / of inline code (`{lang=js}`code``), read below; a new one also needs its
+ * texts (PropertyValidator.js lists the missing ones in dev builds).
+ * @type {import('./PropertyDefs.js').PropertyDef[]}
+ */
+export const CODE_BLOCK_PROPERTIES = Object.freeze([
+  { name: 'copy' },
+  { name: 'numbers' },
+  { name: 'label', hasValue: true, values: ['none'] },
+  { name: 'indent', flag: true, values: ['2', '4', 'tab'], valid: value => parseIndentProperty(value, 4) !== null },
+]);
+export const INLINE_CODE_PROPERTIES = Object.freeze([
+  { name: 'lang', hasValue: true },
+]);
 
 /** @type {((options: { langId: string, styleId: string, text: string }) => Promise<{html: string}>)|null} */
 let _codeHighlighter = null;
@@ -120,7 +136,24 @@ function buildCodeBlockHTML(preHtml, block, recognized, tabSize) {
 async function renderFencedCodeBlock(block, ctx) {
   if (isTreeBlock(block))
     return buildTreeHTML(block.code, block.properties?.props ?? {}, ctx.tabSize);
+  if (isDiagramBlock(block))
+    return renderDiagramBlock(block, ctx);
 
+  const { html, recognized } = await renderCodeBlockBody(block, ctx);
+  return buildCodeBlockHTML(html, block, recognized, ctx.tabSize);
+}
+
+/**
+ * Renders code like a fenced code block (excerpt of a text embed).
+ * @param {string} code
+ * @param {string|null} langName
+ * @param {string|null} label - text of the tag, null: the language
+ * @param {ParseContext} ctx
+ * @param {Object} [extraProps] - more block properties, e.g. { numbers: true, copy: true }
+ * @returns {Promise<string>}
+ */
+export async function renderCodeExcerpt(code, langName, label, ctx, extraProps = {}) {
+  const block = { langName, code, isDiff: false, properties: { props: { ...(label ? { label } : {}), ...extraProps }, targets: [] } };
   const { html, recognized } = await renderCodeBlockBody(block, ctx);
   return buildCodeBlockHTML(html, block, recognized, ctx.tabSize);
 }
@@ -289,6 +322,8 @@ export function extractFencedCode(ctx) {
         placeholder: `\x00CODEBLOCK_${i}\x00`,
         // source lines swallowed by the placeholder (for line anchors)
         lineBreaks: match.split('\n').length - 1,
+        // lines from the opening fence to the first line of `code` (0: text follows the language)
+        codeOffset: match[fence.length + (langSpec?.length ?? 0)] === '\n' ? 1 : 0,
         line: null,
         /** @type {BlockProperties|null} */
         properties: null,

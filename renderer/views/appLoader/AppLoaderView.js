@@ -37,6 +37,10 @@ export class AppLoaderView extends BaseView {
       import('@core/i18n/I18nValidator.js')
         .then(({ validateStrings }) => validateStrings())
         .catch(error => console.error('[i18n] text check failed:', error));
+      // property definitions: texts, format guide (PropertyValidator.js)
+      import('@core/markdownParser/PropertyValidator.js')
+        .then(({ validateProperties }) => validateProperties())
+        .catch(error => console.error('[props] property check failed:', error));
     }
 
     const elapsedLoadTime = Date.now() - startLoadTime;
@@ -52,10 +56,6 @@ export class AppLoaderView extends BaseView {
     ]);
 
     setTimeout(() => {
-      if (!state.get('hasViewedOverview')) {
-        eventBus.emit('show:modal:overview');
-      }
-
       eventBus.emit('navigate:projectHub');
       startFileImports();
     }, this._remainingLoadTime);

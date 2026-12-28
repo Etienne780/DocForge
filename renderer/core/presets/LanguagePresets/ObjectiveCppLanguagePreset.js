@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -834,7 +835,7 @@ export function createObjectiveCppLanguage() {
   });
 
   // Example code
-  def.exampleCode = `//  Person.mm
+  def.examples = [createSyntaxExample('Example', `//  Person.mm
 //  Objective-C++ example
 //
 
@@ -972,7 +973,7 @@ concept Numeric = std::integral<T> || std::floating_point<T>;
 
 auto order = 1'000'000ULL <=> 0x1.8p3;
 std::vector<std::string> names = {"a", "b"};
-char32_t letter = 'x';`;
+char32_t letter = 'x';`)];
   return def;
 }
 

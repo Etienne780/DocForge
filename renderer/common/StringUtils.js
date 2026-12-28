@@ -22,3 +22,12 @@ export function escapeHTML(string) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+/**
+ * Words of a text (separated by whitespace, Markdown characters are not removed).
+ * @param {string} text
+ * @returns {number}
+ */
+export function countWords(text) {
+  return text?.match(/\S+/g)?.length ?? 0;
+}

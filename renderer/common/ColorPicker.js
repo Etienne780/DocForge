@@ -1,12 +1,14 @@
-import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { getEyedropperIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
+import { clamp, toHexColor } from '@common/Common.js';
+import { addDragEscape } from '@common/DragDropHelper.js';
 
 const VIEWPORT_MARGIN = 4;
 const ANCHOR_GAP = 4;
 const CHECKER_SIZE = 4;
 
-/** Views of the picker. The selected one is stored in state.colorPickerMode and used by every picker. */
+/** Views of the picker. The selected one is stored in settings.colorPickerMode and used by every picker. */
 const MODES = ['sv-square', 'hsl-wheel', 'hsl-sliders', 'rgb-sliders'].map(id => ({
   id,
   get name() { return t(`common.colorPicker.modes.${id}`); },
@@ -234,7 +236,7 @@ function _buildPanel() {
   }
   modeSelect.value = _getMode();
   modeSelect.addEventListener('change', () => {
-    state.set('colorPickerMode', modeSelect.value);
+    settings.set('colorPickerMode', modeSelect.value);
     _buildBody(modeSelect.value);
     _render();
     _place();
@@ -413,8 +415,8 @@ function _place() {
     top = options.align === 'end' ? rect.bottom - height : rect.top;
   }
 
-  panel.style.left = `${_clamp(left, VIEWPORT_MARGIN, viewportWidth - width - VIEWPORT_MARGIN)}px`;
-  panel.style.top = `${_clamp(top, VIEWPORT_MARGIN, viewportHeight - height - VIEWPORT_MARGIN)}px`;
+  panel.style.left = `${clamp(left, VIEWPORT_MARGIN, viewportWidth - width - VIEWPORT_MARGIN)}px`;
+  panel.style.top = `${clamp(top, VIEWPORT_MARGIN, viewportHeight - height - VIEWPORT_MARGIN)}px`;
 }
 
 async function _pickFromScreen() {
@@ -434,7 +436,7 @@ async function _pickFromScreen() {
 }
 
 function _getMode() {
-  const mode = state.get('colorPickerMode');
+  const mode = settings.get('colorPickerMode');
   return MODES.some(m => m.id === mode) ? mode : MODES[0].id;
 }
 
@@ -518,7 +520,7 @@ function _createWheel() {
             const dx = x + 0.5 - radius;
             const dy = y + 0.5 - radius;
             const distance = Math.hypot(dx, dy);
-            const edge = _clamp(radius - distance, 0, 1);  // 1px anti-aliased border
+            const edge = clamp(radius - distance, 0, 1);  // 1px anti-aliased border
             if (!edge)
               continue;
 
@@ -586,7 +588,7 @@ function _createSlider({ label = null, max = null, get, set, stops, checker = fa
       const n = Number(number.value);
       if (number.value === '' || Number.isNaN(n))
         return;
-      set(_clamp(n / max, 0, 1));
+      set(clamp(n / max, 0, 1));
       _render(number);
     });
     number.addEventListener('change', () => _render());
@@ -614,23 +616,39 @@ function _createSlider({ label = null, max = null, get, set, stops, checker = fa
   };
 }
 
-/** Calls onMove(x, y) with the pointer position (0-1) inside `element` while the pointer is pressed. */
+/**
+ * Calls onMove(x, y) with the pointer position (0-1) inside `element` while the pointer is pressed.
+ * Escape cancels the drag: back to the color from before it.
+ */
 function _addDrag(element, onMove) {
+  let stopEscape = null;
   const move = event => {
     const rect = element.getBoundingClientRect();
     onMove(
-      _clamp((event.clientX - rect.left) / rect.width, 0, 1),
-      _clamp((event.clientY - rect.top) / rect.height, 0, 1)
+      clamp((event.clientX - rect.left) / rect.width, 0, 1),
+      clamp((event.clientY - rect.top) / rect.height, 0, 1)
     );
   };
-  const end = () => element.removeEventListener('pointermove', move);
+  const end = () => {
+    element.removeEventListener('pointermove', move);
+    stopEscape?.();
+    stopEscape = null;
+  };
 
   element.addEventListener('pointerdown', event => {
     if (event.button !== 0)
       return;
     event.preventDefault();
+    const before = { hsv: { ...hsv }, hsl: { ...hsl }, alpha };
     element.setPointerCapture(event.pointerId);
     element.addEventListener('pointermove', move);
+    stopEscape = addDragEscape(() => {
+      end();
+      if (element.hasPointerCapture(event.pointerId))
+        element.releasePointerCapture(event.pointerId);
+      ({ hsv, hsl, alpha } = before);
+      _render();
+    });
     move(event);
   });
   element.addEventListener('pointerup', end);
@@ -684,7 +702,7 @@ function _setFromRgb({ r, g, b, a = alpha }) {
     next.h = hsv.h;
 
   _setFromHsv(next.h, next.s, next.v);
-  alpha = options?.allowAlpha ? _clamp(a, 0, 1) : 1;
+  alpha = options?.allowAlpha ? clamp(a, 0, 1) : 1;
 }
 
 function _rgb() {
@@ -693,9 +711,7 @@ function _rgb() {
 
 function _currentValue() {
   const { r, g, b } = _rgb();
-  const byte = n => Math.round(_clamp(n, 0, 255)).toString(16).padStart(2, '0');
-  const hex = `#${byte(r)}${byte(g)}${byte(b)}`;
-  return options.allowAlpha && alpha < 1 ? hex + byte(alpha * 255) : hex;
+  return toHexColor(r, g, b, options.allowAlpha ? alpha : 1);
 }
 
 /** h 0-360, s/v 0-1 -> r/g/b 0-255 */
@@ -781,6 +797,3 @@ function _div(className) {
   return element;
 }
 
-function _clamp(value, min, max) {
-  return Math.max(min, Math.min(value, max));
-}

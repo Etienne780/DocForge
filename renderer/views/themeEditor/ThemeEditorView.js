@@ -2,13 +2,15 @@ import { BaseView } from '@core/BaseView.js';
 import { session } from '@core/SessionState.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { eventBus } from '@core/EventBus.js';
-import { getOpenProject } from '@data/ProjectManager.js';
-import { findDocTheme } from '@data/DocThemeManager.js';
 import { revokeThemeCache } from '@core/htmlBuilder/HtmlBuilder.js';
 import { t } from '@core/i18n/I18n.js';
+import { getOpenProject } from '@data/ProjectManager.js';
+import { findDocTheme } from '@data/DocThemeManager.js';
+import { beginEditorSession } from '@common/EditorLeaveGuard.js';
 
 export class ThemeEditorView extends BaseView {
   static viewId = 'themeEditor';
+  static appLoadingLabel = () => t('common.loading');
 
   _viewPath() {
     return this._buildBasePath(this.constructor.viewId);
@@ -24,13 +26,14 @@ export class ThemeEditorView extends BaseView {
       eventBus.emit('navigate:appearanceManager');
       return;
     }
+    beginEditorSession();
     revokeThemeCache(themeId);
     const viewPrefix = `${this._getViewPath()}/components`;
     // viewPrefix = 'views/docThemeEditor/components'
     
     const instances = await Promise.all([
-      componentLoader.load(`${viewPrefix}/sidebarLeft/SidebarLeft`, this.slot('sidebar-left'), { theme: this._activeTheme }),
-      componentLoader.load(`${viewPrefix}/docThemePreview/DocThemePreview`, this.slot('preview'), { theme: this._activeTheme }),
+      componentLoader.load(`${viewPrefix}/themeSidebarLeft/ThemeSidebarLeft`, this.slot('sidebar-left'), { theme: this._activeTheme }),
+      componentLoader.load(`${viewPrefix}/themeDocPreview/ThemeDocPreview`, this.slot('preview'), { theme: this._activeTheme }),
     ]);
 
     this._instanceIds = instances.map(i => i.instanceId); 

@@ -1,5 +1,6 @@
 import { escapeHTML, setHTML, DEFAULT_TAB_SIZE } from './Common.js';
 import { toggleMenu } from './MenuManager.js';
+import { eventBus } from '@core/EventBus.js';
 import { t } from '@core/i18n/I18n.js';
 
 // ─── Input/TextArea ──────────────────────────────────────────────────────────────
@@ -190,6 +191,112 @@ export function selectTab({ element = null, tabAction, isParent = false }) {
   });
 }
 
+/** Gives every [data-depth] element its depth as CSS variable --depth (the CSP blocks style attributes in HTML). */
+export function applyTreeDepth(root) {
+  root.querySelectorAll('[data-depth]').forEach(el => el.style.setProperty('--depth', el.dataset.depth));
+}
+
+/** Lets the mouse wheel scroll a tab bar sideways. */
+export function addWheelScrollX(element) {
+  element.addEventListener('wheel', event => {
+    if (event.deltaY === 0)
+      return;
+    event.preventDefault();
+    element.scrollBy({ left: event.deltaY, behavior: 'smooth' });
+  }, { passive: false });
+}
+
+// ─── Inputs ────────────────────────────────────────────────────────────────
+
+/**
+ * An input without whitespace (e.g. language names and aliases, used as code block tags):
+ * the space key types nothing, whitespace that comes in otherwise (paste, drop) becomes '-'.
+ * @param {HTMLInputElement} input
+ */
+export function bindNoWhitespaceInput(input) {
+  if (!input)
+    return;
+
+  input.addEventListener('keydown', event => {
+    if (event.key === ' ' && !event.ctrlKey && !event.metaKey && !event.altKey)
+      event.preventDefault();
+  });
+  input.addEventListener('input', () => {
+    if (!/\s/.test(input.value))
+      return;
+    // one char for one: the caret stays where it is
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    input.value = input.value.replace(/\s/g, '-');
+    input.setSelectionRange(start, end);
+  });
+}
+
+/**
+ * A field without a save button: leaving it (blur, Enter) saves, Escape restores the saved value and leaves it.
+ * While typing an invalid value gets `.is-invalid` and its message as tooltip (or via onCheck);
+ * leaving with an invalid value shows the message as toast and restores the saved value.
+ * @param {HTMLInputElement} input
+ * @param {Object} options
+ * @param {() => string} options.getValue - the saved value
+ * @param {(value: string) => ({ message: string }|null)} [options.validate] - only called for a changed value
+ * @param {(value: string) => any} options.onCommit - a valid, changed value; may be async (no commit meanwhile)
+ * @param {(error: { message: string }|null) => void} [options.onCheck] - after every check, replaces the tooltip
+ * @param {boolean} [options.trim=true] - values are trimmed before compare, validate and commit
+ * @returns {{ check: () => ({ message: string }|null), reset: () => void }} reset: the saved value, no error
+ */
+export function bindCommitInput(input, { getValue, validate = () => null, onCommit, onCheck = null, trim = true }) {
+  const read = () => (trim ? input.value.trim() : input.value);
+  const check = () => {
+    const value = read();
+    const error = value === (getValue() ?? '') ? null : validate(value);
+    input.classList.toggle('is-invalid', !!error);
+    if (onCheck)
+      onCheck(error);
+    else
+      input.title = error?.message ?? '';
+    return error;
+  };
+  const reset = () => {
+    input.value = getValue() ?? '';
+    check();
+  };
+
+  let busy = false;
+  const commit = async () => {
+    const value = read();
+    if (busy || value === (getValue() ?? ''))
+      return;
+    const error = check();
+    if (error) {
+      eventBus.emit('toast:show', { message: error.message, type: 'error' });
+      reset();
+      return;
+    }
+    busy = true;
+    try {
+      await onCommit(value);
+    } finally {
+      busy = false;
+    }
+  };
+
+  input.addEventListener('input', check);
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      input.blur();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation(); // e.g. a modal stays open
+      reset();
+      input.blur();
+    }
+  });
+  return { check, reset };
+}
+
 // ─── Checkbox ──────────────────────────────────────────────────────────────
 
 const checkboxEvents = new Map();
@@ -327,13 +434,47 @@ export function createLoadingOverlay(container, { label = t('common.loading') } 
   overlay.hidden = true;
   setHTML(overlay, `<div class="spinner"></div><span>${escapeHTML(label)}</span>`);
   container.append(overlay);
+  const labelElement = overlay.querySelector('span');
 
   return {
     show: () => { overlay.hidden = false; },
+    setLabel: text => { labelElement.textContent = text; },
     hide: () => { overlay.hidden = true; },
     isShown: () => !overlay.hidden,
     destroy: () => {
       overlay.remove();
+      if (madeRelative)
+        container.classList.remove('loading-host');
+    },
+  };
+}
+
+/**
+ * Small hint in the bottom right corner of `container` while its content is rebuilt and the old one
+ * stays visible (createLoadingOverlay: nothing to show yet). Starts hidden.
+ *
+ * @param {HTMLElement} container
+ * @param {Object} [options]
+ * @param {string} [options.label]
+ * @returns {{ show: Function, hide: Function, setLabel: (text: string) => void, destroy: Function }}
+ */
+export function createLoadingStatus(container, { label = t('common.loading') } = {}) {
+  const madeRelative = getComputedStyle(container).position === 'static';
+  if (madeRelative)
+    container.classList.add('loading-host');
+
+  const status = document.createElement('span');
+  status.className = 'loading-status';
+  status.hidden = true;
+  status.textContent = label;
+  container.append(status);
+
+  return {
+    show: () => { status.hidden = false; },
+    setLabel: text => { status.textContent = text; },
+    hide: () => { status.hidden = true; },
+    destroy: () => {
+      status.remove();
       if (madeRelative)
         container.classList.remove('loading-host');
     },

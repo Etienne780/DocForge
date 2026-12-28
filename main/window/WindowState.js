@@ -78,6 +78,10 @@ function requestRendererClose(win) {
   });
 }
 
+// macOS: Cmd+Q closes the window, which is held back below -> quit once it is closed
+let quitRequested = false;
+app.on('before-quit', () => { quitRequested = true; });
+
 export function setupWindowState(win) {
   let saveTimer;
   const debouncedSave = () => {
@@ -90,8 +94,9 @@ export function setupWindowState(win) {
 
   // delay closing requests until the renderer has saved (or the user canceled)
   let closePending = false;
+  let canClose = false;
   win.on('close', async (e) => {
-    if (!app.isQuitting) {
+    if (!canClose) {
       e.preventDefault();
       if (closePending)
         return;
@@ -100,8 +105,10 @@ export function setupWindowState(win) {
       const result = await requestRendererClose(win);
       closePending = false;
 
-      if (result === 'cancel')
+      if (result === 'cancel') {
+        quitRequested = false;
         return;
+      }
 
       if (result === 'timeout') {
         console.warn(
@@ -112,8 +119,10 @@ export function setupWindowState(win) {
       saveWindowState(win);
       tempFileManager.stop();
       await projectWatcherManager.unwatchAll();
-      app.isQuitting = true;
+      canClose = true;
       win.close();
+      if (quitRequested)
+        app.quit();
     }
   });
 }

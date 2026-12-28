@@ -18,6 +18,7 @@
 
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -49,7 +50,7 @@ export function createTestLanguage() {
   def.aliases         = ['test', 'testlang', 'tl'];
   def.devOnly         = true;
   def.symbolHoisting  = true; 
-  def.exampleCode     = EXAMPLE_CODE;
+  def.examples = [createSyntaxExample('Example', EXAMPLE_CODE)];
 
   // ── (1) Predefined symbols ────────────────────────────────────────────────
   // These land in the symbol table before any scanning begins.

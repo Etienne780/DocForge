@@ -83,7 +83,8 @@ function initStickyCodeCopy(scrollEl) {
   function updateCodeCopyButtons() {
     codeCopyPending = false;
     var stickTop = scrollEl.getBoundingClientRect().top;
-    var copies = scrollEl.querySelectorAll('.code-copy');
+    // not the ones in a closed text dialog
+    var copies = Array.prototype.filter.call(scrollEl.querySelectorAll('.code-copy'), function (copy) { return !copy.closest('dialog'); });
 
     // measure all buttons first, then write (see buildStickyTableHeadJs)
     var offsets = [];
@@ -109,6 +110,54 @@ function initStickyCodeCopy(scrollEl) {
     codeCopyPending = true;
     requestAnimationFrame(updateCodeCopyButtons);
   }, { passive: true });
+}
+
+/**
+ * Shortened text excerpts (embed--openable): a click opens the whole file in their <dialog>
+ * (EmbedTypes renderText). The close button and a click on the backdrop close it, Escape too.
+ */
+function initEmbedTextDialogs() {
+  document.addEventListener('click', function (e) {
+    var dialog = e.target.closest('dialog.embed-text__dialog');
+    if (dialog) {
+      // the dialog itself is only hit on its backdrop (no padding)
+      if (e.target === dialog || e.target.closest('.embed-text__dialog-close'))
+        dialog.close();
+      return;
+    }
+    var card = e.target.closest('.embed--card.embed--openable');
+    if (card) {
+      openCardDialog(card);
+      return;
+    }
+    var excerpt = e.target.closest('.embed--text.embed--openable');
+    if (!excerpt || e.target.closest('a, .code-copy'))
+      return;
+    var own = excerpt.querySelector(':scope > dialog.embed-text__dialog');
+    if (own && own.showModal && !own.open)
+      own.showModal();
+  });
+  document.addEventListener('keydown', function (e) {
+    var card = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('.embed--card.embed--openable');
+    if (!card)
+      return;
+    e.preventDefault();
+    openCardDialog(card);
+  });
+
+  // inline text card: its dialog comes from the <template> and is put after the card on the first click
+  function openCardDialog(card) {
+    var dialog = card.nextElementSibling;
+    if (!dialog || !dialog.matches('dialog.embed-text__dialog')) {
+      var template = card.querySelector(':scope > template.embed-text__dialog-tpl');
+      dialog = template && template.content.firstElementChild ? template.content.firstElementChild.cloneNode(true) : null;
+      if (!dialog)
+        return;
+      card.after(dialog);
+    }
+    if (dialog.showModal && !dialog.open)
+      dialog.showModal();
+  }
 }
 
 /**
@@ -142,6 +191,45 @@ function initTableColumnHover() {
   document.addEventListener('mouseout', function (e) {
     if (!e.relatedTarget)
       clearColumn();
+  });
+}
+
+/**
+ * Diagrams: hovering an element with data-dg-key (a group, a participant, a message) marks
+ * every element with the same key, the elements that belong to it (data-dg-of lists the key)
+ * and the ones it belongs to (keys in its data-dg-of) with .is-hl; the rest fades (.dg-hl on the svg).
+ */
+function initDiagramHover() {
+  var hovered = null;
+  function clear() {
+    if (!hovered)
+      return;
+    hovered.svg.classList.remove('dg-hl');
+    hovered.items.forEach(function (el) { el.classList.remove('is-hl'); });
+    hovered = null;
+  }
+  document.addEventListener('mouseover', function (e) {
+    var el = e.target.closest && e.target.closest('.diagram__svg [data-dg-key]');
+    var key = el && el.getAttribute('data-dg-key');
+    var svg = el && el.closest('.diagram__svg');
+    if (hovered && hovered.svg === svg && hovered.key === key)
+      return;
+    clear();
+    if (!el)
+      return;
+    var owners = (el.getAttribute('data-dg-of') || '').split(' ').filter(Boolean);
+    var items = Array.prototype.slice.call(svg.querySelectorAll('[data-dg-key], [data-dg-of]')).filter(function (item) {
+      var itemKey = item.getAttribute('data-dg-key');
+      var itemOf = (item.getAttribute('data-dg-of') || '').split(' ');
+      return itemKey === key || itemOf.indexOf(key) !== -1 || (itemKey && owners.indexOf(itemKey) !== -1);
+    });
+    items.forEach(function (item) { item.classList.add('is-hl'); });
+    svg.classList.add('dg-hl');
+    hovered = { svg: svg, key: key, items: items };
+  });
+  document.addEventListener('mouseout', function (e) {
+    if (!e.relatedTarget)
+      clear();
   });
 }
 
@@ -192,8 +280,9 @@ function initStickyTableHead(scrollEl) {
  * synchronously (same-origin blob iframe), so a shortcut that prevents the
  * forwarded event also prevents the original one. Presses (pointerdown /
  * mousedown, no click) are dispatched on the iframe element, so the app's
- * outside-press handlers close open menus and popups. Does nothing when the
- * page is not embedded (exported HTML).
+ * outside-press handlers close open menus and popups. A file drag entering the
+ * iframe fires `app:file-dragenter` on it (shows the app's file drop overlay).
+ * Does nothing when the page is not embedded (exported HTML).
  */
 function initKeyForward() {
   if (window.parent === window)
@@ -245,4 +334,57 @@ function initKeyForward() {
   }
   window.addEventListener('pointerdown', forwardPress, true);
   window.addEventListener('mousedown', forwardPress, true);
+
+  window.addEventListener('dragenter', function (e) {
+    var frame = window.frameElement;
+    if (!frame || !e.dataTransfer || e.dataTransfer.types.indexOf('Files') === -1)
+      return;
+    try {
+      frame.dispatchEvent(new window.parent.CustomEvent('app:file-dragenter', { bubbles: true }));
+    } catch (err) {}
+  });
+}
+
+// -- Embeds not loaded yet ------------------------------------------------
+// Images without src (data-asset-pending): the app answers 'assets:pending' with
+// an 'asset' message per id once it is loaded (url null: bytes not found).
+var ASSET_SOURCE = 'doc-assets';
+var assetUrls = {};
+
+function applyAssetTo(el, url) {
+  el.removeAttribute('data-asset-pending');
+  el.classList.remove('embed--loading');
+  if (url) {
+    el.alt = el.getAttribute('data-alt') || '';
+    el.src = url;
+  } else {
+    el.classList.add('embed--missing');
+  }
+}
+
+// root: the shown content; URLs already received are set right away
+function requestPendingAssets(root) {
+  var ids = [];
+  root.querySelectorAll('[data-asset-pending]').forEach(function (el) {
+    var id = el.getAttribute('data-asset-id');
+    if (Object.prototype.hasOwnProperty.call(assetUrls, id))
+      applyAssetTo(el, assetUrls[id]);
+    else if (ids.indexOf(id) === -1)
+      ids.push(id);
+  });
+  if (ids.length && window.parent !== window)
+    window.parent.postMessage({ source: ASSET_SOURCE, type: 'assets:pending', ids: ids }, '*');
+}
+
+function initAssetLoading() {
+  window.addEventListener('message', function (e) {
+    var msg = e.data;
+    if (!msg || msg.source !== ASSET_SOURCE || msg.type !== 'asset')
+      return;
+    assetUrls[msg.assetId] = msg.url;
+    document.querySelectorAll('[data-asset-pending]').forEach(function (el) {
+      if (el.getAttribute('data-asset-id') === msg.assetId)
+        applyAssetTo(el, msg.url);
+    });
+  });
 }

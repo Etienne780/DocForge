@@ -30,7 +30,7 @@ export function buildChangelogModal() {
 function renderEntry(entry) {
   const isCurrent = entry.version === APP_VERSION;
   const groupsHTML = getChangeLogGroups(entry).map(({ group, items }) => `
-    <div class="form-section-label">${escapeHTML(_groupLabel(group))}</div>
+    <div class="section-label form-section-label">${escapeHTML(_groupLabel(group))}</div>
     <ul class="changelog-modal_list">
       ${items.map(renderItem).join('')}
     </ul>`).join('');

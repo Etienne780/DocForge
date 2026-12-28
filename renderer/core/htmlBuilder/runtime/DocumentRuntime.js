@@ -26,7 +26,14 @@ function resolveTarget(nodeId) {
     return null;
   if (allNodes.some(n => { return n.id === nodeId; }))
     return { pageId: nodeId, anchor: null };
-  return nodeAliases[nodeId] || null;
+  if (nodeAliases[nodeId] || nodeId.indexOf('a-') !== 0)
+    return nodeAliases[nodeId] || null;
+
+  // link anchor (a-<nodeId>-<anchor>, links from other files): its node's page
+  var owner = allNodes.map(n => { return n.id; }).concat(Object.keys(nodeAliases))
+    .find(id => { return nodeId.indexOf('a-' + id + '-') === 0; });
+  var page = owner ? resolveTarget(owner) : null;
+  return page ? { pageId: page.pageId, anchor: nodeId } : null;
 }
 
 function scrollToSection(anchor) {
@@ -195,6 +202,7 @@ function loadNode(nodeId, updateUrl, onDone, onContent) {
     dynamicContent.innerHTML = '';
     dynamicContent.appendChild(clone);
     dynamicContent.scrollTop = 0;
+    requestPendingAssets(dynamicContent);
     buildToc();
     onContent?.();
 
@@ -463,7 +471,56 @@ if (searchInput) {
   });
 }
 
-// Result clicks: navigate to node and close panel.
+/**
+ * Scrolls to the first occurrence of query in the open page and marks it briefly.
+ * A merged child entry (anchor) is searched from its section on. Text in closed dialogs and in
+ * diagrams (no <mark> inside an svg) is skipped.
+ * @returns {boolean} false if the text is not found (e.g. only in the title)
+ */
+function scrollToSearchHit(query, anchor) {
+  var lower = (query || '').toLowerCase();
+  if (!lower)
+    return false;
+  var start = anchor ? document.getElementById(anchor) : null;
+  var walker = document.createTreeWalker(dynamicContent, NodeFilter.SHOW_TEXT, {
+    acceptNode: node => node.parentElement && node.parentElement.closest('dialog, script, style, svg')
+      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  var found = null;
+  var fallback = null;
+  for (var node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.nodeValue.toLowerCase().indexOf(lower) < 0)
+      continue;
+    // before the child's section: only if nothing comes after it
+    if (start && !(start.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) && !start.contains(node)) {
+      fallback = fallback || node;
+      continue;
+    }
+    found = node;
+    break;
+  }
+  found = found || fallback;
+  if (!found)
+    return false;
+
+  var index = found.nodeValue.toLowerCase().indexOf(lower);
+  var range = document.createRange();
+  range.setStart(found, index);
+  range.setEnd(found, index + query.length);
+  var mark = document.createElement('mark');
+  mark.className = 'search-hit';
+  range.surroundContents(mark);
+  revealInSections(mark);
+  mark.scrollIntoView({ block: 'center' });
+  setTimeout(() => {
+    if (!mark.parentNode)
+      return;
+    mark.replaceWith(document.createTextNode(mark.textContent));
+  }, 2000);
+  return true;
+}
+
+// Result clicks: navigate to node and close panel; once the entry is shown, scroll to the hit.
 if (searchResultsList) {
   searchResultsList.addEventListener('click', e => {
     var item = e.target.closest('.search-result');
@@ -471,12 +528,19 @@ if (searchResultsList) {
       return;
     
     var nodeId = item.getAttribute('data-node-id');
+    var query = searchInput ? searchInput.value.trim() : '';
     searchResults.classList.remove('visible');
     
     if (searchInput)
       searchInput.value = '';
-    if (nodeId)
-      openNode(nodeId, true);
+    if (nodeId) {
+      var target = resolveTarget(nodeId);
+      openNode(nodeId, true, () => {
+        // onDone: the page is in the DOM and faded in
+        if (!scrollToSearchHit(query, target && target.anchor))
+          scrollToSection(target && target.anchor);
+      });
+    }
   });
 }
 
@@ -528,8 +592,10 @@ dynamicContent.addEventListener('scroll', function () {
 initStickyTableHead(dynamicContent);
 initStickyCodeCopy(dynamicContent);
 initTableColumnHover();
+initDiagramHover();
 initCodeCopy();
 initTocLinks();
+initEmbedTextDialogs();
 initKeyForward();
 
 function applyExternalScroll(scrollPosition) {
@@ -572,13 +638,14 @@ window.addEventListener('message', function (e) {
   }
 });
 
-// Direkter Zugriff, falls contentWindow verfügbar ist
+// Direct access if contentWindow is available
 window.docNav = {
   navigate: function (opts) { handleExternalNavigate(opts || {}); },
   getLocation: getLocationPayload
 };
 
 // -- Initialization ---------------------------------------
+initAssetLoading();
 var savedTab = null;
 try { 
   savedTab = sessionStorage.getItem('_docActiveTab'); 

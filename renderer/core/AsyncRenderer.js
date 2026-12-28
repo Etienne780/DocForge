@@ -9,14 +9,16 @@ import { sanitizeHTML } from '@common/Dom.js'
  * Elements are moved into the order of `itemCB()` on every render, items no
  * longer in the list are detached (and stay cached).
  * Without `keyCB` every render rebuilds the whole list.
+ * `mountItemCB(element, item)` runs once per newly built element, e.g. to bind listeners.
  */
 export class AsyncRenderer {
-  constructor({ parent, itemCB, renderItemCB, keyCB = null, hashCB = null }) {
+  constructor({ parent, itemCB, renderItemCB, keyCB = null, hashCB = null, mountItemCB = null }) {
     this._parent = parent;
     this._itemCB = itemCB;
     this._renderItemCB = renderItemCB;
     this._keyCB = keyCB;
     this._hashCB = hashCB;
+    this._mountItemCB = mountItemCB;
 
     this._isRendering = false;
     this._renderRequestId = 0;
@@ -60,6 +62,8 @@ export class AsyncRenderer {
         return;
 
       insertHTML({ element: this._parent, html, type: 'end' });
+      if (this._parent.lastElementChild)
+        this._mountItemCB?.(this._parent.lastElementChild, item);
       await new Promise(requestAnimationFrame);
     }
   }
@@ -88,6 +92,7 @@ export class AsyncRenderer {
         if (!element)
           continue;
 
+        this._mountItemCB?.(element, item);
         entry?.element.remove();
         entry = { element, hash };
         this._cache.set(key, entry);

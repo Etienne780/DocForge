@@ -111,7 +111,7 @@ export function parsePropertyBlock(text) {
  * @param {number} start
  * @returns {{ end: number, properties: BlockProperties }|null} end: last line of the block
  */
-function matchPropertyBlock(lines, start) {
+export function matchPropertyBlock(lines, start) {
   const single = lines[start].match(/^[ \t]*\{(.*)\}[ \t]*$/);
   if (single) {
     const properties = parsePropertyBlock(single[1]);
@@ -132,6 +132,23 @@ function matchPropertyBlock(lines, start) {
   return null;
 }
 
+/**
+ * The property block that ends directly above lines[index].
+ * @param {string[]} lines
+ * @param {number} index
+ * @returns {BlockProperties|null}
+ */
+export function findPropertyBlockAbove(lines, index) {
+  for (let start = index - 1; start >= 0; start--) {
+    if (start < index - 1 && isBlankLine(lines[start]))
+      return null;
+    const block = /^[ \t]*\{/.test(lines[start]) ? matchPropertyBlock(lines, start) : null;
+    if (block)
+      return block.end === index - 1 ? block.properties : null;
+  }
+  return null;
+}
+
 /** A property block is attached when the next line holds the element. */
 const isAttachedPropertyBlock = (lines, block) =>
   block.end + 1 < lines.length && !isBlankLine(lines[block.end + 1]);
@@ -141,7 +158,7 @@ const isAttachedPropertyBlock = (lines, block) =>
  * @param {string} text
  * @returns {Set<number>}
  */
-function getFencedCodeLines(text) {
+export function getFencedCodeLines(text) {
   const codeLines = new Set();
   for (const match of text.matchAll(FENCED_CODE_REGEX)) {
     const first = text.slice(0, match.index).split('\n').length - 1;
@@ -178,6 +195,16 @@ function markComment(comment, source, offset) {
 }
 
 /**
+ * Comments (outside of code) marked for removal, <!-- {...} --> on its own lines becomes a property block (markComment).
+ * @param {string} source - Markdown with normalized line endings
+ * @returns {string} same lines; removed parts are \x02
+ */
+export function markComments(source) {
+  return source.replace(COMMENT_SCAN_REGEX, (match, ...args) =>
+    match.startsWith('<!--') ? markComment(match, args[args.length - 1], args[args.length - 2]) : match);
+}
+
+/**
  * Removes <!-- comments --> and property blocks without an element below
  * (outside of code). Lines that only held them are dropped completely (plus one
  * blank line if they stood between two), so they never show up as empty lines.
@@ -190,8 +217,7 @@ function removeMeta(source, { allProperties = false } = {}) {
   if (!source.includes('<!--') && !source.includes('{'))
     return { text: source, lineMap: null };
 
-  const marked = source.replace(COMMENT_SCAN_REGEX, (match, ...args) =>
-    match.startsWith('<!--') ? markComment(match, args[args.length - 1], args[args.length - 2]) : match);
+  const marked = markComments(source);
 
   const markedLines = marked.split('\n');
   const codeLines = getFencedCodeLines(marked);

@@ -1,6 +1,6 @@
 {
   "name": "DocForge",
-  "version": "2.5.0",
+  "version": "3.0.0",
   "description": "DocForge",
   "license": "MIT",
   "author": "Etienne780",
@@ -112,6 +112,10 @@
       "main/**/*",
       "preload/**/*",
       "renderer/dist/**/*",
+      "!node_modules/pdfjs-dist/{build,web,image_decoders,types,cmaps,standard_fonts,wasm,iccs}/**/*",
+      "!node_modules/pdfjs-dist/legacy/{web,image_decoders}/**/*",
+      "!node_modules/pdfjs-dist/legacy/build/*.{map,min.mjs,d.mts}",
+      "!node_modules/pdfjs-dist/legacy/build/pdf.{renderer,sandbox}.mjs",
       "package.json"
     ],
     "extraResources": [
@@ -129,12 +133,13 @@
     "prebuild": "node scripts/CheckCss.js",
     "build": "vite build",
     "check:css": "node scripts/CheckCss.js",
+    "find:i18n": "node scripts/FindI18nKey.js",
     "start": "cross-env NODE_ENV=production electron .",
     "dist": "electron-builder",
     "dist:win": "electron-builder --win",
     "dist:mac": "electron-builder --mac",
     "dist:linux": "electron-builder --linux",
-    "help": "node -e \"console.log(['dev    run the renderer and Electron in development mode', 'build  build the renderer for production', 'check:css  warn about duplicated rules in the export CSS','start  run Electron with the production build', 'dist   package the app with electron-builder (dist:win, dist:mac, dist:linux)', 'clean  remove the build output'].join('\\n'))\""
+    "help": "node -e \"console.log(['dev    run the renderer and Electron in development mode', 'build  build the renderer for production', 'check:css  warn about duplicated rules in the export CSS', 'find:i18n  print file and line of an i18n key (npm run find:i18n data.editors.comingSoon)','start  run Electron with the production build', 'dist   package the app with electron-builder (dist:win, dist:mac, dist:linux)', 'clean  remove the build output'].join('\\n'))\""
   },
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
@@ -147,8 +152,11 @@
     "vite-plugin-static-copy": "^4.0.0"
   },
   "dependencies": {
+    "@eslint-community/regexpp": "^4.12.4",
     "chokidar": "^5.0.0",
     "dompurify": "^3.4.15",
-    "electron-updater": "^6.8.3"
+    "electron-updater": "^6.8.3",
+    "fflate": "^0.8.3",
+    "pdfjs-dist": "^6.5.438"
   }
 }

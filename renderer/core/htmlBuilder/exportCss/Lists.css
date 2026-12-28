@@ -1,14 +1,14 @@
 /* -- Lists ----------------------------------------------------------------- */
 ul,
 ol {
-  padding-left: 24px;
-  margin: 8px 0 var(--gap-p);
+  padding-left: var(--sp-xl);
+  margin: var(--sp-xs) 0 var(--gap-p);
   font-family: var(--font-body);
   color: var(--text);
 }
 
 li {
-  margin: var(--list-gap, 4px) 0;
+  margin: var(--list-gap, var(--sp-xxs)) 0;
   line-height: 1.7;
 }
 
@@ -51,11 +51,11 @@ ul.md-bullets--arrow {
 
 ul.md-bullets--none {
   list-style-type: none;
-  padding-left: 4px;
+  padding-left: var(--sp-xxs);
 }
 
 ul.md-bullets--none ul {
-  padding-left: 20px;
+  padding-left: var(--sp-l);
 }
 
 /* check mark items: the box replaces the bullet, numbers stay */
@@ -72,7 +72,7 @@ ul>li.task-item {
   vertical-align: -0.12em;
   box-sizing: border-box;
   border: 1.5px solid var(--checkbox, var(--accent));
-  border-radius: 3px;
+  border-radius: var(--sp-xxs);
   pointer-events: none;
   user-select: none;
 }

@@ -2,6 +2,7 @@ import { generateId } from '@common/Common.js';
 import { notifyProjectChange, flattenNodes, getNodePath } from '@data/ProjectManager.js';
 import { NODE_TYPE, getNodeType } from '@data/NodeTypes.js';
 import { t } from '@core/i18n/I18n.js';
+import { LINK_SLUG_REGEX } from '@common/Validations.js';
 
 // ─── Reference links ────────────────────────────────────────────────────────
 //
@@ -20,7 +21,6 @@ export const LINK_USAGE_REGEX = /\[\[([^\]|\n]+?)(?:\|([^\]\n]*))?\]\]/g;
 /** {#anchor} - group 1: anchor name (same characters as slugs, no '_' - it is emphasis) */
 export const LINK_ANCHOR_REGEX = /\{#([a-z0-9-]+)\}/g;
 
-const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export function generateLinkId() {
   return 'link_' + generateId();
@@ -37,7 +37,7 @@ export function slugifyLinkName(name) {
 }
 
 export function isLinkSlugValid(slug) {
-  return SLUG_REGEX.test(slug ?? '');
+  return LINK_SLUG_REGEX.test(slug ?? '');
 }
 
 /** Anchor names follow the same rules as slugs. */
@@ -326,11 +326,16 @@ const CODE_SEGMENT_REGEX = /(`{3,}|~{3,})[\s\S]*?(?:\1|$)|`[^`\n]*`/g;
 
 /** Rewrites [[oldSlug ...]] to [[newSlug ...]], leaving code (where it is plain text) untouched. */
 function _replaceSlugInContent(content, oldSlug, newSlug) {
-  const replace = (text) => text.replace(LINK_USAGE_REGEX, (match, slug, label) => {
-    if (slug.trim() !== oldSlug)
+  return _replaceLinkUsages(content, (match, slug, label) => {
+    if (slug !== oldSlug)
       return match;
     return label !== undefined ? `[[${newSlug}|${label}]]` : `[[${newSlug}]]`;
   });
+}
+
+/** Replaces every [[slug|label]] outside code: replacer(match, slug (trimmed), label|undefined). */
+function _replaceLinkUsages(content, replacer) {
+  const replace = (text) => text.replace(LINK_USAGE_REGEX, (match, slug, label) => replacer(match, slug.trim(), label));
 
   const source = content ?? '';
   let result = '';
@@ -340,6 +345,46 @@ function _replaceSlugInContent(content, oldSlug, newSlug) {
     last = code.index + code[0].length;
   }
   return result + replace(source.slice(last));
+}
+
+/**
+ * Links that work in `sourceProject` but not in its filtered copy `project` (target entry or
+ * anchor removed by an export filter).
+ * @returns {Object[]} links of `project`
+ */
+export function getLinksLostByFilter(project, sourceProject) {
+  if (project === sourceProject)
+    return [];
+  return getProjectLinks(project).filter(link => getLinkStatus(sourceProject, link).ok && !getLinkStatus(project, link).ok);
+}
+
+/**
+ * Copy of a filtered export copy without links lost by the filter: their uses become plain
+ * text (the custom text, else the link's name), their definitions are removed and `refs` only
+ * list entries that are still there.
+ * @param {Object} project - filtered copy (shares nothing it changes with sourceProject)
+ * @param {Object} sourceProject
+ * @returns {Object} the project itself if nothing changes
+ */
+export function removeLinksLostByFilter(project, sourceProject) {
+  if (project === sourceProject)
+    return project;
+
+  const lost = new Map(getLinksLostByFilter(project, sourceProject).map(link => [link.slug, link]));
+  const mapNodes = nodes => (nodes ?? []).map(node => ({
+    ...node,
+    content: lost.size
+      ? _replaceLinkUsages(node.content, (match, slug, label) => (lost.has(slug) ? (label?.trim() || lost.get(slug).name) : match))
+      : node.content,
+    children: mapNodes(node.children),
+  }));
+  const copy = { ...project, tabs: (project.tabs ?? []).map(tab => ({ ...tab, nodes: mapNodes(tab.nodes) })) };
+
+  const nodeIds = new Set((copy.tabs).flatMap(tab => flattenNodes(tab.nodes).map(node => node.id)));
+  copy.links = getProjectLinks(project)
+    .filter(link => !lost.has(link.slug))
+    .map(link => ({ ...link, refs: (link.refs ?? []).filter(id => nodeIds.has(id)) }));
+  return copy;
 }
 
 function _sameList(a = [], b = []) {

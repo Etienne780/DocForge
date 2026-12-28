@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -601,7 +602,7 @@ export function createPHPLanguage() {
   });
 
   // ── Example code ──────────────────────────────────────────────────────────
-  def.exampleCode = `<?php
+  def.examples = [createSyntaxExample('Example', `<?php
 
 namespace App\\Controller;
 
@@ -690,7 +691,7 @@ final readonly class Money
 $city = $user?->getAddress()?->city ?? 'unknown';
 $double = fn(int $x): int => $x * 2;
 $length = strlen(...);
-`;
+`)];
   return def;
 }
 

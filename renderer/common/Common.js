@@ -1,7 +1,7 @@
-import { getValidation } from '@common/Validations.js';
 import { sanitizeHTML } from '@common/Dom.js'
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
-export { escapeRegex, escapeHTML } from '@common/StringUtils.js';
+import { MIME_TYPE } from '@core/MimeTypes.js';
+export { escapeRegex, escapeHTML, countWords } from '@common/StringUtils.js';
 
 /**
  * Removes properties from an object that are not present in the reference object.
@@ -132,27 +132,6 @@ export function hashString(str) {
 }
 
 /**
- * @brief Checks whether a name meets the minimum length requirement for a given entity type.
- *
- * @param {string} name    - The name value to validate.
- * @param {string} [type]  - Entity type key (e.g. 'PROJECT'). Defaults to 'PROJECT'. types are from Validations.js
- * @returns {boolean} True if the name is valid, false otherwise.
- */
-export function isNameValid(name, type = 'PROJECT') {
-  if (typeof name !== 'string') {
-    console.error(`[Common] isNameValid() expects a string as 'name'. Received: ${typeof name}`);
-    return false;
-  }
-
-  const minLength = getValidation(type, 'NAME_MIN_LENGTH');
-  if (minLength === undefined) {
-    return false;
-  }
-
-  return name.length >= minLength;
-}
-
-/**
  * Calculates a relevance score for a string match against a query.
  *
  * Scoring rules:
@@ -214,7 +193,7 @@ export function normalizeTabSize(value) {
   const size = Math.round(Number(value));
   if (!Number.isFinite(size))
     return DEFAULT_TAB_SIZE;
-  return Math.min(Math.max(size, TAB_SIZE_RANGE.min), TAB_SIZE_RANGE.max);
+  return clamp(size, TAB_SIZE_RANGE.min, TAB_SIZE_RANGE.max);
 }
 
 /**
@@ -279,6 +258,21 @@ export function sortBy(list, {
   });
 }
 
+/** value within min..max (min wins if min > max) */
+export function clamp(value, min, max) {
+  return Math.max(min, Math.min(value, max));
+}
+
+/**
+ * @param {number} r - 0..255, also g, b (rounded, clamped)
+ * @param {number} [a] - 0..1, only added below 1
+ * @returns {string} '#rrggbb' or '#rrggbbaa'
+ */
+export function toHexColor(r, g, b, a = 1) {
+  const byte = n => Math.round(clamp(n, 0, 255)).toString(16).padStart(2, '0');
+  return `#${byte(r)}${byte(g)}${byte(b)}${a < 1 ? byte(a * 255) : ''}`;
+}
+
 // Darkens a hex color by a given factor (0–1)
 export function darkenColor(hex, factor = 0.1) {
   // Remove '#' if present
@@ -294,13 +288,7 @@ export function darkenColor(hex, factor = 0.1) {
   g = Math.max(0, Math.floor(g * (1 - factor)));
   b = Math.max(0, Math.floor(b * (1 - factor)));
 
-  // Convert back to hex
-  return (
-    '#' +
-    r.toString(16).padStart(2, '0') +
-    g.toString(16).padStart(2, '0') +
-    b.toString(16).padStart(2, '0')
-  );
+  return toHexColor(r, g, b);
 }
 
 export function capitalizeFirstLetter(str) {
@@ -380,7 +368,7 @@ export function insertHTML({ element, html, type }) {
 export function setIframeContent(iframe, html) {
   iframe.removeAttribute('srcdoc');
 
-  const blob = new Blob([html], { type: 'text/html' });
+  const blob = new Blob([html], { type: MIME_TYPE.html });
   const newUrl = URL.createObjectURL(blob);
 
   if (iframe.src && iframe.src.startsWith('blob:')) {

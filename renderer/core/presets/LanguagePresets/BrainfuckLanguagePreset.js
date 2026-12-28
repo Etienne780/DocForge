@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -117,7 +118,7 @@ export function createBrainfuckLanguage() {
   });
 
   // Example code
-  def.exampleCode = `// Brainfuck "Hello World!"
+  def.examples = [createSyntaxExample('Example', `// Brainfuck "Hello World!"
 // This program prints "Hello World!"
 
 ++++++++++              // Set cell 0 to 10 (loop counter)
@@ -145,7 +146,7 @@ export function createBrainfuckLanguage() {
 >+ .                    // Print newline (cell 3: 10)
 
 // Cat program – copies input to output
-,[.,]`;
+,[.,]`)];
   return def;
 }
 

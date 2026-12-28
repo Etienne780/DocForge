@@ -2,10 +2,20 @@ import { DOC_THEME_PRESETS, DOC_THEME_PRESET_LANG_STYLES } from '@core/presets/D
 import { LANGUAGE_PRESETS } from '@core/presets/LanguagePresets/LanguagePresets';
 import { session } from '@core/SessionState.js';
 import { isDevelopment } from '@core/Platform.js';
+import { PROJECT_PRESETS } from '@core/presets/ProjectPresets.js';
 
-export function registerPresets() {
+export async function registerPresets() {
   registerLanguagePresets();
   registerDocThemesPresets();
+  await registerDevProjectPresets();
+}
+
+/** Dev only: import.meta.env.DEV is false in the release build, so the dev presets are not bundled. */
+async function registerDevProjectPresets() {
+  if (!import.meta.env.DEV)
+    return;
+  const { DEV_PROJECT_PRESETS } = await import('@core/presets/DevProjectPresets.js');
+  PROJECT_PRESETS.push(...DEV_PROJECT_PRESETS);
 }
 
 export function registerDocThemesPresets() {
@@ -20,9 +30,12 @@ export function registerDocThemesPresets() {
     })
     .map(theme => {
       _assignPresetLangStyles(theme, DOC_THEME_PRESET_LANG_STYLES[theme.id]);
+      // fixed times: built here on every start, "now" would sort them above every opened custom theme
       return Object.freeze({
         ...theme,
         builtIn: true,
+        createdAt: 0,
+        lastOpenedAt: 0,
       });
     });
 
@@ -65,7 +78,8 @@ export function registerLanguagePresets() {
     const idMap = _createStablePresetIds(def);
     _replaceIds(def, idMap);
 
-    languages.push(Object.freeze({ ...def, builtIn: true }));
+    // fixed times: built here on every start, "now" would sort them above every opened custom language
+    languages.push(Object.freeze({ ...def, builtIn: true, createdAt: 0, lastOpenedAt: 0 }));
 
     const defStyles = (createStyles(def) ?? []).map(s => _replaceIds(s, idMap));
     _assignStableStyleIds(def, defStyles);

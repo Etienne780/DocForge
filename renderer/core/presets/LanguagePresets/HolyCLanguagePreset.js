@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -499,7 +500,7 @@ export function createHolyCLanguage() {
   });
 
   // Example code
-  def.exampleCode = `// Holy-C example - Temple OS style
+  def.examples = [createSyntaxExample('Example', `// Holy-C example - Temple OS style
 // This program demonstrates Holy-C features
 
 #include "HolyC.h"
@@ -673,7 +674,7 @@ U0 Demo(I64 n=3)
     lock { j++; }
     Bool ok = i->x != 0 && FALSE;
 }
-`;
+`)];
   return def;
 }
 

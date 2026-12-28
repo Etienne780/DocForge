@@ -25,10 +25,6 @@
   background-color: var(--background-overlay);
 }
 
-.theme-cards--active {
-  border: 2px solid var(--accent-color) !important;
-}
-
 .theme-cards--sidebar {
   flex: unset;
   flex-grow: 0;
@@ -103,15 +99,15 @@
 }
 
 .theme-cards_active-badge {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--accent-color);
 }
 
 .button--tiny {
-  font-size: 10px;
-  padding: 2px 8px;
-  height: 20px;
+  font-size: var(--font-size-xs);
+  padding: var(--spacing-xxxs) var(--spacing-xs);
+  height: var(--icon-button-size-xs);
 }
 
 .theme-cards_accent-dot {
@@ -122,7 +118,9 @@
 }
 
 .theme-cards_name {
-  font-size: 12px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-s);
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -130,8 +128,23 @@
 }
 
 .theme-cards_meta {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--text-muted);
+}
+
+/* the "⋯" sits right of the name */
+.theme-cards_footer-row > .theme-cards_footer-actions {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+/* meta text (or "use theme") + all tags, wrapping */
+.theme-cards_tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xxs) var(--spacing-xs);
+  overflow: hidden;
 }
 
 .theme-cards_code {
@@ -156,33 +169,12 @@
   text-overflow: ellipsis;
 }
 
+/* plain code (language without a style): not the inline code look, its padding only indents the first line */
 .theme-cards_code code {
   font-family: inherit;
-}
-
-/* ─── Theme Card group ──────────────────────────────────────────────────────── */
-
-.theme-cards_group {
-  margin-bottom: var(--spacing-l);
-}
-
-.theme-cards_group:last-child {
-  margin-bottom: 0;
-}
-
-.theme-cards_group-header {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  margin-bottom: var(--spacing-s);
-  padding-bottom: var(--spacing-xs);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.theme-cards_group-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
+  padding: 0;
+  background: none;
+  border-radius: 0;
 }
 
 @media (max-width: 2000px) {
@@ -268,6 +260,10 @@
   flex-direction: row;
   width: fit-content;
   height: 100%;
+}
+
+.theme-cards_header div button {
+  margin: unset;
 }
 
 .theme-cards_header .theme-cards_count {

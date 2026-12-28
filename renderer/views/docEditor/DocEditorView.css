@@ -21,6 +21,23 @@
   background: var(--background-elevated);
 }
 
+/* editor and preview, the console below */
+.editor-view__center {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* height: ResizeController of DocConsole; a small window leaves room for the editor */
+.editor-view__console {
+  flex-shrink: 0;
+  min-height: 28px;
+  max-height: calc(100% - 160px);
+}
+
 .editor-view__editor {
   display: flex;
   flex-direction: column;

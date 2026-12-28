@@ -1,15 +1,19 @@
 import { BaseView } from '@core/BaseView.js';
-import { state, getStateDefault, getStateNumber, NUMBER_RANGES } from '@core/State.js';
+import { settings, getSettingDefault, getSettingNumber, NUMBER_RANGES } from '@core/Settings.js';
 import { session } from '@core/SessionState.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { viewManager } from '@core/ViewManager.js';
 import { isPlatformWeb } from '@core/Platform.js';
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, clamp } from '@common/Common.js';
+import { toggleNoMatch } from '@common/SearchField.js';
 import { openHotkeysModal } from '@common/HotkeysModal.js';
+import { exportSettings, importSettings, exportShortcuts, importShortcuts } from '@common/SettingsTransferModal.js';
 import { getFlashMixColor } from '@common/ColorFlash.js';
 import { PREFERENCE_SECTIONS } from '@common/PreferencesNav.js';
 import { setCheckBox, isCheckedBoxActive, addCheckboxEventListener } from '@common/UIUtils.js';
+import { settingRowHTML } from '@common/SettingRows.js';
 import { closeColorPicker } from '@common/ColorPicker.js';
+import { openMenu } from '@common/MenuManager.js';
 import { askChoice } from '@common/BaseModals.js';
 import { t } from '@core/i18n/I18n.js';
 import { UI_LANGUAGES, UI_LANGUAGE_AUTO } from '@core/i18n/Languages.js';
@@ -17,6 +21,7 @@ import { eventBus } from '@core/EventBus.js';
 import { FILE_EXTENSION_APP_THEME } from '@core/AppMeta.js';
 import { openAppThemeColorsModal, askAppThemeName } from '@common/AppThemeModal.js';
 import {
+  COLOR_MODES,
   getAppThemes,
   getActiveAppTheme,
   setActiveAppTheme,
@@ -29,8 +34,8 @@ import {
 } from '@data/AppThemeManager.js';
 
 /**
- * Settings that are one state key each. Every change is saved right away (state.set);
- * the reset button sets the default of DEFAULT_STATE (State.js).
+ * Settings that are one key of @core/Settings.js each. Every change is saved right away (settings.set);
+ * a right click resets it to the default of DEFAULT_SETTINGS (Settings.js).
  *
  * Texts: preferences.settings.<key>.label / .description / .options.<value> (core/i18n/strings)
  *
@@ -49,8 +54,9 @@ const SETTINGS = [
     ],
   },
   {
-    section: 'general', key: 'isDarkMode', type: 'toggle',
-    apply: value => document.documentElement.setAttribute('data-theme', value ? 'dark' : 'light'),
+    // resolved into isDarkMode by initColorMode() (@data/AppThemeManager.js)
+    section: 'general', key: 'colorMode', type: 'select',
+    options: COLOR_MODES,
   },
   {
     section: 'general', key: 'colorPickerMode', type: 'select',
@@ -68,6 +74,9 @@ const SETTINGS = [
   },
   {
     section: 'editor', key: 'docEditorLineNumbersEnabled', type: 'toggle',
+  },
+  {
+    section: 'editor', key: 'docEditorTagOverlayEnabled', type: 'toggle',
   },
   {
     section: 'editor', key: 'rememberEntryScroll', type: 'toggle',
@@ -97,8 +106,6 @@ const _settingOptions = setting => typeof setting.options === 'function'
 const SECTION_DESCRIPTIONS = {
 };
 
-const RESET_ICON = '↺';
-
 /** Sample colors of the highlight preview (theme editor section), taken from the app colors. */
 const FLASH_PREVIEW_COLORS = [
   { id: 'background', source: '--background' },
@@ -115,7 +122,7 @@ function _setRangeFill(slider) {
   const min = Number(slider.min) || 0;
   const max = Number(slider.max) || 100;
   const percent = max > min ? ((Number(slider.value) - min) / (max - min)) * 100 : 0;
-  slider.style.setProperty('--range-fill', `${Math.min(Math.max(percent, 0), 100)}%`);
+  slider.style.setProperty('--range-fill', `${clamp(percent, 0, 100)}%`);
 }
 
 export class PreferencesView extends BaseView {
@@ -128,6 +135,8 @@ export class PreferencesView extends BaseView {
   async mount() {
     this._previousRoute = viewManager.getPreviousRoute();
     this._cleanups = [];
+    // setting key -> reset to the default
+    this._resets = {};
 
     session.set('navContext', { path: [{ label: t('preferences.title') }] });
     shortcutManager.setContext('preferences');
@@ -141,12 +150,14 @@ export class PreferencesView extends BaseView {
     this._cleanups.push(shortcutManager.onChange(() => this._renderSection('hotkeys')));
     // themes added, renamed, deleted
     this.subscribe('appThemes:change', () => this._renderSection('app-theme'));
-    // changed elsewhere (title bar mode button, editor toolbar, ...)
-    this.subscribe('state:change', ({ key }) => {
+    // changed elsewhere (command bar, editor toolbar, ...)
+    this.subscribe('settings:change', ({ key }) => {
       if (key === 'appThemeId')
         this._renderSection('app-theme');
       if (SETTINGS.some(setting => setting.key === key))
         this._syncSetting(key);
+      if (key === 'shortcutOverrides')
+        this._renderSection('hotkeys');
       if (key === 'themePreviewHighlightAmount' || key === 'themePreviewHighlightDuration')
         this._playFlashPreview();
     });
@@ -155,6 +166,9 @@ export class PreferencesView extends BaseView {
   }
 
   async onLoad() {
+    // right click on a setting: reset it to the default
+    this.element('preferences_content').addEventListener('contextmenu', event => this._onSettingContextMenu(event));
+
     // rebuilt (props.scrollTop set by the scroll listener): back to where it was
     if (this.props.scrollTop != null) {
       this.element('preferences_content').scrollTop = this.props.scrollTop;
@@ -182,8 +196,8 @@ export class PreferencesView extends BaseView {
     this.element('preferences_content').innerHTML = PREFERENCE_SECTIONS
       .map(({ id, label }) => `
         <section class="preferences__section" data-section-id="${id}">
-          <h2 class="preferences__section-title">${escapeHTML(label)}</h2>
-          ${SECTION_DESCRIPTIONS[id] ? `<div class="preferences__description">${escapeHTML(SECTION_DESCRIPTIONS[id])}</div>` : ''}
+          <h2 class="section-title preferences__section-title">${escapeHTML(label)}</h2>
+          ${SECTION_DESCRIPTIONS[id] ? `<div class="setting-row__description">${escapeHTML(SECTION_DESCRIPTIONS[id])}</div>` : ''}
           <div class="preferences__section-body" data-section-body="${id}"></div>
         </section>`)
       .join('');
@@ -205,6 +219,8 @@ export class PreferencesView extends BaseView {
     else
       this._renderSettings(body, id);
 
+    if (id === 'general')
+      this._renderSettingsFiles(body);
     this._applySearch();
   }
 
@@ -290,22 +306,21 @@ export class PreferencesView extends BaseView {
       });
       section.classList.toggle('hidden', Boolean(query) && visible === 0);
     }
+    toggleNoMatch(content, Boolean(query) && !content.querySelector('[data-section-id]:not(.hidden)'));
   }
 
   // ─── Rows ──────────────────────────────────────────────────────────────────
 
   _rowHTML({ id, label, name = '', description = '', controlHTML, changed = false, conflict = '' }) {
     const search = `${label} ${name} ${description}`.toLowerCase();
-    return `
-      <div class="preferences__row${changed ? ' preferences__row--changed' : ''}" data-row="${escapeHTML(id)}" data-search="${escapeHTML(search)}">
-        <div class="preferences__text">
-          <div class="preferences__label">${escapeHTML(label)}${name ? `<span class="preferences__name">${escapeHTML(name)}</span>` : ''}</div>
-          ${description ? `<div class="preferences__description">${escapeHTML(description)}</div>` : ''}
-          ${conflict ? `<div class="preferences__conflict">${escapeHTML(conflict)}</div>` : ''}
-        </div>
-        <div class="preferences__control">${controlHTML}</div>
-        <button type="button" class="icon-button icon-button--small preferences__reset" data-reset title="${escapeHTML(t('preferences.reset'))}">${RESET_ICON}</button>
-      </div>`;
+    return settingRowHTML({
+      label: escapeHTML(label) + (name ? `<span class="setting-row__name">${escapeHTML(name)}</span>` : ''),
+      description: escapeHTML(description),
+      extra: conflict ? `<div class="preferences__conflict">${escapeHTML(conflict)}</div>` : '',
+      control: controlHTML,
+      className: `preferences__row${changed ? ' preferences__row--changed' : ''}`,
+      attrs: ` data-row="${escapeHTML(id)}" data-search="${escapeHTML(search)}"`,
+    });
   }
 
   // ─── Simple settings (one state key) ───────────────────────────────────────
@@ -317,7 +332,7 @@ export class PreferencesView extends BaseView {
       label: _settingLabel(setting),
       description: _settingDescription(setting),
       controlHTML: this._controlHTML(setting),
-    })).join('') || `<div class="preferences__empty">${escapeHTML(t('preferences.empty'))}</div>`;
+    })).join('') || `<div class="list-message list-message--center">${escapeHTML(t('preferences.empty'))}</div>`;
 
     for (const setting of settings) {
       const row = body.querySelector(`[data-row="${setting.key}"]`);
@@ -391,7 +406,7 @@ export class PreferencesView extends BaseView {
     this._playFlashPreview();
   }
 
-  /** Same pulse as DocThemePreview: the color mixed with white, animated in a loop. */
+  /** Same pulse as ThemeDocPreview: the color mixed with white, animated in a loop. */
   _playFlashPreview() {
     const preview = this._flashPreview;
     if (!preview?.sample.isConnected)
@@ -407,7 +422,7 @@ export class PreferencesView extends BaseView {
       el.classList.toggle('preferences__flash-color--selected', el.dataset.flashColor === this._flashSelected);
     });
 
-    const amount = getStateNumber('themePreviewHighlightAmount');
+    const amount = getSettingNumber('themePreviewHighlightAmount');
     if (amount <= 0)
       return;
 
@@ -418,14 +433,14 @@ export class PreferencesView extends BaseView {
     }
     preview.animation = preview.sample.animate(
       [{ [FLASH_PREVIEW_VAR]: '0%' }, { [FLASH_PREVIEW_VAR]: `${amount}%` }],
-      { duration: getStateNumber('themePreviewHighlightDuration'), direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' },
+      { duration: getSettingNumber('themePreviewHighlightDuration'), direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' },
     );
   }
 
   _controlHTML(setting) {
     const range = NUMBER_RANGES[setting.key] ?? {};
     const unitText = _settingUnit(setting);
-    const unit = unitText ? `<span class="preferences__unit">${escapeHTML(unitText)}</span>` : '';
+    const unit = unitText ? `<span class="setting-row__unit">${escapeHTML(unitText)}</span>` : '';
     const ariaLabel = escapeHTML(_settingLabel(setting));
 
     switch (setting.type) {
@@ -435,10 +450,10 @@ export class PreferencesView extends BaseView {
         return `<select data-control aria-label="${ariaLabel}">${_settingOptions(setting)
           .map(([value, label]) => `<option value="${escapeHTML(value)}">${escapeHTML(label)}</option>`).join('')}</select>`;
       case 'number':
-        return `<input type="number" class="form-input preferences__number" data-control min="${range.min ?? ''}" max="${range.max ?? ''}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">${unit}`;
+        return `<input type="number" class="form-input setting-row__number" data-control min="${range.min ?? ''}" max="${range.max ?? ''}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">${unit}`;
       case 'range':
         return `<input type="range" class="range-input preferences__range" data-control-range min="${range.min ?? 0}" max="${range.max ?? 100}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">`
-          + `<input type="number" class="form-input preferences__number" data-control min="${range.min ?? ''}" max="${range.max ?? ''}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">${unit}`;
+          + `<input type="number" class="form-input setting-row__number" data-control min="${range.min ?? ''}" max="${range.max ?? ''}" step="${setting.step ?? 1}" aria-label="${ariaLabel}">${unit}`;
       default:
         return '';
     }
@@ -449,9 +464,9 @@ export class PreferencesView extends BaseView {
     const slider = row.querySelector('[data-control-range]');
 
     const save = value => {
-      if (state.get(setting.key) === value)
+      if (settings.get(setting.key) === value)
         return;
-      state.set(setting.key, value);
+      settings.set(setting.key, value);
       setting.apply?.(value);
     };
 
@@ -465,7 +480,7 @@ export class PreferencesView extends BaseView {
         const value = Number(raw);
         if (!Number.isFinite(value))
           return this._syncSetting(setting.key);
-        save(Math.min(Math.max(value, range.min ?? value), range.max ?? value));
+        save(clamp(value, range.min ?? value, range.max ?? value));
         this._syncSetting(setting.key);
       };
       control.addEventListener('change', () => commit(control.value));
@@ -473,14 +488,29 @@ export class PreferencesView extends BaseView {
         control.value = slider.value;
         _setRangeFill(slider);
         save(Number(slider.value));
-        row.classList.toggle('preferences__row--changed', state.get(setting.key) !== getStateDefault(setting.key));
+        row.classList.toggle('preferences__row--changed', settings.get(setting.key) !== getSettingDefault(setting.key));
       });
     }
 
-    row.querySelector('[data-reset]').addEventListener('click', () => {
-      save(getStateDefault(setting.key));
+    // right click menu (_onSettingContextMenu)
+    this._resets[setting.key] = () => {
+      save(getSettingDefault(setting.key));
       this._syncSetting(setting.key);
-    });
+    };
+  }
+
+  _onSettingContextMenu(event) {
+    const row = event.target.closest('.preferences__row[data-row]');
+    const reset = row && this._resets[row.dataset.row];
+    if (!reset)
+      return;
+    event.preventDefault();
+    openMenu([{
+      name: t('preferences.reset'),
+      danger: true,
+      disabled: !row.classList.contains('preferences__row--changed'),
+      action: reset,
+    }], { x: event.clientX, y: event.clientY }, { trigger: row, className: 'dropdown--compact' });
   }
 
   /** Shows the current value of a setting (also after it changed elsewhere). */
@@ -490,7 +520,7 @@ export class PreferencesView extends BaseView {
     if (!setting || !row)
       return;
 
-    const value = state.get(key);
+    const value = settings.get(key);
     const control = row.querySelector('[data-control]');
     if (setting.type === 'toggle')
       setCheckBox(control, Boolean(value));
@@ -503,7 +533,7 @@ export class PreferencesView extends BaseView {
       _setRangeFill(slider);
     }
 
-    row.classList.toggle('preferences__row--changed', value !== getStateDefault(key));
+    row.classList.toggle('preferences__row--changed', value !== getSettingDefault(key));
   }
 
   // ─── App theme ─────────────────────────────────────────────────────────────
@@ -605,6 +635,22 @@ export class PreferencesView extends BaseView {
     }
   }
 
+  // ─── Settings file ─────────────────────────────────────────────────────────
+
+  /** Import / export of all settings, at the end of the general section. */
+  _renderSettingsFiles(body) {
+    body.insertAdjacentHTML('beforeend', this._rowHTML({
+      id: 'settings-files',
+      label: t('preferences.transfer.settingsLabel'),
+      description: t('preferences.transfer.settingsDescription'),
+      controlHTML: `
+        <button type="button" class="button button--secondary" data-settings-action="import">${escapeHTML(t('preferences.transfer.import'))}</button>
+        <button type="button" class="button button--secondary" data-settings-action="export">${escapeHTML(t('preferences.transfer.export'))}</button>`,
+    }));
+    body.querySelector('[data-settings-action="import"]').addEventListener('click', () => importSettings());
+    body.querySelector('[data-settings-action="export"]').addEventListener('click', () => exportSettings());
+  }
+
   // ─── Hotkeys (own modal) ───────────────────────────────────────────────────
 
   _renderHotkeys(body) {
@@ -616,8 +662,17 @@ export class PreferencesView extends BaseView {
         ? t('preferences.hotkeys.changed', { count: changed })
         : t('preferences.hotkeys.unchanged'),
       controlHTML: `<button type="button" class="button button--secondary" data-open-hotkeys>${escapeHTML(t('preferences.hotkeys.edit'))}</button>`,
+    }) + this._rowHTML({
+      id: 'hotkeys-files',
+      label: t('preferences.transfer.shortcutsLabel'),
+      description: t('preferences.transfer.shortcutsDescription'),
+      controlHTML: `
+        <button type="button" class="button button--secondary" data-shortcuts-action="import">${escapeHTML(t('preferences.transfer.import'))}</button>
+        <button type="button" class="button button--secondary" data-shortcuts-action="export">${escapeHTML(t('preferences.transfer.export'))}</button>`,
     });
     body.querySelector('[data-open-hotkeys]').addEventListener('click', () => openHotkeysModal());
+    body.querySelector('[data-shortcuts-action="import"]').addEventListener('click', () => importShortcuts());
+    body.querySelector('[data-shortcuts-action="export"]').addEventListener('click', () => exportShortcuts());
   }
 
 }

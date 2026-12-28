@@ -6,24 +6,32 @@ import { getFilesFromArgv, isOpenableFile } from './ProgrammArgs.js';
 // on event ordering between main and renderer.
 let pendingFiles = [];
 
+// Windows whose renderer has fetched the pending files, so it listens to 'file:open' now
+const listeningContents = new WeakSet();
+
+/** Pushes the files to the window, or queues them until its renderer fetches them. */
+function deliverFiles(win, files) {
+  if (win && listeningContents.has(win.webContents))
+    win.webContents.send('file:open', files);
+  else
+    pendingFiles.push(...files);
+}
+
 /**
  * Must be called BEFORE app.whenReady() so that early mac 'open-file' events
  * (cold start) are not missed.
+ * @param {() => BrowserWindow|null} getMainWindow
+ * @param {() => void} openWindow - called if there is no window (the app runs on without one)
  */
-export function registerMacOpenFileHandler(getMainWindow) {
+export function registerMacOpenFileHandler(getMainWindow, openWindow) {
   app.on('open-file', (event, filePath) => {
     event.preventDefault();
     if (!isOpenableFile(filePath))
       return;
 
-    const win = getMainWindow();
-    if (win) {
-      // App already running with a window -> push directly, renderer is listening
-      win.webContents.send('file:open', [filePath]);
-    } else {
-      // App still starting -> renderer will pull this later
-      pendingFiles.push(filePath);
-    }
+    deliverFiles(getMainWindow(), [filePath]);
+    if (!getMainWindow())
+      openWindow();
   });
 }
 
@@ -45,16 +53,17 @@ export function handleSecondInstance(argv, mainWindow) {
 
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.focus();
-  mainWindow.webContents.send('file:open', files);
+  deliverFiles(mainWindow, files);
 }
 
 /**
  * Registers the pull-based IPC handler. The renderer calls this once during
  * its own startup to fetch any files collected before it was ready to listen.
- * Returns and clears the queue -> safe to call only once per app start.
+ * Returns and clears the queue.
  */
 export function registerFileOpenIpcHandlers() {
-  ipcMain.handle('file:getPendingFiles', () => {
+  ipcMain.handle('file:getPendingFiles', (event) => {
+    listeningContents.add(event.sender);
     const files = pendingFiles;
     pendingFiles = [];
     return files;

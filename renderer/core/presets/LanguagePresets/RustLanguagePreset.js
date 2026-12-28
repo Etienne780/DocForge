@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -569,7 +570,7 @@ export function createRustLanguage() {
   });
 
   // Example code
-  def.exampleCode = `//! This is a crate-level doc comment
+  def.examples = [createSyntaxExample('Example', `//! This is a crate-level doc comment
 
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter, Result as FmtResult};
@@ -764,7 +765,7 @@ fn modern<'a>(items: &'a [i32]) -> Option<&'a i32> {
     let evens = items.iter().filter(|&&n| n % 2 == 0).collect::<Vec<_>>();
     'outer: for i in 0..=10 { if i > 5 { break 'outer; } }
     Some(first)
-}`;
+}`)];
   return def;
 }
 

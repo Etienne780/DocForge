@@ -1,6 +1,6 @@
 /* ============================================================
    ThemeEditorContent.global.css - shared styles of the four settings tabs of the doc theme editor
-   (views/themeEditor/components/sidebarLeft/components/content*): sections, rows, sub items.
+   (views/themeEditor/components/themeSidebarLeft/components/themeContent*): sections, rows, sub items.
    Shared by several components, so not in a scoped component CSS.
    ============================================================ */
 
@@ -13,9 +13,11 @@
   margin-top: var(--spacing-s);
   margin-bottom: var(--spacing-xxs);
   border-bottom: 1px solid var(--border-color);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-s);
+  /* like .section-label */
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
   text-transform: uppercase;
+  letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 

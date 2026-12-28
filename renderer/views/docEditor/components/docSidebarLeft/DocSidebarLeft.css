@@ -1,0 +1,306 @@
+.doc-sidebar-left {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  padding-right: var(--resize-handle-size);
+  padding-bottom: var(--spacing-xxs);
+}
+
+/* ── Toolbar ────────────────────────────────────────────────── */
+
+.doc-sidebar-left-toolbar {
+  display: flex;
+  width: 100%;
+  height: fit-content;
+  padding: var(--spacing-xxs);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.doc-sidebar-left-toolbar__actions {
+  display: flex;
+  flex-direction: row;
+  margin-left: auto;
+}
+
+/* ── Tree Nodes ─────────────────────────────────────────────── */
+
+.project-manager-tree-container {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--spacing-xxs) 0;
+}
+
+.project-manager-tree-node {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--list-element-height);
+  cursor: pointer;
+  user-select: none;
+  border-radius: var(--spacing-xxs);
+  margin: 0px var(--spacing-xxs);
+  position: relative;
+  transition: background 0.1s;
+}
+.project-manager-tree-node:hover {
+  background: var(--background-raised);
+}
+.project-manager-tree-node--active {
+  background: var(--accent-bg-darker) !important;
+}
+/* selection bar, the tag bar and the drop line take its place */
+.project-manager-tree-node--active:not(.project-manager-tree-node--tagged, .drag-over-before)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: var(--spacing-xxs);
+  bottom: var(--spacing-xxs);
+  width: 2px;
+  border-radius: var(--spacing-xxxs);
+  background: var(--accent-color);
+}
+.project-manager-tree-node--root > .project-manager-tree-node__label {
+  font-weight: 600;
+}
+
+.project-manager-tree-node.drag-over-before::before,
+.project-manager-tree-node.drag-over-after::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent-color);
+}
+
+.project-manager-tree-node.drag-over-before::before {
+  top: 0;
+}
+
+.project-manager-tree-node.drag-over-after::after {
+  bottom: 0;
+}
+
+.project-manager-tree-node.drag-over-into {
+  border: 2px solid var(--accent-color);
+}
+
+.project-manager-tree-node-element {
+  color: var(--text-primary);
+}
+
+.project-manager-tree-node-placeholder {
+  margin-left: var(--spacing-xxs);
+  max-width: calc(100% - var(--spacing-xs)) !important;
+  border-radius: var(--spacing-xxs);
+  color: var(--text-primary);
+}
+
+.project-manager-tree-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding-bottom: var(--spacing-xxs);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  border-radius: var(--spacing-xxs);
+  flex-shrink: 0;
+  transition: transform 0.15s, color 0.12s;
+}
+.project-manager-tree-toggle:hover {
+  color: var(--text-primary);
+  background: var(--border-color);
+}
+.project-manager-tree-node--active .project-manager-tree-toggle:hover {
+  background: var(--accent-bg);
+}
+.project-manager-tree-toggle.open {
+  transform: rotate(90deg);
+}
+.project-manager-tree-toggle.leaf {
+  color: var(--border-color);
+  pointer-events: none;
+}
+
+.project-manager-tree-node__label {
+  flex: 1;
+  font-size: var(--font-size-s);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0; 
+}
+
+/* at the left edge of every row, right of the tag bar */
+.project-manager-tree-node__grip {
+  position: absolute;
+  left: var(--spacing-xxxs);
+  opacity: 0;
+}
+
+.project-manager-tree-node:hover .project-manager-tree-node__grip {
+  opacity: 0.7;
+}
+
+/* inline rename (_startRenameNode, base: .inline-rename) */
+.project-manager-tree-node .inline-rename {
+  height: 22px;
+  margin-right: var(--spacing-xxs);
+  font-size: var(--font-size-s);
+}
+
+.project-manager-tree-node.is-renaming .project-manager-tree-node__grip,
+.project-manager-tree-node.is-renaming .project-manager-tree-node__actions {
+  display: none !important;
+}
+
+.project-manager-tree-node__actions {
+  position: absolute;
+  right: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  flex-shrink: 0;
+  padding-right: var(--spacing-xs);
+  border-radius: 0px var(--spacing-xxs) var(--spacing-xxs) 0px;
+  opacity: 0.0;
+}
+.project-manager-tree-node:hover .project-manager-tree-node__actions {
+  opacity: 1.0;
+  background: var(--background-raised);
+  box-shadow: -9px 0px 4px -4px var(--background-raised);
+}
+
+.project-manager-tree-node:has(.project-manager-tree-node__more.open) .project-manager-tree-node__actions {
+  opacity: 1.0;
+  background: var(--background-raised);
+  box-shadow: -9px 0px 4px -4px var(--background-raised);
+}
+
+.project-manager-tree-node__actions .project-manager-tree-node__quick-action {
+  display: none;
+}
+.doc-sidebar-left--shift:hover .project-manager-tree-node__quick-action {
+  display: inline-flex;
+}
+.doc-sidebar-left--shift:hover .project-manager-tree-node__more {
+  display: none;
+}
+
+.project-manager-tree-node--active .project-manager-tree-node__actions {
+  background: var(--accent-bg-darker) !important;
+  box-shadow: -9px 0px 4px -4px var(--accent-bg-darker) !important;
+}
+
+/* the row itself has the usual hover color */
+.project-manager-tree-node .action-button:hover {
+  background: var(--border-color);
+}
+.project-manager-tree-node--active .action-button:hover {
+  background: var(--accent-bg);
+}
+
+.project-manager-tree-node__actions .icon-button {
+  width: var(--icon-button-size-xs);
+  height: var(--icon-button-size-xs);
+  font-size: var(--font-size-s);
+  border-radius: var(--spacing-xxs);
+}
+
+/* the free space on the left is for the drag handle
+   --depth: applyTreeDepth(); every name keeps 120px, deeper rows are flat until the sidebar is wider */
+.project-manager-tree-node-element {
+  padding-left: max(var(--spacing-m), min(var(--spacing-m) + var(--tree-indenting) * var(--depth, 0), 100% - 120px));
+}
+
+/* ── Node types ──────────────────────────────────────────────── */
+
+.project-manager-tree-node__type {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  margin-right: var(--spacing-xxs);
+  color: var(--text-muted);
+}
+.project-manager-tree-node__type svg,
+.project-manager-tree-node__tags svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* entry with a tag condition (before the name, the actions cover the right side) */
+.project-manager-tree-node__tags {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-right: var(--spacing-xxs);
+  color: var(--text-muted);
+}
+
+.project-manager-tree-node__tags--invalid {
+  color: var(--background-danger);
+}
+
+/* git: N new, M changed, dot: changes below a collapsed entry (updateGitMarks) */
+.project-manager-tree-node__git {
+  flex-shrink: 0;
+  padding: 0 var(--spacing-xs) 0 var(--spacing-xxs);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--text-warning);
+}
+
+.project-manager-tree-node__git--new {
+  color: var(--accent-color);
+}
+
+.project-manager-tree-node__git--inside {
+  opacity: 0.6;
+}
+
+/* tag overlay: color of the entry's (or inherited) condition (@common/TagColors.js) */
+.project-manager-tree-node--tagged > .project-manager-tree-node__tags:not(.project-manager-tree-node__tags--invalid) {
+  color: var(--tag-color, var(--editor-color-tag));
+}
+
+.project-manager-tree-node__tag-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--tag-color, var(--editor-color-tag));
+  pointer-events: none;
+}
+
+/* left out by the preview tag filter */
+.project-manager-tree-node--excluded > .project-manager-tree-node__label,
+.project-manager-tree-node--excluded > .project-manager-tree-node__type,
+.project-manager-tree-node--excluded > .project-manager-tree-node__tags {
+  opacity: 0.4;
+}
+
+/* cut (clipboard), moved on paste */
+.project-manager-tree-node--cut > .project-manager-tree-node__label,
+.project-manager-tree-node--cut > .project-manager-tree-node__type,
+.project-manager-tree-node--cut > .project-manager-tree-node__tags {
+  opacity: 0.5;
+  font-style: italic;
+}
+
+/* entries shown as a section of a merged parent page */
+.project-manager-tree-node--section .project-manager-tree-node__label {
+  font-style: italic;
+  opacity: 0.8;
+}

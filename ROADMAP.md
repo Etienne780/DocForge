@@ -204,41 +204,92 @@ Last updated: 03.11.2026
 
 ## Version 3.0
 
-### PRIORITY 1 — Theme Editor (Syntax Themes)
+### PRIORITY 1 — Theme Editor (Syntax Themes) [Fin]
 
-#### Custom Languages
-- `Language editor` and `Language style editor`
-- Create new language
-- Regex token definitions
-- Token types (keyword, string, comment, number, operator, etc.)
-- Define example code
-- Internal syntax engine
-- Multiple themes per language
-- Ability to modify existing languages
+#### Custom Languages [Fin]
+- `Language editor` and `Language style editor` [Fin]
+- Create new language [Fin]
+- Regex token definitions [Fin]
+- Token types (keyword, string, comment, number, operator, etc.) [Fin]
+- Define example code [Fin]
+- Internal syntax engine [Fin]
+- Multiple themes per language [Fin]
+- Ability to modify existing languages [Fin]
 
-### PRIORITY 2 — Images & Assets
-- General image support in Markdown (`![alt](path)`), in the preview and the HTML export
-- `assets/` folder in folder projects, embedded data in `.dfproj` projects
-- Add images via drag & drop or paste, stored in the project's assets
-- Image properties via the `{...}` property system (width, alignment, caption)
-- Images are included in the HTML export
+### PRIORITY 2 — Tutorial [Fin]
+- Step-by-step guide that shows what the app can do and how to do common tasks [Fin]
+- Each step highlights a section of the app and shows a message next to it [Fin]
+- Each step has a short header that names what it teaches [Fin]
+- Interactive steps: after the info text the user does the action themselves (e.g. click a button, type something) so the steps are easier to remember [Fin]
+- Footer with step count (e.g. `3 / 8`) and back / next buttons [Fin]
+- Own tutorial per section, each with its own "seen" flag: [Fin]
+  - Project hub [Fin]
+  - Project (doc editor) [Fin]
+  - Appearance manager [Fin]
+  - Theme editor [Fin]
+  - Language editor [Fin]
+  - Style editor [Fin]
+- Starts automatically the first time a section is opened [Fin]
+- Can be started again at any time from the help menu in the title bar. This can be seen as a tipp at the end of the tutorial [Fin]
 
-### PRIORITY 3 — Diagrams
-- Code blocks with their own language (`diagram:<type>`) so they stay readable as text in other Markdown viewers
-- Settings via the `{...}` property system
-- `diagram:memory`: bar with colored sections (offset, length, group, text) and a legend
-- `diagram:sequence`: calls over time between participants, with labels
-- `diagram:flow`: boxes, arrows, labels and groups, automatic layout, `direction=down|right`
-- Colors through theme entries
+### PRIORITY 3 — Images & Assets [Fin]
+- General image support in Markdown (`![alt](assets/x.png)`), in the preview and the HTML export [Fin]
+- Images are always stored in the project (no references to files on the user's system). Drag & drop / paste copies the image into the project's assets [Fin]
+- Embeds: `![alt](target)` is the preview of a link target, `[text](target)` stays a plain link. Target = project asset or `http(s)` URL (CSP `img-src` needs `https:`). Types are told apart and edited in the structure edit modal [Fin]
+  - Preview registry: a preview type per kind of target (by MIME type / extension), new types can be added later. Anything without its own type gets the default preview: a simple card (name / domain, URL, icon, nothing is fetched) [Fin]
+  - First types: image -> the image [Fin]; text / code file -> a short excerpt (code highlighted) [Fin], opens in a fullscreen modal to show the whole file [Fin]; web pages for now only the default card [Fin]
+- Asset data in the project: `assets[]` with `{ id, name, mime, size, hash, previewType, meta }` [Fin]. `name` is the original file name (unique, `logo (2).png` on collision), Markdown links to `assets/<name>`. `meta` holds the data specific to the effective preview type (`previewType` if set, else derived from `mime`; images: `{ width, height }` of the original, text: syntax definition), filled on import and added later if missing; when the type changes, `meta` is rebuilt for the new type. Same `hash` on import = same asset
+- Storage per format:
+  - Folder project: files under `assets/`; paths in the `.md` files rewritten to the folder depth (`../../assets/x.png`) on save and back on load [Fin]
+  - `.dfproj`: always a ZIP container (`project.json` + `assets/`, via `fflate`); old JSON files are still read and become a ZIP on the next save [Fin]
+  - Web: move the whole web project storage from localStorage to IndexedDB (projects as JSON strings, assets as blobs), with a one-time migration of `recentProjects` [Fin]
+  - Templates and backups keep the asset bytes as blobs [Fin]; copying entries between projects takes the assets along [Fin]
+- Storage adapter: rename `LocalStorageAdapter` to `WebStorageAdapter`; `subscribe` options get a neutral hint (e.g. `storageClass: 'large'`) that the web adapter maps to IndexedDB and Electron ignores. Adapter methods receive the options; `saveOnce`/`loadOnce`/`clearOnce` take them as a parameter. Separate blob API (`saveBlob`/`loadBlob`/`deleteBlob`) for assets [Fin]
+- `AssetCache` per open project: each asset is loaded only once (shared promise), all assets are preloaded in the background in batches without blocking, object URLs live until the project is closed (then revoked) [Fin]
+  - Priority queue: loads already running are not changed, queued ones have a priority that can change. The assets of the open entry (and any asset the builder needs but doesn't have yet) move up, so they load in the next batch [Fin]
+- Builder: cached images get their `src` right away (no flicker while typing); not yet loaded ones get a placeholder with `width`/`height`, so the size is already right, and their `src` is set once loaded. HTML export loads all assets first and embeds or copies them [Fin] (one HTML file: data URLs, ZIP: `assets/` folder, PDF: embedded)
+- Embed properties as inline properties directly in front of the embed (like inline code): `{float=left width=200}![alt](assets/x.png)` [Fin]
+  - The preview type comes from the target: asset -> `asset.previewType` if set, else `asset.mime`; URL -> file extension; otherwise the default type. `as=<type>` overrides it for one embed (e.g. `as=image` for a URL without extension, `as=card` to show an image only as a card) [Fin]
+  - On import the detected preview type is shown and can be changed if it is wrong (dialog only when a file is no image) [Fin]; a changed type is stored as `asset.previewType` [Fin] (also changeable later [Fin])
+  - Common properties for all types (layout of the preview box): `width`, `height`, `align`, `float`, `caption`, `display=block|inline` (default: an embed alone on its line is a block, otherwise inline). Each preview type registers its own properties in the registry (image: `fit`, `clip`; text: `lines`, `lang`); unknown ones are ignored [Fin]
+  - Properties that don't fit the type (e.g. the target changed from image to text file) stay in the text without effect; the modal marks them and offers to remove them [Fin]
+- Image properties:
+  - `width` / `height` in px or %; `width`/`height` attributes always hold the aspect ratio, so the placeholder is right before loading [Fin]
+  - Both set: `fit` decides how the box is kept, the aspect ratio is always kept (no stretching): `fit=contain` (default, the whole image is visible and scaled into the box) or `fit=cover` (the box is filled, the overflowing part is cut off) [Fin]
+  - `align=left|center|right` (own block), `float=left|right` (text flows around), neither = inline in the text [Fin]
+  - `caption="..."` -> `<figure>` + `<figcaption>` [Fin]
+  - `clip=x,y,w,h` (each value px or %, e.g. `clip=10%,40,50%,200`): show only a part of the image; the clip counts as the image for size and aspect ratio. Wrapper with `overflow: hidden` (no `object-view-box`, it is Chromium only) [Fin]
+  - Per-image values (`%` width, clip) as generated CSS rules in a blob stylesheet (CSP-conform), cached by content [Fin]
+- Text / code assets get a syntax definition assigned (project languages or presets, same names as `lang=` of code blocks), stored in the asset's `meta`; preset from the file extension on import, changeable on import and later. Used by the excerpt and the fullscreen modal [Fin]
+- Text / code properties: `lines=N` (length of the excerpt, default 4), `lang` (overrides the asset's syntax definition for one embed; for URLs the default comes from the extension) [Fin]
+- Editor: syntax highlighting of embeds (`{props}![alt](target)`) and autocompletion (asset names after `](assets/`, properties of the embed's type in `{...}`) [Fin]
+- Embeds as a new type in the structure edit modal (`StructureEditModal`): resolves the preview type like the builder and shows the common fields plus the fields of the type. Image: clip editor: `x`/`y`/`w`/`h` inputs above a preview of the whole image, draw / move / resize the clip rect on the image, inputs and rect stay in sync, px/% toggle, area outside the clip darkened [Fin]
+- Asset manager (own modal; File menu, command, project settings, button in the embed form): list with search and unused files, rename (links follow), shown as + syntax definition, replace the file, delete, usages with jump to the entry [Fin]
 
-### PRIORITY 4 — Export
-- PDF export (page break per entry)
-- Multi-page static export (one HTML file per entry, e.g. for GitHub Pages)
+### PRIORITY 4 — Diagrams [Fin]
+- Code blocks with their own language (`diagram:<type>`) so they stay readable as text in other Markdown viewers [Fin]
+- Settings via the `{...}` property system [Fin]
+- `diagram:memory`: bar with colored sections (offset, length, group, text) and a legend [Fin]
+- `diagram:sequence`: calls over time between participants, with labels [Fin]
+- `diagram:flow`: boxes, arrows, labels and groups, automatic layout, `direction=down|right` [Fin]
+- Colors through theme entries [Fin]
 
-### PRIORITY 5 — Project Quality
-- Project check: empty entries, missing images, unused anchors
-- Statistics: words per entry / tab, last changed
-- Git status for folder projects (mark changed files)
+### PRIORITY 5 — Export [Fin]
+- PDF export (page break per entry) [Fin]
+- Multi-page static export (one HTML file per entry, e.g. for GitHub Pages) [Fin]
+- Tags: mark content and entries with tag expressions (`<!-- tag: a && !b -->`) and filter exports and the preview by active tags [Fin]
+- Export scope (whole project, without some tabs, one tab, one entry) and split (one file / per tab / per entry, several files as ZIP) for HTML and PDF [Fin]
+- Export profiles saved in the project [Fin]
+
+### PRIORITY 6 — Project Quality [Fin]
+- Project check in the console: empty entries, missing files, broken links, unused anchors, tag problems [Fin]
+- Tag overlay: toggle that highlights each tag section in the entry (in the tag's color), so you can see exactly where tags are used [Fin]
+- Tag view: select active tags; entries in the left doc sidebar that are hidden with these tags are grayed out, and inside each entry the tag sections that don't match the current selection are grayed out too [Fin]
+- Statistics: words per entry / tab, last changed [Fin]
+- Git status for folder projects (mark changed files) [Fin]
+
+### PRIORITY 7 — Unified UI [Fin]
+- Unify the UI across all views, modals and editors (same controls, lists, spacing and behavior everywhere) [Fin]
 
 ## Version 4.0
 

@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -388,7 +389,7 @@ export function createGoLanguage() {
   });
 
   // Example code
-  def.exampleCode = `package main
+  def.examples = [createSyntaxExample('Example', `package main
 
 import (
 	"fmt"
@@ -594,7 +595,7 @@ func modern() {
 	m := map[string]any{"big": big, "ratio": ratio, "mask": mask}
 	clear(m)
 }
-`;
+`)];
   return def;
 }
 

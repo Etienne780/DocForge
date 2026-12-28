@@ -8,6 +8,7 @@
 .project-hub__toolbar {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   height: var(--panel-main-header-height);
   border-bottom: 1px solid var(--border-color);
   background: var(--background-elevated);
@@ -16,6 +17,7 @@
 .project-hub__tab-container {
   overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 .project-hub__tab-element {

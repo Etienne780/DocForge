@@ -4,15 +4,68 @@ import {
   TokenType,
   RegisterScope,
   RuleType,
-  PatternType,
   TransitionType,
+  NEVER_MATCH_SOURCE,
+  getRulePatternSource,
+  getRuleRegexFlags,
 } from '@data/SyntaxDefinitionTypes.js';
 import { escapeRegex, escapeHTML } from '@common/StringUtils.js';
 
 let lineTabSize = 4;
 
+// empty matches in a row at one position before the char counts as unmatched (endless loop guard,
+// e.g. a regex like `a*` while it is typed in the language editor)
+const MAX_EMPTY_MATCHES = 32;
+
+// annotate mode (language editor preview): every span gets data-t (token type), data-r (rule id),
+// data-s (state id) and data-k (state stack ids, '>' separated); the last chunk carries the stats
+let _annotate = false;
+/** @type {{ ruleHits: Object<string, number>, typeCounts: Object<string, number>, symbols: Array, tokenCount: number }|null} */
+let _stats = null;
+
+// debug mode (language editor debugger): the run is recorded step by step, see DebugStep below.
+// Only built when asked for, the normal highlighting has no extra work.
+const MAX_DEBUG_STEPS = 20000;
+/**
+ * @typedef {Object} DebugAttempt
+ * @property {string} ruleId
+ * @property {string} stateId  - state the rule belongs to
+ * @property {string[]} via    - include rule ids that led to the rule (outermost first)
+ * @property {'match'|'noMatch'|'guard'|'lookahead'|'include'|'missing'|'notTried'} result
+ * @property {'begin'|'end'} [phase] - 'end': the end pattern of the open begin/end rule
+ *
+ * @typedef {Object} DebugStep
+ * @property {'match'|'begin'|'end'|'content'} kind
+ * @property {string|null} ruleId
+ * @property {number} line - 0-based
+ * @property {number} start - offset in the text
+ * @property {number} end   - offset in the text (exclusive)
+ * @property {string} stateId
+ * @property {string[]} stackBefore / stackAfter - state ids, root first
+ * @property {DebugAttempt[]} attempts
+ * @property {string|null} lastTokenType - the context guards look at it
+ * @property {Array<{ start: number, text: string, type: string, className: string, ruleId: string|null }>} tokens
+ * @property {Array<{ group: number, text: string, type: string }>} captures
+ * @property {Array<{ name: string, type: string, scope: string }>} registered
+ * @property {Array<{ name: string, type: string }>} lookups
+ * @property {Array<Object<string, string>>} scopes - symbol tables after the step (name -> token type), one per
+ *   entry of stackAfter, index 0 = global; unchanged levels share the object of the step before
+ * @property {{ type: 'push'|'pop'|'set', states?: string[], count?: number, target?: string }|null} transition
+ * @property {boolean} [atLineEnd] - end pattern matched at the end of the line
+ * @property {boolean} [blank]     - content step of whitespace only
+ * @property {string|null} [regionRuleId] - content step: the begin/end rule whose content it is
+ */
+/** @type {{ steps: DebugStep[], truncated: boolean, symbols: Array, lineOffsets: number[], styleObject: Object, scopes: Array|null, dirtyScopes: Set<number> }|null} */
+let _debug = null;
+/** @type {{ captures: Array, registered: Array, lookups: Array }|null} collects the info of one action */
+let _stepInfo = null;
+
 self.onmessage = async e => {
-  const { syntaxDefinition, style, text, tabSize } = e.data;
+  const { syntaxDefinition, style, text, tabSize, annotate, debug } = e.data;
+  _annotate = Boolean(annotate);
+  _stats = _annotate ? { ruleHits: {}, typeCounts: {}, symbols: [], tokenCount: 0 } : null;
+  _debug = null;
+  _stepInfo = null;
 
   if (tabSize && Number(tabSize) != Number.NaN)
     lineTabSize = tabSize;
@@ -29,9 +82,12 @@ self.onmessage = async e => {
       return;
     }
 
-    const highlightStyle = style;
-    const styleObject = _generateStyleObject(highlightStyle, syntaxDefinition.id, highlightStyle.id);
+    // a language without any style: no colors, the text is still split into tokens
+    const highlightStyle = style ?? { id: null, tokenStyles: [], stateTokenStyles: [], overrides: [] };
+    const styleObject = _generateStyleObject(highlightStyle, syntaxDefinition.id, highlightStyle.id ?? 'none');
     const css = _generateCss(highlightStyle, styleObject);
+    if (debug)
+      _debug = { steps: [], truncated: false, symbols: [], lineOffsets: _lineOffsets(text), styleObject, scopes: null, dirtyScopes: new Set() };
     self.postMessage({
       ok: true,
       done: false,
@@ -63,7 +119,16 @@ self.onmessage = async e => {
       stateMap: stateMap,
       predefined: syntaxDefinition.predefinedSymbols, 
       text: text,
-    }); 
+    });
+
+    if (_debug) {
+      const predefined = new Set(syntaxDefinition.predefinedSymbols.map(sym => sym.name));
+      _debug.symbols = Object.keys(symbolMap).map(name => ({
+        name,
+        type: symbolMap[name],
+        source: predefined.has(name) ? 'predefined' : 'hoisted',
+      }));
+    }
 
     // symbolScopes is a stack of maps: index 0 = global scope.
     // Each additional level corresponds to a pushed state registration.
@@ -78,7 +143,7 @@ self.onmessage = async e => {
 
     for (let i = 0; i < chunks.length; i++) {
       const chunk = chunks[i];
-      const result = _lexeChunk(stateMap, carry, chunk.lines);
+      const result = _lexeChunk(stateMap, carry, chunk.lines, chunk.lineStart);
 
       if (!result.ok) {
         self.postMessage({
@@ -100,13 +165,16 @@ self.onmessage = async e => {
         return;
       }
 
-      self.postMessage({ 
+      const done = (i + 1) === chunks.length;
+      self.postMessage({
         ok: true,
-        done: (i + 1) === chunks.length,
+        done,
         type: 'chunk',
         lineStart: chunk.lineStart,
         chunkSize: HIGHLIGHTER_LINES_PER_CHUNK,
         html: resultHTML.data,
+        stats: done ? _stats : undefined,
+        debug: done && _debug ? { steps: _debug.steps, truncated: _debug.truncated, symbols: _debug.symbols } : undefined,
       });
     }
   } catch(error) {
@@ -147,10 +215,14 @@ function _generateSymbolMap({ symbolHoisting, rootState, stateMap, predefined, t
  
   for (const line of lines) {
     let pos = 0;
+    let emptyMatches = 0;
     while (pos < line.length) {
       const currentState = stateStack[stateStack.length - 1];
-      const match = _matchRules(currentState, activeBeginRules, stateMap, line, pos, null);
- 
+      let match = _matchRules(currentState, activeBeginRules, stateMap, line, pos, null);
+      emptyMatches = match?.length === 0 ? emptyMatches + 1 : 0;
+      if (emptyMatches > MAX_EMPTY_MATCHES)
+        match = null;
+
       if (!match) {
         pos++;
         continue;
@@ -185,14 +257,33 @@ function _collectRegistrations(match, symbolMap) {
         continue;
       
       const cap = action.captures.groups[String(i)];
-      if (cap?.register && isGlobal(cap.register))
+      if (cap?.register && isGlobal(cap.register)) {
         symbolMap[group] = cap.register.tokenType;
+        _recordSymbol(group, cap.register.tokenType, RegisterScope.GLOBAL, rule.id);
+      }
     }
     return;
   }
- 
-  if (action.register && isGlobal(action.register))
+
+  if (action.register && isGlobal(action.register)) {
     symbolMap[m[0]] = action.register.tokenType;
+    _recordSymbol(m[0], action.register.tokenType, RegisterScope.GLOBAL, rule.id);
+  }
+}
+
+/** Annotate mode: remembers a registered symbol (the first registration of a name + scope). */
+function _recordSymbol(name, tokenType, scope, ruleId) {
+  if (!_stats)
+    return;
+  const resolvedScope = scope ?? RegisterScope.GLOBAL;
+  if (_stats.symbols.some(sym => sym.name === name && sym.scope === resolvedScope))
+    return;
+  _stats.symbols.push({ name, tokenType, scope: resolvedScope, ruleId });
+}
+
+/** Annotate mode: the state stack of a token as id path. */
+function _stackKey(stateStack) {
+  return _annotate ? stateStack.map(state => state.id).join('>') : undefined;
 }
 
 function _generateCss(highlightStyle, styleObject) {
@@ -287,6 +378,10 @@ function _generateCss(highlightStyle, styleObject) {
     );
   });
 
+  styleObject.customRules.forEach(rule => {
+    cssStyles.push(createTokenClass(() => styleObject.generateClassNameCustomRule(rule.id), rule.look));
+  });
+
   cssStyles.push(`.syntax-definition-highlight {
   white-space: pre; 
   tab-size: var(--code-tab-size, ${lineTabSize});
@@ -295,7 +390,7 @@ function _generateCss(highlightStyle, styleObject) {
   return cssStyles.join('\n');
 }
 
-function _lexeChunk(stateMap, carry, lines) {
+function _lexeChunk(stateMap, carry, lines, lineBase = 0) {
   // copy state, scoped symbol tables and active begin/end rules from prev
   const stateStack   = [...carry.stateStack];
   const symbolScopes  = carry.symbolScopes.map(scope => Object.assign(Object.create(null), scope));
@@ -316,33 +411,44 @@ function _lexeChunk(stateMap, carry, lines) {
         length: 1,
         tokenType: TokenType.LINEBREAK,
         stateId: null,
-        ruleId: null
+        ruleId: null,
+        stack: _stackKey(stateStack),
       });
       if (activeBeginRules.length === 0)
         continue;
     }
 
+    let emptyMatches = 0;
     while (pos < line.length) {
       const currentState = stateStack[stateStack.length - 1];
-      const match = _matchRules(currentState, activeBeginRules, stateMap, line, pos, lastTokenType);
+      const trace = _debug ? [] : null;
+      let match = _matchRules(currentState, activeBeginRules, stateMap, line, pos, lastTokenType, trace);
+      // a rule matching an empty string doesn't move on: after a few (state changes) the char is unmatched
+      emptyMatches = match?.length === 0 ? emptyMatches + 1 : 0;
+      if (emptyMatches > MAX_EMPTY_MATCHES)
+        match = null;
 
      if (!match) {
         const ch = line[pos];
         let tokenType = TokenType.OTHER;
-        if (activeBeginRules.length > 0) {
-          const activeRule = activeBeginRules[activeBeginRules.length - 1].rule;
-          tokenType = activeRule?.contentTokenType ?? TokenType.OTHER;
-        }
+        const activeRule = activeBeginRules.length > 0 ? activeBeginRules[activeBeginRules.length - 1].rule : null;
+        if (activeRule)
+          tokenType = activeRule.contentTokenType ?? TokenType.OTHER;
 
-        tokens.push({ 
+        const token = {
           line: lineIdx,
           col: pos,
           text: ch,
           length: 1,
           tokenType: tokenType,
           stateId: currentState.id,
-          ruleId: null
-        });
+          ruleId: null,
+          stack: _stackKey(stateStack),
+        };
+        tokens.push(token);
+
+        if (_debug)
+          _recordContentStep(lineBase + lineIdx, token, stateStack, symbolScopes, trace, lastTokenType, activeRule?.id ?? null);
 
         if (!/\s/.test(ch))
           lastTokenType = tokenType;
@@ -351,13 +457,32 @@ function _lexeChunk(stateMap, carry, lines) {
         continue;
       }
 
+      if (_stats && match.type !== 'end')
+        _stats.ruleHits[match.rule.id] = (_stats.ruleHits[match.rule.id] ?? 0) + 1;
+
+      const stackBefore = _debug ? stateStack.map(state => state.id) : null;
+      if (_debug)
+        _stepInfo = { captures: [], registered: [], lookups: [] };
+
       // Captures or tokenType
       const emittedTokens = _applyAction(match, lineIdx, pos, symbolScopes, currentState.id);
+      if (_annotate) {
+        const stack = _stackKey(stateStack);
+        emittedTokens.forEach(token => { token.stack = stack; });
+      }
       tokens.push(...emittedTokens);
+      const tokenTypeBefore = lastTokenType;
       lastTokenType = emittedTokens.at(-1)?.tokenType ?? lastTokenType;
 
       // Transition
       _applyTransition(match, stateStack, symbolScopes, activeBeginRules, stateMap);
+
+      if (_debug) {
+        _recordRuleStep({
+          match, line: lineBase + lineIdx, col: pos, stateId: currentState.id,
+          stackBefore, stateStack, symbolScopes, trace, lastTokenType: tokenTypeBefore, tokens: emittedTokens,
+        });
+      }
 
       pos += match.length;
     }
@@ -368,15 +493,30 @@ function _lexeChunk(stateMap, carry, lines) {
       regex.lastIndex = pos;
       const m = regex.exec(line);
       if (m) {
-        const emittedTokens = _applyAction(
-          { rule: activeRule, match: m, length: m[0].length, type: 'end' },
-          lineIdx, m.index, symbolScopes, stateStack[stateStack.length - 1].id
-        );
+        const stackBefore = _debug ? stateStack.map(state => state.id) : null;
+        const stateId = stateStack[stateStack.length - 1].id;
+        if (_debug)
+          _stepInfo = { captures: [], registered: [], lookups: [] };
+
+        const endMatch = { rule: activeRule, match: m, length: m[0].length, type: 'end' };
+        const emittedTokens = _applyAction(endMatch, lineIdx, m.index, symbolScopes, stateId);
+        if (_annotate) {
+          const stack = _stackKey(stateStack);
+          emittedTokens.forEach(token => { token.stack = stack; });
+        }
         tokens.push(...emittedTokens);
         _applyTransition(
           { rule: activeRule, type: 'end', match: m },
           stateStack, symbolScopes, activeBeginRules, stateMap
         );
+
+        if (_debug) {
+          _recordRuleStep({
+            match: endMatch, line: lineBase + lineIdx, col: m.index, stateId,
+            stackBefore, stateStack, symbolScopes, lastTokenType, tokens: emittedTokens, atLineEnd: true,
+            trace: [{ ruleId: activeRule.id, stateId: _ownerStateId(stateMap, activeRule.id), via: [], result: 'match', phase: 'end' }],
+          });
+        }
       }
     }
   }
@@ -388,41 +528,76 @@ function _lexeChunk(stateMap, carry, lines) {
   };
 }
 
-function _matchRules(state, activeBeginRules, stateMap, line, pos, lastTokenType) { 
-  if (Array.isArray(activeBeginRules) && 
+/**
+ * The first rule of `state` (incl. included states) that matches at `pos`; the end pattern of
+ * the open begin/end rule goes first.
+ * @param {DebugAttempt[]|null} [trace] - debug mode: every tried rule is added in order
+ * @param {string[]|null} [via] - debug mode: include rules that led here (null = top level)
+ */
+function _matchRules(state, activeBeginRules, stateMap, line, pos, lastTokenType, trace = null, via = null) {
+  const attempt = (rule, result, phase) => {
+    trace?.push({ ruleId: rule.id, stateId: state.id, via: via ?? [], result, ...(phase ? { phase } : {}) });
+  };
+  // debug: the rules after the matching one were not tried
+  const notTried = (fromIndex) => {
+    if (!trace)
+      return;
+    for (let i = fromIndex; i < state.rules.length; i++)
+      attempt(state.rules[i], 'notTried');
+  };
+
+  if (Array.isArray(activeBeginRules) &&
     activeBeginRules.length > 0) {
     const { rule: activeRule, endRegex } = activeBeginRules[activeBeginRules.length - 1];
     const regex = endRegex ?? _compileEnd(activeRule);
     regex.lastIndex = pos;
 
     const match = regex.exec(line);
-    if (match && match.index === pos)
+    const isMatch = match && match.index === pos;
+    // the end pattern is tried on every include level again: shown once
+    if (trace && !via)
+      trace.push({ ruleId: activeRule.id, stateId: _ownerStateId(stateMap, activeRule.id), via: [], result: isMatch ? 'match' : 'noMatch', phase: 'end' });
+    if (isMatch) {
+      notTried(0);
       return { rule: activeRule, match: match, length: match[0].length, type: 'end' };
+    }
   }
 
-  for (const rule of state.rules) {
+  for (let index = 0; index < state.rules.length; index++) {
+    const rule = state.rules[index];
 
     // INCLUDE -> recursively into the other state
     if (rule.type === RuleType.INCLUDE) {
-      if (rule.context?.afterTokenType && 
-          !rule.context.afterTokenType.includes(lastTokenType))
+      if (rule.context?.afterTokenType &&
+          !rule.context.afterTokenType.includes(lastTokenType)) {
+        attempt(rule, 'guard');
         continue;
+      }
 
       const included = stateMap[rule.includeStateId];
       if (included) {
-        const m = _matchRules(included, activeBeginRules, stateMap, line, pos, lastTokenType);
-        if (m) 
+        attempt(rule, 'include');
+        const m = _matchRules(included, activeBeginRules, stateMap, line, pos, lastTokenType, trace, trace ? [...(via ?? []), rule.id] : null);
+        if (m) {
+          notTried(index + 1);
           return m;
+        }
+      } else {
+        attempt(rule, 'missing');
       }
       continue;
     }
 
     // Context-Guard
-    if (rule.context.afterTokenType && !rule.context.afterTokenType.includes(lastTokenType))
+    if (rule.context.afterTokenType && !rule.context.afterTokenType.includes(lastTokenType)) {
+      attempt(rule, 'guard');
       continue;
-    
-    if (rule.context.notAfterTokenType &&  rule.context.notAfterTokenType.includes(lastTokenType)) 
+    }
+
+    if (rule.context.notAfterTokenType &&  rule.context.notAfterTokenType.includes(lastTokenType)) {
+      attempt(rule, 'guard');
       continue;
+    }
 
     if (rule.type === RuleType.MATCH) {
       const regex = _compilePattern(rule);
@@ -436,24 +611,165 @@ function _matchRules(state, activeBeginRules, stateMap, line, pos, lastTokenType
         // unaffected - this block is a no-op for them.
         if (rule.balancedLookahead &&
             !_matchBalancedLookahead(rule.balancedLookahead, line, pos + m[0].length)) {
+          attempt(rule, 'lookahead');
           continue; // condition failed - try the next rule, as if pattern hadn't matched
         }
+        attempt(rule, 'match');
+        notTried(index + 1);
         return { rule, match: m, length: m[0].length, type: 'match' };
       }
+      attempt(rule, 'noMatch');
+      continue;
     }
 
     if (rule.type === RuleType.BEGIN_END) {
       const beginRegex = _compileBegin(rule);
       beginRegex.lastIndex = pos;
-      
+
       const match = beginRegex.exec(line);
       if (match && match.index === pos) {
+        attempt(rule, 'match', 'begin');
+        notTried(index + 1);
         return { rule, match: match, length: match[0].length, type: 'begin' };
       }
+      attempt(rule, 'noMatch', 'begin');
     }
   }
 
   return null;
+}
+
+// ─── Debug mode ─────────────────────────────────────────────────────────────
+
+/** Start offset of every line. */
+function _lineOffsets(text) {
+  const offsets = [0];
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '\n')
+      offsets.push(i + 1);
+  }
+  return offsets;
+}
+
+/** Id of the state a rule belongs to (a begin/end rule can be open in another state). */
+function _ownerStateId(stateMap, ruleId) {
+  for (const state of Object.values(stateMap)) {
+    if (state.rules.some(rule => rule.id === ruleId))
+      return state.id;
+  }
+  return null;
+}
+
+function _pushDebugStep(step) {
+  if (_debug.steps.length >= MAX_DEBUG_STEPS) {
+    _debug.truncated = true;
+    return;
+  }
+  _debug.steps.push(step);
+}
+
+/**
+ * The symbol tables as they are now: only the levels written or pushed since the last call are
+ * copied, the others (and the whole array, if nothing changed) are shared with the step before
+ * (postMessage keeps shared objects shared).
+ */
+function _snapshotScopes(symbolScopes) {
+  const prev = _debug.scopes;
+  if (prev && prev.length === symbolScopes.length && !_debug.dirtyScopes.size)
+    return prev;
+  const snapshot = symbolScopes.map((scope, level) =>
+    (prev?.[level] && !_debug.dirtyScopes.has(level)) ? prev[level] : Object.assign(Object.create(null), scope));
+  _debug.dirtyScopes.clear();
+  _debug.scopes = snapshot;
+  return snapshot;
+}
+
+function _debugToken(line, token) {
+  return {
+    start: _debug.lineOffsets[line] + token.col,
+    text: token.text ?? '',
+    type: token.tokenType,
+    className: _tokenClassName(_debug.styleObject, token),
+    ruleId: token.ruleId ?? null,
+  };
+}
+
+/** A char no rule matched: joins the content step before it (same line, state and stack). */
+function _recordContentStep(line, token, stateStack, symbolScopes, trace, lastTokenType, regionRuleId) {
+  if (_debug.truncated)
+    return;
+
+  const start = _debug.lineOffsets[line] + token.col;
+  const blank = /\s/.test(token.text);
+  const stack = stateStack.map(state => state.id);
+  const last = _debug.steps.at(-1);
+  if (last && last.kind === 'content' && last.line === line && last.end === start
+      && last.stateId === token.stateId && last.tokens[0].type === token.tokenType
+      && last.stackBefore.join('>') === stack.join('>')) {
+    last.end++;
+    last.tokens[0].text += token.text;
+    last.blank = last.blank && blank;
+    return;
+  }
+
+  _pushDebugStep({
+    kind: 'content',
+    ruleId: null,
+    line,
+    start,
+    end: start + 1,
+    stateId: token.stateId,
+    stackBefore: stack,
+    stackAfter: stack,
+    attempts: trace ?? [],
+    lastTokenType,
+    tokens: [_debugToken(line, token)],
+    captures: [],
+    registered: [],
+    lookups: [],
+    scopes: _snapshotScopes(symbolScopes),
+    transition: null,
+    blank,
+    regionRuleId,
+  });
+}
+
+/** A rule matched (match / begin / end). */
+function _recordRuleStep({ match, line, col, stateId, stackBefore, stateStack, symbolScopes, trace, lastTokenType, tokens, atLineEnd = false }) {
+  const info = _stepInfo ?? { captures: [], registered: [], lookups: [] };
+  _stepInfo = null;
+  if (_debug.truncated)
+    return;
+
+  const stackAfter = stateStack.map(state => state.id);
+  let transition = null;
+  if (stackAfter.length > stackBefore.length)
+    transition = { type: 'push', states: stackAfter.slice(stackBefore.length) };
+  else if (stackAfter.length < stackBefore.length)
+    transition = { type: 'pop', count: stackBefore.length - stackAfter.length };
+  else if (stackAfter.at(-1) !== stackBefore.at(-1))
+    transition = { type: 'set', target: stackAfter.at(-1) };
+
+  const start = _debug.lineOffsets[line] + col;
+  _pushDebugStep({
+    kind: match.type,
+    ruleId: match.rule.id,
+    line,
+    start,
+    end: start + match.length,
+    stateId,
+    stackBefore,
+    stackAfter,
+    attempts: trace ?? [],
+    lastTokenType,
+    tokens: tokens.map(token => _debugToken(line, token)),
+    captures: info.captures,
+    registered: info.registered,
+    lookups: info.lookups,
+    scopes: _snapshotScopes(symbolScopes),
+    transition,
+    atLineEnd,
+  });
 }
 
 /**
@@ -529,66 +845,47 @@ function _compileBalancedAfter(cfg) {
   return regex;
 }
 
+// keyed by source + flags (not the rule id): an edited rule (language editor) gets its new regex
 const _patternCache = new Map();
 
-function _compilePattern(rule) {
-  const cacheKey = rule.id + '_pattern'
-
-  if (_patternCache.has(cacheKey))  {
-    const cached = _patternCache.get(cacheKey);
-    return new RegExp(cached.source, cached.flags);
+/**
+ * A fresh RegExp (own lastIndex) of a cached compile. An invalid source (e.g. a regex while it is
+ * typed in the language editor) never matches instead of failing the whole highlight.
+ */
+function _compileCached(source, flags) {
+  const cacheKey = flags + '/' + source;
+  let cached = _patternCache.get(cacheKey);
+  if (!cached) {
+    try {
+      cached = new RegExp(source, flags);
+    } catch {
+      cached = new RegExp(NEVER_MATCH_SOURCE, flags);
+    }
+    _patternCache.set(cacheKey, cached);
   }
-  
-  let source;
-  if (rule.patternType === PatternType.KEYWORDS)
-    source = `\\b(${rule.pattern.map(escapeRegex).join('|')})\\b`;
-  else if (rule.patternType === PatternType.WORD)
-    source = `\\b${escapeRegex(rule.pattern)}\\b`;
-  else
-    source = rule.pattern;
+  return new RegExp(cached.source, cached.flags);
+}
 
-  const flags = 'gd' + (rule.caseInsensitive ? 'i' : '');
-  const regex = new RegExp(source, flags);
+function _ruleFlags(rule) {
+  return getRuleRegexFlags(rule);
+}
 
-  _patternCache.set(cacheKey, regex);
-  return regex;
+function _compilePattern(rule) {
+  return _compileCached(getRulePatternSource(rule) ?? NEVER_MATCH_SOURCE, _ruleFlags(rule));
 }
 
 function _compileBegin(rule) {
-  const cacheKey = rule.id + '_begin'
-  
-  if (_patternCache.has(cacheKey))  {
-    const cached = _patternCache.get(cacheKey);
-    return new RegExp(cached.source, cached.flags);
-  }
-
-  const flags = 'gd' + (rule.caseInsensitive ? 'i' : '');
-  const regex = new RegExp(rule.begin, flags);
-
-  _patternCache.set(cacheKey, regex);
-  return regex;
+  return _compileCached(rule.begin || NEVER_MATCH_SOURCE, _ruleFlags(rule));
 }
 
 function _compileEnd(rule) {
-  const cacheKey = rule.id + '_end'
-  
-  if (_patternCache.has(cacheKey)) {
-    const cached = _patternCache.get(cacheKey);
-    return new RegExp(cached.source, cached.flags);
-  }
-
-  const flags = 'gd' + (rule.caseInsensitive ? 'i' : '');
-  const regex = new RegExp(rule.end, flags);
-
-  _patternCache.set(cacheKey, regex);
-  return regex;
+  return _compileCached(rule.end || NEVER_MATCH_SOURCE, _ruleFlags(rule));
 }
 
 function _compileDynamicEnd(rule, beginMatch) {
   const captured = beginMatch[rule.dynamicEnd.captureGroup] ?? '';
   const source = rule.dynamicEnd.template.replace('${0}', escapeRegex(captured));
-  const flags = 'gd' + (rule.caseInsensitive ? 'i' : '');
-  return new RegExp(source, flags);
+  return _compileCached(source, _ruleFlags(rule));
 }
 
 function _resolveSymbol(symbolScopes, name) {
@@ -599,11 +896,24 @@ function _resolveSymbol(symbolScopes, name) {
   return undefined;
 }
 
-function _writeSymbol(symbolScopes, name, tokenType, scope) {
+function _writeSymbol(symbolScopes, name, tokenType, scope, ruleId = null) {
   const targetIndex = (scope === RegisterScope.STATE)
     ? symbolScopes.length - 1
-    : 0; // RegisterScope.GLOBAL oder kein scope angegeben
+    : 0; // RegisterScope.GLOBAL or no scope given
   symbolScopes[targetIndex][name] = tokenType;
+  _debug?.dirtyScopes.add(targetIndex);
+  _recordSymbol(name, tokenType, scope, ruleId);
+  _stepInfo?.registered.push({ name, type: tokenType, scope: scope ?? RegisterScope.GLOBAL });
+}
+
+/** Debug mode: a capture group of the current action. */
+function _recordCapture(group, text, type) {
+  _stepInfo?.captures.push({ group, text, type });
+}
+
+/** Debug mode: a token type that came from the symbol table. */
+function _recordLookup(name, type) {
+  _stepInfo?.lookups.push({ name, type });
 }
 
 function _applyAction(match, lineIdx, pos, symbolScopes, currentStateId) {
@@ -629,12 +939,15 @@ function _applyAction(match, lineIdx, pos, symbolScopes, currentStateId) {
           continue;
         
         if (cap.register) 
-          _writeSymbol(symbolScopes, group, cap.register.tokenType, cap.register.scope);
+          _writeSymbol(symbolScopes, group, cap.register.tokenType, cap.register.scope, rule.id);
 
         let capTokenType = cap.tokenType ?? TokenType.OTHER;
         const resolved = _resolveSymbol(symbolScopes, group);
-        if (capTokenType === TokenType.IDENTIFIER && resolved)
+        if (capTokenType === TokenType.IDENTIFIER && resolved) {
           capTokenType = resolved;
+          _recordLookup(group, resolved);
+        }
+        _recordCapture(i, group, capTokenType);
         
         const groupCol = pos;
         tokens.push({
@@ -682,12 +995,15 @@ function _applyAction(match, lineIdx, pos, symbolScopes, currentStateId) {
         const cap = action.captures.groups[String(i)];
         if (cap) {
           if (cap.register) 
-            _writeSymbol(symbolScopes, group, cap.register.tokenType, cap.register.scope);
+            _writeSymbol(symbolScopes, group, cap.register.tokenType, cap.register.scope, rule.id);
 
           let capTokenType = cap.tokenType ?? TokenType.OTHER;
           const resolved = _resolveSymbol(symbolScopes, group);
-          if (capTokenType === TokenType.IDENTIFIER && resolved)
+          if (capTokenType === TokenType.IDENTIFIER && resolved) {
             capTokenType = resolved;
+            _recordLookup(group, resolved);
+          }
+          _recordCapture(i, group, capTokenType);
 
           tokens.push({
             line: lineIdx, 
@@ -699,6 +1015,7 @@ function _applyAction(match, lineIdx, pos, symbolScopes, currentStateId) {
             ruleId: rule.id,
           });
         } else {
+          _recordCapture(i, group, TokenType.OTHER);
           tokens.push({
             line: lineIdx, 
             col: start, 
@@ -730,11 +1047,13 @@ function _applyAction(match, lineIdx, pos, symbolScopes, currentStateId) {
   let tokenType = action.tokenType ?? TokenType.OTHER;
 
   if (action.register)
-    _writeSymbol(symbolScopes, m[0], action.register.tokenType, action.register.scope);
+    _writeSymbol(symbolScopes, m[0], action.register.tokenType, action.register.scope, rule.id);
 
   const resolved = _resolveSymbol(symbolScopes, m[0]);
-  if (tokenType === TokenType.IDENTIFIER && resolved)
+  if (tokenType === TokenType.IDENTIFIER && resolved) {
     tokenType = resolved;
+    _recordLookup(m[0], resolved);
+  }
 
   tokens.push({
     line:      lineIdx,
@@ -749,6 +1068,22 @@ function _applyAction(match, lineIdx, pos, symbolScopes, currentStateId) {
   return tokens;
 }
 
+/** A new state with its own symbol table on top. */
+function _pushState(stateStack, symbolScopes, target) {
+  stateStack.push(target);
+  symbolScopes.push(Object.create(null));
+  _debug?.dirtyScopes.add(symbolScopes.length - 1);
+}
+
+/** Leaves `count` states with their symbol tables (the root always stays). */
+function _popStates(stateStack, symbolScopes, count) {
+  for (let i = 0; i < count && stateStack.length > 1; i++) {
+    stateStack.pop();
+    if (symbolScopes.length > 1)
+      symbolScopes.pop();
+  }
+}
+
 function _applyTransition(match, stateStack, symbolScopes, activeBeginRules, stateMap) {
   const { rule, match: m, type } = match;
  
@@ -758,29 +1093,34 @@ function _applyTransition(match, stateStack, symbolScopes, activeBeginRules, sta
       ? explicitT.targetStateId
       : rule.innerStateId;
  
-    if (targetId) {
-      const target = stateMap[targetId];
-      if (target) {
-        stateStack.push(target);
-        symbolScopes.push(Object.create(null));
-      }
-    }
+    const target = targetId ? stateMap[targetId] : null;
+    if (target)
+      _pushState(stateStack, symbolScopes, target);
 
+    // the end leaves the inner state only if the begin entered one
     const endRegex = rule.dynamicEnd ? _compileDynamicEnd(rule, m) : null;
-    activeBeginRules.push({ rule, endRegex });
+    activeBeginRules.push({ rule, endRegex, pushed: !!target });
     return;
   }
  
   if (type === 'end') {
-    activeBeginRules.pop();
- 
+    const entry = activeBeginRules.pop();
     const explicitT = rule.endAction?.transition;
-    const count = (explicitT?.type === TransitionType.POP) ? (explicitT.popCount ?? 1) : 1;
-    for (let i = 0; i < count && stateStack.length > 1; i++) {
-      stateStack.pop();
-      if (symbolScopes.length > 1)
-        symbolScopes.pop();
+
+    // pop: the given levels (the inner state counts); otherwise the inner state is left first and
+    // push / set go on from the state the begin was in
+    if (explicitT?.type === TransitionType.POP) {
+      _popStates(stateStack, symbolScopes, explicitT.popCount ?? 1);
+      return;
     }
+    if (entry?.pushed)
+      _popStates(stateStack, symbolScopes, 1);
+
+    const target = explicitT?.targetStateId ? stateMap[explicitT.targetStateId] : null;
+    if (target && explicitT.type === TransitionType.PUSH)
+      _pushState(stateStack, symbolScopes, target);
+    else if (target && explicitT.type === TransitionType.SET && stateStack.length > 0)
+      stateStack[stateStack.length - 1] = target;
     return;
   }
  
@@ -790,18 +1130,10 @@ function _applyTransition(match, stateStack, symbolScopes, activeBeginRules, sta
  
   if (t.type === TransitionType.PUSH && t.targetStateId) {
     const target = stateMap[t.targetStateId];
-    if (target) {
-      stateStack.push(target);
-      symbolScopes.push(Object.create(null));
-    }
+    if (target)
+      _pushState(stateStack, symbolScopes, target);
   } else if (t.type === TransitionType.POP) {
-    const count = t.popCount ?? 1;
-
-    for (let i = 0; i < count && stateStack.length > 1; i++) {
-      stateStack.pop();
-      if (symbolScopes.length > 1)
-        symbolScopes.pop();
-    }
+    _popStates(stateStack, symbolScopes, t.popCount ?? 1);
   } else if (t.type === TransitionType.SET && t.targetStateId) {
     const target = stateMap[t.targetStateId];
     if (target && stateStack.length > 0)
@@ -855,7 +1187,13 @@ function _generateStyleObject(style, defId, styleId) {
     return `token-type_${getSyntaxDefPrefix()}_${tokenType}`;
   };
 
+  const generateClassNameCustomRule = (ruleId) => {
+    return `custom-rule_${getSyntaxDefPrefix()}_${ruleId}`;
+  };
+
   return {
+    customRules: _compileCustomRules(style?.customRules),
+    generateClassNameCustomRule,
     overrideMap,
     stateTokenStyleMap,
     tokenStyleMap,
@@ -886,6 +1224,9 @@ function _createHtmlFromLexerData(style, lexerResultData) {
     return { ok: false, error: 'Faild to create html from lexer result. Lexer result is not an array', data: null };
   }
 
+  // custom rules test the text of each token before tokens are joined
+  if (style.customRules.length)
+    lexerResultData.forEach(token => { token.customId = _customRuleId(style, token); });
   const combinedTokens = _combineTokens(lexerResultData);
   const parts = [];
   let currentLine = 0;
@@ -897,22 +1238,85 @@ function _createHtmlFromLexerData(style, lexerResultData) {
     }
 
     const { tokenType, stateId, ruleId } = token;
-    let className = '';
-    if (ruleId && style.overrideMap.has(`${stateId}|${ruleId}`)) {
-      className = style.generateClassNameOverride(stateId, ruleId);
-    } else if (style.stateTokenStyleMap.has(`${stateId}|${tokenType}`)) {
-      className = style.generateClassNameStateTokenStyle(stateId, tokenType);
-    } else if (style.tokenStyleMap.has(tokenType)) {
-      className = style.generateClassNameTokenStyle(tokenType);
-    } else {
-      className = style.generateClassNameTokenStyle(TokenType.OTHER);
-    }
+    const className = _tokenClassName(style, token);
 
     const text = token.text ?? '';
-    parts.push(`<span class="${className}">${escapeHTML(text)}</span>`);
+    if (_annotate) {
+      if (tokenType !== TokenType.LINEBREAK) {
+        _stats.tokenCount++;
+        _stats.typeCounts[tokenType] = (_stats.typeCounts[tokenType] ?? 0) + 1;
+      }
+      const attrs = ` data-t="${escapeHTML(tokenType ?? '')}" data-r="${escapeHTML(ruleId ?? '')}"`
+        + ` data-s="${escapeHTML(stateId ?? '')}" data-k="${escapeHTML(token.stack ?? '')}"`
+        + (token.customId ? ` data-c="${escapeHTML(token.customId)}"` : '');
+      parts.push(`<span class="${className}"${attrs}>${escapeHTML(text)}</span>`);
+    } else {
+      parts.push(`<span class="${className}">${escapeHTML(text)}</span>`);
+    }
   }
 
   return { ok: true, error: undefined, data: parts.join('') };
+}
+
+/**
+ * Custom rules of a style with a test of the whole token text; empty patterns and invalid
+ * regexes are left out.
+ * @returns {Array<{ id: string, tokenType: string|null, stateId: string|null, test: (text: string) => boolean, look: Object }>}
+ */
+function _compileCustomRules(rules) {
+  if (!Array.isArray(rules))
+    return [];
+  const compiled = [];
+  for (const rule of rules) {
+    if (!rule?.id || !rule.color)
+      continue;
+    const ci = !!rule.caseInsensitive;
+    let test = null;
+    if (rule.patternType === 'regex') {
+      if (typeof rule.pattern !== 'string' || !rule.pattern)
+        continue;
+      try {
+        const regex = new RegExp(`^(?:${rule.pattern})$`, ci ? 'i' : '');
+        test = text => regex.test(text);
+      } catch {
+        continue;
+      }
+    } else {
+      const words = (Array.isArray(rule.pattern) ? rule.pattern : []).filter(Boolean).map(w => ci ? w.toLowerCase() : w);
+      if (!words.length)
+        continue;
+      const set = new Set(words);
+      test = text => set.has(ci ? text.toLowerCase() : text);
+    }
+    compiled.push({ id: rule.id, tokenType: rule.tokenType ?? null, stateId: rule.stateId ?? null, test, look: rule });
+  }
+  return compiled;
+}
+
+/** Id of the first custom rule matching a token, null for none. */
+function _customRuleId(style, { tokenType, stateId, text }) {
+  if (!style.customRules.length || tokenType === TokenType.LINEBREAK || !text)
+    return null;
+  for (const rule of style.customRules) {
+    if ((!rule.tokenType || rule.tokenType === tokenType) && (!rule.stateId || rule.stateId === stateId) && rule.test(text))
+      return rule.id;
+  }
+  return null;
+}
+
+/** CSS class of a token: custom rule > rule override > state color > token type > other. */
+function _tokenClassName(style, token) {
+  const customId = token.customId !== undefined ? token.customId : _customRuleId(style, token);
+  if (customId)
+    return style.generateClassNameCustomRule(customId);
+  const { tokenType, stateId, ruleId } = token;
+  if (ruleId && style.overrideMap.has(`${stateId}|${ruleId}`))
+    return style.generateClassNameOverride(stateId, ruleId);
+  if (style.stateTokenStyleMap.has(`${stateId}|${tokenType}`))
+    return style.generateClassNameStateTokenStyle(stateId, tokenType);
+  if (style.tokenStyleMap.has(tokenType))
+    return style.generateClassNameTokenStyle(tokenType);
+  return style.generateClassNameTokenStyle(TokenType.OTHER);
 }
 
 function _combineTokens(tokens) {
@@ -930,7 +1334,10 @@ function _combineTokens(tokens) {
       currentToken.stateId   === tok.stateId   &&
       currentToken.tokenType === tok.tokenType  &&
       currentToken.line      === tok.line       &&
-      currentToken.tokenType !== TokenType.LINEBREAK;
+      (currentToken.customId ?? null) === (tok.customId ?? null) &&
+      currentToken.tokenType !== TokenType.LINEBREAK &&
+      // annotate: one span per rule match (tooltip / Ctrl+Click of the language editor)
+      (!_annotate || (currentToken.ruleId === tok.ruleId && currentToken.stack === tok.stack));
  
     if (!canMerge) {
       combinedTokens.push(currentToken);

@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -524,7 +525,7 @@ export function createPowerShellLanguage() {
   });
 
   // ── Example code ──────────────────────────────────────────────────────────
-  def.exampleCode = `# PowerShell example script
+  def.examples = [createSyntaxExample('Example', `# PowerShell example script
 # This script demonstrates various language features
 
 <#
@@ -616,7 +617,7 @@ Test-Path $PSHOME && Write-Host 'ok' || Write-Host 'missing'
 1..10 | ForEach-Object -Parallel { $_ * 2 } -ThrottleLimit 4
 $path = [System.IO.Path]::Combine($HOME, 'logs')
 Invoke-Command @params -Verbose:$false
-`;
+`)];
   return def;
 }
 

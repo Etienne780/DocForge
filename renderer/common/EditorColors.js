@@ -24,6 +24,7 @@ export const EDITOR_COLOR_TOKENS = [
   'property',
   'property-value',
   'comment',
+  'tag',
   'list',
   'quote',
   'table',

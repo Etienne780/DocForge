@@ -6,6 +6,10 @@
 @import url("styles/SharedModals.global.css");
 @import url("styles/ColorPicker.global.css");
 @import url("styles/ThemeEditorContent.global.css");
+@import url("styles/RegexEditor.global.css");
+@import url("styles/Tutorial.global.css");
+@import url("styles/CodePreview.global.css");
+@import url("styles/KeywordTextModal.global.css");
 
 @font-face {
   font-family: "codicon";
@@ -91,14 +95,15 @@ a {
   --app-min-width: 325px;
 
   --panel-main-header-height: 60px;
-  --panel-header-height: 46px;/* SidebarLeft header, SidebarRight header, breadcrumb */
-  --toolbar-height: 38px;     /* EditorArea toolbar */
-  --footer-height: 38px;      /* SidebarRight footer */
+  --panel-header-height: 46px;/* .panel-header: top bars of the views */
+  --toolbar-height: 38px;     /* toolbars below the top bar, DocEditorArea toolbar */
+  --footer-height: 38px;      /* DocSidebarRight footer */
   --tree-indenting: 16px;
   --list-element-height: 32px;
   /* distance of dropdowns and select pickers to the window edge (also read by MenuManager) */
   --dropdown-viewport-margin: 12px;
   --min-sidebar-width: 200px;
+  --icon-button-size-xs: 20px;   /* dense rows and tables */
   --icon-button-size-small: 24px;
   --icon-button-size: 30px;
   --icon-button-size-large: 36px;
@@ -110,6 +115,7 @@ a {
   --modal-width-xl: 980px;
   --modal-width-xxl: 1280px;
 
+  --spacing-xxxs: calc(var(--spacing-xxs) / 2);  /* 2px  */
   --spacing-xxs:  4px;
   --spacing-xs:   calc(var(--spacing-xxs) * 2);  /* 8px  */
   --spacing-s:    calc(var(--spacing-xxs) * 3);  /* 12px */
@@ -185,7 +191,7 @@ a {
   --background:           #0c0c12;
   --background-elevated:  #111119;
   --background-surface:   #1f1f27;
-  --background-raised:    #272731;
+  --background-raised:    #1d1d26;
   --background-overlay:   #1f1f30;
 
   --background-danger-lighter: #f38f8f;
@@ -212,6 +218,9 @@ a {
   --accent-bg-lighter:   #276255;
   --accent-bg:           #264740;
   --popup-shadow-color:  #00000041;
+  --modal-shadow-color:  #00000080;
+  --backdrop-color:      rgba(0, 0, 0, 0.55);
+  --tutorial-dim-color:  rgba(0, 0, 0, 0.8);
   --accent-bg-darker:    #041c16;
   --focus-ring:          #13493c;
   --scrollbar-thumb:     #252538;
@@ -241,6 +250,7 @@ a {
   --editor-color-property:       #7dcfff;
   --editor-color-property-value: #9ece6a;
   --editor-color-comment:        #6a6a82;
+  --editor-color-tag:            #f07178;
   --editor-color-list:           #e0af68;
   --editor-color-quote:          #9ece6a;
   --editor-color-table:          #7a7f9e;
@@ -249,6 +259,17 @@ a {
   --editor-color-search-active:  rgba(224, 175, 104, 0.5);
   --editor-color-search-active-border: #e0af68;
   --editor-color-search-range:   rgba(120, 168, 255, 0.08);
+
+  /* regex editor (@common/regexEditor): matches and capture groups in the example */
+  --regex-match-bg:      rgba(224, 175, 104, 0.22);
+  --regex-match-bg-alt:  rgba(224, 175, 104, 0.12);
+  --regex-match-border:  #e0af68;
+  --regex-group-1:       rgba(122, 162, 247, 0.38);
+  --regex-group-2:       rgba(158, 206, 106, 0.36);
+  --regex-group-3:       rgba(187, 154, 247, 0.38);
+  --regex-group-4:       rgba(255, 158, 100, 0.36);
+  --regex-group-5:       rgba(125, 207, 255, 0.34);
+  --regex-group-6:       rgba(247, 118, 142, 0.36);
 }
 
 [data-theme="light"] {
@@ -282,6 +303,9 @@ a {
   --accent-bg-lighter:   #547d74;
   --accent-bg:           #7cb1a5;
   --popup-shadow-color:  #00000029;
+  --modal-shadow-color:  #00000080;
+  --backdrop-color:      rgba(0, 0, 0, 0.55);
+  --tutorial-dim-color:  rgba(0, 0, 0, 0.8);
   --accent-bg-darker:    #bee6dc;
   --focus-ring:          #b2e3d8;
   --scrollbar-thumb:     #838381;
@@ -310,6 +334,7 @@ a {
   --editor-color-property:       #0b7a9e;
   --editor-color-property-value: #3f7a14;
   --editor-color-comment:        #8a877e;
+  --editor-color-tag:            #c2185b;
   --editor-color-list:           #a3570d;
   --editor-color-quote:          #3f7a14;
   --editor-color-table:          #8a877e;
@@ -318,6 +343,16 @@ a {
   --editor-color-search-active:  rgba(214, 140, 20, 0.45);
   --editor-color-search-active-border: #a3570d;
   --editor-color-search-range:   rgba(26, 78, 199, 0.07);
+
+  --regex-match-bg:      rgba(214, 140, 20, 0.2);
+  --regex-match-bg-alt:  rgba(214, 140, 20, 0.1);
+  --regex-match-border:  #a3570d;
+  --regex-group-1:       rgba(31, 95, 191, 0.25);
+  --regex-group-2:       rgba(63, 122, 20, 0.25);
+  --regex-group-3:       rgba(124, 58, 237, 0.22);
+  --regex-group-4:       rgba(180, 83, 14, 0.25);
+  --regex-group-5:       rgba(11, 122, 158, 0.25);
+  --regex-group-6:       rgba(196, 43, 92, 0.22);
 }
 
 :focus-visible {
@@ -433,7 +468,8 @@ select::picker(select) {
   background: var(--background-raised);
   border: 1px solid var(--border-color);
   border-radius: var(--input-radius);
-  margin-top: 4px;
+  box-shadow: 0px 0px 15px 10px var(--popup-shadow-color);
+  margin-top: var(--spacing-xxs);
   /* the picker ends this far before the window edge (its height shrinks and it scrolls) */
   margin-bottom: var(--dropdown-viewport-margin);
   margin-inline-end: var(--dropdown-viewport-margin);
@@ -450,7 +486,7 @@ option {
   overflow-x: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  padding: calc(var(--spacing-xxs) / 2) calc(var(--input-padding-x) / 2);
+  padding: var(--spacing-xxxs) calc(var(--input-padding-x) / 2);
   margin: var(--spacing-xxs) calc(var(--input-padding-x) / 2);
   border-radius: var(--spacing-xxs);
   font-size: var(--input-font-size);
@@ -458,7 +494,7 @@ option {
 }
 
 option:hover {
-  background: var(--background-overlay);
+  background: var(--border-color);
 }
 
 option:checked {
@@ -490,10 +526,18 @@ select::picker-icon {
   display: none;
 }
 
-/* ── Entry picker (@common/EntryPicker.js) ─────────────────── */
+/* ── Dropdowns: base styles ───────────────────────────────────
+   Shared look of everything that drops down, extended by the variants:
+   .dropdown-button   button of Dropdown (@common/Dropdown.js), looks like a <select>
+   .popup-panel       floating panel: Dropdown panels, QuickOpen, the menus of MenuManager (.dropdown), suggestions (.editor-suggest)
+   .popup-row         a row in it (--selectable, --highlighted, --selected, --disabled, --danger)
+   .popup-group / .popup-header / .popup-separator / .popup-empty
+   The native <select> picker uses the same colors. */
 
-.entry-picker__button {
-  display: block;
+.dropdown-button {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   width: 100%;
   height: var(--input-height);
   padding: 0 var(--input-padding-x);
@@ -504,101 +548,122 @@ select::picker-icon {
   font-size: var(--input-font-size);
   color: var(--input-color);
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: pointer;
   transition: var(--input-transition);
 }
 
-.entry-picker__button:hover {
+.dropdown-button:hover,
+.dropdown-button.is-open {
   background: var(--input-bg-hover);
   border-color: var(--text-muted);
 }
 
-.entry-picker__button--empty {
+.dropdown-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.dropdown-button--empty {
   color: var(--input-placeholder-color);
 }
 
+.dropdown-button__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+.dropdown-button__icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dropdown-button__label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* above the modals (z-index 1001) */
-.entry-picker__panel {
+.popup-panel {
   position: fixed;
   z-index: 2000;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
   min-height: 0;
-  padding: var(--spacing-xs);
+  overflow-y: auto;
+  padding: var(--spacing-xxs);
   gap: var(--spacing-xxs);
+  font-size: var(--input-font-size);
   background: var(--background-raised);
   border: 1px solid var(--border-color);
   border-radius: var(--input-radius);
   box-shadow: 0px 0px 15px 10px var(--popup-shadow-color);
-}
-
-.entry-picker__search {
-  flex-shrink: 0;
-}
-
-.entry-picker__list {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  -webkit-app-region: no-drag;
 }
 
-.entry-picker__tab,
-.entry-picker__item {
+.popup-row,
+.popup-group {
   display: flex;
-  align-items: baseline;
+  flex-shrink: 0;
+  align-items: center;
   gap: var(--spacing-xs);
-  padding: calc(var(--spacing-xxs) / 2) var(--spacing-s);
+  padding: var(--spacing-xxxs) var(--spacing-s);
+  border: none;
   border-radius: var(--spacing-xxs);
-  font-size: var(--input-font-size);
+  background: none;
+  font: inherit;
+  color: var(--text-primary);
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
-}
-
-.entry-picker__tab {
-  margin-top: var(--spacing-xs);
-  padding-top: var(--spacing-xxs);
-  padding-bottom: var(--spacing-xxs);
-  /* thin line below the tab: separates it from its entries */
-  border-bottom: 1px solid var(--border-color-secondary);
-  border-radius: var(--spacing-xxs) var(--spacing-xxs) 0 0;
-  font-size: calc(var(--input-font-size) * 1.1);
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.entry-picker__tab:first-child {
-  margin-top: 0;
-}
-
-.entry-picker__item {
-  color: var(--text-primary);
-}
-
-.entry-picker__row--selectable {
   cursor: pointer;
+  -webkit-app-region: no-drag;
 }
 
-.entry-picker__row--highlighted {
-  background: var(--background-overlay);
+/* hover / arrow keys: clearly set off from the panel in both modes;
+   keyboard lists (--search) only show their highlight, it follows the mouse */
+.popup-panel:not(.popup-panel--search) .popup-row:hover:not(:disabled, .popup-row--disabled),
+.popup-row--highlighted {
+  background: var(--border-color);
 }
 
-.entry-picker__row--selected {
+.popup-row--selected {
   color: var(--accent-color);
   background: var(--accent-bg);
 }
 
-.entry-picker__name {
+.popup-row--danger {
+  color: var(--background-danger);
+}
+
+.popup-row:disabled,
+.popup-row--disabled {
+  color: var(--text-muted);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.popup-row svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.popup-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.entry-picker__hint {
+.popup-row__hint {
   flex-shrink: 1;
   min-width: 0;
   overflow: hidden;
@@ -607,6 +672,93 @@ select::picker-icon {
   font-weight: normal;
   letter-spacing: normal;
   color: var(--text-muted);
+}
+
+/* group heading (tab of the EntryPicker, group of a SearchSelect); a selectable one acts as row */
+.popup-group {
+  margin-top: var(--spacing-xs);
+  padding-top: var(--spacing-xxs);
+  padding-bottom: var(--spacing-xxs);
+  /* thin line below: separates it from its rows */
+  border-bottom: 1px solid var(--border-color-secondary);
+  border-radius: var(--spacing-xxs) var(--spacing-xxs) 0 0;
+  font-size: calc(var(--input-font-size) * 1.1);
+  font-weight: 600;
+  cursor: default;
+}
+.popup-group:first-child {
+  margin-top: 0;
+}
+.popup-group.popup-row--selectable {
+  cursor: pointer;
+}
+
+/* text above a list */
+.popup-header {
+  flex-shrink: 0;
+  padding: var(--spacing-xxs) var(--spacing-s);
+}
+
+.popup-separator {
+  flex-shrink: 0;
+  /* border instead of a 1px background: borders snap to whole pixels, so every separator looks equally thick */
+  height: 0;
+  margin: var(--spacing-xxs) 0;
+  border-top: 1px solid var(--border-color-secondary);
+}
+
+.popup-empty {
+  padding: var(--spacing-xs) var(--spacing-s);
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+}
+
+/* ── Search list (SearchDropdown: SearchSelect, EntryPicker; QuickOpen) ── */
+
+.popup-panel--search {
+  overflow: hidden;
+}
+
+.popup-panel__search {
+  flex-shrink: 0;
+}
+
+.popup-panel__list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+.popup-panel--search .popup-row {
+  align-items: baseline;
+}
+
+/* Suggestions while typing (EditorAutocomplete, TagExpressionInput): .popup-panel as popover in the top layer,
+   positioned at the cursor by JS */
+.popup-panel.editor-suggest {
+  inset: auto;
+  margin: 0;
+  display: none;
+  min-width: 180px;
+  max-width: 420px;
+  max-height: 220px;
+}
+
+/* only while open: a display value would also show the closed popover (outside of the top layer) */
+.popup-panel.editor-suggest:popover-open {
+  display: flex;
+}
+
+.editor-suggest__item {
+  align-items: baseline;
+}
+
+.editor-suggest__label {
+  font-family: var(--font-family-mono);
 }
 
 /* Quick open (@common/QuickOpen.js): breadcrumb of the sub-command lists in front of the search */
@@ -628,7 +780,7 @@ select::picker-icon {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: calc(var(--spacing-xxs) / 2) var(--spacing-xs);
+  padding: var(--spacing-xxxs) var(--spacing-xs);
   border-radius: var(--spacing-xxs);
   background: var(--accent-bg);
   color: var(--accent-color);
@@ -647,33 +799,17 @@ select::picker-icon {
   margin-left: 0;
 }
 
-.quick-open__item--danger .entry-picker__name {
-  color: var(--background-danger);
-}
-
-/* between the recent entries and the others */
-.quick-open__separator {
-  margin: var(--spacing-xxs) var(--spacing-s);
-  border-top: 1px solid var(--border-color-secondary);
-}
-
 /* key of a command ('>' mode), at the right end of the row */
 .quick-open__key {
   flex-shrink: 0;
   margin-left: auto;
   padding: 0 var(--spacing-xxs);
   border: 1px solid var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   background: var(--background-raised);
   color: var(--text-muted);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
-}
-
-.entry-picker__empty {
-  padding: var(--spacing-xs) var(--spacing-s);
-  font-size: var(--font-size-s);
-  color: var(--text-muted);
 }
 
 /* ── App Layout ─────────────────────────────────────────────── */
@@ -690,7 +826,7 @@ select::picker-icon {
 
 .view {
   position: absolute;
-  inset: 0;            /* top/right/bottom/left: 0 - füllt #app komplett */
+  inset: 0;            /* top/right/bottom/left: 0 - fills #app completely */
 }
 
 #toast-slot {
@@ -771,8 +907,8 @@ pre {
   font-size: var(--text-code-font-size);
   background: var(--code-background);
   color: var(--code-text);
-  padding: 2px 4px;
-  border-radius: 4px;
+  padding: var(--spacing-xxxs) var(--spacing-xxs);
+  border-radius: var(--spacing-xxs);
 }
 
 .text-accent-caps {
@@ -813,7 +949,7 @@ pre {
   gap: var(--spacing-xs);
   padding: var(--spacing-xxs) var(--spacing-xs);
   margin: var(--spacing-xxs);
-  border-radius: 5px;
+  border-radius: var(--spacing-xxs);
   font-size: var(--font-size-s);
   font-weight: 500;
   color: var(--text-primary);
@@ -861,6 +997,12 @@ pre {
   background: var(--background-elevated);
   border: 1px solid var(--border-color);
   color: var(--text-muted);
+}
+
+/* stronger border, for a button that must stand out (combine with a variant, e.g. button--secondary) */
+.button--border-secondary,
+.button--border-secondary:disabled {
+  border-color: var(--border-color-secondary);
 }
 
 .button--dashed {
@@ -953,7 +1095,7 @@ pre {
   width: var(--action-button-size);
   height: var(--action-button-size);
   font-size: calc(var(--action-button-size) - (var(--spacing-xxs) * 2));
-  border-radius: 4px;
+  border-radius: var(--spacing-xxs);
   color: var(--text-muted);
   padding: calc(var(--spacing-xxs) * 0.5);
 }
@@ -985,7 +1127,7 @@ pre {
   padding: 0.2rem 0.8rem;
   min-height: 30px;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--font-size-s);
   font-weight: 500;
   background: var(--background);
   border: 1px solid var(--border-color);
@@ -1027,7 +1169,7 @@ pre {
 .button-group-hor .button.small {
   padding: 0.1rem 0.6rem;
   min-height: 24px;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
 }
 
 @media (max-width: 500px) {
@@ -1070,7 +1212,7 @@ pre {
 .icon-button--small {
   width: var(--icon-button-size-small);
   height: var(--icon-button-size-small);
-  font-size: var(--font-size-xxs);
+  font-size: var(--font-size-s);
 }
 .icon-button--small svg {
   width: calc(var(--icon-button-size-small) * 0.75);
@@ -1086,6 +1228,12 @@ pre {
 .icon-button--large svg {
   width: calc(var(--icon-button-size-large) * 0.75);
   height: calc(var(--icon-button-size-large) * 0.75);
+}
+
+.icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .icon-button--active {
@@ -1105,7 +1253,7 @@ pre {
 }
 
 .icon-button--danger:hover {
-  color: var(--background-danger-darker);
+  color: var(--background-danger);
 }
 
 .icon-button-group-hor {
@@ -1183,7 +1331,7 @@ pre {
 }
 
 .form-group--spaced {
-  margin-top: 10px;
+  margin-top: var(--spacing-s);
 }
 
 .form-row {
@@ -1226,17 +1374,104 @@ pre {
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+/* .section-label of a part of a modal */
 .form-section-label {
-  font-size: var(--font-size-s);
-  font-family: var(--font-family-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--accent-color);
   margin-top: var(--spacing-m);
   margin-bottom: var(--spacing-xs);
 }
 .form-section-label:first-child {
   margin-top: 0;
+}
+
+/* ItemMenu (@common/ItemMenu.js): Dropdown to manage a list (language examples, export profiles) */
+
+.item-menu__row {
+  height: 30px;
+}
+
+.item-menu__action {
+  width: 100%;
+  height: 30px;
+}
+
+.item-menu__check {
+  width: 14px;
+  flex-shrink: 0;
+  color: var(--accent-color);
+}
+
+.item-menu__badge {
+  display: inline-flex;
+}
+.item-menu__badge svg {
+  width: 13px;
+  height: 13px;
+}
+.item-menu__badge--star {
+  color: var(--text-warning);
+}
+
+.item-menu__meta {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.item-menu__actions {
+  display: none;
+  align-items: center;
+}
+.item-menu__row:hover .item-menu__actions {
+  display: flex;
+}
+.item-menu__row:hover .item-menu__meta,
+.item-menu__row.is-renaming .item-menu__actions {
+  display: none;
+}
+.item-menu__actions .icon-button svg {
+  width: 13px;
+  height: 13px;
+}
+.item-menu__danger:hover {
+  color: var(--background-danger);
+}
+
+/* Segmented switch: buttons with data-*, the active one has .is-active.
+   Used everywhere (export, tags, regex editor, language editor): change the look only here,
+   special cases as modifiers. */
+
+.segmented {
+  display: inline-flex;
+  gap: var(--spacing-xxxs);
+  padding: calc(var(--spacing-xxs) * 0.5);
+  border: 1px solid var(--border-color);
+  border-radius: var(--input-radius);
+  background: var(--background-elevated);
+}
+
+.segmented__button {
+  height: 24px;
+  padding: 0 var(--spacing-s);
+  border: none;
+  border-radius: calc(var(--input-radius) - 2px);
+  background: none;
+  font-size: var(--font-size-s);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.segmented__button:hover {
+  color: var(--text-primary);
+}
+.segmented__button.is-active {
+  color: var(--text-primary);
+  background: var(--background-surface);
+}
+
+/* full width, buttons share it */
+.segmented--fill {
+  display: flex;
+}
+.segmented--fill .segmented__button {
+  flex: 1;
 }
 
 /* Top row: name input + action buttons */
@@ -1245,7 +1480,7 @@ pre {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
-  margin: calc(var(--spacing-xxs) / 2) 0px;
+  margin: var(--spacing-xxxs) 0px;
 }
 
 .form-top-row {
@@ -1253,7 +1488,7 @@ pre {
   flex-direction: row;
   align-items: center;
   gap: var(--spacing-xs);
-  margin: calc(var(--spacing-xxs) / 2) 0px;
+  margin: var(--spacing-xxxs) 0px;
 }
 
 .form-top-row span {
@@ -1267,7 +1502,7 @@ pre {
 
 .form-top-actions {
   display: flex;
-  gap: 6px;
+  gap: var(--spacing-xs);
   flex-shrink: 0;
 }
 
@@ -1276,7 +1511,7 @@ pre {
 .form-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--spacing-xs);
   min-height: 28px;
 }
 
@@ -1285,7 +1520,7 @@ pre {
   align-items: center;
   gap: var(--spacing-xxs);
   padding: var(--spacing-xxs) var(--spacing-s);
-  border-radius: 20px;
+  border-radius: var(--spacing-l);
   background: var(--background-elevated);
   border: 1px solid var(--border-color);
   font-size: var(--font-size-s);
@@ -1297,6 +1532,18 @@ pre {
 
 .form--accent {
   color: var(--accent-color);
+}
+
+.form-tag--new {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+/* info modal: "2.5.0  New version available: 2.6.0" */
+.info-modal__version {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
 }
 
 .form-tag--small {
@@ -1315,7 +1562,7 @@ pre {
   right: var(--spacing-xs);
   padding: 0;
   cursor: pointer;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--accent-color);
   opacity: 0.6;
   line-height: 1;
@@ -1436,7 +1683,7 @@ pre {
   pointer-events: none;
   z-index: 1000;
   opacity: 0;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--backdrop-color);
   transition: opacity 0.15s;
 }
 .modal-overlay--open {
@@ -1447,7 +1694,7 @@ pre {
 .modal {
   background: var(--background-elevated);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--spacing-xs);
   width: var(--modal-width-s);
   min-width: 350px;
   min-height: 200px;
@@ -1456,7 +1703,7 @@ pre {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 20px 60px var(--modal-shadow-color);
 }
 .modal--wide-m {
   width: var(--modal-width-m);
@@ -1478,7 +1725,7 @@ pre {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: var(--spacing-m) var(--spacing-l);
   border-bottom: 1px solid var(--border-color);
   flex-shrink: 0;
 }
@@ -1521,6 +1768,49 @@ pre {
   display: none;
 }
 
+/* loading overlay over the whole app, see @common/AppLoading.js (the titlebar covers itself, Titlebar.css).
+   Below the modals (1000 / 1001): a dialog that opens while loading stays usable */
+.app-loading {
+  position: fixed;
+  inset: 0;
+  top: var(--titlebar-height);
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-m);
+  color: var(--text-primary);
+  background: var(--backdrop-color);
+  cursor: progress;
+  opacity: 0;
+}
+
+/* the delay keeps fast loads from flashing; opacity only, so the compositor runs it while the main thread is busy */
+.app-loading.is-visible {
+  transition: opacity 0.15s 0.15s;
+  opacity: 1;
+}
+
+/* hint while the content is rebuilt and the old one stays, see createLoadingStatus() */
+.loading-status {
+  position: absolute;
+  right: calc(var(--spacing-s) * 2);
+  bottom: calc(var(--spacing-s) * 2);
+  z-index: 1;
+  padding: var(--spacing-xxs) var(--spacing-s);
+  border: 1px solid var(--border-color);
+  border-radius: var(--spacing-xxs);
+  background: var(--background-elevated);
+  color: var(--text-muted);
+  font-size: var(--font-size-s);
+  pointer-events: none;
+}
+
+.loading-status[hidden] {
+  display: none;
+}
+
 /* Generic loading spinner */
 .spinner {
   width: 32px;
@@ -1538,6 +1828,7 @@ pre {
 .modal__footer {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--spacing-xs);
   padding: var(--spacing-s) var(--spacing-m);
@@ -1562,10 +1853,51 @@ pre {
   color: var(--text-muted);
 }
 
-/* ── Drop down ─────────────────────────────────────────────── */
+/* inline rename input (@common/InlineRename.js), the row has .is-renaming meanwhile */
+.inline-rename {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 var(--spacing-xxs);
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border-focus);
+  border-radius: var(--input-radius);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--input-focus-ring);
+}
+
+.inline-rename.is-invalid {
+  border-color: var(--background-danger);
+}
+
+.is-renaming .action-menu {
+  display: none !important;
+}
+
+/* list of checkboxes below the confirm message (askChoiceWithChecks) */
+.modal__confirm-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin-top: var(--spacing-s);
+}
+
+.modal__confirm-options .modal__confirm-option {
+  margin-top: 0;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.modal__confirm-options .modal__confirm-option--disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* ── Drop down─────────────────────────────────────────────── */
 
 .menu-item {
-  position: relative;
   padding: var(--spacing-xxs) var(--spacing-xs);
   cursor: pointer;
   user-select: none;
@@ -1595,38 +1927,20 @@ pre {
   overflow: visible;
 }
 
+/* menu panel (@common/MenuManager.js), extends .popup-panel */
 .dropdown {
-  display: flex;
-  flex-direction: column;
-  position: fixed;
   top: 0;
   left: 0;
-  box-sizing: border-box;
   max-height: calc(100vh - 2 * var(--dropdown-viewport-margin));
-  overflow-y: auto;
   min-width: 160px;
   font-size: var(--text-subheading-font-size);
   line-height: var(--text-subheading-line);
   cursor: default;
-  padding: var(--spacing-xs);
-  gap: var(--spacing-xxs);
-  border-radius: var(--spacing-xxs);
-  border: 1px solid var(--border-color);
-  background: var(--background-elevated);
-  box-shadow: 0px 0px 15px 10px #00000041;
-  -webkit-app-region: no-drag;
 }
 
+/* menu item, extends .popup-row */
 .dropdown-item {
-  display: flex;
-  align-items: center;
-  flex-direction: row;
   justify-content: space-between;
-  border-radius: var(--spacing-xxs);
-  padding: 1px var(--spacing-s);
-  white-space: nowrap;
-  color: var(--text-primary);
-  -webkit-app-region: no-drag;
 }
 
 .dropdown-item .shortcut {
@@ -1634,14 +1948,6 @@ pre {
   color: var(--text-muted);
   font-size: 0.9em;
   -webkit-app-region: no-drag;
-}
-
-.dropdown-item:hover {
-  background: var(--accent-bg);
-}
-
-.dropdown-item--danger {
-  color: var(--background-danger);
 }
 
 /* reads the DocForge colors of a mode (@data/AppThemeManager.js) */
@@ -1653,15 +1959,8 @@ pre {
   pointer-events: none;
 }
 
-.dropdown-item--disabled,
-.dropdown-item--disabled .shortcut {
+.popup-row--disabled .shortcut {
   color: var(--text-muted);
-  opacity: 0.6;
-  cursor: default;
-}
-
-.dropdown-item--disabled:hover {
-  background: none;
 }
 
 /* "⋯" menu (createActionMenu) */
@@ -1688,29 +1987,14 @@ pre {
   pointer-events: auto;
 }
 
-.dropdown-divider {
-  /* border instead of a 1px background: borders snap to whole pixels, so every divider looks equally thick */
-  height: 0;
-  border-top: 1px solid var(--border-color-secondary);
-  margin: var(--spacing-xxs) 0;
-  -webkit-app-region: no-drag;
-}
-
+/* submenu row, extends .popup-row */
 .dropdown-group-label {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  border-radius: var(--spacing-xxs);
-  padding: 1px var(--spacing-s);
   padding-right: var(--spacing-xs);
-  white-space: nowrap;
-  color: var(--text-primary);
-  cursor: default;
 }
 
-.dropdown-group-label:hover,
 .dropdown-group.open .dropdown-group-label {
-  background: var(--accent-bg);
+  background: var(--border-color);
 }
 
 .dropdown-group-arrow::after {
@@ -1745,10 +2029,6 @@ pre {
   gap: var(--spacing-s);
 }
 
-.hotkeys__search {
-  flex: 1;
-}
-
 .hotkeys__hint {
   color: var(--text-muted);
   font-size: var(--font-size-xs);
@@ -1763,10 +2043,6 @@ pre {
 
 .hotkeys__group-title {
   margin: var(--spacing-xl) 0 var(--spacing-xxs);
-  font-size: var(--font-size-s);
-  font-family: var(--font-family-mono);
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
 }
 
 .hotkeys__group:first-child .hotkeys__group-title {
@@ -1777,9 +2053,6 @@ pre {
 .hotkeys__family-title {
   margin: var(--spacing-s) 0 0;
   padding: var(--spacing-xxs);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-primary);
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -1820,7 +2093,7 @@ pre {
 
 .hotkeys__key {
   min-width: 150px;
-  padding: 3px var(--spacing-s);
+  padding: var(--spacing-xxs) var(--spacing-s);
   border: 1px solid var(--border-color);
   border-radius: var(--spacing-xxs);
   background: var(--background-raised);
@@ -1853,6 +2126,12 @@ pre {
   visibility: visible;
 }
 
+/* lost its key ("new key there"), records the new one */
+.hotkeys__row--target {
+  background: var(--accent-bg);
+  border-radius: var(--spacing-xxs);
+}
+
 /* ── App theme modals (@common/AppThemeModal.js) ───────────── */
 
 .app-theme-colors {
@@ -1868,10 +2147,6 @@ pre {
   flex-direction: row;
   align-items: center;
   gap: var(--spacing-s);
-}
-
-.app-theme-colors__search {
-  flex: 1;
 }
 
 .app-theme-colors__hint,
@@ -1906,10 +2181,6 @@ pre {
   align-items: center;
   gap: var(--spacing-xs);
   margin: var(--spacing-m) 0 var(--spacing-xxs);
-  font-size: var(--font-size-s);
-  font-family: var(--font-family-mono);
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
 }
 
 .app-theme-colors__group:first-child .app-theme-colors__group-title {
@@ -1988,6 +2259,19 @@ pre {
 
 /* ── Tab ─────────────────────────────────────────────── */
 
+/* top bar of a sidebar or main area: same height side by side */
+.panel-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  width: 100%;
+  height: var(--panel-header-height);
+  padding: 0 var(--spacing-xs);
+  background-color: var(--background-elevated);
+  border-bottom: 1px solid var(--border-color);
+}
+
 .tab-element {
   position: relative;
   margin: 0px var(--spacing-xxs);
@@ -2025,10 +2309,115 @@ pre {
   background-color: var(--accent-color);
 }
 
+/* ── Setting rows (SettingRows.js) ────────────────────────── */
+/* label + description left, control right: preferences, project settings, property modal */
+
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-s);
+  padding: var(--spacing-xs) var(--spacing-xxs);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.setting-row:last-child {
+  border-bottom: none;
+}
+
+/* text fields: the control takes the larger part */
+.setting-row--wide {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.setting-row__label {
+  display: block;
+  color: var(--text-primary);
+  font-size: var(--font-size-s);
+}
+
+.setting-row__name {
+  margin-left: var(--spacing-xs);
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+.setting-row__description {
+  margin-top: var(--spacing-xxxs);
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.setting-row__description code {
+  font-family: var(--font-family-mono);
+}
+
+.setting-row__control {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.setting-row__control select {
+  width: auto;
+  min-width: 160px;
+}
+
+.setting-row__control > .form-input {
+  width: 200px;
+}
+
+.setting-row--wide .setting-row__control > .form-input,
+.setting-row--wide .setting-row__control > select {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.setting-row__control > .setting-row__number {
+  width: 90px;
+}
+
+.setting-row__unit {
+  min-width: 28px;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.setting-row--check {
+  cursor: pointer;
+  user-select: none;
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-group__title {
+  margin-bottom: var(--spacing-xxs);
+}
+
+.setting-group__hint {
+  margin-top: var(--spacing-xxs);
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+
+.setting-group__hint code {
+  font-family: var(--font-family-mono);
+}
+
 /* ── Checkbox ─────────────────────────────────────────────── */
 
 .checkbox-element {
   display: flex;
+  flex-shrink: 0;
   justify-content: center;
   align-items: center;
   aspect-ratio: 1;
@@ -2107,20 +2496,20 @@ pre {
 
 .color-input-row {
   display: flex;
-  gap: 8px;
+  gap: var(--spacing-xs);
   align-items: center;
 }
 
 .color-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--spacing-s);
 }
 
 .range-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--spacing-s);
 }
 
 /* slider: filled track up to the value (--range-fill, 0% - 100%, set from JS) and a
@@ -2158,7 +2547,7 @@ pre {
   width: 8px;
   height: 18px;
   border: none;
-  border-radius: 3px;
+  border-radius: var(--spacing-xxs);
   /* a bit towards the text color: lighter in dark mode, so it stands out from the fill */
   background: color-mix(in srgb, var(--accent-color) 75%, var(--text-primary));
   transition: background 0.12s;
@@ -2187,9 +2576,17 @@ pre {
 
 .horizontal-separator {
   width: 1px;
-  height: 20px;
+  height: calc(100% - var(--spacing-xxs) * 2);
   background: var(--border-color);
-  margin: var(--spacing-xxs) var(--spacing-xxs);
+  margin: var(--spacing-xxs);
+  flex-shrink: 0;
+}
+
+.horizontal-separator-secondary {
+  width: 1px;
+  height: calc(100% - var(--spacing-xxs) * 2);
+  background: var(--border-color-secondary);
+  margin: var(--spacing-xxs);
   flex-shrink: 0;
 }
 
@@ -2231,6 +2628,40 @@ pre {
   display: none !important;
 }
 
+/* iframe of the browser print (ExportHelper, PDF in the web version) */
+.print-frame {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 0;
+  height: 0;
+  border: 0;
+}
+
+/* pages of a PDF (PdfPreview) */
+.pdf-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-m);
+  padding: var(--spacing-m);
+  overflow-y: auto;
+  background: var(--background-dark);
+}
+
+.pdf-preview_page {
+  flex-shrink: 0;
+  width: 100%;
+  background: var(--background-surface);
+  box-shadow: 0 2px 8px var(--background-overlay);
+}
+
+.pdf-preview_page > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .no-select {
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -2246,32 +2677,94 @@ pre {
   padding: 0px;
 }
 
+/* flex-shrink: an empty item would shrink to 0 in a scrolling flex list */
+/* drag handle of a list row (getGripIcon()), the row decides where and when it shows */
+.drag-grip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 14px;
+  height: var(--icon-button-size-xs);
+  color: var(--text-muted);
+  cursor: grab;
+}
+
+.drag-grip svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* headings: only the look of the text, the component sets spacing and borders */
+/* title of a card or a large area */
+.section-title {
+  font-size: var(--font-size-m);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
+}
+/* label over a group of rows, head of a sidebar or column */
+.section-label {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+/* message in place of (or below) the rows of a list: nothing there, no match, not all shown */
+.list-message {
+  display: block;
+  margin: 0;
+  padding: var(--spacing-s);
+  font-size: var(--font-size-s);
+  line-height: var(--line-height-normal);
+  color: var(--text-muted);
+}
+.list-message.is-error {
+  color: var(--background-danger);
+}
+/* in the middle of a large empty area */
+.list-message--center {
+  display: flex;
+  flex: 1;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  text-align: center;
+}
+
 .drag-placeholder {
+  flex-shrink: 0;
   width: 100%;
   background: var(--accent-color);
   opacity: 0.25;
-  border-radius: 4px;
-}
-
-.export-nav__item {
-  padding-left: var(--indent, 16px);
+  border-radius: var(--spacing-xxs);
 }
 
 /* ── Search field (.search-wrapper) ────────────────────────────
-   used by the Searchbar component and directly in views and modals (sidebars,
-   appearance manager, theme editor languages, export modal) */
+   for every search field in views and modals (buildSearchFieldHTML(), Searchbar component);
+   popups have their own (.popup-panel__search) */
 .search-wrapper {
   display: flex;
   align-items: center;
   gap: var(--spacing-xxs);
-  background: var(--background-raised);
+  /* set by areas that are --background-raised themselves */
+  background: var(--search-field-background, var(--background-raised));
   border: 1px solid var(--border-color);
   border-radius: var(--spacing-xxs);
   padding: 0 var(--spacing-xs);
-  height: 28px;
+  height: var(--input-height);
   width: calc(100% - (var(--spacing-xxs) * 2));
   margin: var(--spacing-xxs);
   transition: border-color 0.12s;
+}
+/* no own margin, fills its row or column */
+.search-wrapper--flush {
+  flex-shrink: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
 }
 .search-wrapper:focus-within {
   border-color: var(--accent-color);
@@ -2287,7 +2780,7 @@ pre {
   font-size: var(--font-size-m);
   flex-shrink: 0;
   line-height: 1;
-  margin-bottom: 4px;
+  margin-bottom: var(--spacing-xxs);
 }
 
 .search-input {
@@ -2300,4 +2793,19 @@ pre {
 }
 .search-input::placeholder {
   color: var(--text-muted);
+}
+/* clear button: a cross of two lines */
+.search-input::-webkit-search-cancel-button {
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  margin-left: var(--spacing-xxs);
+  cursor: pointer;
+  opacity: 0.6;
+  background:
+    linear-gradient(45deg, transparent 45%, var(--text-primary) 45% 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, var(--text-primary) 45% 55%, transparent 55%);
+}
+.search-input::-webkit-search-cancel-button:hover {
+  opacity: 1;
 }

@@ -1,0 +1,317 @@
+/* -- Embeds ---------------------------------------------------------------- */
+/* ![alt](target) previews (markdownParser/Embeds.js). Sizes and clips are
+   generated rules (.emb-<hash>), these are the shared ones. */
+
+/* an embed-only line */
+.embed-line {
+  margin: 0 0 var(--sp-xs);
+}
+
+/* only floating embeds: no space of its own, the text around goes on without a gap */
+.embed-line--float {
+  margin: 0;
+}
+
+.embed {
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.embed--block {
+  display: block;
+}
+
+.embed--inline {
+  display: inline-block;
+}
+
+.embed--align-left {
+  margin-right: auto;
+}
+
+.embed--align-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.embed--align-right {
+  margin-left: auto;
+}
+
+.embed--float-left {
+  float: left;
+  margin: 0 var(--sp-m) var(--sp-s) 0;
+}
+
+.embed--float-right {
+  float: right;
+  margin: 0 0 var(--sp-s) var(--sp-m);
+}
+
+/* -- Image -- */
+.embed-img {
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* not loaded yet: the box keeps its size (width / height attributes) */
+.embed--loading {
+  background: var(--bg2);
+  border-radius: var(--sp-xxs);
+  min-width: 48px;
+  min-height: 32px;
+}
+
+/* bytes not found after the preview was built */
+.embed--missing {
+  outline: 2px dashed var(--code-diff-removed, var(--brd));
+  outline-offset: -2px;
+}
+
+/* clip: the box shows a part of the image, the image is moved and scaled in it */
+.embed-clip {
+  position: relative;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.embed--block.embed-clip,
+.embed-figure .embed-clip {
+  display: block;
+}
+
+.embed--inline.embed-clip {
+  display: inline-block;
+}
+
+.embed-clip__img {
+  position: absolute;
+  max-width: none;
+  object-fit: contain;
+}
+
+/* clip with width and height: the clip is fit into the box (fit=contain / cover) */
+.embed-clip-frame {
+  container-type: size;
+  overflow: hidden;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.embed--block.embed-clip-frame,
+.embed-figure .embed-clip-frame {
+  display: flex;
+}
+
+.embed--inline.embed-clip-frame {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.embed-clip-frame > .embed-clip {
+  flex: none;
+}
+
+/* caption: the figure is as wide as the image, the caption wraps below it */
+.embed-figure {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.embed-figure.embed--block {
+  display: table;
+}
+
+.embed-figure.embed--inline {
+  display: inline-table;
+}
+
+.embed-figure .embed-img {
+  display: block;
+}
+
+.embed-caption {
+  display: table-caption;
+  caption-side: bottom;
+  padding-top: var(--sp-xs);
+  font-size: 0.9em;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* -- Text / code excerpt -- */
+.embed--text > .code-block-wrapper {
+  margin-bottom: 0;
+}
+
+.embed--openable {
+  cursor: pointer;
+}
+
+.embed-text__more {
+  display: flex;
+  gap: var(--sp-s);
+  padding: var(--sp-xxs) var(--sp-s);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+/* whole file of a shortened excerpt, a click on the excerpt opens it (SharedRuntime) */
+.embed-text__dialog {
+  margin: auto; /* centered: the reset sets margin 0 */
+  width: min(1100px, 92vw);
+  max-height: 88vh;
+  padding: 0;
+  border: 1px solid var(--brd);
+  border-radius: var(--sp-xs);
+  background: var(--bg1);
+  color: var(--text);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  cursor: auto;
+}
+
+.embed-text__dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.embed-text__dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.embed-text__dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-s);
+  padding: var(--sp-xs) var(--sp-m);
+  border-bottom: 1px solid var(--brd);
+}
+
+.embed-text__dialog-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.embed-text__dialog-close {
+  padding: var(--sp-xxs) var(--sp-xs);
+  border: none;
+  border-radius: var(--sp-xxs);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.embed-text__dialog-close:hover {
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.embed-text__dialog-body {
+  overflow: auto;
+  padding: var(--sp-m);
+}
+
+.embed-text__dialog-body > .code-block-wrapper {
+  margin-top: 0;
+}
+
+/* export: link to the copied / embedded file */
+.embed-text__open {
+  margin-left: auto;
+  color: var(--accent);
+}
+
+/* -- Card (default) -- */
+.embed--card {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  max-width: 100%;
+  padding: var(--sp-xs) var(--sp-m);
+  border: 1px solid var(--brd);
+  border-radius: var(--sp-xs);
+  background: var(--bg2);
+  color: var(--text);
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.embed--card.embed--block {
+  display: flex;
+  width: fit-content;
+}
+
+/* in a line of text: a chip of one line, name / domain only in the tooltip */
+.embed--card:not(.embed--block) {
+  gap: var(--sp-xxs);
+  padding: 0 var(--sp-xs);
+}
+
+.embed--card:not(.embed--block) .embed-card__icon {
+  padding: 0 var(--sp-xxs);
+  font-size: 0.7em;
+}
+
+.embed--card:not(.embed--block) .embed-card__sub {
+  display: none;
+}
+
+.embed--card.embed--openable {
+  cursor: pointer;
+}
+
+.embed--card.embed--openable:hover {
+  border-color: var(--accent);
+}
+
+a.embed--card:hover {
+  border-color: var(--accent);
+}
+
+.embed-card__icon {
+  flex: none;
+  padding: var(--sp-xxs) var(--sp-xs);
+  border-radius: var(--sp-xxs);
+  background: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 0.75em;
+  color: var(--muted);
+}
+
+.embed-card__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.embed-card__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.embed-card__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+
+.embed-card--missing {
+  border-style: dashed;
+  border-color: var(--code-diff-removed, var(--brd));
+}
+
+.embed-card--missing .embed-card__sub {
+  color: var(--code-diff-removed, var(--muted));
+}

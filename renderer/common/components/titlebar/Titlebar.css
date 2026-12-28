@@ -35,7 +35,7 @@
   align-items: center;
   gap: var(--spacing-xs);
   padding: var(--spacing-xxs) var(--spacing-xs);
-  border-radius: 5px;
+  border-radius: var(--spacing-xxs);
   font-family: 'Newsreader', Georgia, serif;
   font-size: var(--font-size-s);
   font-style: italic;
@@ -62,8 +62,8 @@
 .topbar__tabs {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-left: 4px;
+  gap: var(--spacing-xxxs);
+  margin-left: var(--spacing-xxs);
 }
 
 /* ── Left Actions ───────────────────────────────────────────── */
@@ -72,6 +72,7 @@
   display: flex;
   flex-direction: row;
   flex: 1;
+  height: 100%;
 }
 
 /* ── Quick open ──────────────────────────────────────────────── */
@@ -96,6 +97,7 @@
   color: var(--text-muted);
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s;
+  user-select: none;
   -webkit-app-region: no-drag;
 }
 
@@ -132,9 +134,72 @@
 .topbar-right__actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spacing-xxs);
   margin-left: auto;
   -webkit-app-region: no-drag;
+}
+
+/* background export (@core/ExportProgress.js): ring + percent, click opens "Cancel" */
+.topbar__export-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+  height: 22px;
+  padding: 0 var(--spacing-xs);
+  border: none;
+  border-radius: var(--spacing-xxs);
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.topbar__export-progress:hover,
+.topbar__export-progress.open {
+  background: var(--background-raised);
+  color: var(--text-primary);
+}
+.topbar__export-progress svg {
+  transform: rotate(-90deg);
+}
+.topbar__export-track,
+.topbar__export-ring {
+  fill: none;
+  stroke-width: 2.5;
+}
+.topbar__export-track {
+  stroke: var(--border-color);
+}
+.topbar__export-ring {
+  stroke: var(--accent-color);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.2s ease;
+}
+
+/* ── App loading overlay (@common/AppLoading.js): all but the window buttons ── */
+body.is-app-loading .topbar {
+  z-index: 999;
+}
+
+body.is-app-loading .topbar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  cursor: progress;
+  background: var(--backdrop-color);
+  opacity: 0;
+}
+
+/* same fade in as .app-loading */
+body.is-app-loading-visible .topbar::after {
+  opacity: 1;
+  transition: opacity 0.15s 0.15s;
+}
+
+body.is-app-loading .window-controls {
+  position: relative;
+  z-index: 2;
 }
 
 /* ── Window Controll ───────────────────────────────────────────── */
@@ -154,7 +219,7 @@
   background: transparent;
   color: var(--text-primary);
 
-  font-size: 12px;
+  font-size: var(--font-size-s);
   cursor: pointer;
   user-select: none;
 
@@ -166,7 +231,7 @@
 }
 
 .window-controls button:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--background-raised);
 }
 
 .window-controls__maximize {

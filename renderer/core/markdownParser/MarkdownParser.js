@@ -9,7 +9,10 @@ import { parseUnorderedLists, parseOrderedLists } from './Lists.js';
 import { SECTION_CLOSE_HTML, extractSections, buildSections } from './Sections.js';
 import { extractTocs, buildTocs } from './Toc.js';
 import { extractFootnoteDefinitions, buildFootnotes, appendFootnotes } from './Footnotes.js';
+import { applyTagFilter } from '@core/tags/TagFilter.js';
+import { restoreTagMarks } from '@core/tags/TagOverlay.js';
 import { parseInlineFormatting, parseLinks, parseLinkAnchors, parseReferenceLinks, parseCheckMarks } from './Inline.js';
+import { extractEmbeds, restoreEmbedsAsync, wrapEmbedLine, EMBED_LINE_REGEX_SOURCE, EMBED_LINE_FLOAT_CLASS } from './Embeds.js';
 
 // Entry point of the parser: context, pipeline and public API. The transforms
 // are split by element into the other modules of this folder.
@@ -22,6 +25,11 @@ export { TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, MAX_TABLE_LINE_WID
 export { TOC_STYLES } from './Toc.js';
 export { LIST_BULLETS } from './Lists.js';
 export { ESCAPE_REGEX } from './ParserUtils.js';
+export { buildEmbedCss, findEmbedLanguages, resolveEmbedTarget, findEmbedsInLine } from './Embeds.js';
+export {
+  registerEmbedType, getEmbedType, getEmbedTypeIds, resolveEmbedType,
+  EMBED_COMMON_PROPERTIES, getEmbedTypeProperties, getAllEmbedProperties, EMBED_TEXT_DEFAULT_LINES, EMBED_TEXT_ALL_LINES, getEmbedTextLanguage, parseEmbedLength, parseEmbedClip
+} from './EmbedTypes.js';
 
 /**
  * @typedef {Object} ParseContext
@@ -30,7 +38,10 @@ export { ESCAPE_REGEX } from './ParserUtils.js';
  * @property {{ code: string, langName: string|null }[]} inlineCodes - Extracted inline code spans
  * @property {Object|null} theme     - Optional DocTheme object for context-aware parsing
  * @property {number[]|null} lineMap - Source line of every line left after removing comments
+ * @property {number[]|null} tagLineMap - Source line of every line left by the tag filter
  * @property {BlockProperties[]} properties - Property blocks of non-code elements
+ * @property {Object[]} embeds        - `![alt](target)` embeds, referenced by \x00EMBED<i>\x00 (Embeds.js)
+ * @property {import('@data/AssetCache.js').AssetCache|null} assets - loaded asset bytes / URLs
  */
 
 /**
@@ -48,11 +59,13 @@ function createContext(source, theme = null, project = null, options = null) {
     project: project,
     tabSize: getProjectTabSize(project), // project.settings.tabSize
     lineMap: null,
+    tagLineMap: null,
     properties: [], // BlockProperties, referenced by \x03P<i>\x03 placeholder lines
     tocs: [],       // BlockProperties|null of [toc] blocks, referenced by \x04TOC<i>\x04 placeholder lines
     footnoteLabels: [], // labels of [^label]: definitions, referenced by \x05FN<i>\x05 line prefixes
     footnotesHTML: '',  // list of the used footnotes, appended after the paragraphs
     sections: [],       // { open } of ::: sections, referenced by \x06S<i>\x06 placeholder lines
+    embeds: [],         // { props, alt, title, target } of embeds, referenced by \x00EMBED<i>\x00 (Embeds.js)
   };
 
   const addOption = ({ field, defaultValue, validationFn, errorMsg }) => {
@@ -85,6 +98,15 @@ function createContext(source, theme = null, project = null, options = null) {
     errorMsg: 'nodeId is not a string. Using null.'
   });
 
+  // asset URLs / bytes of embeds (getUrl, load, isMissing like AssetCache); default: the cache
+  // of the open project, none for other projects
+  addOption({
+    field: 'assets',
+    defaultValue: null,
+    validationFn: value => typeof value?.getUrl === 'function' && typeof value?.load === 'function',
+    errorMsg: 'assets has no getUrl / load. Using null.'
+  });
+
   // adds data-line="<source line>" to every top-level block (preview scroll sync)
   addOption({
     field: 'lineAnchors',
@@ -110,8 +132,9 @@ function insertLineMarkers(ctx) {
   if (!ctx.lineAnchors)
     return ctx;
 
-  // lines removed with comments are not counted in sourceLine
-  const toSourceLine = line => ctx.lineMap?.[line] ?? line;
+  // lines removed with comments / by the tag filter are not counted in sourceLine
+  const toFilteredLine = line => ctx.lineMap?.[line] ?? line;
+  const toSourceLine = line => ctx.tagLineMap?.[toFilteredLine(line)] ?? toFilteredLine(line);
   const out = [];
   let sourceLine = 0;
 
@@ -182,6 +205,11 @@ function parseHeadings(ctx) {
 
 const EMPTY_LINE_HTML = '<div class="md-empty-line"></div>';
 
+// blocks that share a segment with text (no blank line between), split out by parseParagraphs
+const PARAGRAPH_BLOCK_SPLIT_REGEX = new RegExp(
+  String.raw`(\x00CODEBLOCK_\d+\x00|^<h[1-6][ >].*<\/h[1-6]>$|^<ul[ >].*<\/ul>$|^<ol>.*<\/ol>$|^<div class="doc-toc[^"]*">.*<\/div>$|^<details class="doc-section".*$|^<\/div><\/details>$|`
+  + EMBED_LINE_REGEX_SOURCE + ')', 'm');
+
 /**
  * Wraps text blocks into paragraphs.
  * The first blank line between two blocks only separates them; every
@@ -195,6 +223,10 @@ function parseParagraphs(ctx) {
 
     if (!segment)
       return '';
+
+    const embedLine = wrapEmbedLine(segment, ctx.embeds);
+    if (embedLine)
+      return embedLine;
 
     const isBlock = /^<(h[1-6]|ul|ol|blockquote|pre|div|table|hr|p|details)/.test(segment) || segment === SECTION_CLOSE_HTML;
     const isCodeRef = /^\x00CODEBLOCK_\d+\x00$/.test(segment);
@@ -226,10 +258,13 @@ function parseParagraphs(ctx) {
     // A code block, heading or list directly next to text (no blank line) shares
     // its segment, so split it out and wrap the text around it separately.
     // section tags (buildSections) are always their own segment
-    part.split(/(\x00CODEBLOCK_\d+\x00|^<h[1-6][ >].*<\/h[1-6]>$|^<ul[ >].*<\/ul>$|^<ol>.*<\/ol>$|^<div class="doc-toc[^"]*">.*<\/div>$|^<details class="doc-section".*$|^<\/div><\/details>$)/m)
-      .map(wrapSegment)
-      .filter(Boolean)
-      .forEach((html, n) => {
+    const pieces = part.split(PARAGRAPH_BLOCK_SPLIT_REGEX).map(wrapSegment).filter(Boolean);
+    // text directly above a line of floating embeds: no paragraph gap (the text goes on beside them)
+    pieces.forEach((html, n) => {
+      if (n > 0 && html.startsWith(`<div class="embed-line ${EMBED_LINE_FLOAT_CLASS}"`) && pieces[n - 1].startsWith('<p>'))
+        pieces[n - 1] = `<p class="md-p--joined">${pieces[n - 1].slice(3)}`;
+    });
+    pieces.forEach((html, n) => {
         // code blocks get their own line on restore
         const isCodeRef = /^\x00CODEBLOCK_\d+\x00$/.test(html);
         out.push(n === 0 && pendingLine !== null && !isCodeRef ? addLineAttribute(html, pendingLine) : html);
@@ -280,6 +315,7 @@ const SYNC_TRANSFORM_PIPELINE  = [
   { name: 'sections',              fn: extractSections        },
   { name: 'footnote-definitions',  fn: extractFootnoteDefinitions },
   { name: 'extract-inline-code',   fn: extractInlineCode      },
+  { name: 'embeds',                fn: extractEmbeds          },
   { name: 'escape-html',           fn: escapeHtmlChars        },
   { name: 'section-tags',          fn: buildSections          },
   { name: 'tables',                fn: parseTables            },
@@ -314,21 +350,50 @@ const SYNC_TRANSFORM_PIPELINE  = [
  * @param {Map} [options.codeBlockCache] - Cache for rendered code blocks.
  * @param {string} [options.nodeId] - Node being parsed (unique link anchor ids).
  * @param {boolean} [options.lineAnchors] - Adds data-line (source line, 0-based) to every top-level block.
+ * @param {Set<string>|string[]|null} [options.activeTags] - Tag filter (@core/tags/TagFilter.js), null: unfiltered
+ * @param {boolean} [options.tagMarks] - the source has marks of the tag overlay (markTagRegions() in TagOverlay.js)
+ * @param {Object} [options.assets] - asset URLs / bytes for embeds (AssetCache API), default: the open project's cache
  * @returns {Promise<string>} The generated HTML.
  */
 export async function parseMarkdownAsync(source, theme = null, project = null, options = null) {
   if (!source) 
     return '';
 
+  let tagLineMap = null;
+  if (options?.activeTags) {
+    const filtered = applyTagFilter(source, options.activeTags);
+    source = filtered.text;
+    tagLineMap = filtered.lineMap;
+    if (!source)
+      return '';
+  }
+
   const resolvedTheme = theme ?? getPresetDocThemes()?.[0];
   
   let ctx = createContext(source, resolvedTheme, project, options);
+  ctx.tagLineMap = tagLineMap;
   for (const transform of SYNC_TRANSFORM_PIPELINE) {
     ctx = transform.fn(ctx);
   }
+  // before code and files come in: their characters are no marks
+  if (options?.tagMarks)
+    ctx.html = restoreTagMarks(ctx.html);
 
   ctx = await restoreCodeBlocksAsync(ctx);
+  ctx = await restoreEmbedsAsync(ctx);
   return ctx.html;
+}
+
+/**
+ * Fenced code blocks of a Markdown text (not the ones in comments) without rendering it.
+ * @param {string} source
+ * @returns {{ langName: string|null, isDiff: boolean, code: string, line: number, codeOffset: number, properties: BlockProperties|null }[]}
+ *   line: 0-based source line of the opening fence, codeOffset: lines from there to the first line of `code`
+ */
+export function getFencedCodeBlocks(source) {
+  const ctx = createContext(source, null, null, { lineAnchors: true });
+  return [stripComments, extractEscapes, extractFencedCode, insertLineMarkers, extractPropertyBlocks]
+    .reduce((current, transform) => transform(current), ctx).codeBlocks;
 }
 
 /**

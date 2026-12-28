@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -674,7 +675,7 @@ export function createPerlLanguage() {
   });
 
   // Example code
-  def.exampleCode = `#!/usr/bin/perl
+  def.examples = [createSyntaxExample('Example', `#!/usr/bin/perl
 use strict;
 use warnings;
 
@@ -802,7 +803,7 @@ class Point {
 }
 
 try { die "boom" } catch ($e) { warn $e }
-`;
+`)];
   return def;
 }
 

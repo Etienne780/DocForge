@@ -1,6 +1,7 @@
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { registerCommands, getCommandsForView, isCommandAvailable, PROJECT_VIEWS } from '@core/CommandRegistry.js';
 import { QuickOpen, QUICK_OPEN_PREFIX } from '@common/QuickOpen.js';
 import { getGoToLineTarget } from '@common/GoToLine.js';
@@ -14,6 +15,7 @@ import {
   getDocThemes, getPresetDocThemes, getCurrentTheme, setCurrentTheme, openDocThemeEditor,
 } from '@data/DocThemeManager.js';
 import { getLanguages, openSyntaxDefinitionEditor } from '@data/SyntaxDefinitionManager.js';
+import { COLOR_MODES, setColorMode } from '@data/AppThemeManager.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -167,8 +169,8 @@ const COMMANDS = [
   // ─── Doc editor ──────────────────────────────────────────────────────────
   ...['split', 'editor', 'preview'].map(mode => ({
     id: `view-${mode}`, label: tr(`view.${mode}`), views: ['docEditor'], shortcut: `View:${mode}`,
-    hint: () => state.get('projectEditorMode') === mode ? t('commands.view.current') : '',
-    run: () => state.set('projectEditorMode', mode),
+    hint: () => settings.get('projectEditorMode') === mode ? t('commands.view.current') : '',
+    run: () => settings.set('projectEditorMode', mode),
   })),
   { id: 'tab-manager', label: tr('editor.tabManager'), views: ['docEditor'], shortcut: 'Tab:manager', run: () => eventBus.emit('editor:tab-manager:open') },
   { id: 'tab-new',     label: tr('editor.newTab'),     views: ['docEditor'], shortcut: 'Tab:new',     run: () => eventBus.emit('editor:new-tab') },
@@ -178,7 +180,7 @@ const COMMANDS = [
 
   // ─── Project ─────────────────────────────────────────────────────────────
   {
-    id: 'project-save', label: tr('project.save'), views: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor'],
+    id: 'project-save', label: tr('project.save'), views: ['docEditor', 'appearanceManager', 'themeEditor', 'languageEditor', 'languageStyleEditor'],
     shortcut: 'SaveOpenProject',
   },
   { id: 'save-all', label: tr('project.saveAll'), shortcut: 'Save', shortcutContext: 'global' },
@@ -191,7 +193,6 @@ const COMMANDS = [
     shortcut: 'Edit:redo', shortcutContext: 'global', run: () => redoProjectChange(),
   },
   { id: 'project-export',         label: tr('project.export'),        views: ['docEditor'], shortcut: 'ExportProject' },
-  { id: 'project-preview-export', label: tr('project.previewExport'), views: ['docEditor'], shortcut: 'PreviewExport' },
   {
     id: 'project-save-template', label: tr('project.saveAsTemplate'), views: ['docEditor'],
     run: () => eventBus.emit('show:modal:createTemplate', { project: getOpenProject() }),
@@ -199,6 +200,14 @@ const COMMANDS = [
   {
     id: 'project-settings', label: tr('project.settings'), views: ['docEditor'],
     run: () => eventBus.emit('show:modal:projectSettings', { project: getOpenProject() }),
+  },
+  {
+    id: 'project-assets', label: tr('project.assets'), views: ['docEditor'],
+    run: () => eventBus.emit('show:modal:assetManager'),
+  },
+  {
+    id: 'project-statistics', label: tr('project.statistics'), views: ['docEditor'],
+    run: () => eventBus.emit('show:modal:projectStatistics'),
   },
   {
     id: 'project-reveal', label: tr('project.reveal'), platform: '!web', views: ['docEditor', 'appearanceManager'],
@@ -233,15 +242,16 @@ const COMMANDS = [
     run: () => openPreferences(section.id),
   })),
   {
-    id: 'dark-mode', label: tr('app.darkMode'),
-    run: () => {
-      const isDark = !state.get('isDarkMode');
-      state.set('isDarkMode', isDark);
-      document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-    },
+    // label = the setting in the preferences (preferences.settings.colorMode)
+    id: 'color-mode', label: tr('app.colorMode'), placeholder: tr('app.colorModePlaceholder'),
+    items: () => COLOR_MODES.map(mode => ({
+      id: `color-mode:${mode}`,
+      label: () => t(`preferences.settings.colorMode.options.${mode}`),
+      hint: () => settings.get('colorMode') === mode ? t('commands.app.colorModeCurrent') : '',
+      run: () => setColorMode(mode),
+    })),
   },
   { id: 'backups',   label: tr('app.backups'),   run: ({ view }) => eventBus.emit('show:modal:backupManager', { view }) },
-  { id: 'overview',  label: tr('app.overview'),  run: ({ view }) => eventBus.emit('show:modal:overview', { view }) },
   { id: 'changelog', label: tr('app.changelog'), run: ({ view }) => eventBus.emit('show:modal:changelog', { view }) },
   { id: 'info',      label: tr('app.info'),      run: ({ view }) => eventBus.emit('show:modal:info', { view }) },
 ];

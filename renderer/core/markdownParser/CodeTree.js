@@ -1,5 +1,11 @@
 import { escapeHTML } from '@common/Common.js';
 
+/** Properties of a tree block, read below (see CODE_BLOCK_PROPERTIES). @type {import('./PropertyDefs.js').PropertyDef[]} */
+export const TREE_PROPERTIES = Object.freeze([
+  { name: 'collapsible' },
+  { name: 'collapsed', flag: true, values: ['1', '2', '3'], valid: value => /^\d+$/.test(value) },
+]);
+
 // ─── Tree (```tree) ───────────────────────────────────────────────────────────
 // A folder structure, one entry per line, the level comes from the indentation
 // (relative to the lines above, a tab counts as the project tab size). Drawing

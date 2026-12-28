@@ -1,5 +1,146 @@
 # DocForge — Changelog
 
+## Version 3.0.0 — 2026-12-28
+
+### User Features
+- New language editor: create your own syntax highlighting for code blocks, or change a copy of a built-in language:
+  - Rules find text and give it a type like keyword, string or comment, the example code is highlighted live while you work
+  - A debugger shows step by step why a part of the code gets its color
+  - A regex editor shows regular expressions as a diagram, tests them on your own text and explains the syntax
+- New style editor to change the colors of a language with a live preview, also for single words like `if` and `else`
+- New styles area in the appearance manager that shows all language styles with a preview
+- New interactive tutorials for the project hub, the appearance manager and all editors. They start the first time you open an area and can be started again from the Help menu
+- Diagrams drawn from plain text in code blocks:
+  - 14 types, e.g. flowcharts, sequence and class diagrams, database tables, timelines, Gantt charts, mind maps, charts and mathematical functions
+  - A diagram editor with a live preview builds them without writing the text (toolbar or `Ctrl+Shift+M`)
+  - Every diagram can be downloaded as SVG or PNG from the preview
+- Images and other files can now be embedded in entries, just drag them onto the editor or paste them. HTML and PDF exports contain them too
+- New assets window (Edit menu) to see where the images and files of a project are used and to rename, replace or delete them
+- Tags: mark parts of your documentation that only belong to some versions of it, e.g. internal and public:
+  - Put `<!-- tag: internal -->` and `<!-- /tag -->` around any content, or give a whole entry a tag condition in its settings
+  - Filter the preview by tags or highlight all tagged parts with the new buttons in the editor toolbar
+  - Choose in the export window which tags an export contains
+- Projects can now be exported as PDF, with a table of contents, page numbers, bookmarks, headers and footers
+- New export window with a live preview:
+  - Export the whole project, single tabs or just one entry, with any doc theme
+  - Split an export into one file per tab or per entry
+  - Save your settings as export profiles in the project
+  - Broken links and other problems are shown before you export
+- Exports now run in the background, the title bar shows the progress and can cancel them
+- New console below the doc editor that lists problems in the whole project while you write, e.g. broken links or missing files. A click takes you to the place
+- New statistics window (Edit menu) with the words and the last change of every entry and tab
+- Folder projects in a Git repository now mark new and changed entries in the doc editor sidebar
+- Folder projects can set up Git LFS for images and other large files with one click in the project settings
+- Entries in the doc editor sidebar can be copied, cut and pasted, also into another project
+- Lines in the doc editor can be moved up and down with `Shift+Alt+Up` / `Shift+Alt+Down`
+- Values and colors in the doc theme editor can be copied and pasted
+- A right click on a setting in the doc theme editor or in the preferences resets just this one setting
+- Leaving the doc theme editor with changes now asks whether to keep them, so you can try things out safely
+- When closing a project, you can now choose whether to save the changes in the text, the doc themes and the languages separately
+- The app can now follow the dark or light mode of your system, set with the new color mode in the preferences
+- Preferences and keyboard shortcuts can be exported and imported as a file, e.g. to take them to another computer
+- When a new hotkey is already taken, you can now take it over and give the other shortcut a new key right away
+- The backup manager can now delete all backups of a project at once
+- The info window now shows when a newer version of DocForge is available
+
+### Changes
+- Project files (`.dfproj`) are now much smaller. Older project files can still be opened and are converted on the next save, after that older versions of DocForge can't open them anymore
+- Files created with a newer version of DocForge are no longer opened or imported, a message asks you to update instead
+- Removing a project from the recent projects now also deletes its backups, and backups of projects that are no longer in the recent projects are deleted after 30 days
+- A more consistent look across the whole app, with a new design for the backup manager, the project settings and the property windows in the doc editor
+- The dark mode button in the title bar was removed, the color mode is now set in the preferences
+- "Preview Export" in the File menu and its shortcut were removed, the preview is now part of the export window
+- The project settings moved from the File menu to the Edit menu
+- The overview window in the Help menu was replaced by the tutorials
+- "Change type" in the menu of an entry is now part of the new "Entry settings"
+- Entries, tabs, recent projects and templates are now renamed right in place instead of in a dialog
+- `F2` is now one rename shortcut for the whole app
+- The keys for the quick open search are now one setting for the whole app, your own keys are kept
+- Languages and styles in the appearance manager now have a "⋯" menu (also on right click), and a click on a language opens it in the language editor
+- Language names and aliases can no longer contain spaces, spaces in existing languages become `-`
+- Lists now scroll on their own when you drag an entry to their top or bottom edge
+- `Escape` now cancels dragging everywhere in the app and puts everything back
+- Rows and columns in the table window of the doc editor are now moved by dragging them
+- A tab created in the tab manager is now opened right away
+- The preview in the doc theme editor no longer flickers while you change the theme
+- Large projects now show a loading screen while opening instead of a frozen window
+- The CSS Reference template in the project hub was replaced by an example project that shows what DocForge can do
+
+### Fixes
+- Copying, renaming, moving or deleting entries and tabs directly in the folder of a project now works correctly
+- Saving a folder project no longer loses entries, doc themes or languages whose files are damaged, locked by another program or in a Git conflict
+- Renaming a tab of a folder project from e.g. `setup` to `Setup` no longer deletes its entries on save
+- Entries and tabs named like a reserved Windows name, e.g. `CON`, no longer create files in folder projects that other programs can't open
+- Reloading the app with `Ctrl+Shift+R` now asks about unsaved changes instead of discarding them
+- A project that can't be opened now stays in the recent projects
+- Restoring a backup of the open project no longer leaves the doc editor without a selected entry
+- The app no longer freezes when a line in an entry starts with many spaces
+- On macOS the window can be opened again from the dock after closing it, and `Cmd+Q` quits the app
+- Clicking a search result in an HTML export now scrolls to the found text instead of only opening the page
+- The sidebar width of the doc theme now sets the width of the whole sidebar in exported documents
+- Deeply nested entries are now indented correctly in the doc editor sidebar and in HTML exports
+- A long entry path in the navigation bar no longer pushes the buttons on the right out of the window
+- Applying changes in the property window of a table or code block no longer makes the editor jump to another position
+- Dragging a file into the app over the preview now shows the drop area right away
+- Copying a language in the appearance manager now also copies its styles
+- Resetting values in the theme editor now also updates the color pickers and other inputs
+- Sorting the doc themes and languages by last opened now shows your recently opened ones first
+- The messages after undo and redo are now also shown in German
+
+### Technical Changes
+- Project schema changed: `PROJECT_SCHEMA_VERSION` 4 -> 5, `themes`, `languages` and `languagesStyles` are stored in their own envelope (`theme` / `language` / `highlightStyle`), `docforge.config.json` is a `project` envelope; tags: `settings.tags` (`{ id, name, color, description }`) and per entry `tagExpression`, `inheritTags`, `propagateTags`; `assets` (`@data/AssetManager.js`); `updatedAt` per entry (set by `notifyProjectChange()`, in the frontmatter of folder projects)
+- Syntax definition schema changed: `SYNTAX_DEFINITION_SCHEMA_VERSION` 1 -> 2, `exampleCode` became the list `examples` (`{ id, name, code }`) plus `previewExampleId`, the `styles` of an exported `.dflang` are `languageStyle` envelopes
+- Project preset schema changed: `PRESET_PROJECT_SCHEMA_VERSION` 2 -> 3, `project` is a `project` envelope instead of `projectVersion` + snapshot
+- Theme preset schema changed: `PRESET_THEME_SCHEMA_VERSION` 1 -> 2, every theme is a `theme` envelope
+- Every type with its own schema version keeps its own envelope when it is nested in another file; new `wrapStoredProject()` / `wrapProjectEntries()` and `migrateHighlightStyle()`
+- UI state schema changed: `UI_STATE_SCHEMA_VERSION` 1 -> 2, `isDarkMode` became `colorMode`, `isDarkMode` is runtime only (`initColorMode()` / `setColorMode()` in `AppThemeManager.js`)
+- User files with a newer envelope (also nested) are rejected: `findNewerEnvelope()` / `assertFileNotNewer()` / `NewerFileVersionError` in `Envelope.js`
+- View components renamed with the prefix of their view (`DocSidebarLeft`, `ThemeDocPreview`, `HubToolbar`, ...), folders, files, classes and root CSS classes
+- Language style schema changed: `LANGUAGE_STYLE_SCHEMA_VERSION` 1 -> 2, new `customRules` (own patterns of a style, `createStyleCustomRule()` / `addStyleCustomRule()` / `updateStyleCustomRule()` / `removeStyleCustomRule()` / `moveStyleCustomRule()`), the highlighter marks their tokens with `data-c` in the annotate mode
+- Style editor (`views/languageStyleEditor`): events `languageStyleEditor:*`, `renameHighlightStyle()`, `updateHighlightStateTokenStyle()` / `removeHighlightStateTokenStyle()`, `updateStyleOverride()` / `removeStyleOverride()`, texts in the new i18n file `LanguageStyleEditor.js`; `PreviewCodeView` option `onTokenClick` and `setMarkSelector()`, token tooltip CSS in `styles/CodePreview.global.css`
+- Syntax highlighter worker: regexes cached by source + flags instead of rule id, invalid regexes never match, endless empty matches are stopped, annotate mode with rule / state data and stats (`highlightDefAsHTML()`); the CSS of a style is replaced when it changed
+- Syntax highlighter worker: debug mode `highlightDefAsHTML({ debug: true })` records the run step by step (`DebugStep`: rules tried, tokens, captures, symbols, symbol tables, transition, state stack), only built when asked for
+- Language editor events `languageEditor:debug`, `languageEditor:debugRunToRule` and `languageEditor:debug-step`; shortcuts `LanguageEditor:debugStep` / `debugBack` / `debugRunToRule` / `debugRestart`
+- Regex editor `openRegexEditor()` in `@common/regexEditor` with `RegexSupportCheck.check()`, `renderRegexDiagram()` and matching in a worker; new dependency `@eslint-community/regexpp`
+- Regex editor events `regexEditor:step` and `regexEditor:debug-step`; shortcuts `LanguageEditor:regexNextMatch` / `regexPrevMatch`; own regex engine `runRegex()` for the step debugger; regex glossary (`RegexGlossaryData.js`, texts in the new i18n file `RegexGlossary.js`)
+- i18n: a backslash before `{` escapes a placeholder (`\{name}` is plain text), `getPlaceholderNames()`
+- Shortcuts `Navigate:quickOpen` / `quickOpenTabs` / `quickOpenEntries` moved to the context `global`, user keys are migrated
+- Tutorials: `TutorialManager.js` and one file per tutorial in `@common/tutorial/` (`defineTutorial()`), state key `tutorialsSeen`, texts in the new i18n file `Tutorial.js`; `OverviewModal` and the state key `hasViewedOverview` removed
+- Tags: `@core/tags/TagExpression.js` (parse / evaluate tag expressions), `@core/tags/TagFilter.js` (`findTagRanges()`, `applyTagFilter()`, `rewriteTagMarkers()`), `@data/TagManager.js` (tag list, `isNodeIncluded()`, `renameTagInProject()` / `removeTagFromProject()`), `setProjectTags()`, `@common/TagColors.js`, tag overlay `@core/tags/TagOverlay.js` (setting `docEditorTagOverlayEnabled`, shortcut `Editor:tagOverlayToggle`), texts in the new i18n file `Tags.js`
+- New editor highlighting token `tag` (`--editor-color-tag`)
+- Shared setting rows `@common/SettingRows.js` (`.setting-row*` / `.setting-group*`) for the preferences, the project settings and the property modal
+- Diagrams: `core/markdownParser/diagrams/` (`registerDiagramType()`, `renderDiagramBlock()`, shared graph layout `GraphLayout.js`, shared data diagram parts `DataCore.js`, time axis `TimeCore.js`, `nodeSize()` / `renderNode()` of `GraphLayout.js` shared with the tree, table nodes and edge end kinds in `GraphLayout.js` (er, class), formula parser `FormulaCore.js` and curve sampling `CurveCore.js` (complexity, plot), group lines `GroupCore.js` (scatter, timeline), per-type property texts `diagramPropertyTextKey()`), theme group `diagram`, `exportCss/Diagrams.css`, `initDiagramHover()`, download from the preview (`'diagram:menu'`, `DiagramDownload.js`, `openMenu()` option `rect`), diagram editor (`registerDiagramEdit()`, `helpers/diagramEditor/`), editor highlighting and completions (`registerDiagramSyntax()`), texts in the new i18n files `Diagrams.js` and `DiagramEditor.js`; font stacks moved to `htmlBuilder/ThemeFonts.js`
+- Console: `DocConsole`, `@data/ConsoleManager.js` (events `console:problems`, `console:message`, `console:change`, `console:open`), `@data/ProblemCheck.js` (property check `markdownParser/PropertyCheck.js`, project check `@data/ProjectCheck.js`, `findNodeTagIssues()`, element detection `PropertyElements.js`), `line` in `editor:open-node`, state keys `docConsoleOpen` / `docConsoleHeight`, `collapsedSize` in `ResizeController`, `getFencedCodeBlocks()`
+- Statistics: `ProjectStatisticsModal` (`show:modal:projectStatistics`), `getProjectStatistics()` in `@data/ProjectStatistics.js`, `countWords()` in `StringUtils.js`
+- Git status: `@data/GitStatus.js` (event `git:statusChange`), IPC `git:status` / `electronAPI.gitStatus()`, `main/fs/GitStatus.js`
+- Property definitions `PropertyDefs.js` (`PropertyDef`, next to the parser code as `*_PROPERTIES`, `EmbedType.properties`, `DiagramType.properties`) for checks, completions and the diagram editor; dev check `PropertyValidator.js`
+- Export: `prepareExportProject()` / `applyExportScope()` in `ExportHelper.js`, `filterProjectByTags()`, `@common/TagSelection.js`; `buildPageDocument()` (`runtime/PageRuntime.js`), `getExportUnits()` / `buildExportUnitHtml()` / `getExportWarnings()` (`exportLinks` on the export copies), `collectTagIssues()`, `removeLinksLostByFilter()`, export profiles `@data/ExportProfileManager.js` (`project.exportProfiles`, `exportProfile` envelopes, `EXPORT_PROFILE_SCHEMA_VERSION` 1, folder projects: `docforge.exports.json`), `setModalCloseGuard()` / `setModalSaveHandler()` in `ModalBuilder.js`, `@common/ItemMenu.js` (examples, export profiles), new dependency `fflate` (ZIP); `ExportPreviewModal` and the shortcut `PreviewExport` removed
+- i18n files in `core/i18n/strings/` start with a capital letter (`ExportModals.js`), the keys stay the same
+- Background exports: `@core/ExportProgress.js` (event `export:progress`), `pickSaveTarget()` in `Platform.js`, `begin` option of the `exportProjectAs*()` functions
+- PDF export: `buildPrintDocument()` (`exportCss/Print.css`), `exportProjectAsPDF()`, IPC `pdf:print` / `pdf:progress` (`main/ipc/PdfHandler.js`, `electronAPI.printToPDF`), new dependency `pdfjs-dist` (page numbers of the table of contents and links, `@common/PdfPreview.js` in the export preview; only `legacy/build` is packaged); export profiles: format `pdf`, `theme` and the PDF options
+- Dropdown base classes `@common/Dropdown.js` / `SearchDropdown.js` (extended by `SearchSelect`, `EntryPicker`, `ItemMenu`), shared CSS `.dropdown-button` / `.popup-panel` / `.popup-row` instead of `.entry-picker__*` / `.dropdown-item--*`
+- Language cards: language and style modal of the appearance manager removed (`openLangSectionModal()`, `openStyleSectionModal()`, `setCardState()`), `buildSectionModal()` is now `buildStyleListModal()`, new `mountItemCB` option of `AsyncRenderer`
+- Clipboard: `@core/Clipboard.js` (`clipboard` envelope, `CLIPBOARD_SCHEMA_VERSION` 1, format `web application/x-docforge+json`) and `@data/ClipboardData.js`; events `clipboard:request` / `clipboard:cut:change`, shortcuts `Edit:copy` / `Edit:cut` / `Edit:paste`
+- `moveNodeToTab()` option `afterNodeId`, `cleanCopyNode()`, `insertSyntaxStateRule()`, `insertSyntaxState()`, `remapSyntaxStateReferences()`, `setThemeField()`
+- Settings moved out of the app state into `@core/Settings.js` (own slot `settings`, events `settings:change`, `SETTINGS_SCHEMA_VERSION` 1); shortcut user keys in a `shortcuts` envelope (`SHORTCUTS_SCHEMA_VERSION` 1, migration moved from `InitHotkeys.js` to `SettingsMigration.js`); new files `docforge.settings.json` / `docforge.shortcuts.json` (`@data/SettingsTransfer.js`); `askChoiceWithChecks()` checks can be `disabled`
+- Undo / redo also in modals with `data-history-aware`; `viewManager.show()` with `force` keeps the scroll positions
+- Appearance manager: new `AppearanceLanguageStyleCards` (display `sty`, `appearanceManager:create` type `style`), `buildLanguageStyleCardFooter()`, `buildLanguageCardBody()` takes a style id
+- Storage: `LocalStorageAdapter` renamed to `WebStorageAdapter`, subscribe / `*Once` option `storageClass` (`STORAGE_CLASS`), web stores `large` slots (recent projects, project presets, backups) in IndexedDB; blob API `saveBlob()` / `loadBlob()` / `deleteBlob()` / `deleteBlobs()`; IPC `fs:writeBinary` / `fs:readBinary`
+- MIME types as constants in `@core/MimeTypes.js` (`MIME_TYPE`, `IMAGE_MIME_TYPES`, `TEXT_MIME_TYPES`)
+- `.dfproj` is a ZIP (`project.json` + `assets/`, `@core/ProjectArchive.js`), old JSON files are still read; folder projects got `assets/`; asset bytes of web projects, templates and backups as storage blobs; `AssetCache` (object URLs, priority queue, event `asset:loaded`)
+- Asset import `@data/AssetImport.js` (drop / paste into the editor, `ImportAssetsModal`, `setAssetFileHandler()`), entry clips carry their `assets`
+- Embeds `{props}![alt](target)` (`markdownParser/Embeds.js`, preview types in `EmbedTypes.js`, `registerEmbedType()`), generated embed CSS (`buildEmbedCss()`, `exportCss/Embeds.css`); CSP `img-src` allows `https:`
+- Structure edit for embeds (`StructureEditEmbed.js`, `ClipEditor.js`, `findEmbedsInLine()`), asset defaults via `updateAssetPreview()`, preview message `asset:open` (`AssetTextModal.js`); `@data/AssetEdit.js` (rename, replace, delete, usages) and `AssetManagerModal`
+- Export with assets: `project.exportAssets` (`createExportAssets()`, data URLs or `assets/` in the ZIP), embed CSS inlined
+- Editor: embed highlighting (`getEmbedError` of `EditorHighlighter`), completions for asset targets and embed properties
+- Name validation: `validateName()` / `VALIDATION_TYPE` / `VALIDATION_CODE` in `Validations.js` (rules per type, message per error code), used by every name field; `bindNameValidation()` in `BaseModals.js`; name regexes of tags, link slugs and token types moved there; removed `isNameValid()`, `getValidation()`, `getValidationError()`, `isValidTokenTypeName()`
+- File dialogs and desktop file access moved from `Platform.js` (now without imports) to `PlatformFiles.js`; shared helpers `getFileExtension()` (`Path.js`), `clamp()`, `toHexColor()` (`Common.js`) replace local copies
+- The web version can now store much larger projects, templates and backups, it is no longer limited by the small browser storage
+- Dev presets (`DevProjectPresets.js`, new generated `StressTestProjectPreset.js`) are loaded with a dynamic import only in dev and are no longer in the release build; `registerPresets()` is async
+- App loading overlay `@common/AppLoading.js` (`showAppLoading()`, `runWithAppLoading()`), views can set `static appLoadingLabel`
+
+<!-- update-meta: minCompatibleVersion="2.0.0"; incompatibilityNote="This version is not compatible with previous versions. Every project that was created needs to be exported as a .dfproj file to avoid being lost. The exported project can be imported into the new version without any loss."; -->
+
 ## Version 2.5.0 — 2026-11-28
 
 ### User Features
@@ -107,10 +248,10 @@
 - Opening a project, theme or language file from the file explorer now opens it in DocForge, also when the app is already running
 - New color picker in the theme editor with a color square, a color wheel and sliders, the colors of the theme for quick reuse and a pipette to pick a color from anywhere on the screen
 - Improvements to the text input of the doc editor:
-- - Markdown, links, footnotes, properties and comments are highlighted while writing. Broken links, footnotes without text, and code blocks, sections, property blocks and comments without an end are marked; hovering a broken link or a missing end shows the reason
-- - Suggestions for links, footnotes, code block languages, `[toc]` and the properties of tables, code blocks, tree blocks, lists and `[toc]` while writing, also with `Ctrl+Space`
-- - Ready-made snippets in the suggestions: `<` for a comment, `[` for an external link, `:::` for a collapsible section, check marks for a new list and `{#` for anchor names from the heading or from links that point to a missing anchor. A placeholder like the title is selected after inserting. Enter stays a normal key until a suggestion is chosen with the arrow keys
-- - Tables, code blocks, tree blocks, lists and `[toc]` get an edit button (also `Ctrl+.`) to set their properties without writing them and to edit tables in a grid; Alt + arrow keys move between the cells
+  - Markdown, links, footnotes, properties and comments are highlighted while writing. Broken links, footnotes without text, and code blocks, sections, property blocks and comments without an end are marked; hovering a broken link or a missing end shows the reason
+  - Suggestions for links, footnotes, code block languages, `[toc]` and the properties of tables, code blocks, tree blocks, lists and `[toc]` while writing, also with `Ctrl+Space`
+  - Ready-made snippets in the suggestions: `<` for a comment, `[` for an external link, `:::` for a collapsible section, check marks for a new list and `{#` for anchor names from the heading or from links that point to a missing anchor. A placeholder like the title is selected after inserting. Enter stays a normal key until a suggestion is chosen with the arrow keys
+  - Tables, code blocks, tree blocks, lists and `[toc]` get an edit button (also `Ctrl+.`) to set their properties without writing them and to edit tables in a grid; Alt + arrow keys move between the cells
 - Undo and redo for all project changes with `Ctrl+Z` and `Ctrl+Y` (also `Ctrl+Shift+Z`) or the new Edit menu, e.g. deleted or moved entries, tabs, theme and language changes. It opens where the change was made and shows what was undone. Restoring a backup can be undone too
 - Preferences (File -> Preferences or `Ctrl+,`) with all app settings on one page, a search and a section for every area
 - Every keyboard shortcut can be changed or removed in the preferences, with a warning when a key is already used
@@ -118,9 +259,9 @@
 - App themes in the preferences: seven built-in themes (DocForge, High contrast, Soft, Solarized, Nord, Gruvbox, Catppuccin), each with a dark and a light variant
 - Own app themes: duplicate a theme and change every color of the app and the doc editor text, copy colors from other themes, export and import them as files
 - Find and replace in the doc editor:
-- - Find and replace in the selection, the entry, the tab or all tabs, with match case, whole word, regular expressions and preserve case
-- - Replacing all matches first shows a preview of every change that you can go through one by one; single tabs, entries and matches can be left out
-- - New search tab in the right sidebar that lists all matches by tab and entry
+  - Find and replace in the selection, the entry, the tab or all tabs, with match case, whole word, regular expressions and preserve case
+  - Replacing all matches first shows a preview of every change that you can go through one by one; single tabs, entries and matches can be left out
+  - New search tab in the right sidebar that lists all matches by tab and entry
 - The app can be switched between English and German in the preferences
 - A backslash before a punctuation character shows it as plain text, e.g. `\*` for a `*` that doesn't start italic text or `\#` for a line that isn't a heading. Escapes have their own color in the doc editor
 

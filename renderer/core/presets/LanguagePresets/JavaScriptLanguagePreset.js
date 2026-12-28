@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -435,7 +436,7 @@ export function createJavaScriptLanguage() {
   });
 
   // Example code
-  def.exampleCode = `// JavaScript example
+  def.examples = [createSyntaxExample('Example', `// JavaScript example
 const name = "Alice";
 let age = 30;
 
@@ -518,7 +519,7 @@ const big = 9_007_199_254_740_993n;
 const label = \`Items: \${items.map(i => \`<li>\${i}</li>\`).join('')}\`;
 const words = text.split(/\\s+/u).filter(Boolean);
 settings.theme ||= 'dark';
-`;
+`)];
   return def;
 }
 

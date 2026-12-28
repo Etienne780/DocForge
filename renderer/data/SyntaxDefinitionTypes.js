@@ -1,5 +1,6 @@
-// Syntax definition enums and pure accessors. Must stay dependency-free:
+// Syntax definition enums and pure accessors. Must stay dependency-free (StringUtils has no imports):
 // imported by SyntaxHighlightWorker, which must not pull in app/UI modules.
+import { escapeRegex } from '@common/StringUtils.js';
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
@@ -86,4 +87,32 @@ export function findRootSyntaxState(def) {
 
 export function findSyntaxStateByName(def, name) {
   return def?.states?.find(s => s.name === name) ?? null;
+}
+
+// ─── Rule patterns ────────────────────────────────────────────────────────────
+
+/** Regex source that never matches (empty or invalid patterns in the highlighter). */
+export const NEVER_MATCH_SOURCE = '(?!)';
+
+/**
+ * Regex source of the pattern of a match rule, as the highlighter compiles it:
+ * keywords -> \b(a|b)\b, word -> \bword\b, regex as it is.
+ * @param {Object} rule
+ * @returns {string|null} null for an empty pattern
+ */
+export function getRulePatternSource(rule) {
+  if (rule.patternType === PatternType.KEYWORDS)
+    return (rule.pattern ?? []).length ? `\\b(${rule.pattern.map(escapeRegex).join('|')})\\b` : null;
+  if (rule.patternType === PatternType.WORD)
+    return rule.pattern ? `\\b${escapeRegex(rule.pattern)}\\b` : null;
+  return rule.pattern || null;
+}
+
+/**
+ * Flags the highlighter compiles the regexes of a rule with (pattern, begin, end).
+ * @param {Object} rule
+ * @returns {string}
+ */
+export function getRuleRegexFlags(rule) {
+  return 'gd' + (rule.caseInsensitive ? 'i' : '');
 }

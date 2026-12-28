@@ -1,5 +1,6 @@
 import {
   createSyntaxDefinition,
+  createSyntaxExample,
   createSyntaxState,
   createSyntaxStateRule,
   createSyntaxRuleAction,
@@ -488,7 +489,7 @@ export function createSassLanguage() {
   });
 
   // Example code
-  def.exampleCode = `// ============================================
+  def.examples = [createSyntaxExample('Example', `// ============================================
 // SCSS example
 // ============================================
 
@@ -597,7 +598,7 @@ $gap: 8px !default;
     margin: $gap * 2;
   }
 }
-`;
+`)];
   return def;
 }
 

@@ -24,16 +24,21 @@
       <path d="M12.5 12.5L17 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
     </svg>
     <span class="topbar__quick-open-label">{{t:titlebar.quickOpenLabel}}</span>
-    <span class="topbar__quick-open-shortcut" data-shortcut-label="Navigate:quickOpen" data-shortcut-context="docEditor"></span>
+    <span class="topbar__quick-open-shortcut" data-shortcut-label="Navigate:quickOpen" data-shortcut-context="global"></span>
   </button>
   
   <div class="topbar-right__actions">
 
-    <span id="{{id:autosave-indicator}}" class="autosave-indicator" aria-live="polite">●</span>
-
-    <button id="{{id:dark-mode-button}}" class="icon-button" title="{{t:titlebar.darkModeTitle}}" aria-label="{{t:titlebar.darkModeLabel}}">
-      <svg id="{{id:mode-icon}}" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"></svg>
+    <!-- export running in the background (@core/ExportProgress.js) -->
+    <button id="{{id:export-progress}}" class="topbar__export-progress hidden" type="button" aria-haspopup="menu">
+      <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true">
+        <circle class="topbar__export-track" cx="10" cy="10" r="8"/>
+        <circle id="{{id:export-ring}}" class="topbar__export-ring" cx="10" cy="10" r="8"/>
+      </svg>
+      <span id="{{id:export-percent}}" class="topbar__export-percent"></span>
     </button>
+
+    <span id="{{id:autosave-indicator}}" class="autosave-indicator" aria-live="polite">●</span>
 
   </div>
 

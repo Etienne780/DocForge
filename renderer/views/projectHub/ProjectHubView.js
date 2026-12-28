@@ -16,9 +16,9 @@ export class ProjectHubView extends BaseView {
     // viewPrefix = 'views/projectHub/components'
 
     const instances = await Promise.all([
-      componentLoader.load(`${viewPrefix}/toolbar/Toolbar`, this.slot('toolbar')),
-      componentLoader.load(`${viewPrefix}/templateGallery/TemplateGallery`, this.slot('template-gallery')),
-      componentLoader.load(`${viewPrefix}/recentProjects/RecentProjects`, this.slot('recent-projects')),
+      componentLoader.load(`${viewPrefix}/hubToolbar/HubToolbar`, this.slot('toolbar')),
+      componentLoader.load(`${viewPrefix}/hubTemplateGallery/HubTemplateGallery`, this.slot('template-gallery')),
+      componentLoader.load(`${viewPrefix}/hubRecentProjects/HubRecentProjects`, this.slot('recent-projects')),
     ]);
     
     this._instanceIds = instances.map(i => i.instanceId);

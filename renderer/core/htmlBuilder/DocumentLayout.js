@@ -3,6 +3,7 @@ import { resolveExportTree, MAX_SECTION_HEADING_LEVEL } from '@data/NodeTypes.js
 import { parseMarkdownAsync } from '@core/markdownParser/MarkdownParser.js';
 import { escapeHTML } from '@common/Common.js';
 import { getCachedThemeStyleUrl, buildLanguageCssForProject } from './StyleCache.js';
+import { MAX_INDENT_DEPTH } from './ThemeCss.js';
 
 // ─── <head> Builder ───────────────────────────────────────────────────────────
 
@@ -116,12 +117,12 @@ export function buildSidebar(tabs, project, theme, headerShow) {
   const sidebarVisConstrains = !sidebarHeader ? 'nav-visibility-constrains' : '';
 
   return `
-  <div class="nav${hiddenClass} nav-container">
+  <div class="nav${hiddenClass} nav-container ${widthClass}">
     <div class="sidebar-header ${sidebarVisConstrains}">
       <div class="nav-brand">${escapeHTML(project.name)}</div>
       <button class="nav-toggle-btn nav-close-btn" id="navCloseBtn" aria-label="Close sidebar">✕</button>
     </div>
-    <nav class="nav-width-general ${widthClass}" id="docSidebar">
+    <nav class="nav-width-general" id="docSidebar">
       ${sections}
     </nav>
   </div>`.trim();
@@ -131,7 +132,7 @@ export function buildSidebar(tabs, project, theme, headerShow) {
  * @param {Array} navItems - `nav` of resolveExportTree()
  */
 function buildNavTree(navItems, tabId, depth = 0) {
-  const indentClass = `indent-${depth}`;
+  const depthAttr = `data-depth="${Math.min(depth, MAX_INDENT_DEPTH)}"`;
 
   return navItems.map(item => {
     const node = item.node;
@@ -140,11 +141,11 @@ function buildNavTree(navItems, tabId, depth = 0) {
 
     if (item.kind === 'folder') {
       if (item.children.length === 0)
-        return `<div class="nav-row nav-row--folder nav-row--empty ${indentClass}" ${hoverHtml}>${nodeNameEsc}</div>`;
+        return `<div class="nav-row nav-row--folder nav-row--empty" ${depthAttr} ${hoverHtml}>${nodeNameEsc}</div>`;
 
       return `
       <div class="nav-group" id="navg-${node.id}">
-        <div class="nav-row nav-row--parent nav-row--folder ${indentClass}" ${hoverHtml} data-toggle-group="navg-${node.id}">
+        <div class="nav-row nav-row--parent nav-row--folder" ${depthAttr} ${hoverHtml} data-toggle-group="navg-${node.id}">
           <span class="nav-folder-label">${nodeNameEsc}</span>
           <button class="nav-chevron-btn" data-toggle-group="navg-${node.id}" aria-label="toggle section">▾</button>
         </div>
@@ -157,7 +158,7 @@ function buildNavTree(navItems, tabId, depth = 0) {
     if (item.children.length > 0) {
       return `
       <div class="nav-group" id="navg-${node.id}">
-        <div class="nav-row nav-row--parent ${indentClass}" ${hoverHtml} data-node-id="${node.id}" data-tab-id="${tabId}">
+        <div class="nav-row nav-row--parent" ${depthAttr} ${hoverHtml} data-node-id="${node.id}" data-tab-id="${tabId}">
           <a class="nav-link" href="#${node.id}">${nodeNameEsc}</a>
           <button class="nav-chevron-btn" data-toggle-group="navg-${node.id}" aria-label="toggle section">▾</button>
         </div>
@@ -167,7 +168,7 @@ function buildNavTree(navItems, tabId, depth = 0) {
       </div>`;
     }
 
-    return `<a class="nav-row ${indentClass}" ${hoverHtml} data-node-id="${node.id}" data-tab-id="${tabId}" href="#${node.id}">${nodeNameEsc}</a>`;
+    return `<a class="nav-row" ${depthAttr} ${hoverHtml} data-node-id="${node.id}" data-tab-id="${tabId}" href="#${node.id}">${nodeNameEsc}</a>`;
   }).join('\n');
 }
 
@@ -237,7 +238,7 @@ export async function buildDynamicContentAndTemplates(tabs, theme, project, code
  * @param {AbortSignal|null} signal
  * @returns {function(): Promise<void>}
  */
-function createBuildYielder(signal) {
+export function createBuildYielder(signal) {
   const FRAME_BUDGET_MS = 16;
   let lastYield = performance.now();
   return async () => {
@@ -251,15 +252,19 @@ function createBuildYielder(signal) {
 }
 
 async function buildPageTemplate(page, tabId, theme, project, codeBlockCache) {
+  return `<template id="tmpl-${page.node.id}">
+  <div class="main" data-node-id="${page.node.id}" data-tab-id="${tabId}">
+    ${await buildPageSections(page, theme, project, codeBlockCache)}
+  </div>
+</template>`;
+}
+
+/** HTML of all sections of a page (resolveExportTree().pages[i]). */
+export async function buildPageSections(page, theme, project, codeBlockCache) {
   const sectionsHtml = [];
   for (const section of page.sections)
     sectionsHtml.push(await buildSectionHtml(section, theme, project, codeBlockCache));
-
-  return `<template id="tmpl-${page.node.id}">
-  <div class="main" data-node-id="${page.node.id}" data-tab-id="${tabId}">
-    ${sectionsHtml.join('\n')}
-  </div>
-</template>`;
+  return sectionsHtml.join('\n');
 }
 
 /**

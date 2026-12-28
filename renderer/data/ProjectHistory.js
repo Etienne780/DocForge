@@ -1,6 +1,6 @@
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
-import { getStateNumber } from '@core/State.js';
+import { getSettingNumber } from '@core/Settings.js';
 import { cleanSaveProject, getOpenProject, setProjectVersion } from '@data/ProjectManager.js';
 import { rebuildLinkUsages } from '@data/LinkManager.js';
 import { t } from '@core/i18n/I18n.js';
@@ -33,7 +33,7 @@ const MAX_HISTORY_CHARS = 150_000_000;
 /** Every change event the views listen to; a restore emits all of them. */
 const RESTORE_EXTENSIONS = [
   'tabs', 'tabs:name', 'tabs:nodes', 'tabs:nodes:name', 'tabs:nodes:type',
-  'links', 'themes', 'themes:entries', 'languages', 'settings',
+  'links', 'themes', 'themes:entries', 'languages', 'settings', 'exportProfiles',
 ];
 
 /** Fields of the project that are not part of the history (where it is stored). */
@@ -151,7 +151,7 @@ export function commitHistoryStep(project, prepared) {
 }
 
 function _trim(history) {
-  const max = getStateNumber('historySize');
+  const max = getSettingNumber('historySize');
   while (history.undo.length > max || (history.chars > MAX_HISTORY_CHARS && history.undo.length > 1)) {
     const dropped = history.undo.shift();
     history.chars -= dropped.before.length;
@@ -213,7 +213,7 @@ export function undoProjectChange(project = getOpenProject()) {
   _applyState(project, before, JSON.parse(current), step.version);
   _reveal(project, step.route, target, step).catch(error => console.error('[ProjectHistory] reveal failed:', error));
 
-  eventBus.emit('toast:show', { message: `Undo: ${label}`, type: 'info' });
+  eventBus.emit('toast:show', { message: t('data.history.undone', { label }), type: 'info' });
   eventBus.emit('history:change', { project });
   return true;
 }
@@ -247,7 +247,7 @@ export function redoProjectChange(project = getOpenProject()) {
   _applyState(project, JSON.parse(redo.state), JSON.parse(current), redo.version);
   _reveal(project, redo.route, redo.target, null).catch(error => console.error('[ProjectHistory] reveal failed:', error));
 
-  eventBus.emit('toast:show', { message: `Redo: ${redo.label}`, type: 'info' });
+  eventBus.emit('toast:show', { message: t('data.history.redone', { label: redo.label }), type: 'info' });
   eventBus.emit('history:change', { project });
   return true;
 }
@@ -299,6 +299,7 @@ export function replaceProjectContent(project, data) {
 /** Tells every view that the whole project content changed (after replaceProjectContent). */
 export function notifyProjectReplaced(project) {
   rebuildLinkUsages(project);
+  dropMissingSelection(project);
   _notifyAll(project);
 }
 
@@ -409,6 +410,9 @@ const EDITOR_VIEWS = ['navigate:themeEditor', 'navigate:languageEditor', 'naviga
  * language editor the change was made in (reloaded, so its controls show the restored values).
  */
 async function _reveal(project, route, target, step) {
+  // an open modal (history-aware, it updates itself) stays over the view: no view switch
+  if (document.querySelector('.modal-overlay--open'))
+    return;
   const { viewManager } = await import('@core/ViewManager.js');
   const currentRoute = viewManager.getCurrentRoute();
   const event = route?.event ?? null;
@@ -448,7 +452,8 @@ async function _reveal(project, route, target, step) {
 function _routeItemExists(project, { themeId, langId, styleId }) {
   if (themeId && !(project.themes ?? []).some(theme => theme.id === themeId))
     return false;
-  if (langId && !(project.languages ?? []).some(lang => lang.id === langId))
+  // the style editor also opens styles of built-in languages: only its style counts
+  if (langId && !styleId && !(project.languages ?? []).some(lang => lang.id === langId))
     return false;
   if (styleId && !(project.languagesStyles ?? []).some(style => style.id === styleId))
     return false;
@@ -473,6 +478,23 @@ function _selectInDocEditor(project, target, step) {
   const tabId = [target?.tabId, step?.tabId].find(id => (project.tabs ?? []).some(tab => tab.id === id));
   if (tabId && session.get('activeTabId') !== tabId)
     session.set('activeTabId', tabId);
+  dropMissingSelection(project);
+}
+
+/**
+ * The open tab / entry may not exist in a restored or reloaded state: the sidebar only selects the first entry
+ * when none is set, a missing one would leave the editor empty.
+ */
+export function dropMissingSelection(project) {
+  const tabs = project.tabs ?? [];
+  const nodeId = session.get('activeNodeId');
+  const nodeTab = nodeId ? tabs.find(tab => _flatten(tab.nodes).some(node => node.id === nodeId)) : null;
+  const tab = nodeTab ?? tabs.find(item => item.id === session.get('activeTabId')) ?? tabs[0] ?? null;
+
+  if (nodeId && !nodeTab)
+    session.set('activeNodeId', null);
+  if (session.get('activeTabId') !== (tab?.id ?? null))
+    session.set('activeTabId', tab?.id ?? null);
 }
 
 // ─── Describing a change ──────────────────────────────────────────────────────
@@ -570,8 +592,8 @@ export function describeChange(a, b) {
       renamed.push(id);
     if (before.node.content !== after.node.content)
       edited.push(id);
-    const { content: _c1, children: _k1, name: _n1, ...restA } = before.node;
-    const { content: _c2, children: _k2, name: _n2, ...restB } = after.node;
+    const { content: _c1, children: _k1, name: _n1, updatedAt: _u1, ...restA } = before.node;
+    const { content: _c2, children: _k2, name: _n2, updatedAt: _u2, ...restB } = after.node;
     if (!_same(restA, restB))
       retyped.push(id);
   }
@@ -623,6 +645,14 @@ export function describeChange(a, b) {
   const links = _describeList(a.links, b.links, 'link', { getName: link => link.slug, compare: link => link && { ...link, refs: undefined } });
   if (links)
     return { label: links.label, target: null };
+
+  const assets = _describeList(a.assets, b.assets, 'asset');
+  if (assets)
+    return { label: assets.label, target: null };
+
+  const profiles = _describeList(a.exportProfiles, b.exportProfiles, 'exportProfile');
+  if (profiles)
+    return { label: profiles.label, target: null };
 
   if (a.name !== b.name)
     return { label: t('data.history.renameProject', { name: _quote(b.name) }), target: null };

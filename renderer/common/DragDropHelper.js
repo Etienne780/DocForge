@@ -24,7 +24,13 @@
  *   descendants, is rejected at the DOM level (via `dragEl.contains(target)`)
  *   so the drop is never even offered. The caller should still re-check
  *   this at the data level (ids don't always map 1:1 to a single DOM
- *   subtree) — see SidebarLeft._isDescendant.
+ *   subtree) — see DocSidebarLeft._isDescendant.
+ *
+ * Escape (the browser ends the drag without a drop) or a drop outside the list cancels the move:
+ * nothing changes and the list scrolls back.
+ *
+ * While dragging, the nearest scrollable parent scrolls when the pointer comes near its top / bottom edge
+ * (getScrollTop: the top edge lies lower, e.g. below a sticky element over the list).
  *
  * @example flat
  *   const dnd = new DragDropHelper(listEl, {
@@ -40,9 +46,33 @@
  *     handleSelector: '.tree-node-element',
  *     idAttribute:    'nodeId',              // reads data-node-id
  *     nestable: true,
+ *     getDropPositions: targetEl => ['before', 'after'],  // optional, default all three
  *     onReorder: (draggedId, targetId, position) => { ... },
  *   });
  */
+/**
+ * For drags with pointer events: while it runs, Escape cancels it. onEscape restores the state from before
+ * the drag and ends it; the key reaches no other listener (a modal or tutorial around stays open).
+ * @param {() => void} onEscape
+ * @returns {() => void} removes the listener: call it when the drag ends
+ */
+export function addDragEscape(onEscape) {
+  const onKey = event => {
+    if (event.key !== 'Escape')
+      return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    remove();
+    onEscape();
+  };
+  const remove = () => window.removeEventListener('keydown', onKey, true);
+  window.addEventListener('keydown', onKey, true);
+  return remove;
+}
+
+const AUTO_SCROLL_EDGE = 40; // px from the edge where scrolling starts
+const AUTO_SCROLL_STEP = 18; // px per dragover at the very edge
+
 export class DragDropHelper {
   constructor(containerEl, {
     itemSelector,
@@ -51,6 +81,8 @@ export class DragDropHelper {
     placeHolderClass = '',
     nestable = false,
     nestZoneRatio = 0.25, // size of the top/bottom "before"/"after" bands, as a fraction of item height
+    getDropPositions = null, // nestable: (targetEl, draggedEl) => allowed positions ('before' | 'into' | 'after'), [] = no drop
+    getScrollTop = null, // () => viewport y of the top edge for scrolling (default: the scroll parent's top)
     onReorder,
   }) {
     this._container = containerEl;
@@ -60,7 +92,10 @@ export class DragDropHelper {
     this._placeHolderClass = placeHolderClass;
     this._nestable = nestable;
     this._nestZoneRatio = nestZoneRatio;
+    this._getDropPositions = getDropPositions;
     this._onReorder = onReorder;
+    this._getScrollTop = getScrollTop;
+    this._scroller = null;
 
     // Drag state
     this._dragEl = null;
@@ -80,6 +115,18 @@ export class DragDropHelper {
     this._onDragOver = this._nestable ? this._handleDragOverNestable.bind(this) : this._handleDragOver.bind(this);
     this._onDragEnd = this._nestable ? this._handleDragEndNestable.bind(this) : this._handleDragEnd.bind(this);
     this._onDragLeave = this._handleDragLeave.bind(this);
+    // on the document: the edge can lie outside the list
+    this._onAutoScroll = this._handleAutoScroll.bind(this);
+    // only a drop on the list applies the move (not Escape, not outside)
+    this._dropped = false;
+    this._scrollStart = null;
+    this._onDrop = e => {
+      if (this._dragId === null)
+        return;
+      e.preventDefault();
+      this._dropped = true;
+    };
+    this._container.addEventListener('drop', this._onDrop);
 
     this._container.addEventListener('mousedown', this._onMouseDown);
     this._container.addEventListener('dragstart', this._onDragStart);
@@ -90,12 +137,14 @@ export class DragDropHelper {
   }
 
   destroy() {
+    this._container.removeEventListener('drop', this._onDrop);
     this._container.removeEventListener('mousedown', this._onMouseDown);
     this._container.removeEventListener('dragstart', this._onDragStart);
     this._container.removeEventListener('dragover',  this._onDragOver);
     this._container.removeEventListener('dragend',   this._onDragEnd);
     if (this._nestable)
       this._container.removeEventListener('dragleave', this._onDragLeave);
+    this._stopAutoScroll();
     this._removeDragClone();
     this._clearDropIndicator();
   }
@@ -133,8 +182,17 @@ export class DragDropHelper {
       overflow: 'visible',
       pointerEvents: 'none',
     });
-    document.body.appendChild(this._dragClone);
+    // next to the list, not in document.body: the scoped CSS of the component (@scope) must apply to the copy.
+    // Not inside the list itself, so the item order of the list stays the same.
+    (this._container.parentElement ?? document.body).appendChild(this._dragClone);
     e.dataTransfer.setDragImage(this._dragClone, offset.x, offset.y);
+
+    this._dropped = false;
+    this._scroller = this._findScroller();
+    if (this._scroller) {
+      this._scrollStart = this._scroller.scrollTop;
+      document.addEventListener('dragover', this._onAutoScroll);
+    }
 
     if (this._nestable)
       return; // nestable mode never moves DOM elements, see below
@@ -206,7 +264,9 @@ export class DragDropHelper {
     if (dragEl)
       dragEl.style.display = '';
 
-    if (dropIndex !== null && dropIndex !== this._startIndex)
+    if (!this._dropped)
+      this._restoreScroll();
+    else if (dropIndex !== null && dropIndex !== this._startIndex)
       this._onReorder?.(this._startIndex, dropIndex, this._dragId, this._targetId);
 
     this._reset();
@@ -236,11 +296,23 @@ export class DragDropHelper {
 
     const rect = target.getBoundingClientRect();
     const ratio = (e.clientY - rect.top) / rect.height;
+    const allowed = this._getDropPositions?.(target, this._dragEl) ?? ['before', 'into', 'after'];
+    if (!allowed.length) {
+      this._clearDropIndicator();
+      return;
+    }
 
     let position;
-    if (ratio < this._nestZoneRatio) {
+    if (!allowed.includes('before') && !allowed.includes('after')) {
+      position = 'into';
+    } else if (!allowed.includes('into')) {
+      // only before / after: the item is split in two halves
+      position = ratio < 0.5 ? 'before' : 'after';
+      if (!allowed.includes(position))
+        position = allowed[0];
+    } else if (ratio < this._nestZoneRatio && allowed.includes('before')) {
       position = 'before';
-    } else if (ratio > 1 - this._nestZoneRatio) {
+    } else if (ratio > 1 - this._nestZoneRatio && allowed.includes('after')) {
       position = 'after';
     } else {
       position = 'into';
@@ -262,11 +334,14 @@ export class DragDropHelper {
     const position = this._dropPosition;
     this._clearDropIndicator();
 
-    if (targetEl && position) {
+    if (!this._dropped)
+      this._restoreScroll();
+    else if (targetEl && position) {
       const targetId = targetEl.dataset[this._idAttr];
       this._onReorder?.(this._dragId, targetId, position);
     }
 
+    this._stopAutoScroll();
     this._removeDragClone();
     this._dragEl = null;
     this._dragId = null;
@@ -292,7 +367,45 @@ export class DragDropHelper {
 
   // ─── Internals ────────────────────────────────────────────────────────────
 
+  // ─── Auto scroll ──────────────────────────────────────────────────────────
+
+  /** Nearest parent that scrolls vertically. */
+  _findScroller() {
+    for (let el = this._container; el && el !== document.body; el = el.parentElement) {
+      const { overflowY } = getComputedStyle(el);
+      if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight)
+        return el;
+    }
+    return null;
+  }
+
+  /** dragover also fires while the pointer stands still, so holding it at the edge keeps scrolling. */
+  _handleAutoScroll(e) {
+    const scroller = this._scroller;
+    if (!scroller)
+      return;
+    const rect = scroller.getBoundingClientRect();
+    const top = Math.max(rect.top, this._getScrollTop?.() ?? rect.top);
+    const edge = Math.min(AUTO_SCROLL_EDGE, (rect.bottom - top) / 4);
+    if (e.clientY < top + edge && e.clientY >= rect.top)
+      scroller.scrollTop -= Math.ceil(((top + edge - e.clientY) / edge) * AUTO_SCROLL_STEP);
+    else if (e.clientY > rect.bottom - edge && e.clientY <= rect.bottom)
+      scroller.scrollTop += Math.ceil(((e.clientY - (rect.bottom - edge)) / edge) * AUTO_SCROLL_STEP);
+  }
+
+  _stopAutoScroll() {
+    document.removeEventListener('dragover', this._onAutoScroll);
+    this._scroller = null;
+  }
+
+  /** A cancelled drag: back to the scroll position at its start. */
+  _restoreScroll() {
+    if (this._scroller && this._scrollStart !== null)
+      this._scroller.scrollTop = this._scrollStart;
+  }
+
   _reset() {
+    this._stopAutoScroll();
     this._removeDragClone();
     this._dragEl = null;
     this._dragId = null;
