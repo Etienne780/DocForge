@@ -16,9 +16,8 @@
   flex-wrap: nowrap;
   align-items: center;
   gap: 1px;
-  min-height: var(--toolbar-height);
+  min-height: var(--panel-header-height);
   min-width: 250px;
-  padding: 0 var(--spacing-xs);
   border-bottom: 1px solid var(--border-color);
   background: var(--background-elevated);
   padding: var(--spacing-xxs);
