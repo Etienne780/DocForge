@@ -1963,6 +1963,21 @@ pre {
   -webkit-app-region: no-drag;
 }
 
+/* checkmark in front of the name, empty while off */
+.dropdown-check {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 14px;
+}
+
+.dropdown-check svg {
+  color: var(--accent-color);
+}
+
+.dropdown-check + span {
+  margin-right: auto;
+}
+
 /* reads the DocForge colors of a mode (@data/AppThemeManager.js) */
 .app-theme-probe {
   position: fixed;

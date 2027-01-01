@@ -1,4 +1,5 @@
 import { clamp } from '@common/Common.js';
+import { getCheckIcon } from '@ui/Icon.js';
 
 // fallback if the panel has no --dropdown-viewport-margin (main.global.css)
 const DEFAULT_VIEWPORT_MARGIN = 12;
@@ -15,8 +16,8 @@ let panelClassName = ''; // extra class for every panel of the open menu
 /**
  * Opens a menu. Closes any menu that is already open.
  *
- * Menu item: { name, description?, shortcut?, shortcutContext?, danger?, disabled?, action?(event), items?: MenuItem[] }
- * or { divider: true }. An item with `items` is a submenu; with an `action` too, a click on it runs
+ * Menu item: { name, description?, shortcut?, shortcutContext?, danger?, disabled?, checked?, action?(event), items?: MenuItem[] }
+ * or { divider: true }. With `checked` (boolean) the item can be switched on and off, a checkmark shows its state. An item with `items` is a submenu; with an `action` too, a click on it runs
  * the action (hover still opens the submenu) and its `shortcut` is shown.
  *
  * @param {Array<Object>} items - Menu items.
@@ -143,8 +144,14 @@ function _openPanel(items, depth, rect, placement) {
   const panel = document.createElement('div');
   panel.className = panelClassName ? `popup-panel dropdown ${panelClassName}` : 'popup-panel dropdown';
   panel.setAttribute('role', 'menu');
-  for (const item of items)
-    panel.append(_createItem(item, depth));
+  // one item with a checkmark: room for it in every row, so the names stay aligned
+  const hasChecks = items.some(item => typeof item.checked === 'boolean');
+  for (const item of items) {
+    const row = _createItem(item, depth);
+    if (hasChecks && !item.divider)
+      (row.querySelector('.popup-row') ?? row).prepend(_createCheck(item.checked));
+    panel.append(row);
+  }
 
   host.append(panel);
   panels[depth] = panel;
@@ -154,6 +161,14 @@ function _openPanel(items, depth, rect, placement) {
 function _closePanelsFrom(depth) {
   panels.splice(depth).forEach(panel => panel.remove());
   panels[depth - 1]?.querySelectorAll('.dropdown-group.open').forEach(g => g.classList.remove('open'));
+}
+
+function _createCheck(checked) {
+  const check = document.createElement('span');
+  check.className = 'dropdown-check';
+  if (checked)
+    check.innerHTML = getCheckIcon();
+  return check;
 }
 
 function _createItem(item, depth) {
@@ -168,7 +183,9 @@ function _createItem(item, depth) {
 
   const element = document.createElement('div');
   element.className = 'popup-row dropdown-item';
-  element.setAttribute('role', 'menuitem');
+  element.setAttribute('role', typeof item.checked === 'boolean' ? 'menuitemcheckbox' : 'menuitem');
+  if (typeof item.checked === 'boolean')
+    element.setAttribute('aria-checked', String(item.checked));
   if (item.description)
     element.title = item.description;
   if (item.danger)

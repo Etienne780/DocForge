@@ -130,7 +130,7 @@ export default {
     },
   },
 
-  // closed sidebar, View menu and command bar
+  // closed sidebar
   sidebars: {
 
     leftLabel: {
@@ -148,19 +148,9 @@ export default {
       de: 'Linke Seitenleiste anzeigen'
     },
 
-    leftHide: {
-      en: 'Hide left sidebar',
-      de: 'Linke Seitenleiste ausblenden'
-    },
-
     rightShow: {
       en: 'Show right sidebar',
       de: 'Rechte Seitenleiste anzeigen'
-    },
-
-    rightHide: {
-      en: 'Hide right sidebar',
-      de: 'Rechte Seitenleiste ausblenden'
     },
   },
 

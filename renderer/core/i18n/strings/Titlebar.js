@@ -169,6 +169,26 @@ export default {
 
   view: {
 
+    sidebarLeft: {
+      en: 'Left sidebar',
+      de: 'Linke Seitenleiste'
+    },
+
+    sidebarRight: {
+      en: 'Right sidebar',
+      de: 'Rechte Seitenleiste'
+    },
+
+    console: {
+      en: 'Console',
+      de: 'Konsole'
+    },
+
+    zoom: {
+      en: 'Zoom',
+      de: 'Zoom'
+    },
+
     resetLayout: {
       en: 'Reset layout',
       de: 'Layout zurücksetzen'

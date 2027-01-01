@@ -299,6 +299,13 @@ export function getOrderedListIcon() {
 </svg>`;
 }
 
+/** checkmark without a box */
+export function getCheckIcon() {
+  return `${_svgOpen}
+  <polyline points="5 12.5 10 17.5 19 7"/>
+</svg>`;
+}
+
 /** checked box */
 export function getCheckMarkIcon() {
   return `${_svgOpen}

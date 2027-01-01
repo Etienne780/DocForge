@@ -4793,7 +4793,8 @@ bindCommitInput(input, { getValue, validate?, onCommit, onCheck?, trim? = true }
 `@common/MenuManager.js`: one shared menu host for all dropdowns and context menus. The host is a `popover` in the top layer, so menus are never clipped by an `overflow` of the opening element and show above modals. Panels are built on open and removed on close. Each panel is placed next to its anchor (or the cursor), flipped/shifted to stay inside the viewport and capped at the viewport height (then it scrolls).
 
 ```js
-// MenuItem: { name, description?, shortcut?, shortcutContext?, danger?, disabled?, action?(event), items?: MenuItem[] } | { divider: true }
+// MenuItem: { name, description?, shortcut?, shortcutContext?, danger?, disabled?, checked?, action?(event), items?: MenuItem[] } | { divider: true }
+// checked (boolean): checkmark while true, the other rows of the panel leave room for it
 // items -> submenu (opens on hover after 300 ms or on click; with an own action the click runs that)
 openMenu(items, { anchor?, rect?, align?: 'start'|'end', x?, y? }, { trigger?, onClose?, className? })   // rect: anchor box in the viewport (e.g. inside an iframe)
 closeMenu()

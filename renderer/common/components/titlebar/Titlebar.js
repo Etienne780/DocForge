@@ -1,15 +1,17 @@
 import { initWindowControls } from '@ui/WindowControls.js';
-import { isPlatformMatch, isPlatformWeb, isPlatformMacOS, isDevelopment } from '@core/Platform.js';
+import { isPlatformMatch, isPlatformWeb, isPlatformMacOS, isDevelopment, zoomWindow } from '@core/Platform.js';
 import { openFolder, getUserDataPath } from '@core/PlatformFiles.js';
 import { Component } from '@core/Component.js';
 import { session } from '@core/SessionState.js';
 import { state } from '@core/State.js';
+import { settings } from '@core/Settings.js';
 import { eventBus } from '@core/EventBus.js';
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { getAppLogo } from '@core/AppMeta.js';
 import { closeModals } from '@core/ModalBuilder.js';
 import { revealOpenProject, getOpenProject } from '@data/ProjectManager.js';
 import { undoProjectChange, redoProjectChange, canUndo, canRedo, getUndoLabel, getRedoLabel } from '@data/ProjectHistory.js';
+import { COLOR_MODES, setColorMode } from '@data/AppThemeManager.js';
 import { openPreferences, PREFERENCE_SECTIONS } from '@common/PreferencesNav.js';
 import { setHTML } from '@common/Common.js'
 import { openMenu, closeMenu, isMenuOpenFor, toggleMenu } from '@common/MenuManager.js';
@@ -112,6 +114,13 @@ const MENU_GROUPS = {
     shortcutContext: 'global',
     action: () => { openPreferences(); },
   },
+  Zoom: {
+    label: tr('view.zoom'),
+  },
+  ColorMode: {
+    label: () => t('preferences.settings.colorMode.label'),
+    description: () => t('preferences.settings.colorMode.description'),
+  },
 };
 
 // ─── Edit Dropdown ──────────────────────────────────────────────────────────────
@@ -161,28 +170,61 @@ export const EDIT_DROP_DOWN_ITEMS = [
 ];
 
 // ─── View Dropdown ──────────────────────────────────────────────────────────────
-// Only in the doc editor. The sidebars and the console follow the state.
-const toggleItem = (key, shortcut, show, hide) => ({
-  name: () => t(state.get(key) ? hide : show),
-  platform: 'any',
-  shortcut,
+// In every view, most items only in the doc editor. Checkmarks show what is on, the parts of the app
+// follow the state / settings.
+const docEditorItem = (name, shortcut, checked, action) => ({
+  name, shortcut, checked, action,
   shortcutContext: 'docEditor',
-  action: () => { state.set(key, !state.get(key)); },
+  platform: 'any',
+  views: ['docEditor'],
+});
+const docEditorToggle = (name, shortcut, store, key) =>
+  docEditorItem(name, shortcut, () => Boolean(store.get(key)), () => { store.set(key, !store.get(key)); });
+
+const zoomItem = (shortcut, step) => ({
+  name: () => t(`hotkeys.shortcuts.${shortcut}`),
+  group: 'Zoom',
+  platform: '!web',
+  shortcut,
+  shortcutContext: 'global',
+  action: () => { zoomWindow(step); },
 });
 
 export const VIEW_DROP_DOWN_ITEMS = [
-  toggleItem('docSidebarLeftOpen', 'View:sidebarLeft', 'editor.sidebars.leftShow', 'editor.sidebars.leftHide'),
-  toggleItem('docSidebarRightOpen', 'View:sidebarRight', 'editor.sidebars.rightShow', 'editor.sidebars.rightHide'),
-  toggleItem('docConsoleOpen', 'View:console', 'console.show', 'console.hide'),
+  ...['split', 'editor', 'preview'].map(mode => docEditorItem(
+    () => t(`editor.modes.${mode}`), `View:${mode}`,
+    () => settings.get('projectEditorMode') === mode,
+    () => { settings.set('projectEditorMode', mode); },
+  )),
+  { divider: true },
+  docEditorToggle(() => t('editor.wordWrap'), 'Editor:wordWrapToggle', settings, 'docEditorWordWrapEnabled'),
+  docEditorToggle(() => t('preferences.settings.docEditorLineNumbersEnabled.label'), 'Editor:lineNumbersToggle', settings, 'docEditorLineNumbersEnabled'),
+  docEditorToggle(() => t('tags.overlay'), 'Editor:tagOverlayToggle', settings, 'docEditorTagOverlayEnabled'),
+  { divider: true },
+  docEditorToggle(tr('view.sidebarLeft'), 'View:sidebarLeft', state, 'docSidebarLeftOpen'),
+  docEditorToggle(tr('view.sidebarRight'), 'View:sidebarRight', state, 'docSidebarRightOpen'),
+  docEditorToggle(tr('view.console'), 'View:console', state, 'docConsoleOpen'),
   { divider: true },
   {
     name: tr('view.resetLayout'),
     description: tr('view.resetLayoutDescription'),
     platform: 'any',
+    views: ['docEditor'],
     shortcut: 'View:resetLayout',
     shortcutContext: 'docEditor',
     action: () => { eventBus.emit('layout:reset'); },
   },
+  { divider: true },
+  zoomItem('zoomIn', 1),
+  zoomItem('zoomOut', -1),
+  zoomItem('zoomReset', 0),
+  ...COLOR_MODES.map(mode => ({
+    name: () => t(`preferences.settings.colorMode.options.${mode}`),
+    group: 'ColorMode',
+    platform: 'any',
+    checked: () => settings.get('colorMode') === mode,
+    action: () => { setColorMode(mode); },
+  })),
 ];
 
 export const HELP_DROP_DOWN_ITEMS = [
@@ -277,9 +319,9 @@ export default class Titlebar extends Component {
 
     this.subscribe('session:change:activeView', () => {
       closeMenu();
-      this._updateForView();
+      this._updateQuickOpen();
     });
-    this._updateForView();
+    this._updateQuickOpen();
     this.subscribe('save:complete', () => this._flashAutosaveIndicator());
     this.subscribe('save:complete:recentProjects', () => this._flashAutosaveIndicator());
     this.subscribe('save:complete:openProject', () => this._flashAutosaveIndicator());
@@ -324,12 +366,9 @@ export default class Titlebar extends Component {
   /**
    * The quick open field is only shown in the doc editor (the other views have their own search or
    * work on one item). Ctrl+P and the command bar work in the other views too, centered near the top.
-   * The View menu only has items for the doc editor.
    */
-  _updateForView() {
-    const isDocEditor = session.get('activeView') === 'docEditor';
-    this.element('quick-open').classList.toggle('hidden', !isDocEditor);
-    this.element('view-menu').classList.toggle('hidden', !isDocEditor);
+  _updateQuickOpen() {
+    this.element('quick-open').classList.toggle('hidden', session.get('activeView') !== 'docEditor');
   }
 
   _setupElementEvents() {
@@ -383,7 +422,7 @@ export default class Titlebar extends Component {
       || (item.developmentOnly && !isDevelopment())
       || (item.views?.length && !item.views.includes(activeView));
 
-    // name / description / disabled can be functions (evaluated when the menu opens)
+    // name / description / disabled / checked can be functions (evaluated when the menu opens)
     const resolve = value => typeof value === 'function' ? value() : value;
     const toMenuItem = (i) => ({
       name: i.developmentOnly ? t('titlebar.devSuffix', { name: resolve(i.name) }) : resolve(i.name),
@@ -391,6 +430,7 @@ export default class Titlebar extends Component {
       shortcut: i.shortcut,
       shortcutContext: i.shortcutContext,
       disabled: Boolean(resolve(i.disabled)),
+      checked: resolve(i.checked),
       // an own action wins, the shortcut is then only shown
       action: () => {
         if (i.action) {
