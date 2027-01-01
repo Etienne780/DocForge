@@ -606,29 +606,9 @@ export default {
       de: 'Vorschau: geöffnetes Projekt'
     },
 
-    'Editor:wordWrapOn': {
-      en: 'Word wrap on',
-      de: 'Zeilenumbruch an'
-    },
-
-    'Editor:wordWrapOff': {
-      en: 'Word wrap off',
-      de: 'Zeilenumbruch aus'
-    },
-
     'Editor:wordWrapToggle': {
       en: 'Word wrap on / off',
       de: 'Zeilenumbruch an / aus'
-    },
-
-    'Editor:lineNumbersOn': {
-      en: 'Line numbers on',
-      de: 'Zeilennummern an'
-    },
-
-    'Editor:lineNumbersOff': {
-      en: 'Line numbers off',
-      de: 'Zeilennummern aus'
     },
 
     'Editor:lineNumbersToggle': {

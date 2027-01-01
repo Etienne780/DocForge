@@ -256,11 +256,7 @@ export function registerKeyboardShortcuts() {
   // a key is set in the preferences (Hotkeys), the toolbar tooltips show it then.
   const VIEW_MODES = ['split', 'editor', 'preview'];
   const editorViewShortcuts = [
-    ['Editor:wordWrapOn',     () => settings.set('docEditorWordWrapEnabled', true)],
-    ['Editor:wordWrapOff',    () => settings.set('docEditorWordWrapEnabled', false)],
     ['Editor:wordWrapToggle', () => settings.set('docEditorWordWrapEnabled', !settings.get('docEditorWordWrapEnabled'))],
-    ['Editor:lineNumbersOn',     () => settings.set('docEditorLineNumbersEnabled', true)],
-    ['Editor:lineNumbersOff',    () => settings.set('docEditorLineNumbersEnabled', false)],
     ['Editor:lineNumbersToggle', () => settings.set('docEditorLineNumbersEnabled', !settings.get('docEditorLineNumbersEnabled'))],
     ['Editor:tagOverlayToggle', () => settings.set('docEditorTagOverlayEnabled', !settings.get('docEditorTagOverlayEnabled'))],
     // split -> editor only -> preview only -> split ...

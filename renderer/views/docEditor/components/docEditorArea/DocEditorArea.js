@@ -599,7 +599,7 @@ export default class DocEditorArea extends Component {
     editorInput.addEventListener('mouseup', syncPreviewToCursor);
 
     // ── Line numbers ───────────────────────────────────────────────────────
-    // follow the setting, also changes from shortcuts (Editor:lineNumbers*) and the preferences
+    // follow the setting, also changes from shortcuts (Editor:lineNumbersToggle) and the preferences
     this._lineNumbers = new EditorLineNumbers(editorInput, this._highlighter, this.element('editor-input-container'));
     this._lineNumbers.setEnabled(settings.get('docEditorLineNumbersEnabled') !== false);
     this.subscribe('settings:change:docEditorLineNumbersEnabled', ({ value }) => this._lineNumbers.setEnabled(value !== false));
@@ -613,7 +613,7 @@ export default class DocEditorArea extends Component {
     const wordWrapBtn = this.element('word-wrap-btn');
     wordWrapBtn.innerHTML = getWordWrapIcon();
 
-    // follows the setting, also changes from shortcuts (Editor:wordWrap*) and the preferences
+    // follows the setting, also changes from shortcuts (Editor:wordWrapToggle) and the preferences
     const applyWordWrap = enabled => {
       wordWrapBtn.classList.toggle('editor-mode-button--active', enabled);
       editorInput.classList.toggle('editor-input-nowrap', !enabled);

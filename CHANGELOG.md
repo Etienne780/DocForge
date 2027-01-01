@@ -21,6 +21,7 @@
 - Bold text inside of italic text now has the same color as the italic text around it
 - The keys for showing suggestions in the doc editor and for reloading the app can now be changed in the keyboard shortcuts
 - Shortened the tooltip of the diagram button in the doc editor toolbar
+- Removed the keyboard shortcuts `Word wrap on`, `Word wrap off`, `Line numbers on` and `Line numbers off` of the doc editor, use `Word wrap on / off` and `Line numbers on / off` instead
 - The toolbar of the doc editor now stays at two rows in small windows, buttons without space are in a `⋯` menu
 
 ### Fixes

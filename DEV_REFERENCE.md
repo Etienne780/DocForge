@@ -126,7 +126,7 @@ readShortcutsData(raw) / wrapShortcuts(overrides)              // shortcuts enve
 | `projectEditorMode` | `string` | `'split'` | `'split'` \| `'editor'` \| `'preview'` |
 | `hideWebProjectLimitWarn` | `bool` | `false` | Web only: hides the warning (`confirmProjectLimit()`) when a new project would exceed `MAX_NUMBER_OF_RECENT_PROJECTS` |
 | `docEditorWordWrapEnabled` | `bool` | `false` | Word wrap in the doc editor textarea |
-| `docEditorLineNumbersEnabled` | `bool` | `true` | Line numbers left of the doc editor textarea (`EditorLineNumbers`), also `Editor:lineNumbersOn` / `Off` / `Toggle` (no key) |
+| `docEditorLineNumbersEnabled` | `bool` | `true` | Line numbers left of the doc editor textarea (`EditorLineNumbers`), also `Editor:lineNumbersToggle` (no key) |
 | `docEditorTagOverlayEnabled` | `bool` | `false` | Tag overlay of the doc editor (§5 Tags), also `Editor:tagOverlayToggle` (no key) |
 | `appThemeId` | `string` | `'docforge'` | Selected app theme (`@data/AppThemeManager.js`), the variant follows `isDarkMode`; an unknown id falls back to `docforge` on start |
 | `colorPickerMode` | `string` | `'sv-square'` | View of every color picker: `'sv-square'` \| `'hsl-wheel'` \| `'hsl-sliders'` \| `'rgb-sliders'` (`@common/ColorPicker.js`) |
@@ -1250,7 +1250,7 @@ shortcutManager.formatCombo(combo)                    // 'Ctrl + Shift + K'
 
 **Shortcuts without a default key:** `register('', action, opts)` registers a shortcut that does nothing until the user sets a
 key. Examples:
-- Doc editor: `Editor:wordWrapOn` / `Off` / `Toggle` and `View:cycle` / `split` / `editor` / `preview`.
+- Doc editor: `Editor:wordWrapToggle` / `lineNumbersToggle` / `tagOverlayToggle` and `View:cycle` / `split` / `editor` / `preview`.
 - Doc editor, appearance manager and the theme / language editors, only with an open project:
   `Navigate:editorAppearanceToggle` / `docEditor` / `appearance` / `appearanceThemes` / `appearanceLanguages`. The buttons of the
   navbar show their key in the tooltip.
