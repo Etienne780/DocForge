@@ -13,7 +13,7 @@ const MARK_REGEX = /[\uE000-\uF8FF]/;
 const TAG_OR_MARK_REGEX = /<[^>]*>|[\uE000-\uF8FF]/g;
 
 // the mark goes behind the start of a heading, list item, quote or table row
-const LINE_PREFIX_REGEX = /^(?:(?:> ?)*> )?(?:#{1,4} |(?:[-*+]|\d+[.)]) (?:\[[ xX]\] )?|\|[ \t]*)?/;
+const LINE_PREFIX_REGEX = /^(?:(?:> ?)*> )?(?:#{1,6} |(?:[-*+]|\d+[.)]) (?:\[[ xX]\] )?|\|[ \t]*)?/;
 // lines that a mark would break: fences, sections, properties, comments, [toc], footnotes, embeds, callout types, rules, table separators
 const UNSAFE_LINE_REGEX = /^(?:$|```|~~~|:::|\{|<!--|\[toc\]|\[\^[^\]]+\]:|!\[|\[!\w+\]|[|\s:-]+$)/i;
 

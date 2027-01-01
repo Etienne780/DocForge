@@ -33,7 +33,7 @@ export function lineStateKey(state) {
 }
 
 const FENCE_REGEX = /^([ \t]*)(`{3,})([\w#+.-]+(?::[\w#+.-]+)?)?(.*)$/;
-const HEADING_REGEX = /^(#{1,4})( .*)$/;
+const HEADING_REGEX = /^(#{1,6})( .*)$/;
 const HR_REGEX = /^---[ \t]*$/;
 const TOC_REGEX = /^[ \t]*\[toc\][ \t]*$/i;
 const SECTION_REGEX = /^([ \t]*:::)(?!:)(.*)$/;

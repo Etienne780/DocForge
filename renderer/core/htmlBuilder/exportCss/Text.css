@@ -33,6 +33,20 @@ h4 {
   margin: var(--sp-l) 0 var(--sp-xs);
 }
 
+h5 {
+  font-family: var(--font-mono);
+  font-size: var(--h5);
+  color: var(--heading-color);
+  margin: var(--sp-l) 0 var(--sp-xs);
+}
+
+h6 {
+  font-family: var(--font-mono);
+  font-size: var(--h6);
+  color: var(--heading-color);
+  margin: var(--sp-l) 0 var(--sp-xs);
+}
+
 /* -- Body text ------------------------------------------------------------- */
 p {
   font-family: var(--font-body);

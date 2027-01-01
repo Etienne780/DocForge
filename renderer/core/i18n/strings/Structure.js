@@ -222,6 +222,16 @@ export default {
       },
 
       '4': {
+        en: 'Up to #### (h4)',
+        de: 'Bis #### (h4)'
+      },
+
+      '5': {
+        en: 'Up to ##### (h5)',
+        de: 'Bis ##### (h5)'
+      },
+
+      '6': {
         en: 'All headings',
         de: 'Alle Überschriften'
       },

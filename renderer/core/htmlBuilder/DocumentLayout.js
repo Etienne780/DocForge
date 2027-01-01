@@ -291,8 +291,8 @@ async function buildSectionHtml(section, theme, project, codeBlockCache) {
 }
 
 /**
- * Shifts ATX headings (# ...) outside of code fences down by `by` levels.
- * h1-h3 are capped at MAX_SECTION_HEADING_LEVEL, deeper headings stay as they are.
+ * Shifts ATX headings (# ...) outside of code fences down by `by` levels,
+ * at most to MAX_SECTION_HEADING_LEVEL.
  */
 export function shiftMarkdownHeadings(markdown, by) {
   if (!by)
@@ -312,10 +312,7 @@ export function shiftMarkdownHeadings(markdown, by) {
     if (fence)
       return line;
 
-    return line.replace(/^(#{1,6})(?=\s)/, (hashes) => {
-      if (hashes.length >= MAX_SECTION_HEADING_LEVEL)
-        return hashes;
-      return '#'.repeat(Math.min(hashes.length + by, MAX_SECTION_HEADING_LEVEL));
-    });
+    return line.replace(/^(#{1,6})(?=\s)/, hashes =>
+      '#'.repeat(Math.min(hashes.length + by, MAX_SECTION_HEADING_LEVEL)));
   }).join('\n');
 }

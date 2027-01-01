@@ -78,7 +78,7 @@ export const NODE_MERGE_MODE_INFO = Object.freeze({
 });
 
 /** Highest heading level a section heading is shifted to. */
-export const MAX_SECTION_HEADING_LEVEL = 4;
+export const MAX_SECTION_HEADING_LEVEL = 6;
 
 export function normalizeNodeType(value) {
   return Object.values(NODE_TYPE).includes(value) ? value : DEFAULT_NODE_TYPE;

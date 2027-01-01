@@ -703,6 +703,16 @@ export default {
       de: 'H4'
     },
 
+    h5: {
+      en: 'H5',
+      de: 'H5'
+    },
+
+    h6: {
+      en: 'H6',
+      de: 'H6'
+    },
+
     fontSizes: {
       en: 'Font sizes',
       de: 'Schriftgrößen'

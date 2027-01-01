@@ -315,7 +315,7 @@ export class NodeSettingsModal {
       const level = Math.min(1 + section.depth, MAX_SECTION_HEADING_LEVEL);
       const note = section.showContent ? '' : ` <span class="node-type-preview_tag">${tx('headingOnly')}</span>`;
       return `
-        <li class="node-type-preview_section node-type-preview_section--depth-${Math.min(section.depth, 4)}">
+        <li class="node-type-preview_section node-type-preview_section--depth-${Math.min(section.depth, 5)}">
           <span class="node-type-preview_tag">H${level}</span> ${escapeHTML(section.node.name)}${note}
         </li>`;
     }).join('');

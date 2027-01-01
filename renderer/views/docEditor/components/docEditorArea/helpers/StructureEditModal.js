@@ -105,11 +105,11 @@ export function openStructureEditModal({ type, properties, lang = '', title = ''
 
 // ─── Table of contents ([toc]) ───────────────────────────────────────────────
 
-const TOC_DEPTHS = ['1', '2', '3', '4'].map(value => ({ value, get label() { return t(`structure.toc.depths.${value}`); } }));
+const TOC_DEPTHS = ['1', '2', '3', '4', '5', '6'].map(value => ({ value, get label() { return t(`structure.toc.depths.${value}`); } }));
 
 function _tocHTML({ props }, overlayId) {
   const style = TOC_STYLES.includes(props.style) ? props.style : TOC_STYLES[0];
-  const depth = TOC_DEPTHS.some(d => d.value === props.depth) ? props.depth : '4';
+  const depth = TOC_DEPTHS.some(d => d.value === props.depth) ? props.depth : '6';
   const title = typeof props.title === 'string' ? props.title : '';
 
   return settingGroupHTML('', settingRowHTML({
@@ -145,7 +145,7 @@ function _readToc(modal, { props, targets }) {
 
   const depth = modal.querySelector('[data-field="depth"]').value;
   delete next.depth;
-  if (depth !== '4')
+  if (depth !== '6')
     next.depth = depth;
 
   _setSwitch(next, 'numbered', _isChecked(modal, 'numbered'));

@@ -142,6 +142,16 @@
   font-size: 10px;
 }
 
+.toc-link[data-level="5"] {
+  padding-left: 46px;
+  font-size: 10px;
+}
+
+.toc-link[data-level="6"] {
+  padding-left: 56px;
+  font-size: 10px;
+}
+
 .toc-width-px {
   width: var(--toc-width-px, 200px);
 }

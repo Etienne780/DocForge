@@ -273,6 +273,7 @@
 .node-type-preview_section--depth-2 { padding-left: calc(var(--spacing-s) * 2); }
 .node-type-preview_section--depth-3 { padding-left: calc(var(--spacing-s) * 3); }
 .node-type-preview_section--depth-4 { padding-left: calc(var(--spacing-s) * 4); }
+.node-type-preview_section--depth-5 { padding-left: calc(var(--spacing-s) * 5); }
 
 .node-type-preview_tag {
   font-family: var(--font-family-mono);

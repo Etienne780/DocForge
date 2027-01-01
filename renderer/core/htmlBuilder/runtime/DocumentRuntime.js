@@ -81,7 +81,7 @@ var tocLinks = document.getElementById('tocLinks');
 function buildToc() {
   if (!tocLinks) 
     return;
-  var headings = dynamicContent.querySelectorAll('h1,h2,h3,h4');
+  var headings = dynamicContent.querySelectorAll('h1,h2,h3,h4,h5,h6');
   tocLinks.innerHTML = '';
   headings.forEach(h => {
     if (!h.id) h.id = 'h-' + Math.random().toString(36).slice(2, 7);

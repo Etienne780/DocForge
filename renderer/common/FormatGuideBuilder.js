@@ -250,7 +250,7 @@ ${APP_NAME} uses its own Markdown parser. Only the following syntax is supported
 
 | Syntax | Notes |
 |---|---|
-| \`# Heading\` … \`#### Heading\` | h1 to h4 only. |
+| \`# Heading\` … \`###### Heading\` | h1 to h6. |
 | \`**bold**\`, \`*italic*\`, \`_italic_\`, \`***both***\` | |
 | \`~~strikethrough~~\` | Two tildes on each side, no spaces directly inside them. |
 | \`==marked==\` | Text with a colored background, same rules. Write comparisons like \`a==b\` as inline code. |

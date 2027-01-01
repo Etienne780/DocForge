@@ -48,7 +48,7 @@ export function scanEntry(node) {
   const text = visible.trim();
   if (!text)
     scan.empty = 'blank';
-  else if (/^#{1,4} [^\n]*$/.test(text))
+  else if (/^#{1,6} [^\n]*$/.test(text))
     scan.empty = 'heading';
 
   visible.replace(FENCED_CODE_REGEX, _blank).split('\n').forEach((source, i) => {

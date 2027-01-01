@@ -199,6 +199,8 @@ export function buildThemeCSS(theme) {
     buildCSSVar('--h2', { key: 'heading-h2', suffix: 'px' }),
     buildCSSVar('--h3', { key: 'heading-h3', suffix: 'px' }),
     buildCSSVar('--h4', { key: 'heading-h4', suffix: 'px' }),
+    buildCSSVar('--h5', { key: 'heading-h5', suffix: 'px' }),
+    buildCSSVar('--h6', { key: 'heading-h6', suffix: 'px' }),
 
     buildCSSVar('--max-width', { key: 'content-max-width', suffix: 'px' }),
     buildCSSVar('--padding', { key: 'padding-content', suffix: 'px' }),

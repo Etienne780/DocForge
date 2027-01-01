@@ -575,7 +575,7 @@ A node's `type` only changes how it ends up in the exported document, never the 
 `separate` only the direct children - their children move one level up and stay own entries in the nav.
 Inside a merged page a section's own type is ignored, except that a folder's content stays hidden
 (only its name is shown as a heading). Section headings are shifted down by their depth
-(`# ` -> `## ` ...), capped at h4 (`MAX_SECTION_HEADING_LEVEL`).
+(`# ` -> `## ` ...), capped at h6 (`MAX_SECTION_HEADING_LEVEL`).
 
 ```js
 NODE_TYPE / NODE_MERGE_MODE / NODE_TYPE_INFO / NODE_MERGE_MODE_INFO   // enums + UI labels
@@ -2153,7 +2153,7 @@ Entry types: `color`, `number` (`min`/`max`), `select` (`options`), `toggle`.
 | `header` / `sidebar` / `toc` | `<area>-background`, `<area>-text` (`--<area>-bg`, `--<area>-text`, inactive by default). Active: `buildAreaColorCSS()` overrides `--bg`, `--bg1`, `--bg2`, `--brd` / `--text`, `--text2`, `--muted`, `--heading-color` inside `.doc-header` / `.nav-container` / `.toc` (shades mixed from the area colors) |
 | `heading` | `heading` |
 | *spacing* | `gap-paragraph`, `gap-heading`, `code-block-gap`, `list-item-gap`, `table-cell-padding`, `blockquote-border-width`, `blockquote-radius`, `padding-content`, `scrollbar-size`, `code-radius` |
-| *typography* | `font-size`, `font-size-code`, `heading-h1`–`heading-h4`, `line-height`, `code-line-height`, `typography-heading`, `typography-body` (`system`\|`serif`\|`mono`) |
+| *typography* | `font-size`, `font-size-code`, `heading-h1`–`heading-h6`, `line-height`, `code-line-height`, `typography-heading`, `typography-body` (`system`\|`serif`\|`mono`) |
 | *header* | `header-show` (`top`\|`sidebar`\|`never`), `header-style` (`solid`\|`blur`\|`transparent`), `header-height` |
 | *layout* | `toc-show` (`always`\|`desktop`\|`never`), `toc-position` (`left`\|`right`), `content-max-width`, `content-show-nav` (`always`\|`never`) |
 | *sidebar / toc width* | `sidebar-width-type`, `sidebar-width-px`, `sidebar-width-per`, `sidebar-min-width`, `toc-width-type`, `toc-width-px`, `toc-width-per`, `toc-min-width` (type: `pixels`\|`fit-content`\|`percent`) |
@@ -2707,7 +2707,7 @@ findUnclosedLines(lines, getStartState, getEndState) -> Set<lineIndex>   // open
 In `DocEditorArea` every change goes through `_renderPreview()`, which calls `update()`.
 
 Tokens are `<span class="ehl-<token>">`, the token names are the ids of `EDITOR_COLOR_TOKENS`. The syntax
-follows `MarkdownParser.js` (headings h1-h4, `**`/`*`/`_`, inline code with `{props}`, fences, `[text](url)`,
+follows `MarkdownParser.js` (headings h1-h6, `**`/`*`/`_`, inline code with `{props}`, fences, `[text](url)`,
 `[[slug|Text]]`, `{#anchor}`, property blocks, comments, lists, quotes, `---`, table pipes).
 Code block content gets one color, it is not highlighted per language.
 
@@ -2858,7 +2858,7 @@ Elements with properties can be edited in a dialog instead of writing the proper
 
 | Element | Fields |
 |---|---|
-| `[toc]` | title, look (`style`), headings (`depth` 1-3), `numbered`. The default look `card` and all headings are left out |
+| `[toc]` | title, look (`style`), headings (`depth` 1-5), `numbered`. The default look `card` and all headings are left out |
 | Tree block (type `'tree'`) | `collapsible`, `collapsed` (`1`-`3`, all open is left out) |
 | Bullet list (type `'list'`, consecutive `-` / `*` lines) | bullet style for level 1-3, written as `bullet=a,b,c` up to the last chosen level. Levels in between get the default, or the style of level 1. Nothing chosen is left out |
 | Code block | language (with suggestions), `copy`, `numbers`, language tag (language name / own `label` / `label=none`), indent guides (off / `indent=N` / `indent=tab`) |
@@ -3285,13 +3285,13 @@ A `[toc]` line (case-insensitive) with an optional property block above it lists
 
 | Property | Meaning |
 |---|---|
-| `depth=1-4` | lowest level, default 4 |
+| `depth=1-6` | lowest level, default 6 (all) |
 | `title="..."` | `.doc-toc__title` |
 | `numbered` | numbers like `1.1` (`.doc-toc__num`) |
 | `style=card\|tree\|outline\|leader` | look (`TOC_STYLES`), default `card`. `outline` always shows numbers, `leader` adds `.doc-toc__leader` and `.doc-toc__arrow` |
 
 1. `extractTocs` replaces the line by a placeholder `\x04TOC<i>\x04` (`ctx.tocs`).
-2. After the inline transforms, `buildTocs` gives every `h1`-`h4` an `id="h-<nodeId>-<slug>"`. It is unique per entry, repeats get `-2`,
+2. After the inline transforms, `buildTocs` gives every `h1`-`h6` an `id="h-<nodeId>-<slug>"`. It is unique per entry, repeats get `-2`,
    `-3`, …
 3. It replaces the placeholder with `<div class="doc-toc">` (one line). The headings are nested relative to the highest level.
 
@@ -4053,7 +4053,7 @@ buildThemeCSS(theme) / buildBaseCSS() / buildLanguageCssForProject(project, them
 getCachedThemeStyleUrl(theme) / revokeThemeCache(id)
 revokeScriptCache(id)   // drops the cached doc script (node list + search index) for createTabId(tabs)
 getPopulatedTabs(project)   // tabs with at least one node (what buildDocument renders)
-shiftMarkdownHeadings(markdown, by)   // shifts ATX headings outside code fences, capped at h4
+shiftMarkdownHeadings(markdown, by)   // shifts ATX headings outside code fences, capped at h6
 buildScript(tabs, { fresh?, project? })  // buildDocument always passes fresh: true (script holds pages/aliases/search index)
 // The export follows resolveExportTree() (see §5 Node Types): templates per page, nav from `nav`, search per section.
 // plus the building blocks: buildHead, buildHeader, buildSidebar, buildTabNav, buildToc, buildSearchBar, buildScript, assembleDocument

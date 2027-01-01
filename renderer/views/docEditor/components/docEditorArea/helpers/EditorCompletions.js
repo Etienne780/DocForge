@@ -598,7 +598,7 @@ function _anchorItems(lines, lineIndex, head, project, nodeId, close) {
     items.push({ label: name, detail, insert: `${name}${close}` });
   };
 
-  const heading = head.match(/^#{1,4} (.+)$/);
+  const heading = head.match(/^#{1,6} (.+)$/);
   if (heading)
     add(slugifyLinkName(heading[1].replace(/\{#[^}]*\}/g, '')), t('editorTools.completions.snippets.anchorHeading'));
 

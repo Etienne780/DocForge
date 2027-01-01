@@ -87,7 +87,9 @@ A second paragraph with an [external link](https://example.com) and a long line 
 
 #### Heading 4
 
-##### Heading 5 (not supported, stays text)
+##### Heading 5
+
+###### Heading 6
 
 > A single blockquote line.
 
@@ -1564,9 +1566,11 @@ Heading shifted by one level.
 
 Heading shifted by two levels.
 
-## Sub heading (capped at h4)
+## Sub heading (becomes h4)
 
-### Deeper sub heading (capped at h4)
+### Deeper sub heading (becomes h5)
+
+##### Deepest sub heading (capped at h6)
 `),
     ]),
     createNode('Folder Section', 'THIS CONTENT MUST BE HIDDEN (folder inside merged page).\n', [

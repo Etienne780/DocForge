@@ -3,7 +3,7 @@ import { FOOTNOTE_REF_HTML_REGEX } from './Footnotes.js';
 
 /** Properties of [toc], read below (see CODE_BLOCK_PROPERTIES). @type {import('./PropertyDefs.js').PropertyDef[]} */
 export const TOC_PROPERTIES = Object.freeze([
-  { name: 'depth', values: ['1', '2', '3', '4'] },
+  { name: 'depth', values: ['1', '2', '3', '4', '5', '6'] },
   { name: 'title', hasValue: true },
   { name: 'style', values: () => TOC_STYLES },
   { name: 'numbered' },
@@ -14,7 +14,7 @@ export const TOC_PROPERTIES = Object.freeze([
 const TOC_LINE_REGEX = /^(?:\x03P(\d+)\x03\n)?[ \t]*\[toc\][ \t]*$/gim;
 const TOC_PLACEHOLDER_REGEX = /^\x04TOC(\d+)\x04$/gm;
 export const TOC_STYLES = ['card', 'tree', 'outline', 'leader'];
-const HEADING_TAG_REGEX = /<(h[1-4])>([\s\S]*?)<\/\1>/g;
+const HEADING_TAG_REGEX = /<(h[1-6])>([\s\S]*?)<\/\1>/g;
 
 /**
  * Replaces a `[toc]` line (with its property block) by a placeholder line,
@@ -59,7 +59,7 @@ export function buildTocs(ctx) {
   ctx.html = ctx.html.replace(TOC_PLACEHOLDER_REGEX, (_, index) => {
     const props = ctx.tocs[Number(index)]?.props ?? {};
     const position = source.indexOf(`\x04TOC${index}\x04`);
-    const depth = clamp(parseInt(props.depth, 10) || 4, 1, 4);
+    const depth = clamp(parseInt(props.depth, 10) || 6, 1, 6);
     const items = headings.filter(h => h.offset > position && h.level <= depth);
     return buildTocHTML(items, {
       title: typeof props.title === 'string' ? props.title : null,

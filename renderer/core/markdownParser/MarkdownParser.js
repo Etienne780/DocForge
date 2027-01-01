@@ -187,16 +187,13 @@ function parseHorizontalRules(ctx) {
 }
 
 /**
- * Parses markdown headings (h1-h4).
+ * Parses markdown headings (h1-h6).
  * @param {ParseContext} ctx
  * @returns {ParseContext}
  */
 function parseHeadings(ctx) {
   ctx.html = ctx.html
-    .replace(/^#### (.+)$/gm, '<h4>$1</h4>')
-    .replace(/^### (.+)$/gm,  '<h3>$1</h3>')
-    .replace(/^## (.+)$/gm,   '<h2>$1</h2>')
-    .replace(/^# (.+)$/gm,    '<h1>$1</h1>');
+    .replace(/^(#{1,6}) (.+)$/gm, (_, { length }, text) => `<h${length}>${text}</h${length}>`);
   return ctx;
 }
 
@@ -294,7 +291,7 @@ function applyThemeToHeadings(ctx) {
   const headingStyle = ctx.theme?.settings?.entries?.find(e => e.name === 'typography-heading')?.value;
   if (headingStyle && headingStyle !== 'system') {
     const cls = headingStyle === 'serif' ? 'heading-serif' : 'heading-mono';
-    ctx.html = ctx.html.replace(/<(h[1-4])(?=[\s>])/g, (_, tag) => `<${tag} class="${cls}"`);
+    ctx.html = ctx.html.replace(/<(h[1-6])(?=[\s>])/g, (_, tag) => `<${tag} class="${cls}"`);
   }
   return ctx;
 }

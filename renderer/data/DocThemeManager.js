@@ -191,6 +191,8 @@ export function _buildThemeSchema() {
     e('heading-h2', 'number', 24, { min: 0, max: 64 }),
     e('heading-h3', 'number', 18, { min: 0, max: 48 }),
     e('heading-h4', 'number', 14, { min: 0, max: 32 }),
+    e('heading-h5', 'number', 13, { min: 0, max: 32 }),
+    e('heading-h6', 'number', 12, { min: 0, max: 32 }),
 
     e('line-height',       'number', 1.75, { min: 0.0, max: 3.0 }),
     e('code-line-height',  'number', 1.65, { min: 0.0, max: 2.5 }),
