@@ -1,7 +1,7 @@
 import { t } from '@core/i18n/I18n.js';
 import { escapeHTML } from '@common/StringUtils.js';
 import { parseTagExpression, normalizeTagName } from '@core/tags/TagExpression.js';
-import { parsePropertyBlock } from '@core/markdownParser/MarkdownParser.js';
+import { parsePropertyBlock, CALLOUT_LINE_REGEX } from '@core/markdownParser/MarkdownParser.js';
 import { getDiagramTypeId, getDiagramSyntax, tokenizeDiagramLine } from '@core/markdownParser/diagrams/Diagrams.js';
 
 /**
@@ -21,14 +21,15 @@ import { getDiagramTypeId, getDiagramSyntax, tokenizeDiagramLine } from '@core/m
  * @property {string|null} diagram - type id while the open code fence is a diagram block with its own syntax
  * @property {boolean} comment   - inside <!-- -->
  * @property {boolean} props     - inside a multi-line property block { ... }
+ * @property {number} quote      - levels of the quote the line before is in (a callout type only counts in the first line)
  */
 
 /** @type {LineState} */
-export const INITIAL_LINE_STATE = Object.freeze({ fence: null, diagram: null, comment: false, props: false });
+export const INITIAL_LINE_STATE = Object.freeze({ fence: null, diagram: null, comment: false, props: false, quote: 0 });
 
 /** @returns {string} compares two line states */
 export function lineStateKey(state) {
-  return `${state.fence ?? ''}|${state.diagram ?? ''}|${state.comment ? 1 : 0}|${state.props ? 1 : 0}`;
+  return `${state.fence ?? ''}|${state.diagram ?? ''}|${state.comment ? 1 : 0}|${state.props ? 1 : 0}|${state.quote}`;
 }
 
 const FENCE_REGEX = /^([ \t]*)(`{3,})([\w#+.-]+(?::[\w#+.-]+)?)?(.*)$/;
@@ -227,6 +228,9 @@ function _line(line, ctx) {
 }
 
 function _block(line, ctx) {
+  const quoteBefore = ctx.state.quote;
+  ctx.state.quote = 0;
+
   const fence = line.match(FENCE_REGEX);
   if (fence) {
     const [, indent, ticks, lang = '', after] = fence;
@@ -273,8 +277,14 @@ function _block(line, ctx) {
     return _span('ref', footnote[1]) + _inline(footnote[2], ctx);
 
   const quote = line.match(QUOTE_REGEX);
-  if (quote)
-    return `<span class="ehl-quote">${_span('markup', quote[1])}${quote[2] === undefined ? '' : ` ${_quoteContent(quote[2], ctx)}`}</span>`;
+  if (quote) {
+    const levels = quote[1].match(/>/g).length;
+    const isFirst = levels > quoteBefore;
+    const content = quote[2] === undefined ? '' : ` ${_quoteContent(quote[2], isFirst, ctx)}`;
+    // blank lines at the start don't count
+    ctx.state.quote = isFirst && !quote[2]?.trim() ? quoteBefore : levels;
+    return `<span class="ehl-quote">${_span('markup', quote[1])}${content}</span>`;
+  }
 
   const list = line.match(LIST_REGEX);
   if (list) {
@@ -290,7 +300,13 @@ function _block(line, ctx) {
 }
 
 /** Blocks that work inside of a quote, the others (properties, [toc], sections, footnotes) are text there. */
-function _quoteContent(text, ctx) {
+function _quoteContent(text, isFirst, ctx) {
+  const callout = isFirst ? text.match(CALLOUT_LINE_REGEX) : null;
+  if (callout) {
+    const type = text.slice(0, callout[1].length + 3);
+    return _span('property', type) + `<span class="ehl-heading">${_inline(text.slice(type.length), ctx)}</span>`;
+  }
+
   const isBlock = [FENCE_REGEX, HEADING_REGEX, HR_REGEX, LIST_REGEX, TABLE_REGEX].some(regex => regex.test(text));
   return isBlock ? _block(text, ctx) : _inline(text, ctx);
 }

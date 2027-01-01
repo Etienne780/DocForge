@@ -130,6 +130,13 @@ export function _buildThemeSchema() {
     e('section-border',     'color', '#252538', { group: 'section', active: false }),
     e('section-icon',       'color', '#22d4a8', { group: 'section', active: false }),
 
+    // callouts (> [!NOTE]): bar, icon and title, the background is a tint of it
+    e('callout-note',      'color', '#4f8fd8', { group: 'callout' }),
+    e('callout-tip',       'color', '#3fa45b', { group: 'callout' }),
+    e('callout-important', 'color', '#9a72d0', { group: 'callout' }),
+    e('callout-warning',   'color', '#c98a1b', { group: 'callout' }),
+    e('callout-caution',   'color', '#d65a6a', { group: 'callout' }),
+
     // diagrams (```diagram:<type>). Inactive: text = text, lines = secondary text,
     // boxes = surface + border, notes = accent tint, no background
     e('diagram-text',       'color', '#e0dbd0', { group: 'diagram', active: false }),

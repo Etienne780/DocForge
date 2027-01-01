@@ -495,6 +495,23 @@ Regular body text follows the blockquote, showing the vertical spacing (\`theme.
 | \`blockquoteTextColor\`   | Text color inside the quote          |
 | \`blockquotePadding\`     | Inner spacing                        |
 | \`blockquoteMargin\`      | Outer vertical spacing               |
+
+## Callouts
+
+> [!NOTE]
+> The color is \`callout-note\`.
+
+> [!TIP]
+> The color is \`callout-tip\`.
+
+> [!IMPORTANT]
+> The color is \`callout-important\`.
+
+> [!WARNING]
+> The color is \`callout-warning\`.
+
+> [!CAUTION]
+> The color is \`callout-caution\`.
 `);
 
   typographyTab.nodes = [headingsNode, bodyTextNode, blockquoteNode];

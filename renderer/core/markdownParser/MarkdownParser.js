@@ -6,6 +6,7 @@ import { extractEscapes, restoreEscapes } from './Escapes.js';
 import { extractFencedCode, extractInlineCode, restoreCodeBlocksAsync } from './CodeBlocks.js';
 import { parseTables } from './Tables.js';
 import { BLOCKQUOTE_CLOSE_HTML, parseBlockquotes } from './Blockquotes.js';
+import { CALLOUT_CLOSE_HTML } from './Callouts.js';
 import { parseUnorderedLists, parseOrderedLists } from './Lists.js';
 import { SECTION_CLOSE_HTML, extractSections, buildSections } from './Sections.js';
 import { extractTocs, buildTocs } from './Toc.js';
@@ -24,6 +25,7 @@ export {
 export { parsePropertyBlock, removeMarkdownMeta } from './Properties.js';
 export { TABLE_HOVER_TYPES, TABLE_STRIPE_TYPES, TABLE_ALIGNS, MAX_TABLE_LINE_WIDTH } from './Tables.js';
 export { TOC_STYLES } from './Toc.js';
+export { CALLOUT_TYPES, CALLOUT_LINE_REGEX } from './Callouts.js';
 export { LIST_BULLETS } from './Lists.js';
 export { ESCAPE_REGEX } from './ParserUtils.js';
 export { buildEmbedCss, findEmbedLanguages, resolveEmbedTarget, findEmbedsInLine } from './Embeds.js';
@@ -194,6 +196,9 @@ function parseHeadings(ctx) {
   return ctx;
 }
 
+// closing tags of containers, each one is its own segment
+const CLOSE_TAGS = new Set([SECTION_CLOSE_HTML, BLOCKQUOTE_CLOSE_HTML, CALLOUT_CLOSE_HTML]);
+
 const EMPTY_LINE_HTML = '<div class="md-empty-line"></div>';
 
 // blocks that share a segment with text (no blank line between), split out by parseParagraphs
@@ -219,7 +224,7 @@ function parseParagraphs(ctx) {
     if (embedLine)
       return embedLine;
 
-    const isBlock = /^<(h[1-6]|ul|ol|blockquote|pre|div|table|hr|p|details)/.test(segment) || segment === SECTION_CLOSE_HTML || segment === BLOCKQUOTE_CLOSE_HTML;
+    const isBlock = /^<(h[1-6]|ul|ol|blockquote|pre|div|table|hr|p|details)/.test(segment) || CLOSE_TAGS.has(segment);
     const isCodeRef = /^\x00CODEBLOCK_\d+\x00$/.test(segment);
 
     if (isBlock || isCodeRef)

@@ -105,6 +105,32 @@ A second paragraph with an [external link](https://example.com) and a long line 
 
 >= 5 stays text
 
+> [!NOTE]
+> Text of a note callout with **bold** and \`code\`.
+
+> [!TIP]
+> Text of a tip callout with **bold** and \`code\`.
+
+> [!IMPORTANT]
+> Text of a important callout with **bold** and \`code\`.
+
+> [!WARNING]
+> Text of a warning callout with **bold** and \`code\`.
+
+> [!CAUTION]
+> Text of a caution callout with **bold** and \`code\`.
+
+> [!tip] Own *title*
+>
+> - item
+> - item
+>
+> > [!WARNING]
+> > Callout inside of a callout
+
+> [!UNKNOWN]
+> Unknown type, stays a quote
+
 ---
 
 ## Comments

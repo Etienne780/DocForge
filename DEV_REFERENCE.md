@@ -2116,6 +2116,7 @@ Entry types: `color`, `number` (`min`/`max`), `select` (`options`), `toggle`.
 | `list` | `checkbox` (`--checkbox`, inactive by default: falls back to `--accent`), `bullet` (`--bullet`, `li::marker` of both list types, inactive: falls back to `--text`) |
 | `footnote` | `footnote` (`--footnote`, reference numbers and list markers, inactive: falls back to `--link`) |
 | `section` | `section-background` (`--section-bg`, title bar, inactive: accent tint in the CSS), `section-title` (`--section-title`, inactive: `--heading-color`), `section-border` (`--section-brd`, inactive: `--brd`), `section-icon` (`--section-icon`, chevron, inactive: `--accent`); all inactive by default |
+| `callout` | `callout-note`, `callout-tip`, `callout-important`, `callout-warning`, `callout-caution` (`--callout-<type>`, active) |
 | `diagram` | `diagram-text` (`--dg-text`, inactive: `--text`), `diagram-line` (`--dg-line`, inactive: `--text2`), `diagram-box` / `diagram-box-border` (`--dg-box` / `--dg-box-brd`, inactive: `--bg1` / `--brd`), `diagram-note` (`--dg-note`, inactive: accent tint in the CSS), `diagram-background` (`--dg-bg`, inactive: transparent); palette `diagram-color-1`…`8` (`--dg-c1`…`--dg-c8`, active) |
 | `header` / `sidebar` / `toc` | `<area>-background`, `<area>-text` (`--<area>-bg`, `--<area>-text`, inactive by default). Active: `buildAreaColorCSS()` overrides `--bg`, `--bg1`, `--bg2`, `--brd` / `--text`, `--text2`, `--muted`, `--heading-color` inside `.doc-header` / `.nav-container` / `.toc` (shades mixed from the area colors) |
 | `heading` | `heading` |
@@ -2915,7 +2916,7 @@ const autocomplete = new EditorAutocomplete(textarea, highlighter, { getProject,
 autocomplete.open(manual?) / close() / isOpen() / destroy()
 // Lines of a ```diagram:<type> block (state.diagram = type id) get the tokens of the type's syntax (DiagramSyntax.js, §14),
 // mapped to the editor colors by DIAGRAM_TOKENS; other code blocks are one ehl-code-block.
-highlighter.getLineStartState(lineIndex)   // { fence, diagram, comment, props } at the start of a line
+highlighter.getLineStartState(lineIndex)   // { fence, diagram, comment, props, quote } at the start of a line
 highlighter.getCaretRect(position)         // { left, top, bottom } on screen, measured in the highlighted line
 ```
 
@@ -3025,7 +3026,7 @@ live next to it in `core/markdownParser/`, one module per element:
 | `diagrams/` | `diagram:<type>` blocks (`Diagrams.js`, `DiagramCore.js`, one file per type) |
 | `Properties.js` | property blocks and comments (`comments`, `properties`, `unused-properties`, `removeMarkdownMeta()`) |
 | `Escapes.js` | backslash escapes (`escapes`, `restore-escapes`) |
-| `Blockquotes.js` / `Tables.js` / `Lists.js` / `Sections.js` / `Toc.js` / `Footnotes.js` | the transforms of that element |
+| `Blockquotes.js` / `Callouts.js` / `Tables.js` / `Lists.js` / `Sections.js` / `Toc.js` / `Footnotes.js` | the transforms of that element |
 | `Inline.js` | bold / italic, check marks, links, link anchors, reference links |
 | `Embeds.js` / `EmbedTypes.js` | embeds `![alt](target)` (`embeds`, restored after the code blocks), generated embed CSS, the preview types |
 | `ParserUtils.js` | helpers shared by several modules (`FENCED_CODE_REGEX`, `ESCAPE_REGEX`, `isBlankLine`, `addLineAttribute`, ...) |
@@ -3054,6 +3055,11 @@ as text. Before anything else the backslash stays.
 segments and the content goes through the later transforms, so paragraphs, lists, headings, rules, tables and embeds work in it.
 Fenced code too: `extract-fenced-code` removes the `>` of its lines. What is found by the line start before `blockquotes` doesn't work in
 a quote: property blocks, sections, footnote definitions and `[toc]`.
+
+**Callouts** (`Callouts.js`, built by `parseBlockquotes()`): a quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
+`[!CAUTION]` (any case), optionally with an own title behind it. Rendered as `.callout.callout--<type>` with `.callout__title` (icon + title).
+Default titles are always English, so they don't depend on the app language. Other types stay a quote. Types: `CALLOUT_TYPES`.
+Colors: theme group `callout` (`Callouts.css` sets `--callout` per type). The editor suggests the types after `> ` and `> [` in the first line of a quote.
 
 Property blocks: `{...}` on its own line(s) directly above an element (no blank line between), or the
 same inside `<!-- {...} -->`. Entries are separated by `;` or new lines, each one is

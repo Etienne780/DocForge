@@ -3,7 +3,7 @@ import { getLanguages, getPresetLanguages } from '@data/SyntaxDefinitionManager.
 import { getFootnoteLabels } from './ToolbarHelper.js';
 import { getTagCompletionItems } from '@common/TagExpressionInput.js';
 import { TAG_NAME_AT_END_REGEX } from '@core/tags/TagExpression.js';
-import { resolveEmbedTarget, resolveEmbedType, getEmbedTypeProperties } from '@core/markdownParser/MarkdownParser.js';
+import { CALLOUT_TYPES, resolveEmbedTarget, resolveEmbedType, getEmbedTypeProperties } from '@core/markdownParser/MarkdownParser.js';
 import { ELEMENT_PROPERTIES, getPropertyElement } from '@core/markdownParser/PropertyElements.js';
 import { getPropertyValues, getPropertyFieldType } from '@core/markdownParser/PropertyDefs.js';
 import { getAssetPath } from '@data/AssetManager.js';
@@ -19,11 +19,12 @@ import { t } from '@core/i18n/I18n.js';
  *   [^label         -> footnote labels of the entry (at the start of a line: as a definition)
  *   ```lang         -> languages (name and aliases), also after diff:
  *   [               -> snippets: [text](url), [[ reference link, [^ footnote, [toc] at the start of a line,
- *                      check marks after a list marker
+ *                      check marks after a list marker, callout types at the start of a quote (also after `[!`)
  *   <               -> snippets: <!-- comment --> (multi-line at the start of a line), tag section, end of a tag section
  *   <!-- tag: a &&  -> tag names (project tag list, else the names used in the project)
  *   :::             -> snippet: collapsible section (when no section is open above)
  *   - / 1.          -> check marks for the first item of a list
+ *   >               -> callout types for the first line of a quote
  *   {#              -> anchor names: slug of the heading of the line, anchors that links point to but that are missing
  *   {lang=          -> languages of inline code
  *   { ... } blocks  -> property names / values for the element below (table, code block, tree, [toc], list, ::: section)
@@ -136,6 +137,11 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
       return _result(column, query, 0, _assetItems(project, angled, after));
   }
 
+  // '> [!' -> callout types
+  const callout = before.match(/^((?:> ?)*> )\[(![a-zA-Z]*)$/);
+  if (callout && _isQuoteStart(lines, lineIndex, callout[1]))
+    return _result(column, callout[2], 0, _calloutItems(after));
+
   // '[': [toc] at the start of a line (letters filter it, anything else closes it again);
   // right after '[' also check marks (after a list marker) and the link snippets
   const bracket = before.match(/(?<!\\)\[([a-zA-Z]*)$/);
@@ -149,6 +155,8 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
     if (!query) {
       if (/^[ \t]*(?:[-*]|\d+\.|n\.) $/.test(head))
         items.push(..._checkMarkItems(close ? '] ' : ''));
+      if (/^(?:> ?)*> $/.test(head) && _isQuoteStart(lines, lineIndex, head))
+        items.push(..._calloutItems(after));
       items.push(..._linkSnippetItems(close));
     }
     return items.length ? _result(column, query, 0, items) : null;
@@ -176,6 +184,10 @@ export function getCompletions({ lines, lineIndex, column, lineState, project, n
   // first item of a list ('- ' / '1. ' / 'n. ') -> check marks
   if (/^[ \t]*(?:[-*]|\d+\.|n\.) $/.test(before) && !after.trim() && !LIST_ITEM_REGEX.test(lines[lineIndex - 1] ?? ''))
     return _result(column, '', 0, _checkMarkItems('] ', '['));
+
+  // first line of a quote ('> ') -> callout types
+  if (/^(?:> ?)*> $/.test(before) && !after.trim() && _isQuoteStart(lines, lineIndex, before))
+    return _result(column, '', 0, _calloutItems(after, '['));
 
   // {#anchor
   const anchor = before.match(/(?<!\\)\{#([a-z0-9-]*)$/);
@@ -465,6 +477,22 @@ function _checkMarkItems(close, open = '') {
     { label: '[ ]', detail: t('editorTools.completions.snippets.checkOpen'), insert: `${open} ${close}` },
     { label: '[x]', detail: t('editorTools.completions.snippets.checkDone'), insert: `${open}x${close}` },
   ];
+}
+
+/** True if the line before is not in the same quote (`prefix`: the `>` of the line). */
+function _isQuoteStart(lines, lineIndex, prefix) {
+  const levels = text => text.match(/^(?:> ?)*/)[0].split('>').length;
+  return levels(lines[lineIndex - 1] ?? '') < levels(prefix);
+}
+
+/** `[!NOTE]` etc.: `open` is inserted in front ('[' after a bare `> `). */
+function _calloutItems(after, open = '') {
+  const close = after.startsWith(']') ? '' : ']';
+  return Object.keys(CALLOUT_TYPES).map(type => ({
+    label: `[!${type.toUpperCase()}]`,
+    detail: t(`editorTools.completions.callouts.${type}`),
+    insert: `${open}!${type.toUpperCase()}${close}`,
+  }));
 }
 
 /** Right after '[': external link (text selected), reference link and footnote (both open their own list). */

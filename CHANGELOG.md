@@ -5,6 +5,7 @@
 ### User Features
 - Text in the doc editor can now be struck through with `~~text~~`, the new toolbar button or `Ctrl+D`
 - Quotes can now contain several paragraphs, lists, tables, code blocks and other quotes
+- New callout boxes for notes, tips, important information, warnings and cautions, written as a quote that starts with e.g. `> [!NOTE]`. Their colors can be changed in the doc theme editor
 
 ### Changes
 - Quote lines directly below each other are now shown as one quote
@@ -30,6 +31,7 @@
 
 ### Technical Changes
 - Table column widths in px also get a generated `min-width` rule (`registerEmbedRule()`)
+- New doc theme entries `callout-note`, `callout-tip`, `callout-important`, `callout-warning`, `callout-caution`
 - Improved docu readability
 
 <!-- update-meta: minCompatibleVersion="2.0.0"; incompatibilityNote="This version is not compatible with previous versions. Every project that was created needs to be exported as a .dfproj file to avoid being lost. The exported project can be imported into the new version without any loss."; -->

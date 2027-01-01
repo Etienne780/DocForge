@@ -12,6 +12,7 @@ import lists from './Lists.css?raw';
 import footnotes from './Footnotes.css?raw';
 import tree from './Tree.css?raw';
 import sections from './Sections.css?raw';
+import callouts from './Callouts.css?raw';
 import tables from './Tables.css?raw';
 import embeds from './Embeds.css?raw';
 import diagrams from './Diagrams.css?raw';
@@ -28,6 +29,7 @@ export const EXPORT_CSS = [
   footnotes,
   tree,
   sections,
+  callouts,
   tables,
   embeds,
   diagrams,

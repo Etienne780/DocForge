@@ -413,6 +413,36 @@ export default {
       de: 'Aufzählungszeichen / Nummer'
     },
 
+    callouts: {
+      en: 'Callouts',
+      de: 'Hinweisboxen'
+    },
+
+    calloutNote: {
+      en: 'Note',
+      de: 'Hinweis'
+    },
+
+    calloutTip: {
+      en: 'Tip',
+      de: 'Tipp'
+    },
+
+    calloutImportant: {
+      en: 'Important',
+      de: 'Wichtig'
+    },
+
+    calloutWarning: {
+      en: 'Warning',
+      de: 'Warnung'
+    },
+
+    calloutCaution: {
+      en: 'Caution',
+      de: 'Vorsicht'
+    },
+
     footnotes: {
       en: 'Footnotes',
       de: 'Fußnoten'

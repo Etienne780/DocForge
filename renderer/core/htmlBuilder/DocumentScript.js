@@ -41,7 +41,8 @@ function extractSearchIndex(tabs, project = null) {
   const unescape = (text) => text.replace(ESCAPE_REGEX, '$1');
 
   const stripMd = (text) => unescape(stripLinkSyntax(text, project)
-    .replace(/^#{1,6}\s+.+/gm, ' '))           // headings (already indexed)
+    .replace(/^#{1,6}\s+.+/gm, ' ')            // headings (already indexed)
+    .replace(/^((?:> ?)+)\[!\w+\](?=\s|$)/gm, '$1')) // type of a callout
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')   // links -> label text
     .replace(/[*_~>]+/g, ' ')                  // emphasis / blockquote markers
     .replace(/\s+/g, ' ')

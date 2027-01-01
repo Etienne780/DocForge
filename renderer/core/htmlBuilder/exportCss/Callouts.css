@@ -1,0 +1,59 @@
+/* -- Callouts (> [!NOTE] Title) --------------------------------------------- */
+.callout {
+  margin: var(--sp-m) 0;
+  padding: var(--sp-s) var(--sp-m);
+  color: var(--text);
+  background: color-mix(in srgb, var(--callout) 9%, transparent);
+  border-left: var(--bq-border, 3px) solid var(--callout);
+  border-radius: 0 var(--bq-radius, 5px) var(--bq-radius, 5px) 0;
+  font-family: var(--font-body);
+  font-style: normal;
+  overflow: auto;
+}
+
+.callout--note {
+  --callout: var(--callout-note, var(--accent));
+}
+
+.callout--tip {
+  --callout: var(--callout-tip, var(--accent));
+}
+
+.callout--important {
+  --callout: var(--callout-important, var(--accent));
+}
+
+.callout--warning {
+  --callout: var(--callout-warning, var(--accent));
+}
+
+.callout--caution {
+  --callout: var(--callout-caution, var(--accent));
+}
+
+.callout__title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs);
+  margin-bottom: var(--sp-xs);
+  font-weight: 600;
+  color: var(--callout);
+  break-after: avoid;
+}
+
+/* bold / italic keep the color of the title */
+.callout__title :is(strong, em) {
+  color: inherit;
+}
+
+.callout__icon {
+  flex-shrink: 0;
+}
+
+.callout > .callout__title + * {
+  margin-top: 0;
+}
+
+.callout > :last-child {
+  margin-bottom: 0;
+}

@@ -970,6 +970,34 @@ export default {
       de: 'Noch keine Definition'
     },
 
+    callouts: {
+
+      note: {
+        en: 'Note box',
+        de: 'Hinweisbox'
+      },
+
+      tip: {
+        en: 'Tip box',
+        de: 'Tipp-Box'
+      },
+
+      important: {
+        en: 'Important box',
+        de: 'Wichtig-Box'
+      },
+
+      warning: {
+        en: 'Warning box',
+        de: 'Warnbox'
+      },
+
+      caution: {
+        en: 'Caution box',
+        de: 'Vorsicht-Box'
+      }
+    },
+
     snippets: {
 
       link: {

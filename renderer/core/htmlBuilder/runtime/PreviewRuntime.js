@@ -244,7 +244,7 @@ window.docPreview = {
 // Highlights the tag regions (data-tag-regions, buildNodePreview): the text of a region inside one block,
 // else a box over all its blocks. The ends are marked spans or source lines (TagOverlay.js).
 
-var TAG_BLOCKS = 'p, li, td, th, h1, h2, h3, h4, blockquote, summary';
+var TAG_BLOCKS = 'p, li, td, th, h1, h2, h3, h4, blockquote, summary, .callout__title, .callout';
 /** Pixels a box is wider than the text on each side, nested ones less. */
 var TAG_BOX_MARGIN = 8;
 var TAG_BOX_INSET = 4;
