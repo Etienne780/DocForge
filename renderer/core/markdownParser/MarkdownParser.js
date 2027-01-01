@@ -14,7 +14,7 @@ import { extractFootnoteDefinitions, buildFootnotes, appendFootnotes } from './F
 import { applyTagFilter } from '@core/tags/TagFilter.js';
 import { restoreTagMarks } from '@core/tags/TagOverlay.js';
 import { parseInlineFormatting, parseLinks, parseLinkAnchors, parseReferenceLinks, parseCheckMarks } from './Inline.js';
-import { extractAutolinks, restoreAutolinks } from './Autolinks.js';
+import { extractAutolinks, restoreLinkTargets, restoreAutolinks } from './Autolinks.js';
 import { extractEmbeds, restoreEmbedsAsync, wrapEmbedLine, EMBED_LINE_REGEX_SOURCE, EMBED_LINE_FLOAT_CLASS } from './Embeds.js';
 
 // Entry point of the parser: context, pipeline and public API. The transforms
@@ -70,6 +70,7 @@ function createContext(source, theme = null, project = null, options = null) {
     footnoteLabels: [], // labels of [^label]: definitions, referenced by \x05FN<i>\x05 line prefixes
     footnotesHTML: '',  // list of the used footnotes, appended after the paragraphs
     sections: [],       // { open } of ::: sections, referenced by \x06S<i>\x06 placeholder lines
+    linkTargets: [],    // targets of [text](target) links, referenced by \x00LINKTARGET<i>\x00 (Autolinks.js)
     autolinks: [],      // addresses in the text, referenced by \x00AUTOLINK<i>\x00 (Autolinks.js)
     embeds: [],         // { props, alt, title, target } of embeds, referenced by \x00EMBED<i>\x00 (Embeds.js)
   };
@@ -328,6 +329,7 @@ const SYNC_TRANSFORM_PIPELINE  = [
   { name: 'link-anchors',          fn: parseLinkAnchors       },
   { name: 'reference-links',       fn: parseReferenceLinks    },
   { name: 'check-marks',           fn: parseCheckMarks        },
+  { name: 'restore-link-targets',  fn: restoreLinkTargets     },
   { name: 'links',                 fn: parseLinks             },
   { name: 'restore-autolinks',     fn: restoreAutolinks       },
   { name: 'footnotes',             fn: buildFootnotes         },

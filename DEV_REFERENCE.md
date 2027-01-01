@@ -3060,6 +3060,7 @@ a quote: property blocks, sections, footnote definitions and `[toc]`.
 **Automatic links** (`Autolinks.js`): `autolinks` replaces every `http://` / `https://` address outside of code, links and `[[slug]]` by a
 placeholder before `inline-formatting`, `restore-autolinks` turns it into `<a>` after `links`. `trimAutolink()` leaves punctuation and unmatched closing
 brackets at the end in the text. `https\://` stays text. The editor tokenizer uses the same `AUTOLINK_SOURCE` and `trimAutolink()`.
+`autolinks` also hides the targets of `[text](target)` from the inline formatting (`restore-link-targets`, right before `links`).
 
 **Callouts** (`Callouts.js`, built by `parseBlockquotes()`): a quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
 `[!CAUTION]` (any case), optionally with an own title behind it. Rendered as `.callout.callout--<type>` with `.callout__title` (icon + title).

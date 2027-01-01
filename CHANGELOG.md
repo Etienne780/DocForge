@@ -19,6 +19,7 @@
 - Shortened the tooltip of the diagram button in the doc editor toolbar
 
 ### Fixes
+- Links with `_` or `*` in their address no longer break
 - Bold text inside of italic text is now highlighted correctly in the doc editor
 - Bold and italic text in tables no longer reaches over into the next cell
 - Images with only a height set no longer leave large gaps next to them

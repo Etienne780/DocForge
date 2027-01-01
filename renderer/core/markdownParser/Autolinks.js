@@ -3,6 +3,7 @@ import { escapeHTML } from '@common/Common.js';
 // ─── Automatic links (https://...) ──────────────────────────────────────────────
 // A web address in the text becomes a link. Addresses are taken out before the inline
 // formatting, so `_` and `*` in them stay, and put back before footnotes and [toc].
+// The same goes for the targets of [text](target) links, put back before `links`.
 
 // ends at spaces, quotes, `|`, backticks, backslashes, placeholders of the parser (control characters,
 // tag marks) and in front of `[^1]`, `[[slug]]` and `{#anchor}`. Works on plain and HTML-escaped text.
@@ -10,8 +11,8 @@ import { escapeHTML } from '@common/Common.js';
 export const AUTOLINK_SOURCE = '(?<![A-Za-z0-9])https?:\\/\\/(?=[A-Za-z0-9\\u00C0-\\uD7FF])'
   + '(?:(?!\\[[\\^\\[]|\\{#|&(?:lt|gt|quot);)[^\\s<>"`|\\\\\\x00-\\x1F\\uE000-\\uF8FF])+';
 
-// HTML tags, [text](url) and [[slug|Text]] are skipped
-const SCAN_REGEX = new RegExp(`<[^>]*>|\\[[^\\]]+\\]\\([^)]+\\)|\\[\\[[^\\]\\n]*\\]\\]|(${AUTOLINK_SOURCE})`, 'g');
+// HTML tags and [[slug|Text]] are skipped, [text](target) like in parseLinks()
+const SCAN_REGEX = new RegExp(`<[^>]*>|(\\[[^\\]]+\\]\\()([^)]+)\\)|\\[\\[[^\\]\\n]*\\]\\]|(${AUTOLINK_SOURCE})`, 'g');
 const BRACKETS = { ')': '(', ']': '[', '}': '{' };
 
 /**
@@ -39,15 +40,17 @@ export function trimAutolink(url) {
 }
 
 /**
- * Replaces the addresses by \x00AUTOLINK<i>\x00.
+ * Replaces the addresses by \x00AUTOLINK<i>\x00 and the link targets by \x00LINKTARGET<i>\x00.
  * @param {ParseContext} ctx
  * @returns {ParseContext}
  */
 export function extractAutolinks(ctx) {
-  if (!ctx.html.includes('://'))
+  if (!ctx.html.includes('://') && !ctx.html.includes(']('))
     return ctx;
 
-  ctx.html = ctx.html.replace(SCAN_REGEX, (match, address) => {
+  ctx.html = ctx.html.replace(SCAN_REGEX, (match, linkHead, target, address) => {
+    if (linkHead)
+      return `${linkHead}\x00LINKTARGET${ctx.linkTargets.push(target) - 1}\x00)`;
     if (!address)
       return match;
     const text = address.replace(/&amp;/g, '&');
@@ -55,6 +58,16 @@ export function extractAutolinks(ctx) {
     ctx.autolinks.push(url);
     return `\x00AUTOLINK${ctx.autolinks.length - 1}\x00${escapeHTML(text.slice(url.length))}`;
   });
+  return ctx;
+}
+
+/**
+ * @param {ParseContext} ctx
+ * @returns {ParseContext}
+ */
+export function restoreLinkTargets(ctx) {
+  if (ctx.linkTargets.length)
+    ctx.html = ctx.html.replace(/\x00LINKTARGET(\d+)\x00/g, (_, i) => ctx.linkTargets[i]);
   return ctx;
 }
 
