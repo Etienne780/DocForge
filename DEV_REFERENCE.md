@@ -376,6 +376,7 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `AssetManagerModal` | `show:modal:assetManager` | `{ assetId?, onClose?({ leave }) }` (leave: an entry was opened) | `application-asset_manager-modal` |
 | `ProjectStatisticsModal` | `show:modal:projectStatistics` | `{}` | `application-project_statistics-modal` |
 | `ImportAssetsModal` | `show:modal:importAssets` | `{ items: AssetImportItem[], resolve({ insert } \| null) }` (items changed in place: `previewType`, `lang`) | `application-import_assets-modal` |
+| `ImportMarkdownModal` | `show:modal:importMarkdown` | `{ folder?: { name, path, list }, files?: (SourceFile & { absolutePath })[] }` (with one of them the pick is skipped) | `application-import_markdown-modal` |
 
 **Import modals (theme, language, style):** the user picks the target project, which is the open one or a recent one (see
 `ProjectPersistence.js`).
@@ -820,8 +821,8 @@ project.
 
 Where the files come from:
 - **Dropped files:** `setAssetFileHandler()` of `FileImportManager`, set by `DocEditorArea`. It takes every file that is no
-  DocForge file, as long as an entry can be edited. Folders are refused with a message (`isFolder` of the incoming file,
-  `webkitGetAsEntry()` in `FileDrop`).
+  DocForge file, as long as an entry can be edited. Folders and Markdown files (with the files dropped together with them)
+  go to the Markdown import instead.
 - **Pasted files:** `paste` event with files. Screenshots (`image.png`) get the name `pasted-<date>-<time>.png`
   (`getPastedFileName()`).
 
@@ -846,6 +847,7 @@ text: `{ lang }`).
 ```js
 await importAssetFiles([{ name, blob }])   // -> { assets (new or existing), insert } | null (canceled / no project)
 await prepareAssetImport(project, files) / await addImportedAssets(project, items)
+await createImportedAssets(items)          // Map<item, asset> of the new ones, not added to a project
 findNodeAssets(project, nodes) / await rememberCopiedAssets(project, assets)
 await addPastedNodeAssets(project, clipAssets, nodes)   // adds / matches by id or hash, fixes the links of the nodes
 await updateAssetPreview(project, assetId, { previewType, lang })  // type override ('' = detected) + text language, rebuilds meta
@@ -855,6 +857,26 @@ Copied entries take their assets along: the clip holds the asset entries (`build
 the bytes stay in memory (`rememberCopiedAssets()`, last copy only, lost when the app closes). A paste in another
 project adds them (same bytes: existing asset), renamed ones get their links rewritten; without bytes the link stays.
 `cloneProject()` shares the asset session fields (not the cache).
+
+**Markdown import** (`@data/MarkdownImport.js`, `ImportMarkdownModal`: menu File, command `markdown-import`, drop): existing
+`.md` / `.markdown` files become entries.
+
+```js
+createLooseSource(files)                     // MarkdownSource of picked / dropped files; folder: { name, path, isFolder: true, files }
+await prepareMarkdownImport(source)          // -> plan { nodes, docs, files, assets, linkCount, missing }, changes nothing
+await addMarkdownImport(project, plan, { tabId, tabName, label, isCanceled })  // open project, one undo step -> { tabId, nodeId } | null
+await createMarkdownProject(name, plan, tabName)   // new project, not saved yet
+```
+
+- **Tree:** the folder becomes a tab, subfolders become entries with children. `README.md` / `index.md` of a subfolder is the
+  content of its entry, without one the entry has the type `folder`. Order: README / index, files, folders, each by name.
+  Folders without Markdown, hidden ones and `node_modules` are left out.
+- **Frontmatter** is removed, its `title` is the name of the entry (else the file or folder name).
+- **Files:** linked local files become assets, also `![[photo.png|300]]` (size as `{width=300}`). Loose files: all files that were
+  picked with them, on desktop also linked ones in the same folder or below (`findFile`).
+- **Links:** `[Text](other.md#heading)` and `[[Note#Heading|Text]]` become reference links (`project.links`, one per target).
+  A linked heading gets an anchor (`{#...}`). Links without a target stay as they are, missing files are in `plan.missing`.
+- Code, comments and escaped brackets aren't changed.
 
 **Editing** (`@data/AssetEdit.js`, used by `AssetManagerModal`: menu Edit > Assets, command `project-assets`, project
 settings, embed form). Each change is one undo step; the bytes of a changed asset are loaded into memory and marked
@@ -1102,6 +1124,11 @@ writeTextFile(path, text)   // -> Promise<boolean>, false on web
 readBinaryFile(path)   // -> Promise<Uint8Array|null>, null on web
 pickImportFile(extensions, { binary = false })  // file picker + read; binary: data is a Uint8Array
 pickFolder({ title, buttonLabel, defaultPath, promptToCreate })   // -> Promise<string|null>, null: cancelled or web
+// SourceFile: { path, read(), readBytes() }, read later; path: relative to the folder with `/`
+pickSourceFiles(extensions)   // several files -> [{ name, absolutePath, ...SourceFile }], [] when cancelled
+pickSourceFolder()     // also web -> { name, path, list() -> Promise<SourceFile[]> } | null
+listFolderFiles(path) / listDroppedFolderFiles(entry)   // desktop / web; without hidden files and node_modules, throws above 20000 files
+sourceFileFromPath(absolutePath, path) / isMarkdownFile(name)
 pickSavePath(fileName, extension, filterName)   // path of a new file, writes nothing -> Promise<string|null>
 getPathForFile(file)   // path of a dropped File, null on web
 getPendingFiles()      // -> Promise<string[]>, files the app was started with (call once), [] on web
@@ -1121,7 +1148,7 @@ file waits until no modal is open.
 
 ```js
 startFileImports()                 // marks the app ready, pulls the pending files, handles the queue
-importFiles([{ name, path, read, readBytes }])   // path null on web, read() -> Promise<string|null>, readBytes() -> Promise<Uint8Array|null>
+importFiles([{ name, path, read, readBytes, isFolder?, list? }])   // folder: list() -> Promise<SourceFile[]>; path null on web, read() -> Promise<string|null>, readBytes() -> Promise<Uint8Array|null>
 // .dfproj is read as bytes (show:modal:importProject gets { data: Uint8Array })
 importFilePaths(paths)             // desktop: same, built from absolute paths
 isImportableFile(fileName)
@@ -1135,9 +1162,8 @@ What happens depends on the extension:
 | `.dfproj` | Desktop: opens the project, adds it to the recents, asks about unsaved changes first. Web: `show:modal:importProject` with `{ data }` |
 | `.dftheme`, `.dflang`, `.dflangstyle` | their import modal with `{ projectId: open project, data, filePath }` |
 | `.dfapptheme` | imported directly as a new custom app theme (`importAppThemeFromText()`) and selected, with a toast |
+| folders, `.md`, `.markdown` | `show:modal:importMarkdown`, files dropped together with Markdown files go along with them |
 | others | go to the asset handler, not queued. Without one, or if it refuses, they are unsupported |
-
-Folders aren't supported.
 
 ### AsyncRenderer
 
@@ -1874,7 +1900,7 @@ The commands of the app are in `init/InitCommands.js`, their texts in `i18n/stri
 | Doc themes | create, edit…, use for this project… |
 | Languages | create, edit… |
 | Project | save, save all, undo, redo, export, save as template, settings, assets, statistics, reveal |
-| Projects | create, import, open recent… |
+| Projects | create, import, import Markdown, open recent… |
 | App | "Preferences: open", one "Preferences: <section>" per entry of `PREFERENCE_SECTIONS`, color mode…, backups, changelog, info |
 
 Leaving the open project from the bar (close the project, open a recent one) never shows the unsaved changes
@@ -4982,6 +5008,7 @@ the input's `title` while typing and as a toast, then fall back to the old name.
 | `VALIDATION_TYPE` | Rules |
 |---|---|
 | `PROJECT` | min length 3, file name safe (it becomes the file / folder name) |
+| `TAB` | not empty |
 | `THEME` | min length 3 |
 | `LANGUAGE`, `LANGUAGE_STYLE` | min length 2 |
 | `ASSET` | file name safe; own messages for `invalid` / `taken` |

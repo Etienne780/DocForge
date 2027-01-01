@@ -224,6 +224,10 @@ const COMMANDS = [
     run: () => eventBus.emit('show:modal:importProject'),
   },
   {
+    id: 'markdown-import', label: tr('project.importMarkdown'), views: ['projectHub', ...PROJECT_VIEWS],
+    run: () => eventBus.emit('show:modal:importMarkdown'),
+  },
+  {
     id: 'project-open-recent', label: tr('project.openRecent'), placeholder: tr('project.openRecentPlaceholder'),
     views: ['projectHub', ...PROJECT_VIEWS], when: () => recentProjectCommands().length > 0,
     items: recentProjectCommands,

@@ -101,6 +101,16 @@ export default {
       de: 'Alles speichern'
     },
 
+    importMarkdown: {
+      en: 'Import Markdown',
+      de: 'Markdown importieren'
+    },
+
+    importMarkdownDescription: {
+      en: 'Import Markdown files or a folder as entries',
+      de: 'Markdown-Dateien oder einen Ordner als Einträge importieren'
+    },
+
     saveAsTemplate: {
       en: 'Save as Template',
       de: 'Als Vorlage speichern'

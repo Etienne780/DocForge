@@ -160,13 +160,12 @@ export async function prepareAssetImport(project, files) {
 }
 
 /**
- * Adds the prepared items to the open project (one undo step) and keeps their bytes (unsaved).
- * @param {Object} project - the open project
+ * Creates the assets of the prepared items without adding them to a project.
  * @param {AssetImportItem[]} items
- * @returns {Promise<Object[]>} the asset of every item (new or existing), in order
+ * @returns {Promise<Map<AssetImportItem, Object>>} only new ones; items with the same bytes share one
  */
-export async function addImportedAssets(project, items) {
-  const created = new Map(); // item -> asset (items with the same bytes share one)
+export async function createImportedAssets(items) {
+  const created = new Map();
   for (const item of items) {
     if (item.existing)
       continue;
@@ -180,6 +179,17 @@ export async function addImportedAssets(project, items) {
     });
     created.set(item, asset);
   }
+  return created;
+}
+
+/**
+ * Adds the prepared items to the open project (one undo step) and keeps their bytes (unsaved).
+ * @param {Object} project - the open project
+ * @param {AssetImportItem[]} items
+ * @returns {Promise<Object[]>} the asset of every item (new or existing), in order
+ */
+export async function addImportedAssets(project, items) {
+  const created = await createImportedAssets(items);
 
   if (created.size) {
     notifyOpenProjectChange(p => {

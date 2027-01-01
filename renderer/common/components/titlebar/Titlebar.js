@@ -64,6 +64,13 @@ export const FILE_DROP_DOWN_ITEMS = [
   },
   { divider: true },
   {
+    name: tr('file.importMarkdown'),
+    description: tr('file.importMarkdownDescription'),
+    platform: 'any',
+    views: ['projectHub', 'docEditor'],
+    action: () => { eventBus.emit('show:modal:importMarkdown'); },
+  },
+  {
     name: tr('file.export'),
     description: tr('file.exportDescription'),
     platform: 'any',

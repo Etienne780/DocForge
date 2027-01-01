@@ -8,6 +8,7 @@
 - Quotes can now contain several paragraphs, lists, tables, code blocks and other quotes
 - New callout boxes for notes, tips, important information, warnings and cautions, written as a quote that starts with e.g. `> [!NOTE]`. Their colors can be changed in the doc theme editor
 - Web addresses like `https://example.com` in the text are now links in the preview and in exports
+- Existing Markdown files and whole folders, e.g. from a repository or Obsidian, can now be imported as entries together with their images and links (File menu, or just drop them onto the app)
 
 ### Changes
 - Quote lines directly below each other are now shown as one quote
@@ -34,6 +35,7 @@
 
 ### Technical Changes
 - Table column widths in px also get a generated `min-width` rule (`registerEmbedRule()`)
+- New `@data/MarkdownImport.js`, `ImportMarkdownModal` (`show:modal:importMarkdown`) and folder / multi file pickers in `PlatformFiles.js`
 - New doc theme entries `mark`, `callout-note`, `callout-tip`, `callout-important`, `callout-warning`, `callout-caution`
 - Improved docu readability
 

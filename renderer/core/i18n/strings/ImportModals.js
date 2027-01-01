@@ -322,6 +322,132 @@ export default {
     },
   },
 
+  markdownModal: {
+
+    title: {
+      en: 'Import Markdown',
+      de: 'Markdown importieren'
+    },
+
+    from: {
+      en: 'Import Markdown files as entries from',
+      de: 'Markdown-Dateien als Einträge importieren aus'
+    },
+
+    selectFiles: {
+      en: 'Select files',
+      de: 'Dateien auswählen'
+    },
+
+    reading: {
+      en: 'Reading files…',
+      de: 'Dateien werden gelesen…'
+    },
+
+    importing: {
+      en: 'Importing…',
+      de: 'Wird importiert…'
+    },
+
+    source: {
+      en: 'From:',
+      de: 'Aus:'
+    },
+
+    fileCount: {
+      vars: ['count'],
+      en: '{count} files',
+      de: '{count} Dateien'
+    },
+
+    entries: {
+      en: 'Entries:',
+      de: 'Einträge:'
+    },
+
+    assets: {
+      en: 'Images and files:',
+      de: 'Bilder und Dateien:'
+    },
+
+    links: {
+      en: 'Links between entries:',
+      de: 'Links zwischen Einträgen:'
+    },
+
+    missing: {
+      en: 'These linked files were not found, their links stay as they are:',
+      de: 'Diese verlinkten Dateien wurden nicht gefunden, ihre Links bleiben, wie sie sind:'
+    },
+
+    more: {
+      vars: ['count'],
+      en: 'and {count} more',
+      de: 'und {count} weitere'
+    },
+
+    target: {
+      en: 'Import into',
+      de: 'Importieren in'
+    },
+
+    newTab: {
+      vars: ['project'],
+      en: '{project}: new tab',
+      de: '{project}: neuer Tab'
+    },
+
+    existingTab: {
+      vars: ['project', 'tab'],
+      en: '{project}: tab \'{tab}\'',
+      de: '{project}: Tab \'{tab}\''
+    },
+
+    newProject: {
+      en: 'New project',
+      de: 'Neues Projekt'
+    },
+
+    tabName: {
+      en: 'Tab name',
+      de: 'Name des Tabs'
+    },
+
+    projectName: {
+      en: 'Project name',
+      de: 'Name des Projekts'
+    },
+
+    noMarkdown: {
+      vars: ['name'],
+      en: 'No Markdown files found in \'{name}\'',
+      de: 'Keine Markdown-Dateien in \'{name}\' gefunden'
+    },
+
+    isProject: {
+      vars: ['name'],
+      en: '\'{name}\' is a DocForge project, use the project import for it',
+      de: '\'{name}\' ist ein DocForge-Projekt, nutze dafür den Projektimport'
+    },
+
+    failed: {
+      vars: ['error'],
+      en: 'Failed to import Markdown: {error}',
+      de: 'Markdown konnte nicht importiert werden: {error}'
+    },
+
+    imported: {
+      vars: ['count'],
+      en: 'Imported entries: {count}',
+      de: 'Importierte Einträge: {count}'
+    },
+
+    undo: {
+      en: 'Import Markdown',
+      de: 'Markdown importieren'
+    },
+  },
+
   styleModal: {
 
     title: {

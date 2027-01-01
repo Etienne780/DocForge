@@ -8,7 +8,7 @@ import {
 } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { isPlatformWeb } from '@core/Platform.js';
-import { getPendingFiles, readTextFile, readBinaryFile } from '@core/PlatformFiles.js';
+import { getPendingFiles, readTextFile, readBinaryFile, isMarkdownFile } from '@core/PlatformFiles.js';
 import { onModalClose } from '@core/ModalBuilder.js';
 import { getMimeTypeByFileName } from '@core/MimeTypes.js';
 import { getFileExtension, getLastSegment } from '@core/Path.js';
@@ -21,9 +21,12 @@ import { t } from '@core/i18n/I18n.js';
 // "open with", see main/fs/FileOpenManager.js). Files are handled one after
 // another; each import modal has to be closed before the next file is shown.
 //
-// An incoming file: { name, path, read, readBytes, isFolder? } - path is null on web,
+// An incoming file: { name, path, read, readBytes, isFolder?, list? } - path is null on web,
 // read() resolves with the file content as string, readBytes() as Uint8Array (null on failure).
-// Folders (isFolder) are refused with a message.
+// Folders (isFolder) have list(), which resolves with their files (SourceFile[]).
+//
+// Folders and Markdown files open the Markdown import. Other files dropped together with
+// Markdown files go along with them (e.g. their images).
 //
 // Other files (no DocForge file) go to the asset handler (setAssetFileHandler, the doc
 // editor while an entry is open): they become assets of the open project.
@@ -82,9 +85,13 @@ export function importFilePaths(paths) {
  * @param {Array<{ name: string, path: string|null, read: Function, readBytes: Function }>} files
  */
 export function importFiles(files) {
-  files.filter(file => file.isFolder).forEach(file =>
-    eventBus.emit('toast:show', { message: t('data.fileImport.folder', { name: file.name }), type: 'error' }));
+  const markdownSources = files.filter(file => file.isFolder);
   files = files.filter(file => !file.isFolder);
+  if (files.some(file => isMarkdownFile(file.name))) {
+    markdownSources.push({ files: files.filter(file => !isImportableFile(file.name)) });
+    files = files.filter(file => isImportableFile(file.name));
+  }
+  _queue.push(...markdownSources.map(source => ({ name: source.name, markdownSource: source })));
 
   // every other file is an asset, it needs an open entry
   const assetFiles = files.filter(file => !isImportableFile(file.name));
@@ -149,6 +156,14 @@ async function _processQueue() {
 }
 
 async function _handleFile(file) {
+  if (file.markdownSource) {
+    const { files, name, path, list } = file.markdownSource;
+    eventBus.emit('show:modal:importMarkdown', files
+      ? { files: files.map(({ name: fileName, path: absolutePath, read, readBytes }) => ({ name: fileName, path: fileName, absolutePath, read, readBytes })) }
+      : { folder: { name, path, list } });
+    return;
+  }
+
   const handler = _handlers[_getExtension(file.name)];
   if (!handler) {
     eventBus.emit('toast:show', { message: t('data.fileImport.unsupported', { name: file.name }), type: 'error' });

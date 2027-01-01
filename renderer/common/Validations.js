@@ -11,6 +11,7 @@ import { t } from '@core/i18n/I18n.js';
 /** Kinds of names. */
 export const VALIDATION_TYPE = Object.freeze({
   PROJECT: 'PROJECT',
+  TAB: 'TAB',
   THEME: 'THEME',
   LANGUAGE: 'LANGUAGE',
   LANGUAGE_STYLE: 'LANGUAGE_STYLE',
@@ -51,6 +52,7 @@ export const TOKEN_TYPE_NAME_REGEX = /^[a-z][a-z0-9-]*$/;
 /** @type {Object<string, ValidationRule>} */
 const RULES = {
   PROJECT: { minLength: 3, fileName: true, messages: { invalid: 'common.validation.invalidFileName' } }, // also the file / folder name
+  TAB: {},
   THEME: { minLength: 3 },
   LANGUAGE: { minLength: 2 },
   LANGUAGE_STYLE: { minLength: 2 },

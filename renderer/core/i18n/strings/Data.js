@@ -322,12 +322,6 @@ export default {
       de: 'Öffne einen Eintrag im Doc-Editor, um Dateien hinzuzufügen ({count} nicht hinzugefügt)'
     },
 
-    folder: {
-      vars: ['name'],
-      en: 'Folders can\'t be dropped: \'{name}\'',
-      de: 'Ordner können nicht abgelegt werden: \'{name}\''
-    },
-
     alreadyOpen: {
       vars: ['name'],
       en: '\'{name}\' is already open',
@@ -368,6 +362,12 @@ export default {
     exportFile: {
       en: 'Export file',
       de: 'Exportdatei'
+    },
+
+    folderTooLarge: {
+      vars: ['max'],
+      en: 'the folder contains more than {max} files',
+      de: 'Der Ordner enthält mehr als {max} Dateien'
     },
   },
 

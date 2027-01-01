@@ -1,5 +1,5 @@
 import { Component } from '@core/Component.js';
-import { getPathForFile } from '@core/PlatformFiles.js';
+import { getPathForFile, listFolderFiles, listDroppedFolderFiles } from '@core/PlatformFiles.js';
 import { importFiles } from '@core/FileImportManager.js';
 import { getFileDropIcon } from '@ui/Icon.js';
 
@@ -70,17 +70,23 @@ export default class FileDrop extends Component {
 
   _import(dataTransfer) {
     // folders come as File too, reading them fails
-    const folders = new Set([...dataTransfer.items]
+    const folders = new Map([...dataTransfer.items]
       .map(item => item.webkitGetAsEntry?.())
       .filter(entry => entry?.isDirectory)
-      .map(entry => entry.name));
-    importFiles([...dataTransfer.files].map(file => ({
-      name: file.name,
-      path: getPathForFile(file),
-      isFolder: folders.has(file.name),
-      read: () => file.text(),
-      readBytes: async () => new Uint8Array(await file.arrayBuffer()),
-    })));
+      .map(entry => [entry.name, entry]));
+    importFiles([...dataTransfer.files].map(file => {
+      const path = getPathForFile(file);
+      const folder = folders.get(file.name);
+      return {
+        name: file.name,
+        path,
+        isFolder: !!folder,
+        // the entries can't be read on file:// pages (desktop)
+        list: folder ? () => path ? listFolderFiles(path) : listDroppedFolderFiles(folder) : undefined,
+        read: () => file.text(),
+        readBytes: async () => new Uint8Array(await file.arrayBuffer()),
+      };
+    }));
   }
 }
 

@@ -269,6 +269,11 @@ export default {
       de: 'Projekt: importieren'
     },
 
+    importMarkdown: {
+      en: 'Markdown: import files or a folder',
+      de: 'Markdown: Dateien oder einen Ordner importieren'
+    },
+
     openRecent: {
       en: 'Project: open recent…',
       de: 'Projekt: zuletzt geöffnetes öffnen…'

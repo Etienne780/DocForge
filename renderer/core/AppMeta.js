@@ -10,6 +10,7 @@ export const FILE_EXTENSION_DOCTHEME = '.dftheme';
 export const FILE_EXTENSION_SYNTAXDEFINITION = '.dflang';
 export const FILE_EXTENSION_LANGUAGE_STYLE = '.dflangstyle';
 export const FILE_EXTENSION_APP_THEME = '.dfapptheme';
+export const MARKDOWN_EXTENSIONS = ['md', 'markdown']; // imported as entries (@data/MarkdownImport.js)
 
 export const SETTINGS_FILE = 'docforge.settings.json';
 export const SHORTCUTS_FILE = 'docforge.shortcuts.json';
