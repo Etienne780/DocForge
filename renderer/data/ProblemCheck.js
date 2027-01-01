@@ -1,5 +1,5 @@
 import { eventBus } from '@core/EventBus.js';
-import { getOpenProject } from '@data/ProjectManager.js';
+import { getOpenProject, getProjectNodes } from '@data/ProjectManager.js';
 import { scanEntry, findProjectProblems } from '@data/ProjectCheck.js';
 import { findDiagramProblems } from '@core/markdownParser/diagrams/DiagramCheck.js';
 import { findPropertyProblems } from '@core/markdownParser/PropertyCheck.js';
@@ -47,7 +47,7 @@ export function startProblemChecks() {
       checked = new Map();
     }
 
-    const nodes = _allNodes(project);
+    const nodes = getProjectNodes(project);
     const existing = new Set(nodes.map(node => node.id));
     for (const nodeId of [...checked.keys()]) {
       if (existing.has(nodeId))
@@ -136,14 +136,4 @@ function _sendProjectProblems(project, nodes, previous) {
 /** Changes when an asset is added, removed, renamed or gets another type. */
 function _assetsKey(project) {
   return (project?.assets ?? []).map(asset => `${asset.id}\0${asset.name}\0${asset.mime}\0${asset.previewType ?? ''}`).join('\n');
-}
-
-function _allNodes(project) {
-  const result = [];
-  const walk = nodes => nodes?.forEach(node => {
-    result.push(node);
-    walk(node.children);
-  });
-  project?.tabs?.forEach(tab => walk(tab.nodes));
-  return result;
 }

@@ -1,5 +1,5 @@
 import { generateId, clamp } from '@common/Common.js';
-import { notifyProjectChange } from '@data/ProjectManager.js';
+import { notifyProjectChange, findNode } from '@data/ProjectManager.js';
 import { getDocThemes, getPresetDocThemes } from '@data/DocThemeManager.js';
 
 // Export profiles (project.exportProfiles): saved settings of the export dialog.
@@ -138,11 +138,10 @@ export function findExportProfile(project, profileId) {
 export function resolveExportProfileScope(project, scope) {
   const tabs = project?.tabs ?? [];
   const tab = tabs.find(tab => tab.id === scope?.tabId);
-  const hasNode = (nodes, id) => (nodes ?? []).some(node => node.id === id || hasNode(node.children, id));
 
   if (scope?.mode === 'tab' && tab)
     return { mode: 'tab', tabId: tab.id };
-  if (scope?.mode === 'entry' && tab && hasNode(tab.nodes, scope.nodeId))
+  if (scope?.mode === 'entry' && tab && findNode(scope.nodeId, tab.nodes ?? []))
     return { mode: 'entry', tabId: tab.id, nodeId: scope.nodeId };
   const tabIds = new Set(tabs.map(tab => tab.id));
   return { mode: 'project', excludedTabIds: (scope?.mode === 'project' ? scope.excludedTabIds ?? [] : []).filter(id => tabIds.has(id)) };

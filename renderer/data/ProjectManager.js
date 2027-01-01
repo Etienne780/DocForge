@@ -19,7 +19,7 @@ import { isPlatformWeb, isDevelopment } from '@core/Platform.js';
 import { openFolder, showInFolder, trashPath, pathExists } from '@core/PlatformFiles.js';
 import { combinePath } from '@core/Path.js';
 import { getPresetDocThemes } from '@data/DocThemeManager.js';
-import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields, stripUnknownNodeUpdatedAt } from '@data/NodeTypes.js';
+import { normalizeNodeType, normalizeNodeMergeMode, stripUnusedNodeTypeFields, stripUnknownNodeUpdatedAt, flattenNodes, getProjectNodes } from '@data/NodeTypes.js';
 import { normalizeNodeTagFields, stripDefaultNodeTagFields, normalizeTagList, getProjectTags, renameTagInProject, removeTagFromProject } from '@data/TagManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { wrapEntity, unwrapEntity } from '@core/Envelope.js';
@@ -678,14 +678,13 @@ export function notifyProjectChange(project, mutateFn, extension = null, { track
 
 /** @returns {Map<string, { content: string, updatedAt: number|null }>} by node id */
 function _snapshotNodeContents(project) {
-  const nodes = (project.tabs ?? []).flatMap(tab => flattenNodes(tab.nodes));
-  return new Map(nodes.map(node => [node.id, { content: node.content, updatedAt: node.updatedAt ?? null }]));
+  return new Map(getProjectNodes(project).map(node => [node.id, { content: node.content, updatedAt: node.updatedAt ?? null }]));
 }
 
 /** Sets updatedAt of new entries and of entries with changed content, unless the change set it itself (backup). */
 function _stampChangedNodes(project, previousNodes) {
   const now = Date.now();
-  for (const node of (project.tabs ?? []).flatMap(tab => flattenNodes(tab.nodes))) {
+  for (const node of getProjectNodes(project)) {
     const previous = previousNodes.get(node.id);
     const changed = previous
       ? previous.content !== node.content && previous.updatedAt === (node.updatedAt ?? null)
@@ -953,7 +952,7 @@ export function getPresetAssetPrefix(presetId) {
  */
 export async function createProjectPreset(project, { name, description = '' }) {
   const stored = JSON.parse(JSON.stringify(wrapStoredProject(cleanExportProject(project))));
-  stored.data.tabs.flatMap(tab => flattenNodes(tab.nodes)).forEach(node => delete node.updatedAt);
+  getProjectNodes(stored.data).forEach(node => delete node.updatedAt);
 
   const preset = {
     id: generateId(),
@@ -1004,7 +1003,7 @@ export function findNodeContext(nodeId, nodes, parentNode = null) {
         siblings: parentNode ? parentNode.children : nodes,
       };
     }
-    const found = findNodeContext(nodeId, node.children, node);
+    const found = findNodeContext(nodeId, node.children ?? [], node);
     if (found) 
       return found;
   }
@@ -1040,7 +1039,7 @@ export function getNodePath(nodeId, nodes = null, currentPath = []) {
   for (const node of rootNodes) {
     if (node.id === nodeId) 
       return [...currentPath, node];
-    const found = getNodePath(nodeId, node.children, [...currentPath, node]);
+    const found = getNodePath(nodeId, node.children ?? [], [...currentPath, node]);
     if (found) 
       return found;
   }
@@ -1196,23 +1195,4 @@ export function moveNodeToTab(project, nodeId, targetTabId, targetParentId = nul
   return true;
 }
 
-/**
- * Collects all nodes in depth-first order (for export).
- * @param {Array} nodes
- * @returns {Array}
- */
-export function flattenNodes(nodes) {
-  if (!nodes)
-    return [];
-
-  const result = [];
-  function walk(list) {
-    list.forEach(node => {
-      result.push(node);
-      if (node.children.length) 
-        walk(node.children);
-    });
-  }
-  walk(nodes);
-  return result;
-}
+export { flattenNodes, getProjectNodes };

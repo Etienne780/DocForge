@@ -19,6 +19,33 @@
 
 import { t } from '@core/i18n/I18n.js';
 
+// ─── Walking the tree ───────────────────────────────────────────────────────
+// Here and not in ProjectManager.js (exports them too): modules it imports need them as well.
+
+/**
+ * All nodes with their children, depth-first.
+ * @param {Object[]|null} nodes
+ * @returns {Object[]}
+ */
+export function flattenNodes(nodes) {
+  const result = [];
+  const walk = list => list?.forEach(node => {
+    result.push(node);
+    walk(node.children);
+  });
+  walk(nodes);
+  return result;
+}
+
+/**
+ * All nodes of all tabs of a project, in tree order.
+ * @param {Object|null} project
+ * @returns {Object[]}
+ */
+export function getProjectNodes(project) {
+  return (project?.tabs ?? []).flatMap(tab => flattenNodes(tab.nodes));
+}
+
 export const NODE_TYPE = Object.freeze({
   PAGE:   'page',
   FOLDER: 'folder',

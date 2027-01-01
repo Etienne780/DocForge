@@ -7,7 +7,7 @@ import { getNodeType, NODE_TYPE } from '@data/NodeTypes.js';
 import { ResolveProjectTheme, getDocThemes, getPresetDocThemes } from '@data/DocThemeManager.js';
 import { exportProjectAsHTML, exportProjectAsPDF, exportProjectAsFile, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportWarnings, buildExportUnitPdf, preloadExportAssets } from '@common/ExportHelper';
 import { exportProgress } from '@core/ExportProgress.js';
-import { removeLinksLostByFilter } from '@data/LinkManager.js';
+import { removeLinksLostByFilter, findNodeInProject } from '@data/LinkManager.js';
 import { escapeHTML, getFreeName, setIframeContent } from '@common/Common.js';
 import { PdfPreview } from '@common/PdfPreview.js';
 import { addCheckboxEventListener, applyTreeDepth, createLoadingOverlay, createLoadingStatus, setCheckBox } from '@common/UIUtils.js';
@@ -989,7 +989,7 @@ class ExportProjectDialog {
     // a page file holds the subtree of its entry: its own file first
     const unit = this._units.find(unit => unit.path === this._previewPath)
       ?? this._units.find(unit => unit.singlePage && unit.project.tabs[0].nodes[0].id === nodeId)
-      ?? this._units.find(unit => _containsNode(unit.project, nodeId))
+      ?? this._units.find(unit => nodeId && findNodeInProject(unit.project, nodeId))
       ?? this._units[0];
 
     const several = this._units.length > 1;
@@ -1104,11 +1104,6 @@ async function _exportProject(project, name, format, options = {}) {
   if (result.message !== 'UserAbort')
     eventBus.emit('toast:show', { message: result.message, type: result.success ? 'success' : 'error' });
   return result.success;
-}
-
-function _containsNode(project, nodeId) {
-  const walk = nodes => (nodes ?? []).some(node => node.id === nodeId || walk(node.children));
-  return Boolean(nodeId) && project.tabs.some(tab => walk(tab.nodes));
 }
 
 /** Opens the node once the document script is ready, then calls onReveal. */

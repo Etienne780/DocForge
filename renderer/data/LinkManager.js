@@ -1,5 +1,5 @@
 import { generateId } from '@common/Common.js';
-import { notifyProjectChange, flattenNodes, getNodePath } from '@data/ProjectManager.js';
+import { notifyProjectChange, flattenNodes, getProjectNodes, getNodePath } from '@data/ProjectManager.js';
 import { NODE_TYPE, getNodeType } from '@data/NodeTypes.js';
 import { t } from '@core/i18n/I18n.js';
 import { LINK_SLUG_REGEX } from '@common/Validations.js';
@@ -313,11 +313,9 @@ export function removeNodeIdsFromLinkRefs(project, nodeIds) {
 
 function _collectRefs(project, slug) {
   const refs = [];
-  for (const tab of project?.tabs ?? []) {
-    for (const node of flattenNodes(tab.nodes)) {
-      if (findLinkUsagesInContent(node.content).some(u => u.slug === slug))
-        refs.push(node.id);
-    }
+  for (const node of getProjectNodes(project)) {
+    if (findLinkUsagesInContent(node.content).some(u => u.slug === slug))
+      refs.push(node.id);
   }
   return refs;
 }
@@ -380,7 +378,7 @@ export function removeLinksLostByFilter(project, sourceProject) {
   }));
   const copy = { ...project, tabs: (project.tabs ?? []).map(tab => ({ ...tab, nodes: mapNodes(tab.nodes) })) };
 
-  const nodeIds = new Set((copy.tabs).flatMap(tab => flattenNodes(tab.nodes).map(node => node.id)));
+  const nodeIds = new Set(getProjectNodes(copy).map(node => node.id));
   copy.links = getProjectLinks(project)
     .filter(link => !lost.has(link.slug))
     .map(link => ({ ...link, refs: (link.refs ?? []).filter(id => nodeIds.has(id)) }));

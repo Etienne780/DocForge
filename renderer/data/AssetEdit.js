@@ -6,7 +6,7 @@
 
 import { eventBus } from '@core/EventBus.js';
 import { getMimeTypeByFileName } from '@core/MimeTypes.js';
-import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js';
+import { getOpenProject, notifyOpenProjectChange, flattenNodes, getProjectNodes } from '@data/ProjectManager.js';
 import {
   createAsset, findAsset, findAssetByName, findAssetLinks, rewriteAssetLinks, getAssetBlob, setAssetBlob,
   markAssetsUnsaved, markAssetsRemoved, forgetAssetBlob,
@@ -29,14 +29,16 @@ import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
  */
 export function getAssetUsages(project) {
   const usages = new Map();
-  _forEachNode(project, (node, tab) => {
-    for (const name of findAssetLinks(node.content)) {
-      const key = name.toLowerCase();
-      if (!usages.has(key))
-        usages.set(key, []);
-      usages.get(key).push({ nodeId: node.id, name: node.name, tabName: tab.name });
+  for (const tab of project.tabs ?? []) {
+    for (const node of flattenNodes(tab.nodes)) {
+      for (const name of findAssetLinks(node.content)) {
+        const key = name.toLowerCase();
+        if (!usages.has(key))
+          usages.set(key, []);
+        usages.get(key).push({ nodeId: node.id, name: node.name, tabName: tab.name });
+      }
     }
-  });
+  }
   return usages;
 }
 
@@ -76,7 +78,7 @@ export async function renameAsset(project, assetId, name) {
   const oldName = asset.name.toLowerCase();
   const rename = linked => (linked.toLowerCase() === oldName ? name : null);
   const contents = new Map();
-  _forEachNode(project, node => {
+  getProjectNodes(project).forEach(node => {
     const content = rewriteAssetLinks(node.content, rename);
     if (content !== node.content)
       contents.set(node, content);
@@ -271,14 +273,4 @@ export async function keepAssetBytes(project, assets) {
       loaded.push(asset.id);
   }
   markAssetsUnsaved(project, loaded);
-}
-
-function _forEachNode(project, fn) {
-  for (const tab of project.tabs ?? []) {
-    const walk = nodes => (nodes ?? []).forEach(node => {
-      fn(node, tab);
-      walk(node.children);
-    });
-    walk(tab.nodes);
-  }
 }

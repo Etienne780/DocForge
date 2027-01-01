@@ -2,7 +2,7 @@ import { isPlatformWeb } from '@core/Platform.js';
 import { pickSaveTarget } from '@core/PlatformFiles.js';
 import { zipSync, strToU8 } from 'fflate';
 import { exportProjectAsFolder as writeProjectFolder, uniqueSlug, buildProjectFile } from '@core/DocumentManager.js';
-import { cleanExportProject, wrapStoredProject } from '@data/ProjectManager.js';
+import { cleanExportProject, wrapStoredProject, findNode, getProjectNodes } from '@data/ProjectManager.js';
 import { ResolveProjectTheme } from '@data/DocThemeManager.js';
 import { filterProjectByTags, collectTagIssues } from '@data/TagManager.js';
 import { resolveExportTree } from '@data/NodeTypes.js';
@@ -26,8 +26,9 @@ import {
 } from '@core/htmlBuilder/HtmlBuilder.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
 import { buildEmbedCss } from '@core/markdownParser/MarkdownParser.js';
-import { findAssetLinks, findPlainAssetLinks, findAssetByName, getAssetBlob, getAssetPath } from '@data/AssetManager.js';
+import { findPlainAssetLinks, findAssetByName, getAssetBlob, getAssetPath } from '@data/AssetManager.js';
 import { getAssetCache } from '@data/AssetCache.js';
+import { findNodeAssets } from '@data/AssetImport.js';
 
 // ─── Public API ───────────────────────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ export function applyExportScope(project, scope) {
     return { ...project, tabs: tabs.filter(tab => tab.id === scope.tabId) };
   case 'entry': {
     const tab = tabs.find(tab => tab.id === scope.tabId);
-    const node = tab ? _findNode(tab.nodes, scope.nodeId) : null;
+    const node = tab ? findNode(scope.nodeId, tab.nodes ?? []) : null;
     return { ...project, tabs: node ? [{ ...tab, nodes: [node] }] : [] };
   }
   default: {
@@ -97,17 +98,6 @@ export function applyExportScope(project, scope) {
     return excluded.size ? { ...project, tabs: tabs.filter(tab => !excluded.has(tab.id)) } : project;
   }
   }
-}
-
-function _findNode(nodes, nodeId) {
-  for (const node of nodes ?? []) {
-    if (node.id === nodeId)
-      return node;
-    const found = _findNode(node.children, nodeId);
-    if (found)
-      return found;
-  }
-  return null;
 }
 
 /**
@@ -352,22 +342,18 @@ export function getExportWarnings(sourceProject, project, { tags = null, scope =
     return [...tagWarnings, ...getExportLinkWarnings(units), ...(pdf ? _getPdfAssetLinkWarnings(units) : [])];
 
   const lost = new Set(getLinksLostByFilter(project, sourceProject));
-  const nodes = (project.tabs ?? []).flatMap(tab => _flatten(tab.nodes));
+  const nodes = getProjectNodes(project);
   return [...tagWarnings, ..._getLinkWarnings([{ nodes, project, isLost: link => lost.has(link) }])];
 }
 
 /** Problems of the exported entries, and of entries left out because of their own expression. */
 function _getTagWarnings(scopedSource, project) {
-  const exported = new Set((project.tabs ?? []).flatMap(tab => _flatten(tab.nodes).map(node => node.id)));
+  const exported = new Set(getProjectNodes(project).map(node => node.id));
   return collectTagIssues(scopedSource)
     .filter(issue => exported.has(issue.node.id) || issue.line === null)
     .map(({ node, line, message }) => (line === null
       ? t('common.export.tagIssueEntry', { entry: node.name, issue: message })
       : t('common.export.tagIssueLine', { entry: node.name, line, issue: message })));
-}
-
-function _flatten(nodes) {
-  return (nodes ?? []).flatMap(node => [node, ..._flatten(node.children)]);
 }
 
 /**
@@ -723,13 +709,7 @@ function _inlineBlobScripts(html, script) {
 
 /** Assets the entries of a project link to. */
 function _getUsedAssets(project) {
-  const names = new Set();
-  const walk = nodes => (nodes ?? []).forEach(node => {
-    findAssetLinks(node.content).forEach(name => names.add(name.toLowerCase()));
-    walk(node.children);
-  });
-  (project.tabs ?? []).forEach(tab => walk(tab.nodes));
-  return (project.assets ?? []).filter(asset => names.has(asset.name.toLowerCase()));
+  return findNodeAssets(project, (project.tabs ?? []).flatMap(tab => tab.nodes ?? []));
 }
 
 /**

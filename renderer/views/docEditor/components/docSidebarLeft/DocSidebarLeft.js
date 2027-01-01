@@ -16,7 +16,7 @@ import { openMenu, toggleMenu } from '@common/MenuManager.js';
 import {
   getActiveTab,
   createNode,
-  findNodeContext, findNode,
+  findNodeContext, findNode, getNodePath,
   removeNodeById, removeTabById, findTab,
   createTab, notifyOpenProjectChange,
   renameNodeById, renameTabById,
@@ -180,7 +180,7 @@ export default class DocSidebarLeft extends Component {
       if (!tab)
         return;
 
-      this._setCollapsedNodes(this._getAllChildNodeIds(tab.nodes), state);
+      this._setCollapsedNodes(flattenNodes(tab.nodes).map(node => node.id), state);
     };
 
     const toolbarExpand = this.element('toolbar-expand');
@@ -500,7 +500,7 @@ export default class DocSidebarLeft extends Component {
   
     if (inputManager.isPrimaryModifierPressed()) {
       const node = findNode(nodeId);
-      const ids = [nodeId, ...this._getAllChildNodeIds(node?.children ?? [])];
+      const ids = [nodeId, ...flattenNodes(node?.children).map(child => child.id)];
       this._setCollapsedNodes(ids, newState);
     } else {
       collapsed[nodeId] = newState;
@@ -712,23 +712,6 @@ export default class DocSidebarLeft extends Component {
 
     const tab = findTab(target.tabId, project.tabs);
     eventBus.emit('toast:show', { message: t('sidebar.moved', { name: tab?.name ?? t('sidebar.tabFallback') }), type: 'success' });
-  }
-
-  _getAllChildNodeIds(nodes) {
-    const ids = [];
-
-    const visit = (nodeList) => {
-      for (const node of nodeList) {
-        ids.push(node.id);
-
-        if (node.children?.length)
-          visit(node.children);
-      }
-    };
-
-    visit(nodes);
-
-    return ids;
   }
 
   // ─── Modals ───────────────────────────────────────────────────────────────
@@ -983,7 +966,7 @@ export default class DocSidebarLeft extends Component {
 
     // a hidden parent would leave no row to rename in
     const tab = getActiveTab();
-    const parentIds = this._getAncestorIds(tab?.nodes ?? [], nodeId) ?? [];
+    const parentIds = (getNodePath(nodeId, tab?.nodes ?? []) ?? []).slice(0, -1).map(parent => parent.id);
     if (parentIds.some(id => session.get('collapsedNodes')?.[id]))
       this._setCollapsedNodes(parentIds, false);
     if (session.get('activeNodeId') !== nodeId)
@@ -1017,18 +1000,6 @@ export default class DocSidebarLeft extends Component {
       if (!ok)
         eventBus.emit('toast:show', { message: t('sidebar.renameEntryFailed'), type: 'error' });
     }, 'tabs:nodes:name');
-  }
-
-  /** Ids of the parents of `nodeId` (outermost first), null if it is not in `nodes`. */
-  _getAncestorIds(nodes, nodeId, parents = []) {
-    for (const node of nodes) {
-      if (node.id === nodeId)
-        return parents;
-      const found = this._getAncestorIds(node.children ?? [], nodeId, [...parents, node.id]);
-      if (found)
-        return found;
-    }
-    return null;
   }
 
   /** Saves the name of the inline rename in the tab manager. */

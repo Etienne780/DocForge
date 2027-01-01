@@ -16,7 +16,7 @@ import {
 } from '@core/AppMeta.js'
 import { wrapEntity, isEnvelope } from '@core/Envelope.js';
 import { uniqueSlug } from '@core/DocumentManager.js';
-import { generateNodeId } from '@data/ProjectManager.js';
+import { generateNodeId, flattenNodes } from '@data/ProjectManager.js';
 import { normalizeLineEndings } from '@common/Common.js';
 import { isGeneratedFormatGuide } from '@common/FormatGuideBuilder.js';
 import { toFolderAssetLinks, fromFolderAssetLinks } from '@data/AssetManager.js';
@@ -618,7 +618,7 @@ function _useKnownCase(nodeContents, tabs) {
     return Object.fromEntries(Object.entries(contents).map(([name, value]) =>
       [knownNames.includes(name) ? name : known.get(name.toLowerCase()) ?? name, value]));
   };
-  const fileNames = nodes => (nodes ?? []).flatMap(node => [node.fileName ?? node.name, ...fileNames(node.children)]).filter(Boolean);
+  const fileNames = nodes => flattenNodes(nodes).map(node => node.fileName ?? node.name).filter(Boolean);
 
   const result = rename(nodeContents, tabs.map(tab => tab.folderName ?? tab.name).filter(Boolean));
   for (const tab of tabs) {

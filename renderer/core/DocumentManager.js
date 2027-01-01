@@ -21,7 +21,7 @@ import { isPlatformWeb } from '@core/Platform.js';
 import { watcherAPI } from '@core/PlatformFiles.js';
 import { ElectronDocumentIOAdapter } from '@core/documentIO/ElectronDocumentIOAdapter.js';
 import { WebDocumentIOAdapter } from '@core/documentIO/WebDocumentIOAdapter.js';
-import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId, getOpenProject, flattenNodes, createProjectSession } from '@data/ProjectManager.js';
+import { cleanSaveProject, wrapStoredProject, openProjectInEditor, generateTabId, generateNodeId, getOpenProject, flattenNodes, getProjectNodes, createProjectSession } from '@data/ProjectManager.js';
 import { findNodeInProject } from '@data/LinkManager.js';
 import { stripUnusedNodeTypeFields, normalizeNodeUpdatedAt } from '@data/NodeTypes.js';
 import { stripDefaultNodeTagFields } from '@data/TagManager.js';
@@ -443,7 +443,7 @@ async function _absorbNewDiskContent(project) {
 
   project.tabs = project.tabs ?? [];
   const knownFolderNames = new Set(project.tabs.map(tab => tab.folderName));
-  const usedIds = new Set(project.tabs.flatMap(tab => _collectNodeIds(tab.nodes)));
+  const usedIds = new Set(getProjectNodes(project).map(node => node.id));
 
   // New tab folders found on disk that the project doesn't know about yet.
   for (const [folderName, folderContents] of Object.entries(nodeContentsByFolder)) {
@@ -574,7 +574,7 @@ function _restoreUnreadNodes(project, nodeContentsByFolder) {
 }
 
 function _collectFileNames(nodes) {
-  return (nodes ?? []).flatMap(node => [node.fileName ?? node.name, ..._collectFileNames(node.children)]);
+  return flattenNodes(nodes).map(node => node.fileName ?? node.name);
 }
 
 /**
@@ -593,7 +593,7 @@ function _matchTabFolders(configTabs, nodeContentsByFolder) {
     if (nodeContentsByFolder[folderOf(tab)])
       return [folderOf(tab), tab];
 
-    const ids = new Set(_collectNodeIds(tab.nodes));
+    const ids = new Set(flattenNodes(tab.nodes).map(node => node.id));
     let folderName = null;
     let most = 0;
     for (const candidate of free) {
@@ -607,10 +607,6 @@ function _matchTabFolders(configTabs, nodeContentsByFolder) {
     free.delete(folderName);
     return [folderName, { ...tab, name: folderName, folderName }];
   }));
-}
-
-function _collectNodeIds(nodes) {
-  return (nodes ?? []).flatMap(node => [node.id, ..._collectNodeIds(node.children)]);
 }
 
 /** Name of an entry whose file was copied or renamed outside the app: its frontmatter still has the old one. */

@@ -9,6 +9,7 @@ import {
   removeTagFromExpression,
 } from '@core/tags/TagExpression.js';
 import { findTagRanges, rewriteTagMarkers, applyTagFilter, TAG_ISSUE } from '@core/tags/TagFilter.js';
+import { getProjectNodes } from '@data/NodeTypes.js';
 import { t } from '@core/i18n/I18n.js';
 
 // Tag list (settings.tags: { id, name, color: '#rrggbb' | '' = default, description })
@@ -183,21 +184,12 @@ function _isOwnConditionTrue(node, active) {
 
 // ─── Project wide changes ───────────────────────────────────────────────────
 
-/** Calls fn for every node of every tab. */
-function _forEachNode(project, fn) {
-  const walk = nodes => (nodes ?? []).forEach(node => {
-    fn(node);
-    walk(node.children);
-  });
-  (project?.tabs ?? []).forEach(tab => walk(tab.nodes));
-}
-
 /** Renames a tag in all markers and entry conditions. Mutates. @returns {number} changed entries */
 export function renameTagInProject(project, oldName, newName) {
   const key = normalizeTagName(oldName);
   let changed = 0;
 
-  _forEachNode(project, node => {
+  getProjectNodes(project).forEach(node => {
     let nodeChanged = false;
 
     const content = rewriteTagMarkers(node.content ?? '', expression =>
@@ -225,7 +217,7 @@ export function renameTagInProject(project, oldName, newName) {
 export function removeTagFromProject(project, name) {
   let changed = 0;
 
-  _forEachNode(project, node => {
+  getProjectNodes(project).forEach(node => {
     let nodeChanged = false;
 
     const content = rewriteTagMarkers(node.content ?? '', expression => {
@@ -256,7 +248,7 @@ export function removeTagFromProject(project, name) {
 /** @returns {string[]} names used in the project, lower-cased, sorted */
 export function collectUsedTagNames(project) {
   const names = new Set();
-  _forEachNode(project, node => {
+  getProjectNodes(project).forEach(node => {
     for (const range of findTagRanges(node.content ?? '').ranges)
       range.parsed.names.forEach(name => names.add(name));
     if (hasNodeTagExpression(node))
@@ -280,7 +272,7 @@ export function collectUsedTagNames(project) {
  */
 export function collectTagIssues(project) {
   const issues = [];
-  _forEachNode(project, node => issues.push(...findNodeTagIssues(project, node)));
+  getProjectNodes(project).forEach(node => issues.push(...findNodeTagIssues(project, node)));
   return issues;
 }
 

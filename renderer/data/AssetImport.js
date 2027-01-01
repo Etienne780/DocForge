@@ -12,7 +12,7 @@ import { getMimeTypeByFileName, getExtensionByMimeType } from '@core/MimeTypes.j
 import { getFileExtension } from '@core/Path.js';
 import { resolveEmbedType } from '@core/markdownParser/MarkdownParser.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
-import { getOpenProject, notifyOpenProjectChange } from '@data/ProjectManager.js';
+import { getOpenProject, notifyOpenProjectChange, flattenNodes } from '@data/ProjectManager.js';
 import { toFileNameSafe } from '@common/Validations.js';
 import {
   createAsset, findAsset, findAssetByName, findAssetLinks, getAssetBlob, setAssetBlob, rewriteAssetLinks,
@@ -285,11 +285,8 @@ let _copiedBlobs = new Map();
  */
 export function findNodeAssets(project, nodes) {
   const names = new Set();
-  const walk = list => list.forEach(node => {
+  for (const node of flattenNodes(nodes))
     findAssetLinks(node.content).forEach(name => names.add(name.toLowerCase()));
-    walk(node.children ?? []);
-  });
-  walk(nodes);
   return (project.assets ?? []).filter(asset => names.has(asset.name.toLowerCase()));
 }
 
@@ -359,9 +356,6 @@ export async function addPastedNodeAssets(project, assets, nodes) {
 
   if (!renamed.size)
     return;
-  const walk = list => list.forEach(node => {
+  for (const node of flattenNodes(nodes))
     node.content = rewriteAssetLinks(node.content, name => renamed.get(name.toLowerCase()) ?? null);
-    walk(node.children ?? []);
-  });
-  walk(nodes);
 }

@@ -538,7 +538,9 @@ renameNodeById(nodeId, nodes, project, tabFolderName, newName)  // records sessi
 removeNodeById(nodeId, nodes, project?, tabFolderName?)         // records session.deletedNodeIds
 moveNodeToTab(project, nodeId, targetTabId, targetParentId?, { afterNodeId? })  // with children, appended (or after afterNodeId); old files -> session.deletedNodeIds; false if into itself
 cleanCopyNode(node)                          // node + children as stored, without fileName (clipboard)
-flattenNodes(nodes)                          // depth-first flat array
+flattenNodes(nodes)                          // depth-first flat array, [] without nodes
+getProjectNodes(project)                     // all nodes of all tabs, in tree order
+// both live in @data/NodeTypes.js (no data imports), ProjectManager.js exports them too
 ```
 
 ### Entry History (`@data/EntryHistory.js`)

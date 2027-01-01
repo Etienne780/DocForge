@@ -1,4 +1,5 @@
 import { SearchDropdown } from '@common/SearchDropdown.js';
+import { getNodePath } from '@data/ProjectManager.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -62,7 +63,7 @@ export class EntryPicker extends SearchDropdown {
     if (!value.nodeId)
       return t('common.entryPicker.topLevel', { tab: tab.name });
 
-    const path = _findPath(tab.nodes, value.nodeId);
+    const path = getNodePath(value.nodeId, tab.nodes ?? []);
     return path ? `${tab.name} › ${path.map(n => n.name).join(' › ')}` : t('common.entryPicker.deleted');
   }
 
@@ -131,15 +132,4 @@ export function collectProjectEntries(project) {
     walk(tab.nodes, []);
   }
   return entries;
-}
-
-function _findPath(nodes, nodeId, path = []) {
-  for (const node of nodes ?? []) {
-    if (node.id === nodeId)
-      return [...path, node];
-    const found = _findPath(node.children, nodeId, [...path, node]);
-    if (found)
-      return found;
-  }
-  return null;
 }

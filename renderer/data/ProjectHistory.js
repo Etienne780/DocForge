@@ -1,7 +1,7 @@
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
 import { getSettingNumber } from '@core/Settings.js';
-import { cleanSaveProject, getOpenProject, setProjectVersion } from '@data/ProjectManager.js';
+import { cleanSaveProject, getOpenProject, setProjectVersion, flattenNodes, findNode } from '@data/ProjectManager.js';
 import { rebuildLinkUsages } from '@data/LinkManager.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -367,7 +367,7 @@ function _updateFolderBookkeeping(project, current, next) {
   const nextTabs = new Map((next.tabs ?? []).map(tab => [tab.id, tab]));
   const nextNodes = new Map();
   for (const tab of next.tabs ?? []) {
-    for (const node of _flatten(tab.nodes))
+    for (const node of flattenNodes(tab.nodes))
       nextNodes.set(node.id, `${folderOf(tab)}/${node.fileName ?? node.name}`);
   }
 
@@ -377,7 +377,7 @@ function _updateFolderBookkeeping(project, current, next) {
     if (!nextTab || folderOf(nextTab) !== folder)
       projectSession.deletedTabIds[`${tab.id}@${folder}`] = folder;
 
-    for (const node of _flatten(tab.nodes)) {
+    for (const node of flattenNodes(tab.nodes)) {
       const fileName = node.fileName ?? node.name;
       if (nextNodes.get(node.id) !== `${folder}/${fileName}`)
         projectSession.deletedNodeIds[`${node.id}@${folder}/${fileName}`] = { tabFolderName: folder, fileName };
@@ -395,10 +395,6 @@ function _updateFolderBookkeeping(project, current, next) {
     if (!nextLanguageIds.has(lang.id))
       projectSession.deletedLanguageIds[lang.id] = true;
   }
-}
-
-function _flatten(nodes) {
-  return (nodes ?? []).flatMap(node => [node, ..._flatten(node.children)]);
 }
 
 // ─── Jumping to the change ────────────────────────────────────────────────────
@@ -461,7 +457,7 @@ function _routeItemExists(project, { themeId, langId, styleId }) {
 }
 
 function _selectInDocEditor(project, target, step) {
-  const findTab = nodeId => (project.tabs ?? []).find(tab => _flatten(tab.nodes).some(node => node.id === nodeId));
+  const findTab = nodeId => (project.tabs ?? []).find(tab => findNode(nodeId, tab.nodes ?? []));
 
   // the changed entry if it exists in the restored state, else the entry the user was in
   for (const nodeId of [target?.nodeId, target?.parentId, step?.nodeId]) {
@@ -488,7 +484,7 @@ function _selectInDocEditor(project, target, step) {
 export function dropMissingSelection(project) {
   const tabs = project.tabs ?? [];
   const nodeId = session.get('activeNodeId');
-  const nodeTab = nodeId ? tabs.find(tab => _flatten(tab.nodes).some(node => node.id === nodeId)) : null;
+  const nodeTab = nodeId ? tabs.find(tab => findNode(nodeId, tab.nodes ?? [])) : null;
   const tab = nodeTab ?? tabs.find(item => item.id === session.get('activeTabId')) ?? tabs[0] ?? null;
 
   if (nodeId && !nodeTab)
