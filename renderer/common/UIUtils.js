@@ -136,6 +136,44 @@ export function createActionMenu(items, { title = t('common.moreActions') } = {}
   return button;
 }
 
+/**
+ * While Shift is held, `element` has the class: its rows show their quick actions instead of "⋯"
+ * (the CSS of the list does the rest). Ends on its own once the element was removed from the page.
+ *
+ * @param {HTMLElement} element
+ * @param {string} className
+ * @param {object} [options]
+ * @param {boolean} [options.ignoreTyping=false] - not while writing in a text field (lists with own inputs)
+ * @returns {() => void} removes the listeners
+ */
+export function bindShiftActions(element, className, { ignoreTyping = false } = {}) {
+  let wasConnected = element.isConnected;
+
+  const onKey = event => {
+    if (wasConnected && !element.isConnected) {
+      stop();
+      return;
+    }
+    wasConnected = element.isConnected;
+    if (event.key !== 'Shift')
+      return;
+    const typing = ignoreTyping && event.target instanceof Element
+      && event.target.closest('input, textarea, [contenteditable="true"]');
+    element.classList.toggle(className, event.type === 'keydown' && !typing);
+  };
+  const onBlur = () => element.classList.remove(className);
+  const stop = () => {
+    document.removeEventListener('keydown', onKey);
+    document.removeEventListener('keyup', onKey);
+    window.removeEventListener('blur', onBlur);
+  };
+
+  document.addEventListener('keydown', onKey);
+  document.addEventListener('keyup', onKey);
+  window.addEventListener('blur', onBlur);
+  return stop;
+}
+
 // ─── Tab ──────────────────────────────────────────────────────────────
 
 /**

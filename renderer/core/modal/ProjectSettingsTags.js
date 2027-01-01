@@ -3,6 +3,7 @@ import { escapeHTML } from '@common/Common.js';
 import { openMenu } from '@common/MenuManager.js';
 import { askChoiceWithChecks } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
+import { bindShiftActions } from '@common/UIUtils.js';
 import { bindColorSwatch, setSwatchColor, closeColorPicker } from '@common/ColorPicker.js';
 import { getMoreIcon, getEditIcon, getTrashIcon } from '@ui/Icon.js';
 import { normalizeTagName } from '@core/tags/TagExpression.js';
@@ -87,15 +88,7 @@ export class ProjectSettingsTags {
     });
 
     // Shift: quick actions instead of "⋯", not while typing
-    const onShift = event => {
-      if (event.key !== 'Shift')
-        return;
-      const typing = event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]');
-      container.classList.toggle('project-tags--shift', event.type === 'keydown' && !typing);
-    };
-    document.addEventListener('keydown', onShift);
-    document.addEventListener('keyup', onShift);
-    window.addEventListener('blur', () => container.classList.remove('project-tags--shift'));
+    bindShiftActions(container, 'project-tags--shift', { ignoreTyping: true });
   }
 
   /** Shows the tags of a project, drops earlier changes. */

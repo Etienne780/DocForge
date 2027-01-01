@@ -29,6 +29,7 @@ import { buildSyntaxClip, readSyntaxClip } from '@data/ClipboardData.js';
 import { askChoice } from '@common/BaseModals.js';
 import { DragDropHelper } from '@common/DragDropHelper.js';
 import { escapeHTML, getFreeName } from '@common/Common.js';
+import { bindShiftActions } from '@common/UIUtils.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import {
@@ -92,15 +93,7 @@ export default class LangSidebarLeft extends Component {
     tree.addEventListener('keydown', event => this._onKeyDown(event));
 
     // Shift shows the quick actions of a rule instead of "⋯" (like the doc editor sidebar)
-    const root = this.container.querySelector('.lang-sidebar-left');
-    this._onShiftKey = event => {
-      if (event.key === 'Shift')
-        root?.classList.toggle('lang-sidebar-left--shift', event.type === 'keydown');
-    };
-    this._onShiftReset = () => root?.classList.remove('lang-sidebar-left--shift');
-    document.addEventListener('keydown', this._onShiftKey);
-    document.addEventListener('keyup', this._onShiftKey);
-    window.addEventListener('blur', this._onShiftReset);
+    this._stopShiftActions = bindShiftActions(this.container.querySelector('.lang-sidebar-left'), 'lang-sidebar-left--shift');
 
     this._dnd = new DragDropHelper(tree, {
       // "Add rule" is a drop target too: the end of the block of an open state
@@ -153,9 +146,7 @@ export default class LangSidebarLeft extends Component {
   onDestroy() {
     this._resize.destroy();
     this._dnd.destroy();
-    document.removeEventListener('keydown', this._onShiftKey);
-    document.removeEventListener('keyup', this._onShiftKey);
-    window.removeEventListener('blur', this._onShiftReset);
+    this._stopShiftActions?.();
   }
 
   _lang() {

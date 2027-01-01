@@ -16,6 +16,7 @@ import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { startInlineRename } from '@common/InlineRename.js';
+import { bindShiftActions } from '@common/UIUtils.js';
 import { toggleMenu, addContextMenu } from '@common/MenuManager.js';
 import { getMoreIcon, getEditIcon, getCopyIcon, getExportIcon, getTrashIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
@@ -360,22 +361,8 @@ function _buildStyleListModal(htmlId) {
   element.querySelector('[data-modal-primary]')?.addEventListener('click', close);
   element.querySelector('[data-modal-close]')?.addEventListener('click', close);
 
-  // Shift shows the quick actions of a row instead of "⋯" (like the doc editor sidebar);
-  // listeners leave with the modal (the view removes it on destroy)
-  const onShiftKey = event => {
-    if (!element.isConnected) {
-      document.removeEventListener('keydown', onShiftKey);
-      document.removeEventListener('keyup', onShiftKey);
-      window.removeEventListener('blur', onShiftReset);
-      return;
-    }
-    if (event.key === 'Shift')
-      element.classList.toggle('style-list--shift', event.type === 'keydown');
-  };
-  const onShiftReset = () => element.classList.remove('style-list--shift');
-  document.addEventListener('keydown', onShiftKey);
-  document.addEventListener('keyup', onShiftKey);
-  window.addEventListener('blur', onShiftReset);
+  // Shift shows the quick actions of a row instead of "⋯"; the listeners leave with the modal
+  bindShiftActions(element, 'style-list--shift');
 
   element.querySelector('[data-style-list-import]')?.addEventListener('click', () => {
     const payload = { projectId: _stylesListProject?.id, langId: _stylesListLangId };

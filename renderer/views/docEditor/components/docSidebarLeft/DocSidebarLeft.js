@@ -9,7 +9,7 @@ import { inputManager } from '@core/InputManager.js';
 import { ResizeController } from '@core/ResizeController.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { escapeHTML, debounce } from '@common/Common.js'
-import { applyTreeDepth } from '@common/UIUtils.js';
+import { applyTreeDepth, bindShiftActions } from '@common/UIUtils.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { getCreateNodeIcon, getExpandAllIcon, getCollapseAllIcon } from '@ui/Icon.js';
 import { openMenu, toggleMenu } from '@common/MenuManager.js';
@@ -143,9 +143,7 @@ export default class DocSidebarLeft extends Component {
     this._teardownDragAndDrop?.();
     this._tabManager?.destroy();
     this._nodeSettingsModal?.destroy();
-    document.removeEventListener('keydown', this._onShiftKey);
-    document.removeEventListener('keyup', this._onShiftKey);
-    window.removeEventListener('blur', this._onShiftReset);
+    this._stopShiftActions?.();
     this._movePicker?.destroy();
     [this._deleteModal, this._tabManagerModal, this._tabCreationModal, this._moveModal]
       .forEach(m => m?.remove());
@@ -240,15 +238,7 @@ export default class DocSidebarLeft extends Component {
     });
 
     // ── Shift shows all node actions instead of "⋯" ──────────────────────────
-    const sidebar = this.element('sidebar');
-    this._onShiftKey = event => {
-      if (event.key === 'Shift')
-        sidebar.classList.toggle('doc-sidebar-left--shift', event.type === 'keydown');
-    };
-    this._onShiftReset = () => sidebar.classList.remove('doc-sidebar-left--shift');
-    document.addEventListener('keydown', this._onShiftKey);
-    document.addEventListener('keyup', this._onShiftKey);
-    window.addEventListener('blur', this._onShiftReset);
+    this._stopShiftActions = bindShiftActions(this.element('sidebar'), 'doc-sidebar-left--shift');
 
     treeContainer.addEventListener('dblclick', event => {
       handleSelectNode.cancel();

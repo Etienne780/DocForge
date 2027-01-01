@@ -4704,6 +4704,7 @@ a window and `createWindow()` can run again. Don't keep a window in a handler, u
 
 ```js
 createActionMenu([{ name, description?, danger?, action }], { title? })   // "⋯" button, opens its items via MenuManager
+bindShiftActions(element, className, { ignoreTyping? })   // class while Shift is held: rows show quick actions instead of "⋯"; returns stop()
 deselectAllTabs({ element, isParent, condition }) / selectTab({ element, tabAction, isParent })
 applyTreeDepth(root)              // [data-depth] -> CSS variable --depth, for indentation of any depth
 addWheelScrollX(element)          // mouse wheel scrolls a tab bar sideways
