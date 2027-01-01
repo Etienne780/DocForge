@@ -113,7 +113,9 @@ const treeContainer = () => inEditor('.project-manager-tree-container');
 const nodeRow = node => node ? inEditor(`.project-manager-tree-node[data-node-id="${CSS.escape(node.id)}"]`) : null;
 const rowOrTree = node => nodeRow(node) ?? treeContainer();
 const addEntryButton = () => inEditor('.doc-sidebar-left-toolbar__actions .icon-button');
-const toolbarButton = action => inEditor(`.editor-toolbar [data-toolbar-action="${action}"]`);
+/** The "⋯" button if the button is in its menu. */
+const toolbarButton = action => inEditor(`.editor-toolbar [data-toolbar-action="${action}"]:not(.hidden)`)
+  ?? inEditor('.editor-toolbar [data-toolbar-more]');
 const modeButton = mode => inEditor(`.editor-mode-button[data-mode="${mode}"]`);
 const editorInput = () => inEditor('.editor-input-wrapper'); // with the line numbers
 const fileMenu = () => document.querySelector('.topbar .menu-item[data-menu="file"]');

@@ -26,7 +26,7 @@ import { closeMenu } from '@common/MenuManager.js';
 import {
   getWordWrapIcon, getInlineCodeIcon, getCodeBlockIcon, getUnorderedListIcon, getOrderedListIcon, getCheckMarkIcon,
   getBlockquoteIcon, getLinkIcon, getAnchorIcon, getHorizontalRuleIcon, getFootnoteIcon, getTableIcon, getTreeIcon,
-  getSectionIcon, getMarkIcon, getEyeIcon, getTagIcon, getDiagramIcon, getSplitViewIcon, getEditIcon, getFileTextIcon
+  getSectionIcon, getMarkIcon, getEyeIcon, getTagIcon, getDiagramIcon, getSplitViewIcon, getEditIcon, getFileTextIcon, getMoreIcon
 } from '@ui/Icon.js';
 
 // SVG icons of the toolbar buttons (data-toolbar-action -> icon); the others show text (H1, B, I, ...)
@@ -57,6 +57,7 @@ import { EditorAutocomplete } from './helpers/EditorAutocomplete.js';
 import { EditorStructureEdit } from './helpers/EditorStructureEdit.js';
 import { EditorTextHistory } from './helpers/EditorTextHistory.js';
 import { EditorLineNumbers } from './helpers/EditorLineNumbers.js';
+import { ToolbarOverflow } from './helpers/ToolbarOverflow.js';
 
 import {
   insertLinePrefix,
@@ -213,6 +214,7 @@ export default class DocEditorArea extends Component {
     this._structureEdit.destroy();
     this._textHistory.destroy();
     this._lineNumbers.destroy();
+    this._toolbarOverflow.destroy();
     this._highlighter.destroy();
     window.removeEventListener('message', this._onPreviewMessage);
     setAssetFileHandler(null);
@@ -469,6 +471,11 @@ export default class DocEditorArea extends Component {
         settings.set('projectEditorMode', modeButton.dataset.mode);
       }
     });
+
+    const moreButton = this.element('toolbar-more');
+    moreButton.innerHTML = getMoreIcon();
+    this._toolbarOverflow = new ToolbarOverflow(moreButton.parentElement, moreButton, this.element('editor-area'),
+      action => this._handleToolbarAction(action));
 
     // ── Editor input ──────────────────────────────────────────────────────────
     const editorInput = this.element('editor-input');

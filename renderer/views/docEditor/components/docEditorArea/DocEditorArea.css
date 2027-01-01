@@ -71,7 +71,8 @@
   flex-shrink: 0;
 }
 
-.toolbar-button:hover {
+.toolbar-button:hover,
+.toolbar-button.open {
   background: var(--background-raised);
   color: var(--text-primary);
 }

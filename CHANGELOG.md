@@ -19,6 +19,7 @@
 - Bold text inside of italic text now has the same color as the italic text around it
 - The keys for showing suggestions in the doc editor and for reloading the app can now be changed in the keyboard shortcuts
 - Shortened the tooltip of the diagram button in the doc editor toolbar
+- The toolbar of the doc editor now stays at two rows in small windows, buttons without space are in a `⋯` menu
 
 ### Fixes
 - Links with `_` or `*` in their address no longer break
