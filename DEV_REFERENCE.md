@@ -876,6 +876,8 @@ await createMarkdownProject(name, plan, tabName)   // new project, not saved yet
   picked with them, on desktop also linked ones in the same folder or below (`findFile`).
 - **Links:** `[Text](other.md#heading)` and `[[Note#Heading|Text]]` become reference links (`project.links`, one per target).
   A linked heading gets an anchor (`{#...}`). Links without a target stay as they are, missing files are in `plan.missing`.
+- **Label links** (`[Text][label]`, `[label][]`, `[label]`, also images) become normal links before that, their `[label]: url`
+  lines are removed. `[//]: # (text)` becomes a comment.
 - Code, comments and escaped brackets aren't changed.
 
 **Editing** (`@data/AssetEdit.js`, used by `AssetManagerModal`: menu Edit > Assets, command `project-assets`, project

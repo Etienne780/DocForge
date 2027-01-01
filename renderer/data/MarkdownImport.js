@@ -6,7 +6,8 @@
 //
 // Folder: subfolders become entries with children, their README.md / index.md is the content of
 // that entry. Frontmatter is removed (its `title` names the entry), linked local files become
-// assets, links between the files (also [[wikilinks]]) become reference links.
+// assets, links between the files (also [[wikilinks]]) become reference links. `[Text][label]`
+// links become normal ones.
 
 import { PROJECT_ASSETS_DIR } from '@core/AppMeta.js';
 import { combinePath, getFileExtension, getLastSegment } from '@core/Path.js';
@@ -116,7 +117,8 @@ export async function prepareMarkdownImport(source) {
 }
 
 function _createDoc(path, text) {
-  const { title, content } = splitFrontmatter(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
+  const { title, content: source } = splitFrontmatter(text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
+  const content = _inlineLabelLinks(source);
   const fileName = path.split('/').pop();
   const node = createNode(title || fileName.replace(/\.[^.]+$/, ''), content);
   node.updatedAt = Date.now();
@@ -316,6 +318,121 @@ function _findLabelEnd(text, start) {
       return i;
   }
   return -1;
+}
+
+// ─── Label links ─────────────────────────────────────────────────────────────
+
+// `[label]: url "title"` in lines of its own, title and url can be in the next line
+const _DEFINITION = String.raw`^(?: {0,3}>)* {0,3}\[(?!\^)((?:\\.|[^[\]\\\n])+)\]:[ \t]*\n?[ \t]*(?:<([^<>\n]*)>|([^\s<]\S*))`
+  + String.raw`(?:(?:[ \t]+|[ \t]*\n[ \t]*)("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?[ \t]*(?:\n|(?![\s\S]))`;
+// a definition can't be in the middle of a paragraph: what the line above can be
+const _BEFORE_DEFINITION = /^(?:[ \t>]*|[ \t>]*(?:#{1,6}[ \t].*|`{3,}.*|~{3,}.*|([-*_])(?:[ \t]*\1){2,}[ \t]*)|.*-->[ \t]*)$/;
+const _LABEL_REGEX = /\[((?:\\.|[^[\]\\])*)\]/y;
+const _TASK_START_REGEX = /^[ \t>]*(?:[-*+]|\d+[.)])[ \t]+$/;
+
+const _normalizeLabel = label => label.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/** `[Text][label]`, `[label][]`, `[label]` and images -> `[Text](url)`; removes the definitions. */
+function _inlineLabelLinks(text) {
+  const { content, definitions } = _takeDefinitions(text);
+  return definitions.size ? _replaceLabelLinks(content, definitions) : content;
+}
+
+function _takeDefinitions(text) {
+  const definitions = new Map();
+  const scan = new RegExp(`${_FENCE}|${_COMMENT}|(${_DEFINITION})`, 'gm');
+  let content = '';
+  let pos = 0;
+  let match;
+  while ((match = scan.exec(text))) {
+    const [all, , definition, label, bracketUrl, url, quotedTitle] = match;
+    if (!definition)
+      continue;
+    const start = match.index;
+    const lineBefore = text.slice(text.lastIndexOf('\n', start - 2) + 1, Math.max(0, start - 1));
+    if (start !== pos && !_BEFORE_DEFINITION.test(lineBefore)) {
+      scan.lastIndex = text.indexOf('\n', start) + 1 || text.length;
+      continue;
+    }
+
+    const target = bracketUrl ?? url;
+    const title = quotedTitle?.slice(1, -1) ?? '';
+    content += text.slice(pos, start);
+    pos = start + all.length;
+    if (target === '#' && title) {
+      // `[//]: # (text)` is used as a comment
+      content += `<!-- ${title.replace(/-->/g, '')} -->\n`;
+    } else {
+      const key = _normalizeLabel(label);
+      if (!definitions.has(key))
+        definitions.set(key, { target, title });
+      // no double blank line where it was
+      while (/(?:^|\n\n)$/.test(content.slice(-2)) && text[pos] === '\n')
+        pos++;
+    }
+    scan.lastIndex = pos;
+  }
+  if (!pos)
+    return { content: text, definitions };
+  content += text.slice(pos);
+  return { content: pos === text.length ? content.trimEnd() : content, definitions };
+}
+
+/** @param {boolean} [onlyEmbeds] - inside of a link text: no links in links */
+function _replaceLabelLinks(text, definitions, onlyEmbeds = false) {
+  const scan = new RegExp(_SCAN_SOURCE, 'gm');
+  let result = '';
+  let pos = 0;
+  let match;
+  while ((match = scan.exec(text))) {
+    if (!match[3])
+      continue;
+    const start = match.index;
+    const embed = match[3][0] === '!';
+    const link = _readLabelLink(text, start, start + match[3].length, definitions);
+    if (!link || (onlyEmbeds && !embed))
+      continue;
+    if (link.keep) {
+      scan.lastIndex = link.end;
+      continue;
+    }
+    let label = embed ? link.label : _replaceLabelLinks(link.label, definitions, true);
+    // `[[1]][1]`: brackets in a link text must be escaped, not in code
+    if (link.definition && !/!\[[^\]]*\]\(/.test(label))
+      label = label.replace(/(`+)[^\n]*?\1|\\.|[[\]]/g, part => part.length === 1 ? `\\${part}` : part);
+    result += `${text.slice(pos, start)}${match[3]}${label}]${link.tail ?? _buildTarget(link.definition, embed)}`;
+    pos = scan.lastIndex = link.end;
+  }
+  return result + text.slice(pos);
+}
+
+/** @returns {Object|null} `tail`: a normal link, `definition`: a label link, `keep`: a [[wikilink]] */
+function _readLabelLink(text, start, labelStart, definitions) {
+  const labelEnd = _findLabelEnd(text, labelStart);
+  const label = labelEnd === -1 ? null : text.slice(labelStart, labelEnd);
+  _LABEL_REGEX.lastIndex = labelEnd + 1;
+  const second = label === null ? null : _LABEL_REGEX.exec(text);
+  const definition = second && definitions.get(_normalizeLabel(second[1] || label));
+  if (definition)
+    return { end: labelEnd + 1 + second[0].length, label, definition };
+
+  const wiki = _readWikiLink(text, start);
+  if (wiki)
+    return { end: wiki.end, keep: true };
+  const link = _readLink(text, start, labelStart);
+  if (link || label === null)
+    return link;
+
+  const own = second?.[1] ? null : definitions.get(_normalizeLabel(label));
+  // `- [x]` is a task
+  const isTask = /^x$/i.test(label) && _TASK_START_REGEX.test(text.slice(text.lastIndexOf('\n', start - 1) + 1, start));
+  return own && !isTask ? { end: labelEnd + 1, label, definition: own } : null;
+}
+
+/** `(url)`, images with their title */
+function _buildTarget({ target, title }, embed) {
+  const url = target.replace(/\\([!-/:-@[-`{-~])/g, '$1').replace(/[\s()<>]/g, char => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `(${url}${embed && title ? ` "${title.replace(/\\(["'()])/g, '$1').replace(/"/g, "'")}"` : ''})`;
 }
 
 // ─── Resolving targets ───────────────────────────────────────────────────────
