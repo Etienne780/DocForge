@@ -264,6 +264,7 @@ ${APP_NAME} uses its own Markdown parser. Only the following syntax is supported
 | \`---\` | Horizontal rule, on its own line. |
 | \`[toc]\` | Table of contents of the headings below it, on its own line. Properties: \`depth=2\` (up to ##), \`title="Contents"\`, \`numbered\`, \`style=card\\|tree\\|outline\\|leader\`. |
 | \`[^label]\` + \`[^label]: text\` | Footnote: the reference in the text becomes a number (1, 2, 3 in the order of use), the definition stands on its own line anywhere in the entry. The used footnotes are listed at the end of the entry, the text also shows on hover. |
+| \`https://…\` | An \`http://\` or \`https://\` address in the text becomes a link. Write it as inline code or \`https\\://…\` to keep it as text. |
 | \`[text](https://…)\` | External link, opens in a new tab. \`[text](assets/name)\` links to a file of the project. |
 | \`![alt](assets/name)\` | Embed of a file of the project (\`assets/\` folder; spaces as \`%20\` or the path in \`<…>\`) or of an \`https://\` URL: an image, the first lines of a text / code file, or a card for anything else. Alone on a line it is a block, else inline. Properties directly in front without a space: \`{width=50% caption="Logo"}![alt](assets/logo.png)\`, see below. |
 | \`[[slug]]\`, \`{#anchor}\` | Reference links and anchors, see [Reference links](#reference-links). |

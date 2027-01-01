@@ -79,6 +79,8 @@ Paragraph directly below h1. **Bold**, *italic*, _italic underscore_, ***bold it
 
 ## Heading 2
 
+Automatic link: https://example.com/a_b_c?x=1&y=2. In brackets (https://example.com/a_(b)), not in \`https://example.com\` or https\\://example.com.
+
 A second paragraph with an [external link](https://example.com) and a long line that should wrap: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
 
 ### Heading 3

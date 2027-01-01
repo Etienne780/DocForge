@@ -6,6 +6,7 @@
 - Text in the doc editor can now be struck through with `~~text~~`, the new toolbar button or `Ctrl+D`
 - Quotes can now contain several paragraphs, lists, tables, code blocks and other quotes
 - New callout boxes for notes, tips, important information, warnings and cautions, written as a quote that starts with e.g. `> [!NOTE]`. Their colors can be changed in the doc theme editor
+- Web addresses like `https://example.com` in the text are now links in the preview and in exports
 
 ### Changes
 - Quote lines directly below each other are now shown as one quote

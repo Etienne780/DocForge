@@ -3028,6 +3028,7 @@ live next to it in `core/markdownParser/`, one module per element:
 | `Escapes.js` | backslash escapes (`escapes`, `restore-escapes`) |
 | `Blockquotes.js` / `Callouts.js` / `Tables.js` / `Lists.js` / `Sections.js` / `Toc.js` / `Footnotes.js` | the transforms of that element |
 | `Inline.js` | bold / italic, check marks, links, link anchors, reference links |
+| `Autolinks.js` | `http(s)://` addresses in the text (`autolinks`, `restore-autolinks`) |
 | `Embeds.js` / `EmbedTypes.js` | embeds `![alt](target)` (`embeds`, restored after the code blocks), generated embed CSS, the preview types |
 | `ParserUtils.js` | helpers shared by several modules (`FENCED_CODE_REGEX`, `ESCAPE_REGEX`, `isBlankLine`, `addLineAttribute`, ...) |
 
@@ -3055,6 +3056,10 @@ as text. Before anything else the backslash stays.
 segments and the content goes through the later transforms, so paragraphs, lists, headings, rules, tables and embeds work in it.
 Fenced code too: `extract-fenced-code` removes the `>` of its lines. What is found by the line start before `blockquotes` doesn't work in
 a quote: property blocks, sections, footnote definitions and `[toc]`.
+
+**Automatic links** (`Autolinks.js`): `autolinks` replaces every `http://` / `https://` address outside of code, links and `[[slug]]` by a
+placeholder before `inline-formatting`, `restore-autolinks` turns it into `<a>` after `links`. `trimAutolink()` leaves punctuation and unmatched closing
+brackets at the end in the text. `https\://` stays text. The editor tokenizer uses the same `AUTOLINK_SOURCE` and `trimAutolink()`.
 
 **Callouts** (`Callouts.js`, built by `parseBlockquotes()`): a quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
 `[!CAUTION]` (any case), optionally with an own title behind it. Rendered as `.callout.callout--<type>` with `.callout__title` (icon + title).

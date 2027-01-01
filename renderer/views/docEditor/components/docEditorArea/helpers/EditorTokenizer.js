@@ -1,7 +1,7 @@
 import { t } from '@core/i18n/I18n.js';
 import { escapeHTML } from '@common/StringUtils.js';
 import { parseTagExpression, normalizeTagName } from '@core/tags/TagExpression.js';
-import { parsePropertyBlock, CALLOUT_LINE_REGEX } from '@core/markdownParser/MarkdownParser.js';
+import { parsePropertyBlock, CALLOUT_LINE_REGEX, AUTOLINK_SOURCE, trimAutolink } from '@core/markdownParser/MarkdownParser.js';
 import { getDiagramTypeId, getDiagramSyntax, tokenizeDiagramLine } from '@core/markdownParser/diagrams/Diagrams.js';
 
 /**
@@ -143,6 +143,7 @@ function _buildInlineSource(charSource) {
     '(?<anchor>\\{#[a-z0-9-]+\\})',
     '\\[\\^(?<footnote>[^\\]\\s]+)\\]',
     '\\[(?<linkText>[^\\]]+)\\]\\((?<linkUrl>[^)]+)\\)',
+    `(?<autolink>${AUTOLINK_SOURCE})`,
     // check mark anywhere, like CHECK_MARK_REGEX of the parser (a link wins)
     '(?<!\\[)(?<checkMark>\\[[ xX]\\])(?![(\\]])',
     // the closing marker must not be escaped (`*a\*` is no italic)
@@ -366,6 +367,11 @@ function _inline(text, ctx) {
         + _span('markup', '](')
         + _span('link-url', groups.linkUrl)
         + _span('markup', ')');
+    } else if (groups.autolink) {
+      const url = trimAutolink(groups.autolink);
+      html += _span('link', url);
+      last = match.index + url.length;
+      regex.lastIndex = last;
     } else if (groups.checkMark) {
       html += _span('list', match[0]);
     } else if (groups.boldItalic !== undefined) {
