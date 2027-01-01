@@ -26,11 +26,12 @@ import { closeMenu } from '@common/MenuManager.js';
 import {
   getWordWrapIcon, getInlineCodeIcon, getCodeBlockIcon, getUnorderedListIcon, getOrderedListIcon, getCheckMarkIcon,
   getBlockquoteIcon, getLinkIcon, getAnchorIcon, getHorizontalRuleIcon, getFootnoteIcon, getTableIcon, getTreeIcon,
-  getSectionIcon, getEyeIcon, getTagIcon, getDiagramIcon, getSplitViewIcon, getEditIcon, getFileTextIcon
+  getSectionIcon, getMarkIcon, getEyeIcon, getTagIcon, getDiagramIcon, getSplitViewIcon, getEditIcon, getFileTextIcon
 } from '@ui/Icon.js';
 
 // SVG icons of the toolbar buttons (data-toolbar-action -> icon); the others show text (H1, B, I, ...)
 const TOOLBAR_ICONS = {
+  'mark':           getMarkIcon,
   'inline-code':    getInlineCodeIcon,
   'unordered-list': getUnorderedListIcon,
   'ordered-list':   getOrderedListIcon,
@@ -980,6 +981,7 @@ export default class DocEditorArea extends Component {
       case 'bold':           wrapSelection(input, '**', '**', onChange);  break;
       case 'italic':         wrapSelection(input, '*', '*', onChange);    break;
       case 'strikethrough':  wrapSelection(input, '~~', '~~', onChange);  break;
+      case 'mark':           wrapSelection(input, '==', '==', onChange);  break;
       case 'inline-code':    wrapSelection(input, '`', '`', onChange);    break;
       case 'unordered-list': insertLinePrefix(input, '- ', onChange);     break;
       case 'ordered-list':   insertLinePrefix(input, 'n. ', onChange);    break;

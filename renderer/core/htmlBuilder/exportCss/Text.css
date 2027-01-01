@@ -81,6 +81,15 @@ del {
   text-decoration: line-through 2px;
 }
 
+.doc-mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--mark, var(--accent)) 35%, transparent);
+  padding: 0 var(--sp-xxs);
+  border-radius: var(--sp-xxs);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
 /* -- Inline code ----------------------------------------------------------- */
 code {
   font-family: var(--font-mono);
@@ -127,6 +136,11 @@ blockquote :is(p, ul, ol) {
 
 blockquote p {
   line-height: inherit;
+}
+
+/* the muted color is hard to read on the mark */
+blockquote .doc-mark {
+  color: var(--text);
 }
 
 blockquote :is(.code-block-wrapper, .table-wrapper) {

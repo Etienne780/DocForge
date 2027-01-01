@@ -85,6 +85,8 @@ export function _buildThemeSchema() {
     e('text-primary', 'color', '#e0dbd0', { group: 'text' }),
     e('text-secondary', 'color', '#9898b0', { group: 'text' }),
     e('text-muted', 'color', '#7a7a95', { group: 'text' }),
+    // ==marked text==, shown as a tint behind the text
+    e('mark', 'color', '#f2c230', { group: 'text' }),
 
     e('accent', 'color', '#22d4a8', { group: 'accent' }),
     e('accent-hover', 'color', '#1fb89a', { group: 'accent' }),

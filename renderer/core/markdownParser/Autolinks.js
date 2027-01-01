@@ -13,6 +13,8 @@ export const AUTOLINK_SOURCE = '(?<![A-Za-z0-9])https?:\\/\\/(?=[A-Za-z0-9\\u00C
 
 // HTML tags and [[slug|Text]] are skipped, [text](target) like in parseLinks()
 const SCAN_REGEX = new RegExp(`<[^>]*>|(\\[[^\\]]+\\]\\()([^)]+)\\)|\\[\\[[^\\]\\n]*\\]\\]|(${AUTOLINK_SOURCE})`, 'g');
+// `==` of a marked text that is still open in front of the address (see PIECE_REGEX in Inline.js)
+const MARK_OPEN_REGEX = /(?<!=)==(?![\s=])(?:(?!==).)*$/;
 const BRACKETS = { ')': '(', ']': '[', '}': '{' };
 
 /**
@@ -48,13 +50,17 @@ export function extractAutolinks(ctx) {
   if (!ctx.html.includes('://') && !ctx.html.includes(']('))
     return ctx;
 
-  ctx.html = ctx.html.replace(SCAN_REGEX, (match, linkHead, target, address) => {
+  ctx.html = ctx.html.replace(SCAN_REGEX, (match, linkHead, target, address, offset, html) => {
     if (linkHead)
       return `${linkHead}\x00LINKTARGET${ctx.linkTargets.push(target) - 1}\x00)`;
     if (!address)
       return match;
     const text = address.replace(/&amp;/g, '&');
-    const url = trimAutolink(text);
+    let url = trimAutolink(text);
+    // `==https://example.com==`
+    const close = url.indexOf('==');
+    if (close > 0 && MARK_OPEN_REGEX.test(html.slice(html.lastIndexOf('\n', offset - 1) + 1, offset)))
+      url = trimAutolink(url.slice(0, close));
     ctx.autolinks.push(url);
     return `\x00AUTOLINK${ctx.autolinks.length - 1}\x00${escapeHTML(text.slice(url.length))}`;
   });

@@ -13,10 +13,11 @@ import { resolveAssetLink } from './Embeds.js';
 
 // block tags of the earlier transforms (the text itself is escaped), formatting must not reach over them
 const BLOCK_TAG_REGEX = /(<(?!br\b|\/?span\b)[^>]*>)/;
-const STRIKE_REGEX = /(?<!~)~~(?![\s~])(.+?)(?<![\s~])~~(?!~)/g;
+// ~~struck~~ or ==marked== text, same rules
+const PIECE_REGEX = /(?<!~)~~(?![\s~])(?<struck>.+?)(?<![\s~])~~(?!~)|(?<!=)==(?![\s=])(?<marked>.+?)(?<![\s=])==(?!=)/g;
 
 /**
- * Parses inline formatting: bold, italic, bold+italic, strikethrough.
+ * Parses inline formatting: bold, italic, bold+italic, strikethrough, marked text.
  * @param {ParseContext} ctx
  * @returns {ParseContext}
  */
@@ -28,12 +29,17 @@ export function parseInlineFormatting(ctx) {
 }
 
 function _formatInline(text) {
-  // struck parts are formatted on their own and put back at the end, so the tags are always nested
-  const strikes = [];
-  const html = text.replace(STRIKE_REGEX, (_, struck) =>
-    `\x00STRIKE${strikes.push(`<del>${_formatEmphasis(struck)}</del>`) - 1}\x00`);
+  // struck and marked parts are formatted on their own and put back at the end, so the tags are always nested
+  const pieces = [];
+  const html = text.replace(PIECE_REGEX, (...args) => {
+    const { struck, marked } = args.at(-1);
+    pieces.push(struck !== undefined
+      ? `<del>${_formatInline(struck)}</del>`
+      : `<mark class="doc-mark">${_formatInline(marked)}</mark>`);
+    return `\x00PIECE${pieces.length - 1}\x00`;
+  });
 
-  return _formatEmphasis(html).replace(/\x00STRIKE(\d+)\x00/g, (_, i) => strikes[i]);
+  return _formatEmphasis(html).replace(/\x00PIECE(\d+)\x00/g, (_, i) => pieces[i]);
 }
 
 function _formatEmphasis(html) {

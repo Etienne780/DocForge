@@ -20,6 +20,7 @@ const THEME_COLOR_MAP = {
   'text-primary':         '--text',
   'text-secondary':       '--text2',
   'text-muted':           '--muted',
+  'mark':                 '--mark',
   'accent':               '--accent',
   'accent-hover':         '--accent-hover',
   'link':                 '--link',

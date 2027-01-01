@@ -308,6 +308,15 @@ export function getCheckMarkIcon() {
 }
 
 /** quote bar + text lines */
+/** text marker above a marked line */
+export function getMarkIcon() {
+  return `${_svgOpen}
+  <path d="M15 3.5l5 5-7.5 7.5h-5v-5z"/>
+  <path d="M11.5 7l5 5"/>
+  <path d="M4 20.5h16" stroke-width="2.75"/>
+</svg>`;
+}
+
 export function getBlockquoteIcon() {
   return `${_svgOpen}
   <path d="M4.5 4.5v15" stroke-width="2.75"/>

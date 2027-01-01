@@ -253,6 +253,7 @@ ${APP_NAME} uses its own Markdown parser. Only the following syntax is supported
 | \`# Heading\` … \`#### Heading\` | h1 to h4 only. |
 | \`**bold**\`, \`*italic*\`, \`_italic_\`, \`***both***\` | |
 | \`~~strikethrough~~\` | Two tildes on each side, no spaces directly inside them. |
+| \`==marked==\` | Text with a colored background, same rules. Write comparisons like \`a==b\` as inline code. |
 | \`\` \`inline code\` \`\` | Highlighted with \`\` {lang=cpp}\`code\` \`\`, see [Properties](#properties). |
 | Fenced code blocks | Three or more backticks with an optional language tag, see [Languages](#syntax-highlighting-languages). |
 | \`- item\` / \`* item\` | Nested with 2 to 4 spaces per level. The bullet changes per level, \`{bullet=dash}\` above the list sets the style, see [Properties](#properties). |

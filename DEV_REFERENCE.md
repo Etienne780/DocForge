@@ -2108,7 +2108,7 @@ Entry types: `color`, `number` (`min`/`max`), `select` (`options`), `toggle`.
 | Group / Area | Entries |
 |---|---|
 | `background` | `background`, `background-surface`, `background-elevated` |
-| `text` | `text-primary`, `text-secondary`, `text-muted` |
+| `text` | `text-primary`, `text-secondary`, `text-muted`, `mark` (`--mark`, behind `==text==`) |
 | `accent` | `accent`, `accent-hover`, `link`, `link-underline` |
 | `border` | `border` |
 | `code` | `code-background`, `code-border`, `code-text`, `code-tag-text`, `code-diff-add`, `code-diff-removed`, `code-indent-guide` |
@@ -2552,8 +2552,9 @@ syncScrollPosition(editorElement, previewIframe)
 
 The format action `strikethrough` (Ctrl+D) wraps the selection in `~~`. `parseInlineFormatting()` turns `~~text~~` into `<del>`
 (no spaces directly inside the tildes, a single `~` stays text), `EditorTokenizer.js` marks it as `ehl-strike`.
-Struck parts are formatted on their own before bold / italic, so `*~~**text**~~*` is nested correctly.
-Bold, italic and strikethrough never reach over a block tag (table cell, list item). `EditorTokenizer.js` has an own inline regex for tables.
+`mark` (Ctrl+Shift+K) does the same with `==`: `<mark class="doc-mark">`, `ehl-mark`, color = theme entry `mark`.
+Struck and marked parts are formatted on their own before bold / italic, so `*~~**text**~~*` is nested correctly.
+Bold, italic, strikethrough and marked text never reach over a block tag (table cell, list item). `EditorTokenizer.js` has an own inline regex for tables.
 
 #### Scroll sync
 

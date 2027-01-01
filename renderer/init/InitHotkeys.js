@@ -209,6 +209,7 @@ export function registerKeyboardShortcuts() {
     ['ctrl+b', 'bold'],
     ['ctrl+i', 'italic'],
     ['ctrl+d', 'strikethrough'],
+    ['ctrl+shift+k', 'mark'],
     ['ctrl+e', 'inline-code'],
     ['ctrl+shift+e', 'code-block'],
     ['ctrl+k', 'link'],

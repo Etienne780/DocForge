@@ -421,6 +421,11 @@ export default {
       de: 'Durchgestrichen'
     },
 
+    'Format:mark': {
+      en: 'Mark text',
+      de: 'Text markieren'
+    },
+
     'Format:inline-code': {
       en: 'Inline code',
       de: 'Inline-Code'

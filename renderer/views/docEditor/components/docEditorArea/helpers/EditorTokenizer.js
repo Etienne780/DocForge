@@ -114,9 +114,10 @@ export function findUnclosedLines(lines, getStartState, getEndState) {
   return unclosed;
 }
 
-// ~~text~~ counts as one piece inside of bold / italic, like in parseInlineFormatting(),
+// ~~text~~ and ==text== count as one piece inside of bold / italic, like in parseInlineFormatting(),
 // **text** inside of italic too
-const _strikeSource = char => `(?<!~)~~(?![\\s~])(?:${char})+?(?<![\\s~\\\\])~~(?!~)`;
+const _strikeSource = (char, name) => `(?<!~)~~(?![\\s~])(${name}(?:${char})+?)(?<![\\s~\\\\])~~(?!~)`;
+const _markSource = (char, name) => `(?<!=)==(?![\\s=])(${name}(?:${char})+?)(?<![\\s=\\\\])==(?!=)`;
 // table cell: ends at a `|`, except an escaped one or one in inline code / [[slug|Text]]
 const _cellChar = without => `\\\\.|\`[^\`|]*\\|[^\`]*\`|\\|(?=[^[\\n]*\\]\\])|[^|\\\\${without}]`;
 const _textChar = without => without ? `[^${without}]` : '.';
@@ -127,9 +128,9 @@ const _piece = (name, source) => `(?=(?<${name}>${source}))\\k<${name}>`;
 /** @param {(without: string) => string} charSource - one character of formatted text, except the given ones */
 function _buildInlineSource(charSource) {
   const char = charSource('');
-  const strike = _strikeSource(char);
+  const wrapped = `(?:${_strikeSource(char, '?:')}|${_markSource(char, '?:')})`;
   const bold = _boldSource(char);
-  const _emphasisText = (name, without = '') => `(?:${_piece(name, strike)}|(?!${strike})(?:${charSource(without)}))`;
+  const _emphasisText = (name, without = '') => `(?:${_piece(name, wrapped)}|(?!${wrapped})(?:${charSource(without)}))`;
 
   return [
     // backslash + ASCII punctuation, like ESCAPE_REGEX of the parser (also stops `\<!--` from opening a comment)
@@ -152,7 +153,8 @@ function _buildInlineSource(charSource) {
     // bold inside of italic: `*a **b** c*`
     `\\*(?<italic>(?:${_piece('pieceC', bold)}|${_emphasisText('pieceD', '*')})+?)(?<!\\\\)(?!${bold})\\*`,
     `(?<![\\w])_(?<underscore>${_emphasisText('pieceE', '_')}+?)` + '(?<!\\\\)_(?![\\w])',
-    `(?<!~)~~(?![\\s~])(?<strike>(?:${char})+?)(?<![\\s~\\\\])~~(?!~)`,
+    _strikeSource(char, '?<strike>'),
+    _markSource(char, '?<mark>'),
     '(?<!\\\\)(?<pipe>\\|)',
   ].join('|');
 }
@@ -384,6 +386,8 @@ function _inline(text, ctx) {
       html += _wrap('ehl-italic', '_', groups.underscore, ctx);
     } else if (groups.strike !== undefined) {
       html += _wrap('ehl-strike', '~~', groups.strike, ctx);
+    } else if (groups.mark !== undefined) {
+      html += _wrap('ehl-mark', '==', groups.mark, ctx);
     } else if (groups.pipe) {
       html += ctx.table ? _span('table', '|') : '|';
     }

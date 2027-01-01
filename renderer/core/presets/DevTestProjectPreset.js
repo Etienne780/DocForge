@@ -75,7 +75,7 @@ export function createDevTestProject() {
 function _createMarkdownNodes() {
   const text = createNode('Text & Headings', `# Heading 1
 
-Paragraph directly below h1. **Bold**, *italic*, _italic underscore_, ***bold italic***, ~~strikethrough~~ and \`inline code\`.
+Paragraph directly below h1. **Bold**, *italic*, _italic underscore_, ***bold italic***, ~~strikethrough~~, ==marked text==, ==marked **bold** ~~struck~~== and \`inline code\`. Inside of a word: a==b==c. Not marked: a == b, x === y.
 
 ## Heading 2
 

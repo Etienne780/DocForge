@@ -397,6 +397,7 @@
 .ehl-bold           { color: var(--editor-color-bold); font-weight: var(--font-weight-bold); }
 .ehl-italic         { color: var(--editor-color-italic); font-style: italic; }
 .ehl-strike         { text-decoration: line-through; }
+.ehl-mark           { background: color-mix(in srgb, var(--text-warning) 22%, transparent); }
 .ehl-code           { color: var(--editor-color-code); }
 .ehl-code-block     { color: var(--editor-color-code-block); }
 .ehl-link           { color: var(--editor-color-link); }

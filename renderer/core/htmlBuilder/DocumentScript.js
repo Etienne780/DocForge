@@ -44,6 +44,7 @@ function extractSearchIndex(tabs, project = null) {
     .replace(/^#{1,6}\s+.+/gm, ' ')            // headings (already indexed)
     .replace(/^((?:> ?)+)\[!\w+\](?=\s|$)/gm, '$1')) // type of a callout
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')   // links -> label text
+    .replace(/==(?![\s=])(.+?)(?<![\s=])==/g, '$1') // marked text
     .replace(/[*_~>]+/g, ' ')                  // emphasis / blockquote markers
     .replace(/\s+/g, ' ')
     .trim();

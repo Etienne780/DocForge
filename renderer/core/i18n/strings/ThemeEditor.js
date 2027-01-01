@@ -413,6 +413,11 @@ export default {
       de: 'Aufzählungszeichen / Nummer'
     },
 
+    markedText: {
+      en: 'Marked text',
+      de: 'Markierter Text'
+    },
+
     callouts: {
       en: 'Callouts',
       de: 'Hinweisboxen'
