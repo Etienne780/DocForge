@@ -24,7 +24,7 @@ import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { buildConfirmationDeleteModal, askChoice } from '@common/BaseModals.js';
 import { saveProject, confirmProjectLimit } from '@common/ProjectPersistence.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
-import { getChevronRightIcon, getTrashIcon } from '@ui/Icon.js';
+import { getChevronLeftIcon, getChevronRightIcon, getTrashIcon } from '@ui/Icon.js';
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
 
 const SECTIONS = ['tabs', 'themes', 'languages'].map(key => ({
@@ -80,7 +80,7 @@ export function buildBackupManagerModal() {
             <div class="backup-manager-section-panel">
               <div data-list-panel></div>
               <div class="hidden" data-item-detail>
-                <button class="backup-manager-back-btn" data-action-back>${tx('back')}</button>
+                <button class="back-link backup-manager-back-btn" data-action-back>${getChevronLeftIcon()}${tx('back')}</button>
                 <div data-item-detail-content></div>
               </div>
             </div>

@@ -120,8 +120,8 @@ export default {
     },
 
     back: {
-      en: '‹ Languages',
-      de: '‹ Sprachen'
+      en: 'Languages',
+      de: 'Sprachen'
     },
 
     languages: {

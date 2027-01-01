@@ -578,6 +578,19 @@ select::picker-icon {
   height: 14px;
 }
 
+/* text button with a chevron, back to the list */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xxs);
+}
+
+.back-link svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
 .dropdown-button__label {
   flex: 1;
   min-width: 0;

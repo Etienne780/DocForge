@@ -45,8 +45,8 @@ export default {
   },
 
   back: {
-    en: '← Back',
-    de: '← Zurück'
+    en: 'Back',
+    de: 'Zurück'
   },
 
   noEntries: {

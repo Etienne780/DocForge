@@ -12,6 +12,7 @@ import {
   syntaxDefinitionMatchesSearch,
 } from '@data/SyntaxDefinitionManager.js';
 import { escapeHTML, isQueryMatchesBuiltIn, setHTML } from '@common/Common.js';
+import { getChevronLeftIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 
 /**
@@ -27,6 +28,7 @@ export default class ThemeContentMapping extends Component {
     this._langQuery = '';
     this._styleQuery = '';
 
+    this.element('back-button').innerHTML = `${getChevronLeftIcon()}${escapeHTML(t('themeEditor.mapping.back'))}`;
     this._setupElementEvents();
     this._render();
 
