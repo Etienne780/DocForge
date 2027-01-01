@@ -12,6 +12,7 @@
 - Improved autocomplete in the doc editor
 - Bold text inside of italic text now has the same color as the italic text around it
 - The keys for showing suggestions in the doc editor and for reloading the app can now be changed in the keyboard shortcuts
+- Shortened the tooltip of the diagram button in the doc editor toolbar
 
 ### Fixes
 - Bold text inside of italic text is now highlighted correctly in the doc editor
