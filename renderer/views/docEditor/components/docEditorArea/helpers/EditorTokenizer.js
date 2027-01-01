@@ -37,7 +37,8 @@ const HR_REGEX = /^---[ \t]*$/;
 const TOC_REGEX = /^[ \t]*\[toc\][ \t]*$/i;
 const SECTION_REGEX = /^([ \t]*:::)(?!:)(.*)$/;
 const FOOTNOTE_DEF_REGEX = /^(\[\^[^\]\s]+\]:)(.*)$/;
-const QUOTE_REGEX = /^(>)( .*)$/;
+// like Blockquotes.js of the parser: all levels, then a space or the end
+const QUOTE_REGEX = /^((?:> ?)*>)(?: (.*))?$/;
 const LIST_REGEX = /^([ \t]*)([-*]|\d+\.|n\.)( .*)$/;
 const CHECK_MARK_REGEX = /^ (\[[ xX]\])(?= |$)/;
 const TABLE_REGEX = /^[ \t]*\|/;
@@ -273,7 +274,7 @@ function _block(line, ctx) {
 
   const quote = line.match(QUOTE_REGEX);
   if (quote)
-    return `<span class="ehl-quote">${_span('markup', quote[1])}${_inline(quote[2], ctx)}</span>`;
+    return `<span class="ehl-quote">${_span('markup', quote[1])}${quote[2] === undefined ? '' : ` ${_quoteContent(quote[2], ctx)}`}</span>`;
 
   const list = line.match(LIST_REGEX);
   if (list) {
@@ -286,6 +287,12 @@ function _block(line, ctx) {
 
   ctx.table = TABLE_REGEX.test(line);
   return _inline(line, ctx);
+}
+
+/** Blocks that work inside of a quote, the others (properties, [toc], sections, footnotes) are text there. */
+function _quoteContent(text, ctx) {
+  const isBlock = [FENCE_REGEX, HEADING_REGEX, HR_REGEX, LIST_REGEX, TABLE_REGEX].some(regex => regex.test(text));
+  return isBlock ? _block(text, ctx) : _inline(text, ctx);
 }
 
 /** Text inside a code fence; the text of a diagram gets its own tokens. */

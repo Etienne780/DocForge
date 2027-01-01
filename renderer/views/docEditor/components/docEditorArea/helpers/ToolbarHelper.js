@@ -277,13 +277,17 @@ export function moveLines(textarea, direction, onChange) {
 const LIST_ITEM_REGEX = /^([ \t]*)([-*]|\d+\.|n\.) /;
 const CHECK_MARK_REGEX = /^([ \t]*(?:[-*]|\d+\.|n\.) )\[([ xX])\](?= |$)/;
 const LIST_CONTINUE_REGEX = /^([ \t]*)([-*]|\d+\.|n\.) (\[[ xX]\] )?/;
-const FENCE_LINE_REGEX = /^[ \t]*`{3,}/;
+// also inside of a quote
+const FENCE_LINE_REGEX = /^(?:> ?)*[ \t]*`{3,}/;
+const QUOTE_PREFIX_REGEX = /^(?:> ?)*>(?: |$)/;
 
 /**
  * Enter in a list item starts the next item: same marker, the next number
  * after a written number (`n.` stays `n.`), an open check mark after a check
  * mark. Enter in an empty item removes its marker and ends the list.
- * Not inside code blocks or with a selection.
+ * Enter in a quote starts the next quote line (also for lists in it), a second
+ * empty line in a row ends the quote.
+ * Not with a selection, in code blocks only the quote around them goes on.
  * @param {HTMLTextAreaElement} textarea
  * @returns {boolean} true if the Enter was handled
  */
@@ -297,27 +301,45 @@ export function continueListOnEnter(textarea) {
   const lineEnd = lineEndIndex === -1 ? value.length : lineEndIndex;
   const line = value.slice(lineStart, lineEnd);
 
-  const list = line.match(LIST_CONTINUE_REGEX);
-  if (!list || selectionStart - lineStart < list[0].length)
+  const replace = (text, from, to) => {
+    textarea.setRangeText(text, from, to, 'end');
+    textarea.dispatchEvent(new Event('input'));
+    return true;
+  };
+
+  const linesBefore = value.slice(0, lineStart).split('\n').slice(0, -1);
+  const fences = linesBefore.filter(l => FENCE_LINE_REGEX.test(l));
+  const isInCode = fences.length % 2 === 1;
+  const quote = (!isInCode || fences.at(-1).startsWith('>')) ? line.match(QUOTE_PREFIX_REGEX)?.[0] ?? '' : '';
+  if (selectionStart - lineStart < quote.length)
     return false;
 
-  const fencesBefore = value.slice(0, lineStart).split('\n').filter(l => FENCE_LINE_REGEX.test(l)).length;
-  if (fencesBefore % 2 === 1)
+  const quotePrefix = quote && `${quote.trimEnd()} `;
+  const content = line.slice(quote.length);
+  const list = isInCode ? null : content.match(LIST_CONTINUE_REGEX);
+
+  if (!list) {
+    if (!quote)
+      return false;
+
+    const lineBefore = linesBefore.at(-1) ?? '';
+    const isEmptyQuote = text => QUOTE_PREFIX_REGEX.test(text) && !text.replace(QUOTE_PREFIX_REGEX, '').trim();
+    // second empty line: end the quote
+    if (!isInCode && isEmptyQuote(line) && isEmptyQuote(lineBefore))
+      return replace('\n', lineStart - lineBefore.length - 1, lineEnd);
+    return replace(`\n${quotePrefix}${isInCode ? content.match(/^[ \t]*/)[0] : ''}`, selectionStart, selectionEnd);
+  }
+
+  if (selectionStart - lineStart < quote.length + list[0].length)
     return false;
 
   // empty item: end the list
-  if (!line.slice(list[0].length).trim()) {
-    textarea.setRangeText('', lineStart, lineEnd, 'end');
-    textarea.dispatchEvent(new Event('input'));
-    return true;
-  }
+  if (!content.slice(list[0].length).trim())
+    return replace(quotePrefix, lineStart, lineEnd);
 
   const [, indent, marker, check] = list;
   const nextMarker = /^\d+\.$/.test(marker) ? `${parseInt(marker, 10) + 1}.` : marker;
-  const insert = `\n${indent}${nextMarker} ${check ? '[ ] ' : ''}`;
-  textarea.setRangeText(insert, selectionStart, selectionEnd, 'end');
-  textarea.dispatchEvent(new Event('input'));
-  return true;
+  return replace(`\n${quotePrefix}${indent}${nextMarker} ${check ? '[ ] ' : ''}`, selectionStart, selectionEnd);
 }
 
 /**
@@ -329,6 +351,51 @@ export function continueListOnEnter(textarea) {
  * @param {Function} onChange
  */
 export function toggleCheckMark(textarea, onChange) {
+  _changeSelectedLines(textarea, lines => {
+    const isBlank = line => !line.trim();
+    const toggle = lines.every(line => isBlank(line) || CHECK_MARK_REGEX.test(line))
+      && lines.some(line => !isBlank(line));
+
+    if (toggle) {
+      const check = lines.some(line => CHECK_MARK_REGEX.exec(line)?.[2] === ' ');
+      return lines.map(line => line.replace(CHECK_MARK_REGEX, (_, marker) => `${marker}[${check ? 'x' : ' '}]`));
+    }
+
+    return lines.map(line => {
+      if (lines.length > 1 && isBlank(line))
+        return line;
+      if (CHECK_MARK_REGEX.test(line))
+        return line;
+      const list = line.match(LIST_ITEM_REGEX);
+      if (list)
+        return list[0] + '[ ] ' + line.slice(list[0].length);
+      const indent = line.match(/^[ \t]*/)[0];
+      return `${indent}- [ ] ${line.slice(indent.length)}`;
+    });
+  }, onChange);
+}
+
+/**
+ * Puts the selected lines (or the current line) into a quote, or takes them
+ * out of it (one level) if all of them already are in one.
+ * @param {HTMLTextAreaElement} textarea
+ * @param {Function} onChange
+ */
+export function toggleQuote(textarea, onChange) {
+  _changeSelectedLines(textarea, lines => {
+    if (lines.every(line => QUOTE_PREFIX_REGEX.test(line)))
+      return lines.map(line => line.replace(/^> ?/, ''));
+    return lines.map(line => lines.length > 1 && !line.trim() ? '>' : `> ${line}`);
+  }, onChange);
+}
+
+/**
+ * Replaces the selected lines (or the current line), the cursor stays at the same text.
+ * @param {HTMLTextAreaElement} textarea
+ * @param {(lines: string[]) => string[]} change
+ * @param {Function} onChange
+ */
+function _changeSelectedLines(textarea, change, onChange) {
   const value = textarea.value;
   const { selectionStart, selectionEnd } = textarea;
   const lineStart = value.lastIndexOf('\n', selectionStart - 1) + 1;
@@ -340,35 +407,13 @@ export function toggleCheckMark(textarea, onChange) {
   const lineEnd = lineEndIndex === -1 ? value.length : lineEndIndex;
 
   const lines = value.slice(lineStart, lineEnd).split('\n');
-  const isBlank = line => !line.trim();
-  const toggle = lines.every(line => isBlank(line) || CHECK_MARK_REGEX.test(line))
-    && lines.some(line => !isBlank(line));
-
-  let newLines;
-  if (toggle) {
-    const check = lines.some(line => CHECK_MARK_REGEX.exec(line)?.[2] === ' ');
-    newLines = lines.map(line => line.replace(CHECK_MARK_REGEX, (_, marker) => `${marker}[${check ? 'x' : ' '}]`));
-  } else {
-    newLines = lines.map(line => {
-      if (lines.length > 1 && isBlank(line))
-        return line;
-      if (CHECK_MARK_REGEX.test(line))
-        return line;
-      const list = line.match(LIST_ITEM_REGEX);
-      if (list)
-        return list[0] + '[ ] ' + line.slice(list[0].length);
-      const indent = line.match(/^[ \t]*/)[0];
-      return `${indent}- [ ] ${line.slice(indent.length)}`;
-    });
-  }
-
-  const replacement = newLines.join('\n');
+  const replacement = change(lines).join('\n');
   if (lines.length === 1 && selectionStart === selectionEnd) {
     // keep the cursor at the same text, behind the inserted marker
     const offset = selectionStart - lineStart;
     const added = replacement.length - lines[0].length;
     textarea.setRangeText(replacement, lineStart, lineEnd, 'preserve');
-    textarea.selectionStart = textarea.selectionEnd = lineStart + Math.min(offset + added, replacement.length);
+    textarea.selectionStart = textarea.selectionEnd = lineStart + Math.max(0, Math.min(offset + added, replacement.length));
   } else {
     textarea.setRangeText(replacement, lineStart, lineEnd, 'select');
   }

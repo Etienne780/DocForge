@@ -2544,7 +2544,8 @@ toggleComment(textarea, onChange)   // wraps the selected lines in <!-- --> or u
 moveLines(textarea, direction, onChange)  // moves the cursor line / selected lines up (-1) or down (1), the selection moves along
                                     // (format actions 'move-line-up' / 'move-line-down', Editor:moveLineUp / Down: Shift+Alt+Up / Down, only in the input)
 toggleCheckMark(textarea, onChange) // adds `[ ] ` to the selected lines (`- [ ] ` if no list item) or toggles [ ] / [x] (Ctrl+Shift+X)
-continueListOnEnter(textarea)       // Enter in a list item: next item (`3.` -> `4.`, `n.` stays, `[ ]` after a check mark), empty item ends the list; false = not handled
+toggleQuote(textarea, onChange)      // `> ` for the selected lines, or removes one level if all are quoted
+continueListOnEnter(textarea)       // Enter in a quote: next `> ` line, the second empty one ends the quote. Enter in a list item: next item (`3.` -> `4.`, `n.` stays, `[ ]` after a check mark), empty item ends the list; false = not handled
 syncScrollPosition(editorElement, previewIframe)
 ```
 
@@ -3013,7 +3014,7 @@ removeMarkdownMeta(markdown)                                 // without comments
 addTransform(name, fn, pos = {}) / removeTransform(name) / getPipelineNames()
 ```
 
-`MarkdownParser.js` holds the context, the simple block transforms (headings, blockquotes, rules,
+`MarkdownParser.js` holds the context, the simple block transforms (headings, rules,
 paragraphs), the pipeline and the public API; importers only use this module. The other transforms
 live next to it in `core/markdownParser/`, one module per element:
 
@@ -3024,7 +3025,7 @@ live next to it in `core/markdownParser/`, one module per element:
 | `diagrams/` | `diagram:<type>` blocks (`Diagrams.js`, `DiagramCore.js`, one file per type) |
 | `Properties.js` | property blocks and comments (`comments`, `properties`, `unused-properties`, `removeMarkdownMeta()`) |
 | `Escapes.js` | backslash escapes (`escapes`, `restore-escapes`) |
-| `Tables.js` / `Lists.js` / `Sections.js` / `Toc.js` / `Footnotes.js` | the transforms of that element |
+| `Blockquotes.js` / `Tables.js` / `Lists.js` / `Sections.js` / `Toc.js` / `Footnotes.js` | the transforms of that element |
 | `Inline.js` | bold / italic, check marks, links, link anchors, reference links |
 | `Embeds.js` / `EmbedTypes.js` | embeds `![alt](target)` (`embeds`, restored after the code blocks), generated embed CSS, the preview types |
 | `ParserUtils.js` | helpers shared by several modules (`FENCED_CODE_REGEX`, `ESCAPE_REGEX`, `isBlankLine`, `addLineAttribute`, ...) |
@@ -3047,6 +3048,12 @@ as text. Before anything else the backslash stays.
   (`title="a \"b\""`) and in table cells (`\|`).
 - **Elsewhere:** the editor highlights escapes as token `escape` (`EditorTokenizer.js`). The search index of the export removes the
   backslash (`DocumentScript.js`).
+
+**Blockquotes** (`parseBlockquotes()`, before `tables`): lines in a row starting with `>` are one `<blockquote>`, `>` alone is a blank line,
+`> >` / `>>` a nested quote. `>` needs a space or the line end behind it, `>= 5` stays text. A line without `>` ends the quote. The tags are own
+segments and the content goes through the later transforms, so paragraphs, lists, headings, rules, tables and embeds work in it.
+Fenced code too: `extract-fenced-code` removes the `>` of its lines. What is found by the line start before `blockquotes` doesn't work in
+a quote: property blocks, sections, footnote definitions and `[toc]`.
 
 Property blocks: `{...}` on its own line(s) directly above an element (no blank line between), or the
 same inside `<!-- {...} -->`. Entries are separated by `;` or new lines, each one is

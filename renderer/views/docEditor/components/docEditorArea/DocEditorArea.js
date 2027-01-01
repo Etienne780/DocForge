@@ -71,6 +71,7 @@ import {
   toggleComment,
   moveLines,
   toggleCheckMark,
+  toggleQuote,
   continueListOnEnter,
 } from './helpers/ToolbarHelper.js';
 
@@ -983,7 +984,7 @@ export default class DocEditorArea extends Component {
       case 'unordered-list': insertLinePrefix(input, '- ', onChange);     break;
       case 'ordered-list':   insertLinePrefix(input, 'n. ', onChange);    break;
       case 'check-mark':     toggleCheckMark(input, onChange);            break;
-      case 'blockquote':     insertLinePrefix(input, '> ', onChange);     break;
+      case 'blockquote':     toggleQuote(input, onChange);                break;
       case 'code-block':     insertCodeBlock(input, onChange);            break;
       case 'table':          insertTable(input, onChange);                break;
       case 'tree':           insertTree(input, onChange);                 break;

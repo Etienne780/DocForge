@@ -5,6 +5,7 @@ import { stripComments, extractPropertyBlocks, removeUnusedProperties } from './
 import { extractEscapes, restoreEscapes } from './Escapes.js';
 import { extractFencedCode, extractInlineCode, restoreCodeBlocksAsync } from './CodeBlocks.js';
 import { parseTables } from './Tables.js';
+import { BLOCKQUOTE_CLOSE_HTML, parseBlockquotes } from './Blockquotes.js';
 import { parseUnorderedLists, parseOrderedLists } from './Lists.js';
 import { SECTION_CLOSE_HTML, extractSections, buildSections } from './Sections.js';
 import { extractTocs, buildTocs } from './Toc.js';
@@ -170,16 +171,6 @@ function escapeHtmlChars(ctx) {
 }
 
 /**
- * Parses blockquotes.
- * @param {ParseContext} ctx
- * @returns {ParseContext}
- */
-function parseBlockquotes(ctx) {
-  ctx.html = ctx.html.replace(/^&gt; (.+)$/gm, '<blockquote>$1</blockquote>');
-  return ctx;
-}
-
-/**
  * Parses horizontal rules.
  * @param {ParseContext} ctx
  * @returns {ParseContext}
@@ -228,7 +219,7 @@ function parseParagraphs(ctx) {
     if (embedLine)
       return embedLine;
 
-    const isBlock = /^<(h[1-6]|ul|ol|blockquote|pre|div|table|hr|p|details)/.test(segment) || segment === SECTION_CLOSE_HTML;
+    const isBlock = /^<(h[1-6]|ul|ol|blockquote|pre|div|table|hr|p|details)/.test(segment) || segment === SECTION_CLOSE_HTML || segment === BLOCKQUOTE_CLOSE_HTML;
     const isCodeRef = /^\x00CODEBLOCK_\d+\x00$/.test(segment);
 
     if (isBlock || isCodeRef)
@@ -318,8 +309,8 @@ const SYNC_TRANSFORM_PIPELINE  = [
   { name: 'embeds',                fn: extractEmbeds          },
   { name: 'escape-html',           fn: escapeHtmlChars        },
   { name: 'section-tags',          fn: buildSections          },
-  { name: 'tables',                fn: parseTables            },
   { name: 'blockquotes',           fn: parseBlockquotes       },
+  { name: 'tables',                fn: parseTables            },
   { name: 'horizontal-rules',      fn: parseHorizontalRules   },
   { name: 'headings',              fn: parseHeadings          },
   { name: 'unordered-lists',       fn: parseUnorderedLists    },

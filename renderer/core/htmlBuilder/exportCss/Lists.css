@@ -92,8 +92,8 @@ ul>li.task-item>.task-box:first-child {
 .task-box--checked::after {
   content: '';
   position: absolute;
-  left: 0.27em;
-  top: 0.08em;
+  left: 0.33em;
+  top: 0.11em;
   width: 0.22em;
   height: 0.48em;
   border: solid var(--bg);

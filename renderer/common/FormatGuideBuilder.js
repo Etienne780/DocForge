@@ -259,7 +259,7 @@ ${APP_NAME} uses its own Markdown parser. Only the following syntax is supported
 | \`1. item\` / \`n. item\` | Ordered lists. A written number is shown as written, \`n.\` is the next number after the previous item. |
 | \`- [ ] item\` / \`- [x] item\` | Check marks (not clickable), also in ordered lists (\`1. [x] item\`) and anywhere in the text (\`a[x]b\`). In a list item the box replaces the bullet. \`\\\\[ ]\` stays text, \`[x](url)\` is a link. |
 | \`\\| a \\| b \\|\` tables | Header row, separator row (\`\\|---\\|---\\|\`), then body rows. Every row starts and ends with \`\\|\`. \`:---\` / \`:---:\` / \`---:\` in the separator row aligns a column left / center / right. |
-| \`> quote\` | One line per quote. |
+| \`> quote\` | Lines in a row are one quote, \`>\` alone is a blank line in it, \`> >\` a quote inside of it. Can contain paragraphs, lists, headings, tables and code blocks (every line starts with \`> \`), but no property blocks, sections, footnote definitions or \`[toc]\`. |
 | \`---\` | Horizontal rule, on its own line. |
 | \`[toc]\` | Table of contents of the headings below it, on its own line. Properties: \`depth=2\` (up to ##), \`title="Contents"\`, \`numbered\`, \`style=card\\|tree\\|outline\\|leader\`. |
 | \`[^label]\` + \`[^label]: text\` | Footnote: the reference in the text becomes a number (1, 2, 3 in the order of use), the definition stands on its own line anywhere in the entry. The used footnotes are listed at the end of the entry, the text also shows on hover. |

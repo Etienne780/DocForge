@@ -4,8 +4,10 @@
 
 ### User Features
 - Text in the doc editor can now be struck through with `~~text~~`, the new toolbar button or `Ctrl+D`
+- Quotes can now contain several paragraphs, lists, tables, code blocks and other quotes
 
 ### Changes
+- Quote lines directly below each other are now shown as one quote
 - Column widths in pixels are now always kept in tables, a table that gets wider than the page scrolls sideways
 - The scrollbar below wide diagrams is now thinner and no longer sticks to the diagram
 - The console now warns about properties that can't be read, e.g. because a `;` is missing

@@ -121,6 +121,26 @@ blockquote {
   overflow: auto;
 }
 
+blockquote :is(p, ul, ol) {
+  color: inherit;
+}
+
+blockquote p {
+  line-height: inherit;
+}
+
+blockquote :is(.code-block-wrapper, .table-wrapper) {
+  font-style: normal;
+}
+
+blockquote > :first-child {
+  margin-top: 0;
+}
+
+blockquote > :last-child {
+  margin-bottom: 0;
+}
+
 /* -- Misc ------------------------------------------------------------------ */
 hr {
   border: none;

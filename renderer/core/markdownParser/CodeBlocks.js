@@ -304,6 +304,25 @@ async function renderInlineCode(langName, code, ctx) {
 }
 
 /**
+ * Code block inside of a quote (`> ```): removes the `>` of the quote from the code lines.
+ * @param {string} code
+ * @param {string} prefix - text of the line in front of the opening fence
+ * @returns {string}
+ */
+function _stripQuotePrefix(code, prefix) {
+  if (!/^(?:> ?)+$/.test(prefix))
+    return code;
+
+  const lines = code.split('\n');
+  // in front of the closing fence
+  if (/^(?:> ?)+$/.test(lines[lines.length - 1]))
+    lines.pop();
+  const levels = prefix.match(/>/g).length;
+  const regex = new RegExp(`^(?:> ?){1,${levels}}`);
+  return lines.map(line => line.replace(regex, '')).join('\n');
+}
+
+/**
  * Extracts fenced code blocks and replaces them with placeholders.
  * @param {ParseContext} ctx
  * @returns {ParseContext}
@@ -311,7 +330,8 @@ async function renderInlineCode(langName, code, ctx) {
 export function extractFencedCode(ctx) {
   ctx.html = ctx.html.replace(
     FENCED_CODE_REGEX,
-    (match, fence, langSpec, code) => {
+    (match, fence, langSpec, code, offset, text) => {
+      code = _stripQuotePrefix(code, text.slice(text.lastIndexOf('\n', offset - 1) + 1, offset));
       const i = ctx.codeBlocks.length;
       const [prefix, lang] = (langSpec ?? '').split(':');
 
