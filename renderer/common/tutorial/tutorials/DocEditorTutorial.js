@@ -1,6 +1,7 @@
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { settings } from '@core/Settings.js';
+import { state } from '@core/State.js';
 import { t } from '@core/i18n/I18n.js';
 import { findTagRanges } from '@core/tags/TagFilter.js';
 import {
@@ -482,6 +483,9 @@ export const docEditorTutorial = defineTutorial({
         if (!tutorialTab(ctx))
           createTutorialTab(ctx);
         openTab(ctx);
+        // the steps point at things in both
+        state.set('docSidebarLeftOpen', true);
+        state.set('docSidebarRightOpen', true);
       },
     },
     infoStep('tabs', () => inEditor('.doc-sidebar-left__header')),

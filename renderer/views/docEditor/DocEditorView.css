@@ -14,6 +14,7 @@
 .editor-view__sidebar-left {
   display: flex;
   flex-direction: column;
+  min-width: 28px;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
@@ -21,12 +22,12 @@
   background: var(--background-elevated);
 }
 
-/* editor and preview, the console below */
+/* editor and preview, the console below; the sidebars shrink first */
 .editor-view__center {
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-width: 0;
+  min-width: 250px;
   min-height: 0;
   overflow: hidden;
 }
@@ -50,6 +51,7 @@
 .editor-view__sidebar-right {
   display: flex;
   flex-direction: column;
+  min-width: 28px;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;

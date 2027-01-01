@@ -160,6 +160,31 @@ export const EDIT_DROP_DOWN_ITEMS = [
   },
 ];
 
+// ─── View Dropdown ──────────────────────────────────────────────────────────────
+// Only in the doc editor. The sidebars and the console follow the state.
+const toggleItem = (key, shortcut, show, hide) => ({
+  name: () => t(state.get(key) ? hide : show),
+  platform: 'any',
+  shortcut,
+  shortcutContext: 'docEditor',
+  action: () => { state.set(key, !state.get(key)); },
+});
+
+export const VIEW_DROP_DOWN_ITEMS = [
+  toggleItem('docSidebarLeftOpen', 'View:sidebarLeft', 'editor.sidebars.leftShow', 'editor.sidebars.leftHide'),
+  toggleItem('docSidebarRightOpen', 'View:sidebarRight', 'editor.sidebars.rightShow', 'editor.sidebars.rightHide'),
+  toggleItem('docConsoleOpen', 'View:console', 'console.show', 'console.hide'),
+  { divider: true },
+  {
+    name: tr('view.resetLayout'),
+    description: tr('view.resetLayoutDescription'),
+    platform: 'any',
+    shortcut: 'View:resetLayout',
+    shortcutContext: 'docEditor',
+    action: () => { eventBus.emit('layout:reset'); },
+  },
+];
+
 export const HELP_DROP_DOWN_ITEMS = [
   {
     name: tr('help.tutorial'),
@@ -252,9 +277,9 @@ export default class Titlebar extends Component {
 
     this.subscribe('session:change:activeView', () => {
       closeMenu();
-      this._updateQuickOpen();
+      this._updateForView();
     });
-    this._updateQuickOpen();
+    this._updateForView();
     this.subscribe('save:complete', () => this._flashAutosaveIndicator());
     this.subscribe('save:complete:recentProjects', () => this._flashAutosaveIndicator());
     this.subscribe('save:complete:openProject', () => this._flashAutosaveIndicator());
@@ -299,9 +324,12 @@ export default class Titlebar extends Component {
   /**
    * The quick open field is only shown in the doc editor (the other views have their own search or
    * work on one item). Ctrl+P and the command bar work in the other views too, centered near the top.
+   * The View menu only has items for the doc editor.
    */
-  _updateQuickOpen() {
-    this.element('quick-open').classList.toggle('hidden', session.get('activeView') !== 'docEditor');
+  _updateForView() {
+    const isDocEditor = session.get('activeView') === 'docEditor';
+    this.element('quick-open').classList.toggle('hidden', !isDocEditor);
+    this.element('view-menu').classList.toggle('hidden', !isDocEditor);
   }
 
   _setupElementEvents() {
@@ -324,6 +352,7 @@ export default class Titlebar extends Component {
     const menus = {
       file: FILE_DROP_DOWN_ITEMS,
       edit: EDIT_DROP_DOWN_ITEMS,
+      view: VIEW_DROP_DOWN_ITEMS,
       help: HELP_DROP_DOWN_ITEMS,
     };
     const openTitlebarMenu = button =>

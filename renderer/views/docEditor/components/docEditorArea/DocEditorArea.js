@@ -99,6 +99,8 @@ export default class DocEditorArea extends Component {
       direction: 'right',
     });
 
+    this.subscribe('layout:reset', () => this._resize.reset());
+
     this._buildLinkModal();
     this._setupElementEvents();
 

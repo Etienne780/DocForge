@@ -53,6 +53,11 @@ export default {
       de: 'Bearbeiten'
     },
 
+    view: {
+      en: 'View',
+      de: 'Ansicht'
+    },
+
     help: {
       en: 'Help',
       de: 'Hilfe'
@@ -159,6 +164,19 @@ export default {
     backupsDescription: {
       en: 'Opens the backup manager',
       de: 'Öffnet die Sicherungsverwaltung'
+    },
+  },
+
+  view: {
+
+    resetLayout: {
+      en: 'Reset layout',
+      de: 'Layout zurücksetzen'
+    },
+
+    resetLayoutDescription: {
+      en: 'Show both sidebars, close the console and restore the default sizes',
+      de: 'Beide Seitenleisten anzeigen, die Konsole schließen und die Standardgrößen wiederherstellen'
     },
   },
 

@@ -45,6 +45,26 @@ export default {
       de: 'Ansicht: nur Vorschau'
     },
 
+    sidebarLeft: {
+      en: 'View: show or hide the left sidebar',
+      de: 'Ansicht: linke Seitenleiste anzeigen oder ausblenden'
+    },
+
+    sidebarRight: {
+      en: 'View: show or hide the right sidebar',
+      de: 'Ansicht: rechte Seitenleiste anzeigen oder ausblenden'
+    },
+
+    console: {
+      en: 'View: show or hide the console',
+      de: 'Ansicht: Konsole anzeigen oder ausblenden'
+    },
+
+    resetLayout: {
+      en: 'View: reset layout',
+      de: 'Ansicht: Layout zurücksetzen'
+    },
+
     current: {
       en: 'current',
       de: 'aktuell'

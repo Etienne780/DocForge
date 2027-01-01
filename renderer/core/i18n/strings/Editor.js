@@ -130,6 +130,40 @@ export default {
     },
   },
 
+  // closed sidebar, View menu and command bar
+  sidebars: {
+
+    leftLabel: {
+      en: 'Entries',
+      de: 'Einträge'
+    },
+
+    rightLabel: {
+      en: 'Contents, links, search',
+      de: 'Inhalt, Links, Suche'
+    },
+
+    leftShow: {
+      en: 'Show left sidebar',
+      de: 'Linke Seitenleiste anzeigen'
+    },
+
+    leftHide: {
+      en: 'Hide left sidebar',
+      de: 'Linke Seitenleiste ausblenden'
+    },
+
+    rightShow: {
+      en: 'Show right sidebar',
+      de: 'Rechte Seitenleiste anzeigen'
+    },
+
+    rightHide: {
+      en: 'Hide right sidebar',
+      de: 'Rechte Seitenleiste ausblenden'
+    },
+  },
+
   wordWrap: {
     en: 'Word wrap',
     de: 'Zeilenumbruch'

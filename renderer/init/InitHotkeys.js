@@ -1,6 +1,7 @@
 import { shortcutManager } from '@core/ShortcutManager.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
+import { state } from '@core/State.js';
 import { requestCloseModals, runModalSaveHandler } from '@core/ModalBuilder.js';
 import { toggleDeveloperTools, zoomWindow, isPlatformWeb, isPlatformMacOS } from '@core/Platform.js';
 import { storageManager } from '@core/storage/StorageManager.js';
@@ -276,6 +277,24 @@ export function registerKeyboardShortcuts() {
       if (document.querySelector('.modal-overlay--open'))
         return false;
       run();
+    }, { context: 'docEditor', name, description: desc(name) });
+  }
+
+  // View menu: sidebars, console, layout. The reset needs four keys, so it isn't pressed by accident.
+  const toggleState = key => state.set(key, !state.get(key));
+  const layoutShortcuts = [
+    ['ctrl+alt+arrowleft',  'View:sidebarLeft',  () => toggleState('docSidebarLeftOpen')],
+    ['ctrl+alt+arrowright', 'View:sidebarRight', () => toggleState('docSidebarRightOpen')],
+    ['ctrl+j',              'View:console',      () => toggleState('docConsoleOpen')],
+    ['ctrl+shift+alt+l',    'View:resetLayout',  () => eventBus.emit('layout:reset')],
+  ];
+  for (const [combo, name, run] of layoutShortcuts) {
+    shortcutManager.register(combo, event => {
+      if (document.querySelector('.modal-overlay--open'))
+        return false;
+      // held down: only once
+      if (!event?.repeat)
+        run();
     }, { context: 'docEditor', name, description: desc(name) });
   }
 

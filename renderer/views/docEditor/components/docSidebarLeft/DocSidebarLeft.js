@@ -6,13 +6,13 @@ import { session } from '@core/SessionState.js'
 import { settings } from '@core/Settings.js';
 import { eventBus } from '@core/EventBus.js';
 import { inputManager } from '@core/InputManager.js';
-import { ResizeController } from '@core/ResizeController.js';
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
 import { escapeHTML, debounce } from '@common/Common.js'
 import { applyTreeDepth, bindShiftActions } from '@common/UIUtils.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { getCreateNodeIcon, getExpandAllIcon, getCollapseAllIcon } from '@ui/Icon.js';
 import { openMenu, toggleMenu } from '@common/MenuManager.js';
+import { CollapsibleSidebar } from '../CollapsibleSidebar.js';
 import {
   getActiveTab,
   createNode,
@@ -52,12 +52,13 @@ export default class DocSidebarLeft extends Component {
 
     this._teardownDragAndDrop = null;
     this._tabManager = null;
-    this._resize = new ResizeController(this.container, {
-      initialSize: 200,
-      minSize: 150,
+    this._sidebar = new CollapsibleSidebar(this.container, {
+      side: 'left',
+      content: this.element('sidebar'),
+      label: t('editor.sidebars.leftLabel'),
+      openState: 'docSidebarLeftOpen',
+      widthState: 'docSidebarLeftWidth',
       maxSize: 750,
-      keepRatio: false,
-      direction: 'right',
     });
 
     this._buildModals();
@@ -139,7 +140,7 @@ export default class DocSidebarLeft extends Component {
   }
 
   onDestroy() {
-    this._resize.destroy();
+    this._sidebar.destroy();
     this._teardownDragAndDrop?.();
     this._tabManager?.destroy();
     this._nodeSettingsModal?.destroy();
@@ -964,6 +965,7 @@ export default class DocSidebarLeft extends Component {
       return;
     }
 
+    this._sidebar.setOpen(true);
     // a hidden parent would leave no row to rename in
     const tab = getActiveTab();
     const parentIds = (getNodePath(nodeId, tab?.nodes ?? []) ?? []).slice(0, -1).map(parent => parent.id);

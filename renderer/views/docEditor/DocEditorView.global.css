@@ -1,0 +1,40 @@
+/* DocEditorView.global.css - unscoped: the bar is created inside of both sidebar components. */
+
+/* ── Closed sidebar (CollapsibleSidebar.js) ──────────────────── */
+
+.sidebar-bar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-s) 0;
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+/* beside the resize handle */
+.sidebar-bar--left {
+  padding-right: var(--resize-handle-size);
+}
+
+.sidebar-bar--right {
+  padding-left: var(--resize-handle-size);
+}
+
+.sidebar-bar:hover {
+  background: var(--background-raised);
+  color: var(--text-primary);
+}
+
+.sidebar-bar svg {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.sidebar-bar span {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+}

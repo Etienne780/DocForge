@@ -172,6 +172,15 @@ const COMMANDS = [
     hint: () => settings.get('projectEditorMode') === mode ? t('commands.view.current') : '',
     run: () => settings.set('projectEditorMode', mode),
   })),
+  ...['Left', 'Right'].map(side => ({
+    id: `view-sidebar-${side.toLowerCase()}`, label: tr(`view.sidebar${side}`), views: ['docEditor'], shortcut: `View:sidebar${side}`,
+    run: () => state.set(`docSidebar${side}Open`, !state.get(`docSidebar${side}Open`)),
+  })),
+  {
+    id: 'view-console', label: tr('view.console'), views: ['docEditor'], shortcut: 'View:console',
+    run: () => state.set('docConsoleOpen', !state.get('docConsoleOpen')),
+  },
+  { id: 'view-reset-layout', label: tr('view.resetLayout'), views: ['docEditor'], shortcut: 'View:resetLayout', run: () => eventBus.emit('layout:reset') },
   { id: 'tab-manager', label: tr('editor.tabManager'), views: ['docEditor'], shortcut: 'Tab:manager', run: () => eventBus.emit('editor:tab-manager:open') },
   { id: 'tab-new',     label: tr('editor.newTab'),     views: ['docEditor'], shortcut: 'Tab:new',     run: () => eventBus.emit('editor:new-tab') },
   { id: 'entry-new',   label: tr('editor.newEntry'),   views: ['docEditor'], shortcut: 'Entry:new',   run: () => eventBus.emit('editor:new-entry') },

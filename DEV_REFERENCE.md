@@ -93,6 +93,8 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | `assetImportInsert` | `boolean` | `false` | `state` | Last choice of "Insert at the cursor" in `ImportAssetsModal` |
 | `docConsoleOpen` | `boolean` | `false` | `state` | The console of the doc editor (`DocConsole`) is open, otherwise only its bar shows |
 | `docConsoleHeight` | `number` | `200` | `state` | Height (px) of the open console, kept while it is closed (`ResizeController` `stateName`) |
+| `docSidebarLeftOpen` / `docSidebarRightOpen` | `boolean` | `true` | `state` | The sidebar of the doc editor is open, otherwise only a narrow bar shows. Setting it opens / closes the sidebar (`docConsoleOpen` too) |
+| `docSidebarLeftWidth` / `docSidebarRightWidth` | `number` | `200` | `state` | Width (px) of the open sidebar, kept while it is closed |
 | `tutorialsSeen` | `object` | `{}` | `state` | `{ [viewId]: true }`: tutorials that were started once, they don't start on their own again (`@common/tutorial/TutorialManager.js`, §18) |
 | `recentProjects` | `Array` | `[]` | `recentProjects` | See [RecentProject](#recentproject) |
 | `projectPresets` | `Array` | `[]` | `projectPresets` | See [Project Preset](#project-preset-in-stateprojectpresets) |
@@ -271,6 +273,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `console:change` | `{}` | `ConsoleManager` | `DocConsole`, `DocEditorArea` (marks the lines) |
 | `git:statusChange` | - | `GitStatus` | `DocSidebarLeft` (marks the entries) |
 | `console:open` | `{ scope?: 'entry' \| 'project' }` | `DocEditorArea` (mark of a diagram in the preview) | `DocConsole` |
+| `layout:reset` | - | View menu, `View:resetLayout`, `view-reset-layout` command | doc editor: both sidebars (open, default width), `DocConsole` (closed, default height), `DocEditorArea` (editor and preview half each) |
 | `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `DocSidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
 | `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `DocSidebarLeft` |
 | `tabManager:step` / `tabManager:move` | `{ direction: -1 \| 1 }` | `TabManager:previous` / `next` (Up / Down), `moveUp` / `moveDown` (Alt+Up / Down); context `tabManager` | doc editor `DocSidebarLeft` (step: the tab above / below becomes the active one; move: moves the active tab; both stop at the ends) |
@@ -1898,7 +1901,7 @@ The commands of the app are in `init/InitCommands.js`, their texts in `i18n/stri
 |---|---|
 | Search | the search modes, including go to line |
 | Navigation | doc editor, appearance manager with its doc themes and languages, close the project |
-| Doc editor | view split / editor only / preview only (the current one as hint), tab manager, new tab, new entry, find, replace. They have their own `run`, the shortcut is only shown |
+| Doc editor | view split / editor only / preview only (the current one as hint), show / hide the sidebars and the console, reset layout, tab manager, new tab, new entry, find, replace. They have their own `run`, the shortcut is only shown |
 | Doc themes | create, edit…, use for this project… |
 | Languages | create, edit… |
 | Project | save, save all, undo, redo, export, save as template, settings, assets, statistics, reveal |
@@ -2710,6 +2713,15 @@ Code block content gets one color, it is not highlighted per language.
 `@common/EditorColors.js`: the highlighting tokens. Their colors are `--editor-color-<id>` in the dark and light
 blocks of `main.global.css`, the active app theme overrides them on `<html>` (group "Doc editor highlighting" of
 `@data/AppThemeManager.js`, editable in Preferences -> App theme).
+
+### Sidebars (`docEditor/components/CollapsibleSidebar.js`)
+
+Used by `DocSidebarLeft` and `DocSidebarRight` for their width (`ResizeController`). Dragged small or closed in the View menu only a
+bar of 28px stays, a click on it or pulling it opens the sidebar. Code opens it with `setOpen(true)` or the state key (rename of an
+entry, search in several entries, tutorial). The sidebars leave at least 250px for the editor.
+
+Shortcuts: `View:sidebarLeft` / `sidebarRight` (`Ctrl+Alt+Left` / `Right`), `View:console` (`Ctrl+J`), `View:resetLayout`
+(`Ctrl+Shift+Alt+L`, four keys on purpose).
 
 ### Console (`DocConsole`, `@data/ConsoleManager.js`, `@data/ProblemCheck.js`)
 

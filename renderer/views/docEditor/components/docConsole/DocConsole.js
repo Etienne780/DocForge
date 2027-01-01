@@ -71,6 +71,11 @@ export default class DocConsole extends Component {
       'session:change:openProject:tabs:nodes:name',
     ].forEach(event => this.subscribe(event, this._renderDebounced));
     this.subscribe('console:open', ({ scope }) => this._open({ scope }));
+    this.subscribe('state:change:docConsoleOpen', ({ value }) => this._resize.setCollapsed(!value));
+    this.subscribe('layout:reset', () => {
+      this._resize.reset();
+      this._resize.setCollapsed(true);
+    });
 
     this._render();
     this._stopChecks = startProblemChecks();

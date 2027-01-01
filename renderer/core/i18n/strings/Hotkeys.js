@@ -681,6 +681,26 @@ export default {
       de: 'Nur Vorschau'
     },
 
+    'View:sidebarLeft': {
+      en: 'Show or hide the left sidebar',
+      de: 'Linke Seitenleiste anzeigen oder ausblenden'
+    },
+
+    'View:sidebarRight': {
+      en: 'Show or hide the right sidebar',
+      de: 'Rechte Seitenleiste anzeigen oder ausblenden'
+    },
+
+    'View:console': {
+      en: 'Show or hide the console',
+      de: 'Konsole anzeigen oder ausblenden'
+    },
+
+    'View:resetLayout': {
+      en: 'Reset the layout (sidebars, console, editor and preview)',
+      de: 'Layout zurücksetzen (Seitenleisten, Konsole, Editor und Vorschau)'
+    },
+
     'Navigate:back': {
       en: 'Back to the previously opened entry',
       de: 'Zurück zum zuvor geöffneten Eintrag'

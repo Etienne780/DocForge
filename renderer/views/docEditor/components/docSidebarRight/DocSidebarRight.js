@@ -2,7 +2,6 @@ import { Component } from '@core/Component.js';
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
 import { componentLoader } from '@core/ComponentLoader.js';
-import { ResizeController } from '@core/ResizeController';
 import { openModal, closeModal } from '@core/ModalBuilder.js';
 import { escapeHTML, debounce } from '@common/Common.js'
 import { buildConfirmationDeleteModal } from '@common/BaseModals.js';
@@ -20,7 +19,9 @@ import {
   getLinkAnchorElementId,
   getBacklinks,
 } from '@data/LinkManager.js';
-import { getMatchContext } from '@common/TextSearch.js';import { LinkModal } from './helpers/LinkModalHelper.js';
+import { getMatchContext } from '@common/TextSearch.js';
+import { CollapsibleSidebar } from '../CollapsibleSidebar.js';
+import { LinkModal } from './helpers/LinkModalHelper.js';
 import { t } from '@core/i18n/I18n.js';
 
 const MAX_SEARCH_RESULTS = 500;
@@ -39,12 +40,13 @@ const SEARCH_SNIPPET_LEAD = 30;
 export default class DocSidebarRight extends Component {
 
   onLoad() {
-    this._resize = new ResizeController(this.container, {
-      initialSize: 200,
-      minSize: 150,
+    this._sidebar = new CollapsibleSidebar(this.container, {
+      side: 'right',
+      content: this.element('sidebar-right'),
+      label: t('editor.sidebars.rightLabel'),
+      openState: 'docSidebarRightOpen',
+      widthState: 'docSidebarRightWidth',
       maxSize: 500,
-      keepRatio: false,
-      direction: 'left',
     });
 
     this._linkModal = new LinkModal(localName => this.elementId(localName));
@@ -129,7 +131,10 @@ export default class DocSidebarRight extends Component {
       this._searchResult = result;
       renderSearch();
     });
-    this.subscribe('editor:search:show', () => this._showPanel('search'));
+    this.subscribe('editor:search:show', () => {
+      this._sidebar.setOpen(true);
+      this._showPanel('search');
+    });
     this.element('search-container').addEventListener('click', event => {
       const match = event.target.closest('[data-search-node]');
       if (!match)
@@ -167,7 +172,7 @@ export default class DocSidebarRight extends Component {
   onDestroy() {
     this._renderLinksDebounced?.cancel();
     this._renderSearchDebounced?.cancel();
-    this._resize.destroy();
+    this._sidebar.destroy();
     this._linkModal?.destroy();
     this._deleteModal?.remove();
   }

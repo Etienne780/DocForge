@@ -122,13 +122,6 @@
   font-size: var(--font-size-xs);
 }
 
-/* too narrow: it would cover the menus */
-@media (max-width: 720px) {
-  .topbar__quick-open {
-    display: none;
-  }
-}
-
 /* ── Right Actions ───────────────────────────────────────────── */
 
 .topbar-right__actions {
@@ -239,4 +232,31 @@ body.is-app-loading .window-controls {
   font-size: var(--font-size-xl);
   top: -2px;
   left: 35%;
+}
+
+/* ── Narrow window ───────────────────────────────────────────── */
+
+/* centered it would cover the menus: right after them */
+@media (max-width: 1080px) {
+  .topbar-left__actions {
+    flex: none;
+  }
+
+  .topbar-right__actions {
+    flex-shrink: 0;
+  }
+
+  .topbar__quick-open {
+    position: static;
+    flex-shrink: 1;
+    width: 30vw;
+    transform: none;
+  }
+}
+
+/* no room left */
+@media (max-width: 720px) {
+  .topbar__quick-open {
+    display: none;
+  }
 }
