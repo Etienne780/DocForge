@@ -1,6 +1,7 @@
 import { escapeHTML, clamp } from '@common/Common.js';
 import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { t } from '@core/i18n/I18n.js';
+import { eventBus } from '@core/EventBus.js';
 import { ResizeController } from '@core/ResizeController.js';
 import {
   getSkipBackIcon,
@@ -73,9 +74,11 @@ export class LangDebugger {
       keepRatio: false,
       direction: 'top',
     });
+    this._stopLayoutReset = eventBus.on('layout:reset', () => this._resize.reset());
   }
 
   destroy() {
+    this._stopLayoutReset();
     this._resize.destroy();
   }
 

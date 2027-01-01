@@ -1,6 +1,6 @@
 import { Component } from '@core/Component.js';
 import { eventBus } from '@core/EventBus.js';
-import { ResizeController } from '@core/ResizeController.js';
+import { CollapsibleSidebar } from '@common/CollapsibleSidebar.js';
 import { t } from '@core/i18n/I18n.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import {
@@ -69,12 +69,15 @@ export default class LangSidebarRight extends Component {
     /** @type {Map<string, Object>} last pattern per pattern type, by rule id (see _convertPattern) */
     this._patternStash = new Map();
 
-    this._resize = new ResizeController(this.container, {
+    this._sidebar = new CollapsibleSidebar(this.container, {
+      side: 'right',
+      content: this.query('.lang-sidebar-right'),
+      label: t('languageEditor.sidebar.properties'),
+      openState: 'langSidebarRightOpen',
+      widthState: 'langSidebarRightWidth',
       initialSize: 320,
       minSize: 240,
       maxSize: 600,
-      keepRatio: false,
-      direction: 'left',
     });
 
     this._keywordModal = new KeywordTextModal(this.elementId('keyword-text-modal'));
@@ -128,7 +131,7 @@ export default class LangSidebarRight extends Component {
   }
 
   onDestroy() {
-    this._resize.destroy();
+    this._sidebar.destroy();
     this._destroySelects();
     this._keywordModal.destroy();
   }
@@ -318,6 +321,7 @@ export default class LangSidebarRight extends Component {
   }
 
   _focusName() {
+    this._sidebar.setOpen(true);
     // after the selection change has rendered
     requestAnimationFrame(() => {
       const input = this.element('content')?.querySelector('[data-key="name"]');

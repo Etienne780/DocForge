@@ -12,7 +12,7 @@ import { applyTreeDepth, bindShiftActions } from '@common/UIUtils.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { getCreateNodeIcon, getExpandAllIcon, getCollapseAllIcon } from '@ui/Icon.js';
 import { openMenu, toggleMenu } from '@common/MenuManager.js';
-import { CollapsibleSidebar } from '../CollapsibleSidebar.js';
+import { CollapsibleSidebar } from '@common/CollapsibleSidebar.js';
 import {
   getActiveTab,
   createNode,
@@ -58,6 +58,8 @@ export default class DocSidebarLeft extends Component {
       label: t('editor.sidebars.leftLabel'),
       openState: 'docSidebarLeftOpen',
       widthState: 'docSidebarLeftWidth',
+      initialSize: 200,
+      minSize: 150,
       maxSize: 750,
     });
 

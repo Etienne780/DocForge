@@ -195,8 +195,8 @@ export default {
     },
 
     resetLayoutDescription: {
-      en: 'Show both sidebars, close the console and restore the default sizes',
-      de: 'Beide Seitenleisten anzeigen, die Konsole schließen und die Standardgrößen wiederherstellen'
+      en: 'Show both sidebars and restore the default sizes, in the doc editor the console is closed',
+      de: 'Beide Seitenleisten anzeigen und die Standardgrößen wiederherstellen, im Doc-Editor wird die Konsole geschlossen'
     },
   },
 

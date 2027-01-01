@@ -10,6 +10,7 @@
 @import url("styles/Tutorial.global.css");
 @import url("styles/CodePreview.global.css");
 @import url("styles/KeywordTextModal.global.css");
+@import url("styles/CollapsibleSidebar.global.css");
 
 @font-face {
   font-family: "codicon";

@@ -697,8 +697,18 @@ export default {
     },
 
     'View:resetLayout': {
-      en: 'Reset the layout (sidebars, console, editor and preview)',
-      de: 'Layout zurücksetzen (Seitenleisten, Konsole, Editor und Vorschau)'
+      en: 'Reset the layout (show the sidebars, default sizes)',
+      de: 'Layout zurücksetzen (Seitenleisten anzeigen, Standardgrößen)'
+    },
+
+    'View:previewWrap': {
+      en: 'Word wrap in the preview on / off',
+      de: 'Zeilenumbruch in der Vorschau an / aus'
+    },
+
+    'View:previewWhitespace': {
+      en: 'Show whitespace in the preview on / off',
+      de: 'Leerzeichen in der Vorschau anzeigen an / aus'
     },
 
     'Navigate:back': {

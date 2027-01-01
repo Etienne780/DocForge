@@ -26,6 +26,7 @@ import { t } from '@core/i18n/I18n.js';
 
 const tr = key => () => t(`commands.${key}`);
 const view = () => session.get('activeView');
+const toggleState = key => state.set(key, !state.get(key));
 const byName = (a, b) => (a.name ?? '').localeCompare(b.name ?? '');
 const ownThemes = () => getDocThemes(getOpenProject()).filter(theme => !theme.builtIn).sort(byName);
 const ownLanguages = () => getLanguages(getOpenProject()).filter(lang => !lang.builtIn).sort(byName);
@@ -173,14 +174,22 @@ const COMMANDS = [
     run: () => settings.set('projectEditorMode', mode),
   })),
   ...['Left', 'Right'].map(side => ({
-    id: `view-sidebar-${side.toLowerCase()}`, label: tr(`view.sidebar${side}`), views: ['docEditor'], shortcut: `View:sidebar${side}`,
-    run: () => state.set(`docSidebar${side}Open`, !state.get(`docSidebar${side}Open`)),
+    id: `view-sidebar-${side.toLowerCase()}`, label: tr(`view.sidebar${side}`), views: ['docEditor', 'languageEditor'], shortcut: `View:sidebar${side}`,
+    run: () => toggleState(`${view() === 'languageEditor' ? 'lang' : 'doc'}Sidebar${side}Open`),
   })),
   {
     id: 'view-console', label: tr('view.console'), views: ['docEditor'], shortcut: 'View:console',
-    run: () => state.set('docConsoleOpen', !state.get('docConsoleOpen')),
+    run: () => toggleState('docConsoleOpen'),
   },
-  { id: 'view-reset-layout', label: tr('view.resetLayout'), views: ['docEditor'], shortcut: 'View:resetLayout', run: () => eventBus.emit('layout:reset') },
+  {
+    id: 'view-preview-wrap', label: tr('view.previewWrap'), views: ['languageEditor'], shortcut: 'View:previewWrap',
+    run: () => toggleState('languageEditorPreviewWrap'),
+  },
+  {
+    id: 'view-preview-whitespace', label: tr('view.previewWhitespace'), views: ['languageEditor'], shortcut: 'View:previewWhitespace',
+    run: () => toggleState('languageEditorPreviewWhitespace'),
+  },
+  { id: 'view-reset-layout', label: tr('view.resetLayout'), views: ['docEditor', 'languageEditor'], shortcut: 'View:resetLayout', run: () => eventBus.emit('layout:reset') },
   { id: 'tab-manager', label: tr('editor.tabManager'), views: ['docEditor'], shortcut: 'Tab:manager', run: () => eventBus.emit('editor:tab-manager:open') },
   { id: 'tab-new',     label: tr('editor.newTab'),     views: ['docEditor'], shortcut: 'Tab:new',     run: () => eventBus.emit('editor:new-tab') },
   { id: 'entry-new',   label: tr('editor.newEntry'),   views: ['docEditor'], shortcut: 'Entry:new',   run: () => eventBus.emit('editor:new-entry') },

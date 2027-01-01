@@ -1,6 +1,6 @@
 import { Component } from '@core/Component.js';
 import { eventBus } from '@core/EventBus.js';
-import { ResizeController } from '@core/ResizeController.js';
+import { CollapsibleSidebar } from '@common/CollapsibleSidebar.js';
 import { t } from '@core/i18n/I18n.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import {
@@ -61,12 +61,15 @@ export default class LangSidebarLeft extends Component {
     // root and the state of the selection start open
     this._openStates = new Set([lang?.rootStateId, this._selection.stateId].filter(Boolean));
 
-    this._resize = new ResizeController(this.container, {
+    this._sidebar = new CollapsibleSidebar(this.container, {
+      side: 'left',
+      content: this.query('.lang-sidebar-left'),
+      label: t('languageEditor.sidebar.statesAndRules'),
+      openState: 'langSidebarLeftOpen',
+      widthState: 'langSidebarLeftWidth',
       initialSize: 240,
       minSize: 170,
       maxSize: 500,
-      keepRatio: false,
-      direction: 'right',
     });
 
     this.element('add-state').innerHTML = getPlusIcon();
@@ -144,7 +147,7 @@ export default class LangSidebarLeft extends Component {
   }
 
   onDestroy() {
-    this._resize.destroy();
+    this._sidebar.destroy();
     this._dnd.destroy();
     this._stopShiftActions?.();
   }
@@ -437,6 +440,7 @@ export default class LangSidebarLeft extends Component {
    */
   _startRename(stateId, ruleId = null) {
     this._renaming?.finish(false);
+    this._sidebar.setOpen(true);
 
     this._select(stateId, ruleId);
     const lang = this._lang();

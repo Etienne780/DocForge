@@ -280,22 +280,27 @@ export function registerKeyboardShortcuts() {
     }, { context: 'docEditor', name, description: desc(name) });
   }
 
-  // View menu: sidebars, console, layout. The reset needs four keys, so it isn't pressed by accident.
+  // View menu of the doc and the language editor. The reset needs four keys, so it isn't pressed by accident.
   const toggleState = key => state.set(key, !state.get(key));
   const layoutShortcuts = [
-    ['ctrl+alt+arrowleft',  'View:sidebarLeft',  () => toggleState('docSidebarLeftOpen')],
-    ['ctrl+alt+arrowright', 'View:sidebarRight', () => toggleState('docSidebarRightOpen')],
-    ['ctrl+j',              'View:console',      () => toggleState('docConsoleOpen')],
-    ['ctrl+shift+alt+l',    'View:resetLayout',  () => eventBus.emit('layout:reset')],
+    ['docEditor', 'ctrl+alt+arrowleft',  'View:sidebarLeft',  () => toggleState('docSidebarLeftOpen')],
+    ['docEditor', 'ctrl+alt+arrowright', 'View:sidebarRight', () => toggleState('docSidebarRightOpen')],
+    ['docEditor', 'ctrl+j',              'View:console',      () => toggleState('docConsoleOpen')],
+    ['docEditor', 'ctrl+shift+alt+l',    'View:resetLayout',  () => eventBus.emit('layout:reset')],
+    ['languageEditor', 'ctrl+alt+arrowleft',  'View:sidebarLeft',  () => toggleState('langSidebarLeftOpen')],
+    ['languageEditor', 'ctrl+alt+arrowright', 'View:sidebarRight', () => toggleState('langSidebarRightOpen')],
+    ['languageEditor', 'ctrl+shift+alt+l',    'View:resetLayout',  () => eventBus.emit('layout:reset')],
+    ['languageEditor', '', 'View:previewWrap',       () => toggleState('languageEditorPreviewWrap')],
+    ['languageEditor', '', 'View:previewWhitespace', () => toggleState('languageEditorPreviewWhitespace')],
   ];
-  for (const [combo, name, run] of layoutShortcuts) {
+  for (const [context, combo, name, run] of layoutShortcuts) {
     shortcutManager.register(combo, event => {
       if (document.querySelector('.modal-overlay--open'))
         return false;
       // held down: only once
       if (!event?.repeat)
         run();
-    }, { context: 'docEditor', name, description: desc(name) });
+    }, { context, name, description: desc(name) });
   }
 
   // Ctrl+0 - Focus the editor input to write (cursor where it was), in preview only mode

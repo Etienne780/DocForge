@@ -170,16 +170,16 @@ export const EDIT_DROP_DOWN_ITEMS = [
 ];
 
 // ─── View Dropdown ──────────────────────────────────────────────────────────────
-// In every view, most items only in the doc editor. Checkmarks show what is on, the parts of the app
+// In every view, most items only in the doc / language editor. Checkmarks show what is on, the parts of the app
 // follow the state / settings.
-const docEditorItem = (name, shortcut, checked, action) => ({
+const viewItem = (view, name, shortcut, checked, action) => ({
   name, shortcut, checked, action,
-  shortcutContext: 'docEditor',
+  shortcutContext: view,
   platform: 'any',
-  views: ['docEditor'],
+  views: [view],
 });
-const docEditorToggle = (name, shortcut, store, key) =>
-  docEditorItem(name, shortcut, () => Boolean(store.get(key)), () => { store.set(key, !store.get(key)); });
+const viewToggle = (view, name, shortcut, store, key) =>
+  viewItem(view, name, shortcut, () => Boolean(store.get(key)), () => { store.set(key, !store.get(key)); });
 
 const zoomItem = (shortcut, step) => ({
   name: () => t(`hotkeys.shortcuts.${shortcut}`),
@@ -191,27 +191,32 @@ const zoomItem = (shortcut, step) => ({
 });
 
 export const VIEW_DROP_DOWN_ITEMS = [
-  ...['split', 'editor', 'preview'].map(mode => docEditorItem(
-    () => t(`editor.modes.${mode}`), `View:${mode}`,
+  ...['split', 'editor', 'preview'].map(mode => viewItem(
+    'docEditor', () => t(`editor.modes.${mode}`), `View:${mode}`,
     () => settings.get('projectEditorMode') === mode,
     () => { settings.set('projectEditorMode', mode); },
   )),
   { divider: true },
-  docEditorToggle(() => t('editor.wordWrap'), 'Editor:wordWrapToggle', settings, 'docEditorWordWrapEnabled'),
-  docEditorToggle(() => t('preferences.settings.docEditorLineNumbersEnabled.label'), 'Editor:lineNumbersToggle', settings, 'docEditorLineNumbersEnabled'),
-  docEditorToggle(() => t('tags.overlay'), 'Editor:tagOverlayToggle', settings, 'docEditorTagOverlayEnabled'),
+  viewToggle('docEditor', () => t('editor.wordWrap'), 'Editor:wordWrapToggle', settings, 'docEditorWordWrapEnabled'),
+  viewToggle('docEditor', () => t('preferences.settings.docEditorLineNumbersEnabled.label'), 'Editor:lineNumbersToggle', settings, 'docEditorLineNumbersEnabled'),
+  viewToggle('docEditor', () => t('tags.overlay'), 'Editor:tagOverlayToggle', settings, 'docEditorTagOverlayEnabled'),
   { divider: true },
-  docEditorToggle(tr('view.sidebarLeft'), 'View:sidebarLeft', state, 'docSidebarLeftOpen'),
-  docEditorToggle(tr('view.sidebarRight'), 'View:sidebarRight', state, 'docSidebarRightOpen'),
-  docEditorToggle(tr('view.console'), 'View:console', state, 'docConsoleOpen'),
+  viewToggle('languageEditor', () => t('languageEditor.preview.wordWrap'), 'View:previewWrap', state, 'languageEditorPreviewWrap'),
+  viewToggle('languageEditor', () => t('languageEditor.preview.whitespace'), 'View:previewWhitespace', state, 'languageEditorPreviewWhitespace'),
+  { divider: true },
+  viewToggle('docEditor', tr('view.sidebarLeft'), 'View:sidebarLeft', state, 'docSidebarLeftOpen'),
+  viewToggle('docEditor', tr('view.sidebarRight'), 'View:sidebarRight', state, 'docSidebarRightOpen'),
+  viewToggle('docEditor', tr('view.console'), 'View:console', state, 'docConsoleOpen'),
+  viewToggle('languageEditor', tr('view.sidebarLeft'), 'View:sidebarLeft', state, 'langSidebarLeftOpen'),
+  viewToggle('languageEditor', tr('view.sidebarRight'), 'View:sidebarRight', state, 'langSidebarRightOpen'),
   { divider: true },
   {
     name: tr('view.resetLayout'),
     description: tr('view.resetLayoutDescription'),
     platform: 'any',
-    views: ['docEditor'],
+    views: ['docEditor', 'languageEditor'],
     shortcut: 'View:resetLayout',
-    shortcutContext: 'docEditor',
+    shortcutContext: () => session.get('activeView'),
     action: () => { eventBus.emit('layout:reset'); },
   },
   { divider: true },
@@ -422,13 +427,13 @@ export default class Titlebar extends Component {
       || (item.developmentOnly && !isDevelopment())
       || (item.views?.length && !item.views.includes(activeView));
 
-    // name / description / disabled / checked can be functions (evaluated when the menu opens)
+    // name / description / disabled / checked / shortcutContext can be functions (evaluated when the menu opens)
     const resolve = value => typeof value === 'function' ? value() : value;
     const toMenuItem = (i) => ({
       name: i.developmentOnly ? t('titlebar.devSuffix', { name: resolve(i.name) }) : resolve(i.name),
       description: resolve(i.description),
       shortcut: i.shortcut,
-      shortcutContext: i.shortcutContext,
+      shortcutContext: resolve(i.shortcutContext),
       disabled: Boolean(resolve(i.disabled)),
       checked: resolve(i.checked),
       // an own action wins, the shortcut is then only shown
@@ -436,7 +441,7 @@ export default class Titlebar extends Component {
         if (i.action) {
           i.action(activeView);
         } else if (i.shortcut) {
-          shortcutManager.dispatch(i.shortcutContext || 'global', i.shortcut);
+          shortcutManager.dispatch(resolve(i.shortcutContext) || 'global', i.shortcut);
         }
       },
     });

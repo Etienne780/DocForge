@@ -55,6 +55,16 @@ export default {
       de: 'Ansicht: rechte Seitenleiste anzeigen oder ausblenden'
     },
 
+    previewWrap: {
+      en: 'View: word wrap in the preview on / off',
+      de: 'Ansicht: Zeilenumbruch in der Vorschau an / aus'
+    },
+
+    previewWhitespace: {
+      en: 'View: show whitespace in the preview on / off',
+      de: 'Ansicht: Leerzeichen in der Vorschau anzeigen an / aus'
+    },
+
     console: {
       en: 'View: show or hide the console',
       de: 'Ansicht: Konsole anzeigen oder ausblenden'

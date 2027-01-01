@@ -27,22 +27,23 @@
 
 .language-editor__sidebar-left-slot {
   display: flex;
-  flex-shrink: 0;
+  min-width: 28px;
   min-height: 0;
   border-right: 1px solid var(--border-color);
 }
 
+/* the sidebars shrink first */
 .language-editor__preview-area-slot {
   display: flex;
   flex: 1;
-  min-width: 0;
+  min-width: 250px;
   min-height: 0;
   background-color: var(--background-elevated);
 }
 
 .language-editor__sidebar-right-slot {
   display: flex;
-  flex-shrink: 0;
+  min-width: 28px;
   min-height: 0;
   --search-field-background: var(--input-bg);
   background-color: var(--background-raised);

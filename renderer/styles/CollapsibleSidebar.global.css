@@ -1,6 +1,4 @@
-/* DocEditorView.global.css - unscoped: the bar is created inside of both sidebar components. */
-
-/* ── Closed sidebar (CollapsibleSidebar.js) ──────────────────── */
+/* Narrow bar of a closed sidebar (@common/CollapsibleSidebar.js) */
 
 .sidebar-bar {
   display: flex;

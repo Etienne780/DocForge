@@ -95,6 +95,7 @@ state.themePresetsSnapshot()   / state.loadThemePresets(raw)   / state.resetThem
 | `docConsoleHeight` | `number` | `200` | `state` | Height (px) of the open console, kept while it is closed (`ResizeController` `stateName`) |
 | `docSidebarLeftOpen` / `docSidebarRightOpen` | `boolean` | `true` | `state` | The sidebar of the doc editor is open, otherwise only a narrow bar shows. Setting it opens / closes the sidebar (`docConsoleOpen` too) |
 | `docSidebarLeftWidth` / `docSidebarRightWidth` | `number` | `200` | `state` | Width (px) of the open sidebar, kept while it is closed |
+| `langSidebarLeftOpen` / `langSidebarRightOpen`, `langSidebarLeftWidth` / `langSidebarRightWidth` | `boolean`, `number` | `true`, `240` / `320` | `state` | The same for the language editor |
 | `tutorialsSeen` | `object` | `{}` | `state` | `{ [viewId]: true }`: tutorials that were started once, they don't start on their own again (`@common/tutorial/TutorialManager.js`, §18) |
 | `recentProjects` | `Array` | `[]` | `recentProjects` | See [RecentProject](#recentproject) |
 | `projectPresets` | `Array` | `[]` | `projectPresets` | See [Project Preset](#project-preset-in-stateprojectpresets) |
@@ -273,7 +274,7 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `console:change` | `{}` | `ConsoleManager` | `DocConsole`, `DocEditorArea` (marks the lines) |
 | `git:statusChange` | - | `GitStatus` | `DocSidebarLeft` (marks the entries) |
 | `console:open` | `{ scope?: 'entry' \| 'project' }` | `DocEditorArea` (mark of a diagram in the preview) | `DocConsole` |
-| `layout:reset` | - | View menu, `View:resetLayout`, `view-reset-layout` command | doc editor: both sidebars (open, default width), `DocConsole` (closed, default height), `DocEditorArea` (editor and preview half each) |
+| `layout:reset` | - | View menu, `View:resetLayout`, `view-reset-layout` command | doc editor: both sidebars (open, default width), `DocConsole` (closed, default height), `DocEditorArea` (editor and preview half each); language editor: both sidebars, `LangDebugger` (height) |
 | `editor:tab-step` | `{ direction: -1 \| 1 }` | `Tab:next` / `Tab:previous` (no key by default) | doc editor `DocSidebarLeft` (`_stepTab()`, wraps, like the tab selector) |
 | `editor:tab-manager:open` | — | `Tab:manager` (no key by default) | doc editor `DocSidebarLeft` |
 | `tabManager:step` / `tabManager:move` | `{ direction: -1 \| 1 }` | `TabManager:previous` / `next` (Up / Down), `moveUp` / `moveDown` (Alt+Up / Down); context `tabManager` | doc editor `DocSidebarLeft` (step: the tab above / below becomes the active one; move: moves the active tab; both stop at the ends) |
@@ -2714,14 +2715,15 @@ Code block content gets one color, it is not highlighted per language.
 blocks of `main.global.css`, the active app theme overrides them on `<html>` (group "Doc editor highlighting" of
 `@data/AppThemeManager.js`, editable in Preferences -> App theme).
 
-### Sidebars (`docEditor/components/CollapsibleSidebar.js`)
+### Sidebars (`@common/CollapsibleSidebar.js`)
 
-Used by `DocSidebarLeft` and `DocSidebarRight` for their width (`ResizeController`). Dragged small or closed in the View menu only a
+Used by `DocSidebarLeft` / `Right` and `LangSidebarLeft` / `Right` for their width (`ResizeController`). Dragged small or closed in the View menu only a
 bar of 28px stays, a click on it or pulling it opens the sidebar. Code opens it with `setOpen(true)` or the state key (rename of an
-entry, search in several entries, tutorial). The sidebars leave at least 250px for the editor.
+entry, search in several entries, tutorial). The sidebars leave at least 250px for the area between them.
 
 Shortcuts: `View:sidebarLeft` / `sidebarRight` (`Ctrl+Alt+Left` / `Right`), `View:console` (`Ctrl+J`), `View:resetLayout`
-(`Ctrl+Shift+Alt+L`, four keys on purpose).
+(`Ctrl+Shift+Alt+L`, four keys on purpose). In the language editor the same without the console, and without a default key
+`View:previewWrap` / `previewWhitespace`.
 
 ### Console (`DocConsole`, `@data/ConsoleManager.js`, `@data/ProblemCheck.js`)
 

@@ -578,6 +578,9 @@ export const languageEditorTutorial = defineTutorial({
           return false;
         if (!ctx.langId || !getEditedLanguage(ctx.langId))
           ctx.langId = createTutorialLanguage().id;
+        // the steps point at things in both
+        state.set('langSidebarLeftOpen', true);
+        state.set('langSidebarRightOpen', true);
         return openLanguage(ctx);
       },
     },

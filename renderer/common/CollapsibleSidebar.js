@@ -4,12 +4,13 @@ import { state } from '@core/State.js';
 import { t } from '@core/i18n/I18n.js';
 import { getChevronLeftIcon, getChevronRightIcon } from '@ui/Icon.js';
 
-/** Widths that always stay (also in DocEditorView.css): a closed sidebar, the editor. */
+/** Widths that always stay (also in DocEditorView.css, LanguageEditorView.css): a closed sidebar, the area between both. */
 const CLOSED_WIDTH = 28;
-const EDITOR_MIN_WIDTH = 250;
+const CENTER_MIN_WIDTH = 250;
+const CONTAINER_CLASS = 'has-collapsible-sidebar';
 
 /**
- * Width of a doc editor sidebar. Dragged small only a narrow bar stays,
+ * Width of a sidebar of the doc / language editor. Dragged small only a narrow bar stays,
  * a click on it or pulling it opens the sidebar again. Follows `openState`, so the View menu only sets that.
  */
 export class CollapsibleSidebar {
@@ -22,9 +23,12 @@ export class CollapsibleSidebar {
    * @param {string} options.label - shown in the bar
    * @param {string} options.openState - state key, boolean
    * @param {string} options.widthState - state key, px
+   * @param {number} options.initialSize
+   * @param {number} options.minSize
    * @param {number} options.maxSize
    */
-  constructor(container, { side, content, label, openState, widthState, maxSize }) {
+  constructor(container, { side, content, label, openState, widthState, initialSize, minSize, maxSize }) {
+    this._container = container;
     this._content = content;
     this._openState = openState;
     const isLeft = side === 'left';
@@ -40,18 +44,19 @@ export class CollapsibleSidebar {
     this._bar.append(text);
     this._bar.addEventListener('click', () => this.setOpen(true));
     container.append(this._bar);
+    container.classList.add(CONTAINER_CLASS);
 
     this._resize = new ResizeController(container, {
       direction: isLeft ? 'right' : 'left',
       stateName: widthState,
-      initialSize: 200,
-      minSize: 150,
+      initialSize,
+      minSize,
       maxSize: () => {
         const others = [...container.parentElement.children]
-          .filter(element => element !== container && !element.classList.contains('editor-view__center'))
+          .filter(element => element !== container && element.classList.contains(CONTAINER_CLASS))
           .reduce((sum, element) => sum + element.offsetWidth, 0);
         const available = container.parentElement.clientWidth;
-        return available ? Math.min(maxSize, available - others - EDITOR_MIN_WIDTH) : maxSize;
+        return available ? Math.min(maxSize, available - others - CENTER_MIN_WIDTH) : maxSize;
       },
       collapsedSize: CLOSED_WIDTH,
       keepRatio: false,
@@ -76,6 +81,7 @@ export class CollapsibleSidebar {
     this._unsubscribe.forEach(unsubscribe => unsubscribe());
     this._resize.destroy();
     this._bar.remove();
+    this._container.classList.remove(CONTAINER_CLASS);
   }
 
   _update(open) {

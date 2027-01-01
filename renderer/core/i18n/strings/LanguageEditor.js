@@ -150,6 +150,11 @@ export default {
       en: 'State',
       de: 'Zustand'
     },
+
+    properties: {
+      en: 'Properties',
+      de: 'Eigenschaften'
+    },
   },
 
   ruleType: {

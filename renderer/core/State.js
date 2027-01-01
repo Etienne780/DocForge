@@ -34,6 +34,10 @@ import { settings, SETTING_KEYS } from '@core/Settings.js';
  * @property {number}   docSidebarLeftWidth - px, width of the open left sidebar
  * @property {boolean}  docSidebarRightOpen - like docSidebarLeftOpen
  * @property {number}   docSidebarRightWidth - like docSidebarLeftWidth
+ * @property {boolean}  langSidebarLeftOpen - the same for the sidebars of the language editor
+ * @property {number}   langSidebarLeftWidth
+ * @property {boolean}  langSidebarRightOpen
+ * @property {number}   langSidebarRightWidth
  * @property {string|null} latestKnownVersion - newest app version the auto-updater reported (info modal shows it if newer than APP_VERSION)
 */
 const DEFAULT_STATE = {
@@ -57,6 +61,10 @@ const DEFAULT_STATE = {
   docSidebarLeftWidth: 200,
   docSidebarRightOpen: true,
   docSidebarRightWidth: 200,
+  langSidebarLeftOpen: true,
+  langSidebarLeftWidth: 240,
+  langSidebarRightOpen: true,
+  langSidebarRightWidth: 320,
 };
 
 /**
@@ -114,6 +122,10 @@ const PERSISTED_KEYS = [
   'docSidebarLeftWidth',
   'docSidebarRightOpen',
   'docSidebarRightWidth',
+  'langSidebarLeftOpen',
+  'langSidebarLeftWidth',
+  'langSidebarRightOpen',
+  'langSidebarRightWidth',
 ];
 
 /**

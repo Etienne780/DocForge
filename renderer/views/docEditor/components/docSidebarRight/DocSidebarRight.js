@@ -20,7 +20,7 @@ import {
   getBacklinks,
 } from '@data/LinkManager.js';
 import { getMatchContext } from '@common/TextSearch.js';
-import { CollapsibleSidebar } from '../CollapsibleSidebar.js';
+import { CollapsibleSidebar } from '@common/CollapsibleSidebar.js';
 import { LinkModal } from './helpers/LinkModalHelper.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -46,6 +46,8 @@ export default class DocSidebarRight extends Component {
       label: t('editor.sidebars.rightLabel'),
       openState: 'docSidebarRightOpen',
       widthState: 'docSidebarRightWidth',
+      initialSize: 200,
+      minSize: 150,
       maxSize: 500,
     });
 
