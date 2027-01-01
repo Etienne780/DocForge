@@ -988,7 +988,8 @@ zooms.
 
 The main process handles no keys itself. `main/window/SetupAppMenu.js` sets Electron's default menu without these items:
 - **Zoom:** their accelerators would react to unhandled keys.
-- **Reload:** they wouldn't ask about unsaved changes (`Ctrl+R` / `Ctrl+Shift+R` are handled in `InitStorage.js`).
+- **Reload:** they wouldn't ask about unsaved changes (the shortcuts `Reload` `Ctrl+R` and `ReloadAlt` `Ctrl+Shift+R` in
+  `InitHotkeys.js` do; `ReloadAlt` only exists on desktop).
 
 **Undo shortcuts** (`InitHotkeys.js`, global): `Edit:undo` (`Ctrl+Z`), `Edit:redo` (`Ctrl+Y`) and `Edit:redoAlt`
 (`Ctrl+Shift+Z`). In these cases they don't undo project changes:
@@ -1183,6 +1184,7 @@ resize.enable() / disable() / getSize() / setSize(px) / destroy()
 ```js
 inputManager.isKeyPressed('ctrl')                              // bool
 inputManager.isKeyPressed(['ctrl', 'shift'], { mode: 'any' })  // mode: 'every' (default) | 'any'
+inputManager.isPrimaryModifierPressed()                        // Cmd on macOS, else Ctrl (like 'ctrl' in the ShortcutManager)
 const unsub = inputManager.onKey(['ctrl', 'k'], cb)            // order-independent combo
 ```
 
@@ -1487,7 +1489,8 @@ and code. `docforge` is the own clipboard format.
 - `getMimeTypeByFileName(name)` and `getExtensionByMimeType(mime)` map between both.
 
 Small helpers in `@common/Common.js`: `clamp(value, min, max)` (min wins if min > max),
-`toHexColor(r, g, b, a?)` ('#rrggbb', alpha only below 1). `escapeHTML` / `escapeRegex` / `countWords` live in the
+`toHexColor(r, g, b, a?)` ('#rrggbb', alpha only below 1). `escapeHTML` / `escapeRegex` / `countWords` /
+`getFreeName(base, names)` ('base', 'base 2', …, case insensitive) live in the
 dependency-free `@common/StringUtils.js` (re-exported by Common.js; import from there in I18n, workers).
 
 ### Other singletons
@@ -2196,7 +2199,6 @@ updateSyntaxState(project, defId, stateId, changes)
 getSyntaxStateReferences(def, stateId)       // [{ state, rule, field }] field: innerStateId | includeStateId | action | beginAction | endAction
 isSyntaxStateNameFree(def, name, exceptStateId?) / isSyntaxRuleNameFree(state, name, exceptRuleId?)
 // state names (per language) and rule names (per state) are unique: imported styles match them by name
-getFreeSyntaxName(base, names)               // 'base', 'base 2', … (case insensitive)
 getCustomTokenTypes(def)                     // token types of the language that are not in TokenType, sorted
 findSyntaxStateRule(state, ruleId)
 // in SyntaxDefinitionTypes.js (also used by the highlight worker):
@@ -2888,7 +2890,8 @@ highlighter.getLineBox(lineIndex) -> { top, height }   // in the textarea's clie
 ### Suggestions
 
 `helpers/EditorAutocomplete.js` shows a list at the cursor (`SuggestPanel`, positioned at `highlighter.getCaretRect()`).
-- **Opening:** on `input`, when the context has suggestions and the query is long enough, or with `Ctrl+Space`.
+- **Opening:** on `input`, when the context has suggestions and the query is long enough, or with the shortcut
+  `Edit:suggest` (`Ctrl+Space`, macOS `Cmd+Shift+Space`). It has no action, the inputs check the key themselves.
 - **Keys:** the arrow keys select, `Enter` / `Tab` insert. `Escape`, arrow left / right, a click into the textarea and blur close it.
 - **Enter as a line break:** if the list opened by itself with an empty query (`minQuery` 0, e.g. after `{`), `Enter` inserts a line break
   until an item is chosen with the arrow keys. `Tab` still inserts the item.

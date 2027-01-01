@@ -12,8 +12,8 @@ import {
   getCustomTokenTypes,
   addHighlightStyle,
   duplicateHighlightStyle,
-  getFreeSyntaxName,
 } from '@data/SyntaxDefinitionManager.js';
+import { getFreeName } from '@common/Common.js';
 import { eventBus } from '@core/EventBus.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 
@@ -133,7 +133,7 @@ export function setPreviewStyleId(project, langId, styleId) {
  */
 export function createPreviewStyle(project, lang, name = null) {
   const names = getHighlightStylesForLang(project, lang.id).map(style => style.name);
-  const style = addHighlightStyle(project, lang.id, name?.trim() || getFreeSyntaxName(t('languageEditor.header.newStyleName'), names), {
+  const style = addHighlightStyle(project, lang.id, name?.trim() || getFreeName(t('languageEditor.header.newStyleName'), names), {
     dark: state.get('isDarkMode') !== false,
   });
   setPreviewStyleId(project, lang.id, style.id);

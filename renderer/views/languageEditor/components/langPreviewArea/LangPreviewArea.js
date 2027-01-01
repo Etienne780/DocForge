@@ -3,7 +3,7 @@ import { eventBus } from '@core/EventBus.js';
 import { state } from '@core/State.js';
 import { syntaxHighlighter } from '@core/syntaxHighlighter/SyntaxHighlighter.js';
 import { t } from '@core/i18n/I18n.js';
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, getFreeName } from '@common/Common.js';
 import { askChoice } from '@common/BaseModals.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import {
@@ -366,11 +366,7 @@ export default class LangPreviewArea extends Component {
 
   _newExample() {
     const lang = this._lang();
-    const names = new Set((lang?.examples ?? []).map(e => e.name));
-    const base = t('languageEditor.examples.newName');
-    let name = base;
-    for (let i = 2; names.has(name); i++)
-      name = `${base} ${i}`;
+    const name = getFreeName(t('languageEditor.examples.newName'), (lang?.examples ?? []).map(e => e.name));
     const example = addSyntaxExample(getOpenProject(), this._langId, name, '');
     if (example)
       this._loadExample(example.id);

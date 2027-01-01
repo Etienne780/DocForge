@@ -316,6 +316,16 @@ export default {
       de: 'Entwicklertools umschalten'
     },
 
+    Reload: {
+      en: 'Reload the app',
+      de: 'Die App neu laden'
+    },
+
+    ReloadAlt: {
+      en: 'Reload the app, second key',
+      de: 'Die App neu laden, zweite Taste'
+    },
+
     zoomIn: {
       en: 'Zoom in',
       de: 'Vergrößern'
@@ -774,6 +784,11 @@ export default {
     'Edit:structure': {
       en: 'Edit the properties of the table or code block at the cursor',
       de: 'Eigenschaften der Tabelle oder des Codeblocks am Cursor bearbeiten'
+    },
+
+    'Edit:suggest': {
+      en: 'Show the suggestions at the cursor',
+      de: 'Die Vorschläge am Cursor anzeigen'
     },
 
     Find: {

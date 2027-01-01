@@ -1,12 +1,13 @@
 import { getCompletions } from './EditorCompletions.js';
 import { eventBus } from '@core/EventBus.js';
+import { shortcutManager } from '@core/ShortcutManager.js';
 import { isAnyModalOpen } from '@core/ModalBuilder.js';
 import { SuggestPanel } from '@common/SuggestPanel.js';
 
 /**
  * EditorAutocomplete - suggestion list at the cursor of the doc editor.
  *
- * Opens while typing when the context has suggestions (see EditorCompletions.js), or with Ctrl+Space.
+ * Opens while typing when the context has suggestions (see EditorCompletions.js), or with the shortcut Edit:suggest (Ctrl+Space).
  * Arrow keys select, Enter / Tab insert, Escape closes. A list that opened by itself without typed
  * text (e.g. right after '{') lets Enter through as a line break until an item is chosen with the arrows. The text is inserted with
  * execCommand('insertText'), so it is part of the textarea's undo history and fires `input`.
@@ -60,7 +61,7 @@ export class EditorAutocomplete {
 
   /**
    * Shows the suggestions for the cursor position.
-   * @param {boolean} [manual=false] - true ignores the minimum query length (Ctrl+Space)
+   * @param {boolean} [manual=false] - true ignores the minimum query length (shortcut Edit:suggest)
    */
   open(manual = false) {
     const textarea = this._textarea;
@@ -139,7 +140,7 @@ export class EditorAutocomplete {
   }
 
   _handleKeyDown(event) {
-    if (event.key === ' ' && event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) {
+    if (shortcutManager.entryFromEvent(event)?.name === 'Edit:suggest') {
       event.preventDefault();
       this.open(true);
       return;

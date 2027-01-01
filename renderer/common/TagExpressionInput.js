@@ -1,4 +1,5 @@
 import { eventBus } from '@core/EventBus.js';
+import { shortcutManager } from '@core/ShortcutManager.js';
 import { t } from '@core/i18n/I18n.js';
 import { parseTagExpression, TAG_NAME_AT_END_REGEX } from '@core/tags/TagExpression.js';
 import { getProjectTags, findProjectTagByName, collectUsedTagNames } from '@data/TagManager.js';
@@ -59,7 +60,7 @@ export class TagExpressionInput {
     eventBus.on('modal:open', this._onClose);
   }
 
-  /** @param {boolean} [manual] - also without a typed name (Ctrl+Space) */
+  /** @param {boolean} [manual] - also without a typed name (shortcut Edit:suggest) */
   open(manual = false) {
     const input = this._input;
     const position = input.selectionStart;
@@ -109,7 +110,7 @@ export class TagExpressionInput {
   }
 
   _handleKeyDown(event) {
-    if (event.key === ' ' && event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) {
+    if (shortcutManager.entryFromEvent(event)?.name === 'Edit:suggest') {
       event.preventDefault();
       this.open(true);
       return;

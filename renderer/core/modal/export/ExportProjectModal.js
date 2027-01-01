@@ -8,7 +8,7 @@ import { ResolveProjectTheme, getDocThemes, getPresetDocThemes } from '@data/Doc
 import { exportProjectAsHTML, exportProjectAsPDF, exportProjectAsFile, exportProjectAsFolder, prepareExportProject, getExportUnits, getExportWarnings, buildExportUnitPdf, preloadExportAssets } from '@common/ExportHelper';
 import { exportProgress } from '@core/ExportProgress.js';
 import { removeLinksLostByFilter } from '@data/LinkManager.js';
-import { escapeHTML, setIframeContent } from '@common/Common.js';
+import { escapeHTML, getFreeName, setIframeContent } from '@common/Common.js';
 import { PdfPreview } from '@common/PdfPreview.js';
 import { addCheckboxEventListener, applyTreeDepth, createLoadingOverlay, createLoadingStatus, setCheckBox } from '@common/UIUtils.js';
 import { askChoice } from '@common/BaseModals.js';
@@ -771,11 +771,7 @@ class ExportProjectDialog {
 
   /** "Name", else "Name 2", "Name 3", ... */
   _uniqueProfileName(base) {
-    const names = new Set(getExportProfiles(this._project).map(profile => profile.name));
-    let name = base;
-    for (let i = 2; names.has(name); i++)
-      name = `${base} ${i}`;
-    return name;
+    return getFreeName(base, getExportProfiles(this._project).map(profile => profile.name));
   }
 
   async _deleteProfile(id) {

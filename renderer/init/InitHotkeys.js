@@ -2,10 +2,12 @@ import { shortcutManager } from '@core/ShortcutManager.js';
 import { eventBus } from '@core/EventBus.js';
 import { session } from '@core/SessionState.js';
 import { requestCloseModals, runModalSaveHandler } from '@core/ModalBuilder.js';
-import { toggleDeveloperTools, zoomWindow } from '@core/Platform.js';
+import { toggleDeveloperTools, zoomWindow, isPlatformWeb, isPlatformMacOS } from '@core/Platform.js';
+import { storageManager } from '@core/storage/StorageManager.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { undoProjectChange, redoProjectChange } from '@data/ProjectHistory.js';
 import { settings } from '@core/Settings.js';
+import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
 import { openPreferences } from '@common/PreferencesNav.js';
 import { openAppearanceManager } from '@common/AppearanceNav.js';
 import { PROJECT_VIEWS } from '@core/CommandRegistry.js';
@@ -25,6 +27,13 @@ function _isTextFieldFocused() {
   if (element.isContentEditable || element.tagName === 'TEXTAREA')
     return true;
   return element.tagName === 'INPUT' && TEXT_INPUT_TYPES.includes((element.type || 'text').toLowerCase());
+}
+
+async function _reloadApp() {
+  if (!(await confirmLeaveOpenProject()))
+    return;
+  await storageManager.saveNow();
+  window.location.reload();
 }
 
 /** shortcuts of the entry / tab search: one global key, only active in the views with a project */
@@ -63,6 +72,19 @@ export function registerKeyboardShortcuts() {
     name: 'toggleDeveloperTools',
     description: desc('toggleDeveloperTools'),
   });
+
+  // Ctrl+R / Ctrl+Shift+R - Reload the app, asks about unsaved changes. On web Ctrl+Shift+R stays
+  // the hard reload of the browser (asks via beforeunload).
+  const reloadShortcuts = [['ctrl+r', 'Reload']];
+  if (!isPlatformWeb())
+    reloadShortcuts.push(['ctrl+shift+r', 'ReloadAlt']);
+  for (const [combo, name] of reloadShortcuts) {
+    shortcutManager.register(combo, () => { _reloadApp(); }, {
+      context: 'global',
+      name,
+      description: desc(name),
+    });
+  }
 
   // Zoom of the app window (Electron, main process: window:zoom). Ctrl+= for US keyboards,
   // where + needs Shift. In the web version they return false, the browser zooms.
@@ -449,6 +471,14 @@ export function registerKeyboardShortcuts() {
     context: 'docEditor',
     name: 'Edit:structure',
     description: desc('Edit:structure'),
+  });
+
+  // Ctrl+Space - Show the suggestions. Without an action: the inputs with suggestions check the key
+  // themselves (EditorAutocomplete, TagExpressionInput). macOS uses Cmd+Space for its own search.
+  shortcutManager.register(isPlatformMacOS() ? 'ctrl+shift+space' : 'ctrl+space', null, {
+    context: 'docEditor',
+    name: 'Edit:suggest',
+    description: desc('Edit:suggest'),
   });
 
   // Find / replace in the editor (DocFindWidget). Find / Replace use the last scope chosen in the dropdown,

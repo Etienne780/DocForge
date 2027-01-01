@@ -1,6 +1,6 @@
 import { session } from '@core/SessionState.js';
 import { eventBus } from '@core/EventBus.js';
-import { generateId, clamp } from '@common/Common.js';
+import { generateId, clamp, getFreeName } from '@common/Common.js';
 import { notifyOpenProjectChange, createProjectSession } from '@data/ProjectManager.js';
 import { t } from '@core/i18n/I18n.js';
 import { TOKEN_TYPE_NAME_REGEX } from '@common/Validations.js';
@@ -992,22 +992,6 @@ export function isSyntaxRuleNameFree(state, name, exceptRuleId = null) {
 }
 
 /**
- * `base`, or `base 2`, `base 3`, … - the first one not in `names` (case insensitive).
- * @param {string} base
- * @param {string[]} names
- * @returns {string}
- */
-export function getFreeSyntaxName(base, names) {
-  const used = new Set(names.map(n => n.trim().toLowerCase()));
-  if (!used.has(base.toLowerCase()))
-    return base;
-  for (let i = 2; ; i++) {
-    if (!used.has(`${base} ${i}`.toLowerCase()))
-      return `${base} ${i}`;
-  }
-}
-
-/**
  * All token types a language uses that are not built-in (TokenType), sorted.
  * @param {Object} def
  * @returns {string[]}
@@ -1146,7 +1130,7 @@ export function moveSyntaxStateRule(project, defId, fromStateId, ruleId, toState
     const liveTo = findSyntaxState(liveDef, toStateId);
     const [rule] = liveFrom.rules.splice(liveFrom.rules.findIndex(r => r.id === ruleId), 1);
     if (fromStateId !== toStateId && !isSyntaxRuleNameFree(liveTo, rule.name))
-      rule.name = getFreeSyntaxName(rule.name, liveTo.rules.map(r => r.name));
+      rule.name = getFreeName(rule.name, liveTo.rules.map(r => r.name));
     liveTo.rules.splice(index, 0, rule);
   }, 'languages');
   return true;
@@ -1197,7 +1181,7 @@ export function duplicateSyntaxStateRule(project, defId, stateId, ruleId, nameFa
 
   const copy = JSON.parse(JSON.stringify(rule));
   copy.id = generateSyntaxStateRuleId();
-  copy.name = getFreeSyntaxName(nameFactory?.(rule.name) ?? rule.name, syntaxState.rules.map(r => r.name));
+  copy.name = getFreeName(nameFactory?.(rule.name) ?? rule.name, syntaxState.rules.map(r => r.name));
 
   notifyOpenProjectChange(p => {
     const liveState = findSyntaxState(findSyntaxDefinition(defId, p.languages), stateId);
@@ -1222,7 +1206,7 @@ export function insertSyntaxStateRule(project, defId, stateId, rule, afterRuleId
 
   const copy = JSON.parse(JSON.stringify(rule));
   copy.id = generateSyntaxStateRuleId();
-  copy.name = getFreeSyntaxName(rule.name, syntaxState.rules.map(r => r.name));
+  copy.name = getFreeName(rule.name, syntaxState.rules.map(r => r.name));
 
   notifyOpenProjectChange(p => {
     const rules = findSyntaxState(findSyntaxDefinition(defId, p.languages), stateId).rules;
@@ -1248,7 +1232,7 @@ export function insertSyntaxState(project, defId, syntaxState, afterStateId = nu
 
   const copy = JSON.parse(JSON.stringify(syntaxState));
   copy.id = generateSyntaxStateId();
-  copy.name = getFreeSyntaxName(syntaxState.name, def.states.map(s => s.name));
+  copy.name = getFreeName(syntaxState.name, def.states.map(s => s.name));
   copy.rules.forEach(rule => { rule.id = generateSyntaxStateRuleId(); });
   for (const ref of getSyntaxStateReferences({ states: [copy] }, syntaxState.id))
     _setStateReference(ref, copy.id);

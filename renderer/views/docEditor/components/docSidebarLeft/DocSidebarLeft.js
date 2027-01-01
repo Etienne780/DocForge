@@ -508,7 +508,7 @@ export default class DocSidebarLeft extends Component {
     const collapsed = { ...session.get('collapsedNodes') };
     const newState = !collapsed[nodeId];
   
-    if (inputManager.isKeyPressed('ctrl')) {
+    if (inputManager.isPrimaryModifierPressed()) {
       const node = findNode(nodeId);
       const ids = [nodeId, ...this._getAllChildNodeIds(node?.children ?? [])];
       this._setCollapsedNodes(ids, newState);

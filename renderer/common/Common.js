@@ -1,7 +1,7 @@
 import { sanitizeHTML } from '@common/Dom.js'
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
-export { escapeRegex, escapeHTML, countWords } from '@common/StringUtils.js';
+export { escapeRegex, escapeHTML, countWords, getFreeName } from '@common/StringUtils.js';
 
 /**
  * Removes properties from an object that are not present in the reference object.

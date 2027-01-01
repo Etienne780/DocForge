@@ -7,12 +7,14 @@
 - The scrollbar below wide diagrams is now thinner and no longer sticks to the diagram
 - The console now warns about properties that can't be read, e.g. because a `;` is missing
 - Improved autocomplete in the doc editor
+- The keys for showing suggestions in the doc editor and for reloading the app can now be changed in the keyboard shortcuts
 
 ### Fixes
 - Images with only a height set no longer leave large gaps next to them
 - The console no longer warns about text in curly braces inside inline code, like `{name}`
 - Undo and redo with the Cmd key in the text of the doc editor now work reliably on macOS
 - Changed keys for undo and redo now also work while writing in the doc editor
+- Clicking an arrow in the entry tree with the Cmd key now also opens or closes everything below it on macOS
 
 ### Technical Changes
 - Table column widths in px also get a generated `min-width` rule (`registerEmbedRule()`)

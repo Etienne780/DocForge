@@ -24,11 +24,11 @@ import {
   updateHighlightTokenStyle,
   findSyntaxDefinition,
   removeSyntaxDefinition,
-  getFreeSyntaxName,
   toLanguageName,
   updateSyntaxDefinition,
   openSyntaxDefinitionEditor,
 } from '@data/SyntaxDefinitionManager.js';
+import { getFreeName } from '@common/Common.js';
 import { getRulePatternSource, getRuleRegexFlags } from '@data/SyntaxDefinitionTypes.js';
 import { LANG_EDITOR_EVENTS, getEditedLanguage, getPreviewStyleId, setPreviewStyleId } from '@views/languageEditor/components/helpers/LangEditorHelper.js';
 import { defineTutorial } from '../TutorialDefinition.js';
@@ -309,7 +309,7 @@ function applySpecs(ctx, specs, label) {
         const target = ensureState(spec.include);
         let include = findInclude(lang, syntaxState, spec.include);
         if (!include) {
-          include = createSyntaxStateRule(getFreeSyntaxName(spec.include, syntaxState.rules.map(r => r.name)));
+          include = createSyntaxStateRule(getFreeName(spec.include, syntaxState.rules.map(r => r.name)));
           include.type = RuleType.INCLUDE;
           include.includeStateId = target.id;
         } else {
@@ -479,7 +479,7 @@ function matchRule(name, pattern, tokenType, patternType = PatternType.REGEX) {
 /** The language of the tutorial: root (empty), general (prepared), an example and a style. */
 function createTutorialLanguage() {
   const project = getOpenProject();
-  const lang = createSyntaxDefinition(toLanguageName(getFreeSyntaxName(tx('languageName'), (project.languages ?? []).map(l => l.name))));
+  const lang = createSyntaxDefinition(toLanguageName(getFreeName(tx('languageName'), (project.languages ?? []).map(l => l.name))));
   const general = createSyntaxState(GENERAL);
   general.rules.push(
     matchRule('numbers', '\\b\\d+\\b', TokenType.NUMBER),

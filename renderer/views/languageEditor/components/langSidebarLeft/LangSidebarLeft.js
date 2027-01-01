@@ -14,7 +14,6 @@ import {
   moveSyntaxState,
   updateSyntaxDefinition,
   getSyntaxStateReferences,
-  getFreeSyntaxName,
   updateSyntaxState,
   updateSyntaxStateRule,
   isSyntaxStateNameFree,
@@ -29,7 +28,7 @@ import { CLIPBOARD_TYPE, writeClipboard, readClipboard, peekClipboard, getCutMar
 import { buildSyntaxClip, readSyntaxClip } from '@data/ClipboardData.js';
 import { askChoice } from '@common/BaseModals.js';
 import { DragDropHelper } from '@common/DragDropHelper.js';
-import { escapeHTML } from '@common/Common.js';
+import { escapeHTML, getFreeName } from '@common/Common.js';
 import { startInlineRename } from '@common/InlineRename.js';
 import { validateName, VALIDATION_TYPE } from '@common/Validations.js';
 import {
@@ -656,7 +655,7 @@ export default class LangSidebarLeft extends Component {
     const lang = this._lang();
     if (!lang)
       return;
-    const name = getFreeSyntaxName(t('languageEditor.tree.newStateName'), lang.states.map(s => s.name));
+    const name = getFreeName(t('languageEditor.tree.newStateName'), lang.states.map(s => s.name));
     const created = addSyntaxState(getOpenProject(), lang.id, name);
     if (!created)
       return;
@@ -669,7 +668,7 @@ export default class LangSidebarLeft extends Component {
     const state = findSyntaxState(lang, stateId);
     if (!state)
       return;
-    const name = getFreeSyntaxName(t('languageEditor.tree.newRuleName'), state.rules.map(r => r.name));
+    const name = getFreeName(t('languageEditor.tree.newRuleName'), state.rules.map(r => r.name));
     const created = addSyntaxStateRule(getOpenProject(), lang.id, stateId, name);
     if (!created)
       return;

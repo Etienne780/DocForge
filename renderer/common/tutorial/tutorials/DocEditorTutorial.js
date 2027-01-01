@@ -26,7 +26,7 @@ import {
   updateLinkUsagesForNode,
 } from '@data/LinkManager.js';
 import { createTag, findProjectTagByName, getProjectTags, collectUsedTagNames } from '@data/TagManager.js';
-import { getFreeSyntaxName } from '@data/SyntaxDefinitionManager.js';
+import { getFreeName } from '@common/Common.js';
 import { defineTutorial } from '../TutorialDefinition.js';
 
 /*
@@ -57,7 +57,7 @@ const isOpen = node => !!node && session.get('activeNodeId') === node.id;
 
 function createTutorialTab(ctx) {
   const project = getOpenProject();
-  const name = getFreeSyntaxName(tx('tabName'), project.tabs.map(tab => tab.name));
+  const name = getFreeName(tx('tabName'), project.tabs.map(tab => tab.name));
   const nodes = ['welcome', 'config', 'options'].map(key => createNode(tx(`names.${key}`), tx(`content.${key}`)));
   let tab = null;
   notifyOpenProjectChange(p => {

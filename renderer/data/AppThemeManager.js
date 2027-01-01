@@ -8,7 +8,7 @@ import { getUserDataPath, pickImportFile, exportWithSaveDialog } from '@core/Pla
 import { APP_THEME_PRESETS, DEFAULT_APP_THEME_ID } from '@core/presets/AppThemePresets.js';
 import { migrateAppTheme } from '@migration/AppThemeMigration.js';
 import { EDITOR_COLOR_TOKENS } from '@common/EditorColors.js';
-import { generateId } from '@common/Common.js';
+import { generateId, getFreeName } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 import { setStyleSheet } from '@core/ScopedCss.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
@@ -358,14 +358,7 @@ function _custom(id) {
 }
 
 function _uniqueName(name, exceptId = null) {
-  const taken = new Set(getAppThemes().filter(t => t.id !== exceptId).map(t => t.name.toLowerCase()));
-  if (!taken.has(name.toLowerCase()))
-    return name;
-  for (let i = 2; ; i++) {
-    const candidate = `${name} ${i}`;
-    if (!taken.has(candidate.toLowerCase()))
-      return candidate;
-  }
+  return getFreeName(name, getAppThemes().filter(theme => theme.id !== exceptId).map(theme => theme.name));
 }
 
 function _emitChange() {

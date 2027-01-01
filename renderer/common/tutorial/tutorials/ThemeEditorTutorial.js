@@ -11,7 +11,7 @@ import {
   removeDocThemeById,
   updateDocTheme,
 } from '@data/DocThemeManager.js';
-import { getFreeSyntaxName } from '@data/SyntaxDefinitionManager.js';
+import { getFreeName } from '@common/Common.js';
 import {
   isThemeFieldDefault,
   resetThemeField,
@@ -38,7 +38,7 @@ const themeName = ctx => tutorialTheme(ctx)?.name ?? tx('themeName');
 
 function createTutorialTheme() {
   const project = getOpenProject();
-  const theme = createDocTheme(getFreeSyntaxName(tx('themeName'), (project.themes ?? []).map(theme => theme.name)));
+  const theme = createDocTheme(getFreeName(tx('themeName'), (project.themes ?? []).map(theme => theme.name)));
   notifyOpenProjectChange(p => {
     p.themes ??= [];
     p.themes.push(theme);

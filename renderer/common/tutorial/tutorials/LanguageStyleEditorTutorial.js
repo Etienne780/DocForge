@@ -8,11 +8,11 @@ import {
   duplicateHighlightStyle,
   findHighlightStyle,
   getHighlightStylesForLang,
-  getFreeSyntaxName,
   removeHighlightStyle,
   updateHighlightTokenStyle,
   updateHighlightStateTokenStyle,
 } from '@data/SyntaxDefinitionManager.js';
+import { getFreeName } from '@common/Common.js';
 import {
   LANG_STYLE_EDITOR_EVENTS,
   getEditorMemory,
@@ -47,7 +47,7 @@ function createTutorialStyle(ctx) {
   if (!project || !source)
     return null;
   const names = getHighlightStylesForLang(project, source.langId).map(style => style.name);
-  const copy = duplicateHighlightStyle(project, source.id, getFreeSyntaxName(tx('styleName'), names), { history: { label: tx('undoCreate') } });
+  const copy = duplicateHighlightStyle(project, source.id, getFreeName(tx('styleName'), names), { history: { label: tx('undoCreate') } });
   if (copy) {
     ctx.styleId = copy.id;
     ctx.entriesAtStart = entryCount(copy);

@@ -24,6 +24,22 @@ export function escapeHTML(string) {
 }
 
 /**
+ * `base`, or `base 2`, `base 3`, … - the first one not in `names` (case insensitive).
+ * @param {string} base
+ * @param {string[]} names
+ * @returns {string}
+ */
+export function getFreeName(base, names) {
+  const used = new Set(names.map(n => n.trim().toLowerCase()));
+  if (!used.has(base.toLowerCase()))
+    return base;
+  for (let i = 2; ; i++) {
+    if (!used.has(`${base} ${i}`.toLowerCase()))
+      return `${base} ${i}`;
+  }
+}
+
+/**
  * Words of a text (separated by whitespace, Markdown characters are not removed).
  * @param {string} text
  * @returns {number}

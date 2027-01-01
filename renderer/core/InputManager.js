@@ -1,3 +1,5 @@
+import { isPlatformMacOS } from '@core/Platform.js';
+
 class InputManager {
   constructor() {
     this._pressed = new Set();
@@ -24,6 +26,11 @@ class InputManager {
         : key.every((k) => this.isKeyPressed(k));
     }
     return this._pressed.has(this._normalize(key));
+  }
+
+  /** @returns {boolean} the main modifier is pressed: Cmd on macOS, else Ctrl (like 'ctrl' in the ShortcutManager) */
+  isPrimaryModifierPressed() {
+    return this.isKeyPressed(isPlatformMacOS() ? 'meta' : 'ctrl');
   }
 
   /**
