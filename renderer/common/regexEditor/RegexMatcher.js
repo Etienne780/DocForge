@@ -1,3 +1,5 @@
+import { normalizeLineEndings } from '@common/StringUtils.js';
+
 /**
  * RegexMatcher - matches of a pattern in an example text, line by line like the syntax highlighter
  * (SyntaxHighlightWorker.js), with the real JS engine. Used by RegexMatchWorker.js (the engine can
@@ -84,5 +86,5 @@ export function findMatches(source, text, { caseInsensitive = false, mode = 'all
 
 /** Lines like the highlighter splits them (\r\n and \r count as line breaks). */
 export function splitLines(text) {
-  return (text ?? '').replace(/\r\n?/g, '\n').split('\n');
+  return normalizeLineEndings(text).split('\n');
 }

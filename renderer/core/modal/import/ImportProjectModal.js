@@ -13,6 +13,7 @@ import { addAssetSource, markAssetsUnsaved } from '@data/AssetManager.js';
 import { openRecentProject } from '@data/ProjectManager.js';
 import { migrateProject } from '@migration/ProjectMigration.js';
 import { setHTML, escapeHTML } from '@common/Common.js';
+import { getFileDropIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 const tx = (key, vars) => escapeHTML(t(`importModals.${key}`, vars));
 const ENTITY = () => t('importModals.entities.project');
@@ -42,17 +43,13 @@ export function buildImportProjectModal() {
         <div class="form-top-row flex-end">
           <button class="button button--dashed project-import-button" data-action-import-file>
             <span>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
-              </svg>
+              ${getFileDropIcon(16)}
               ${tx('selectFile')}
             </span>
           </button>
           <button class="button button--dashed project-import-button desktop-only" data-action-import-folder>
             <span>
-              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-                <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
-              </svg>
+              ${getFileDropIcon(16)}
               ${tx('selectFolder')}
             </span>
           </button>

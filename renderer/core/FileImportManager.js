@@ -11,7 +11,7 @@ import { isPlatformWeb } from '@core/Platform.js';
 import { getPendingFiles, readTextFile, readBinaryFile } from '@core/PlatformFiles.js';
 import { onModalClose } from '@core/ModalBuilder.js';
 import { getMimeTypeByFileName } from '@core/MimeTypes.js';
-import { getFileExtension } from '@core/Path.js';
+import { getFileExtension, getLastSegment } from '@core/Path.js';
 import { closeProject, getOpenProject } from '@data/ProjectManager.js';
 import { confirmLeaveOpenProject } from '@common/UnsavedChangesGuard.js';
 import { t } from '@core/i18n/I18n.js';
@@ -70,7 +70,7 @@ export async function startFileImports() {
  */
 export function importFilePaths(paths) {
   importFiles((paths ?? []).map(path => ({
-    name: path.split(/[\\/]/).pop(),
+    name: getLastSegment(path),
     path,
     read: () => readTextFile(path),
     readBytes: () => readBinaryFile(path),

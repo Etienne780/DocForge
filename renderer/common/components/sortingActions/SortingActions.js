@@ -1,6 +1,14 @@
 import { Component } from '@core/Component.js';
 import { resolveStateType } from '@common/StateHelper.js';
+import { getSortRecentIcon, getSortOldestIcon, getSortOrderAzIcon, getSortOrderZaIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
+
+const SORT_ICONS = {
+  'recent':   getSortRecentIcon,
+  'oldest':   getSortOldestIcon,
+  'order-az': getSortOrderAzIcon,
+  'order-za': getSortOrderZaIcon,
+};
 
 /** 
  * @props type        - State type (session, state)
@@ -112,34 +120,7 @@ export default class SortingActions extends Component {
   }
 
   _getIcon(name) {
-    switch (name) {
-      case 'recent':
-        return `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="6.5" cy="10" r="5" stroke="currentColor" stroke-width="1.25"/>
-          <path d="M6.5 7.5v2.708l1.667 1.667" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M16 5.5v9.5m0 0l2.5-2.5m-2.5 2.5l-2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>`;
-      case 'oldest':
-        return `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="6.5" cy="10" r="5" stroke="currentColor" stroke-width="1.25"/>
-          <path d="M6.5 7.5v2.708l1.667 1.667" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M16 5.5v9.5m0-9.5l2.5 2.5m-2.5-2.5l-2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>`;
-      case 'order-az':
-        return `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M3 15.5l3.75-11l3.75 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M4.3 12h4.791" stroke="currentColor" stroke-width="1.44"/>
-          <path d="M15 5.5v9.5m0 0l2.5-2.5m-2.5 2.5l-2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>`;
-      case 'order-za':
-        return `<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M3 15.5l3.75-11l3.75 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M4.3 12h4.908" stroke="currentColor" stroke-width="1.46"/>
-          <path d="M15 5.5v9.5m0-9.5l2.5 2.5m-2.5-2.5l-2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>`;
-      default:
-        return '';
-    }
+    return SORT_ICONS[name]?.() ?? '';
   }
 
 }

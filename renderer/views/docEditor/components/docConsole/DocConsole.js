@@ -1,3 +1,4 @@
+import { copyText } from '@core/Clipboard.js';
 import { Component } from '@core/Component.js';
 import { eventBus } from '@core/EventBus.js';
 import { ResizeController } from '@core/ResizeController.js';
@@ -219,9 +220,7 @@ function _itemText({ severity, message, entry, line, time }) {
 }
 
 function _copy(items, done) {
-  navigator.clipboard?.writeText(items.map(_itemText).join('\n'))
-    .then(() => eventBus.emit('toast:show', { message: done, type: 'success' }))
-    .catch(() => {});
+  copyText(items.map(_itemText).join('\n'), done);
 }
 
 function _buildRow({ severity, message, entry, nodeId, line, time }, index) {

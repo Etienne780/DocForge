@@ -7,7 +7,8 @@ import { SearchSelect } from '@common/SearchSelect.js';
 import { getOpenProject } from '@data/ProjectManager.js';
 import { getPreviewExample, findSyntaxState } from '@data/SyntaxDefinitionManager.js';
 import { PreviewCodeView } from '@views/languageEditor/components/langPreviewArea/helpers/PreviewCodeView.js';
-import { normalizeExampleText, bindTabInsert, tooltipRow, HighlightQueue } from '@views/languageEditor/components/langPreviewArea/helpers/PreviewShared.js';
+import { normalizeLineEndings } from '@common/StringUtils.js';
+import { bindTabInsert, tooltipRow, HighlightQueue } from '@views/languageEditor/components/langPreviewArea/helpers/PreviewShared.js';
 import { EditorTextHistory } from '@views/docEditor/components/docEditorArea/helpers/EditorTextHistory.js';
 import {
   LANG_STYLE_EDITOR_EVENTS,
@@ -119,7 +120,7 @@ export default class LangStylePreviewArea extends Component {
   }
 
   _savedText() {
-    return normalizeExampleText(this._lang()?.examples?.find(example => example.id === this._exampleId)?.code);
+    return normalizeLineEndings(this._lang()?.examples?.find(example => example.id === this._exampleId)?.code);
   }
 
   _loadExample() {

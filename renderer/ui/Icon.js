@@ -52,9 +52,10 @@ export function getImportIcon() {
 `;
 }
 
-export function getFileDropIcon() {
+/** arrow onto a line: drop or pick a file */
+export function getFileDropIcon(size = 32) {
     return `
-<svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true">
+<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true">
   <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
 </svg>
 `;
@@ -158,6 +159,16 @@ export function getSortRecentIcon() {
   <circle cx="6.5" cy="10" r="5" stroke="currentColor" stroke-width="1.25"/>
   <path d="M6.5 7.5v2.708l1.667 1.667" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M16 5.5v9.5m0 0l2.5-2.5m-2.5 2.5l-2.5-2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+}
+
+export function getSortOldestIcon() {
+    return `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="6.5" cy="10" r="5" stroke="currentColor" stroke-width="1.25"/>
+  <path d="M6.5 7.5v2.708l1.667 1.667" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 5.5v9.5m0-9.5l2.5 2.5m-2.5-2.5l-2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 }

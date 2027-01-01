@@ -3,7 +3,7 @@ import { eventBus } from '@core/EventBus.js';
 import { buildNodePreview } from '@core/htmlBuilder/HtmlBuilder.js';
 import { findAsset } from '@data/AssetManager.js';
 import { getAssetCache } from '@data/AssetCache.js';
-import { escapeHTML, setIframeContent } from '@common/Common.js';
+import { escapeHTML, setIframeContent, normalizeLineEndings } from '@common/Common.js';
 import { t } from '@core/i18n/I18n.js';
 
 let modalCounter = 0;
@@ -26,7 +26,7 @@ export async function openAssetTextModal({ project, assetId, lang = null, theme 
     return;
   }
 
-  const text = (await loaded.blob.text()).replace(/\r\n?/g, '\n');
+  const text = normalizeLineEndings(await loaded.blob.text());
   // a fence longer than every backtick run of the file
   const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map(run => run.length));
   const fence = '`'.repeat(Math.max(3, longest + 1));

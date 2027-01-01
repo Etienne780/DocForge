@@ -1,3 +1,5 @@
+import { escapeRegex } from '@common/StringUtils.js';
+
 /**
  * TextSearch - find and replace in plain text (used by the doc editor search).
  *
@@ -149,10 +151,6 @@ export function getMatchContext(text, { start, end }) {
   }
 
   return { line: { number, text: text.slice(lineStart, lineEnd), start: lineStart }, before, after };
-}
-
-export function escapeRegex(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 // ─── Private ─────────────────────────────────────────────────────────────────

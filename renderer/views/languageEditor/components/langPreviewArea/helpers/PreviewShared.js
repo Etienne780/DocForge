@@ -1,8 +1,5 @@
 import { createLoadingStatus } from '@common/UIUtils.js';
 
-/** Example code as the textarea has it (\r\n becomes \n there). */
-export const normalizeExampleText = text => (text ?? '').replace(/\r\n?/g, '\n');
-
 /** Tab inserts a tab (Shift+Tab leaves the input); execCommand keeps the native undo. */
 export function bindTabInsert(input) {
   input.addEventListener('keydown', event => {

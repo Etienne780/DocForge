@@ -1,5 +1,5 @@
 import { t } from '@core/i18n/I18n.js';
-import { eventBus } from '@core/EventBus.js';
+import { copyText } from '@core/Clipboard.js';
 import { escapeHTML } from '@common/Common.js';
 import { buildSearchFieldHTML } from '@common/SearchField.js';
 import { getCopyIcon, getXIcon } from '@ui/Icon.js';
@@ -124,9 +124,7 @@ export class RegexGlossary {
   }
 
   _copy(text) {
-    navigator.clipboard?.writeText(text)
-      .then(() => eventBus.emit('toast:show', { message: tr('copied'), type: 'success' }))
-      .catch(() => {});
+    copyText(text, tr('copied'));
   }
 }
 

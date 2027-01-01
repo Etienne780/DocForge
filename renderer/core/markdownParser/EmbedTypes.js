@@ -1,7 +1,7 @@
 // Preview types of embeds (`![alt](target)`): a type per kind of target, the
 // default card for everything else. New types: registerEmbedType().
 
-import { escapeHTML, clamp } from '@common/Common.js';
+import { escapeHTML, clamp, normalizeLineEndings } from '@common/Common.js';
 import { IMAGE_MIME_TYPES, TEXT_MIME_TYPES } from '@core/MimeTypes.js';
 import { findSyntaxDefinitionByName } from '@data/SyntaxDefinitionManager.js';
 import { t, hasString } from '@core/i18n/I18n.js';
@@ -301,7 +301,7 @@ async function renderText(env) {
   if (!loaded)
     return null;
 
-  const lines = (await _readText(loaded.blob)).replace(/\r\n?/g, '\n').split('\n');
+  const lines = normalizeLineEndings(await _readText(loaded.blob)).split('\n');
   if (lines.length > 1 && lines[lines.length - 1] === '')
     lines.pop();
   const all = String(props.lines ?? '').trim().toLowerCase() === EMBED_TEXT_ALL_LINES;

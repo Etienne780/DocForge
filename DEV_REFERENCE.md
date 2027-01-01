@@ -1277,6 +1277,7 @@ anywhere else, or after the item was removed, it is pasted as a copy. Copies get
 
 ```js
 writeClipboard(type, payload, text, { cut: { ids, scope } | null }) // -> Promise<boolean>
+copyText(text, message)   // plain text + toast (also when it failed)
 readClipboard()   // -> { type, payload, cut } | { newer, appVersion } | { text } | null
 peekClipboard()   // for menus: readClipboard(), undefined in the web version (reading may ask for permission)
 getCutMark(type) / clearCutMark()
@@ -1494,7 +1495,7 @@ and code. `docforge` is the own clipboard format.
 - `getMimeTypeByFileName(name)` and `getExtensionByMimeType(mime)` map between both.
 
 Small helpers in `@common/Common.js`: `clamp(value, min, max)` (min wins if min > max),
-`toHexColor(r, g, b, a?)` ('#rrggbb', alpha only below 1). `escapeHTML` / `escapeRegex` / `countWords` /
+`toHexColor(r, g, b, a?)` ('#rrggbb', alpha only below 1). `escapeHTML` / `escapeRegex` / `countWords` / `normalizeLineEndings` (LF) /
 `getFreeName(base, names)` ('base', 'base 2', …, case insensitive) live in the
 dependency-free `@common/StringUtils.js` (re-exported by Common.js; import from there in I18n, workers).
 
@@ -2305,7 +2306,7 @@ switch Live / Debug is in the tab bar, and the text can't be edited meanwhile.
 | `components/helpers/LangEditorHelper.js` | events, preview style, rule badges, token type options, `checkRegex()`, `findRuleOwnerState()`, `createPreviewStyle()` |
 | | `copyStyleForEditing()`: copy of a style in the project, also "Edit a copy" in the style editor |
 | | `getShownExampleId()` / `setShownExampleId()`: shown example per project and language |
-| `components/langPreviewArea/helpers/PreviewShared.js` | shared with the preview of the style editor: `HighlightQueue`, `normalizeExampleText()`, `bindTabInsert()`, `tooltipRow()` |
+| `components/langPreviewArea/helpers/PreviewShared.js` | shared with the preview of the style editor: `HighlightQueue`, `bindTabInsert()`, `tooltipRow()` |
 | `@common/KeywordTextModal.js` | keyword list as text with an own separator, `splitKeywords()`. Also used by the style editor. CSS: `styles/KeywordTextModal.global.css` |
 
 `HighlightQueue` runs one highlighting at a time and at most one after it, with a delayed "Updating" hint. A run only renders if

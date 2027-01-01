@@ -2,7 +2,7 @@
 // (Electron through window.electronAPI / window.watcherAPI, browser fallbacks on web).
 
 import { isPlatformWeb, warnNotSupportedInWeb } from '@core/Platform.js';
-import { getFileExtension } from '@core/Path.js';
+import { getFileExtension, getLastSegment } from '@core/Path.js';
 import { blobManager } from '@core/BlobManager.js';
 import { t } from '@core/i18n/I18n.js';
 
@@ -42,7 +42,7 @@ export async function pickImportFile(extensions = ['*'], { binary = false } = {}
 
     const filePaths = result.filePaths;
     const filePath = filePaths[0];
-    const fileName = filePath.split(/[\\/]/).pop();
+    const fileName = getLastSegment(filePath);
 
     if (binary) {
       const bytes = await readBinaryFile(filePath);

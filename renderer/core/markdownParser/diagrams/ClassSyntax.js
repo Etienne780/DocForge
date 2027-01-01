@@ -1,10 +1,11 @@
+import { escapeRegex } from '@common/StringUtils.js';
 import { parseClass, CLASS_OPERATORS, CLASS_PROTECTED_REGEX, classOperatorName } from './ClassDiagram.js';
 import { registerDiagramSyntax, tokenizeGroups, otherLines, completionText as tx } from './DiagramSyntax.js';
 
 // Highlighting and completion of ```diagram:class in the doc editor (DiagramSyntax.js).
 
 const ID = '[A-Za-z_]\\w*';
-const OPERATOR = CLASS_OPERATORS.map(op => op.replace(/[|*.]/g, '\\$&')).join('|');
+const OPERATOR = CLASS_OPERATORS.map(escapeRegex).join('|');
 const HEADER_REGEX = new RegExp(`^(\\s*)((?:abstract\\s+)?(?:class|interface|enum))(\\s+)(${ID})(?:(\\s*:\\s*)(${ID}(?:\\s*,\\s*${ID})*))?(\\s*)(\\{?)(\\s*)$`, 'i');
 const RELATION_REGEX = new RegExp(`^(\\s*)(${ID})(\\s*)("[^"]*")?(\\s*)(${OPERATOR})(\\s*)("[^"]*")?(\\s*)(${ID})(?:(\\s*:\\s*)(.*))?$`);
 const MEMBER_REGEX = /^(\s*)([+\-#~]?)(\s*)((?:static|abstract)?)(.*)$/;

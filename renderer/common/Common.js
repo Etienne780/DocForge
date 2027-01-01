@@ -1,7 +1,7 @@
 import { sanitizeHTML } from '@common/Dom.js'
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
-export { escapeRegex, escapeHTML, countWords, getFreeName } from '@common/StringUtils.js';
+export { escapeRegex, escapeHTML, countWords, getFreeName, normalizeLineEndings } from '@common/StringUtils.js';
 
 /**
  * Removes properties from an object that are not present in the reference object.
@@ -103,14 +103,6 @@ export function formatTimeString(time) {
   return rtf.format(-years,    'year');
 }
 
-/**
- * Deep-clones an object via JSON serialization.
- * @param {*} value
- * @returns {*}
- */
-export function deepClone(value) {
-  return JSON.parse(JSON.stringify(value));
-}
 
 /**
  * Fast, non-cryptographic 32-bit hash (FNV-1a) used only to build compact
@@ -295,14 +287,6 @@ export function capitalizeFirstLetter(str) {
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-/**
- * Converts CRLF and lone CR line endings to LF.
- * @param {string} string
- * @returns {string}
- */
-export function normalizeLineEndings(string) {
-  return String(string ?? '').replace(/\r\n?/g, '\n');
-}
 
 /**
  * CSP-safe alternative to setting innerHTML directly.

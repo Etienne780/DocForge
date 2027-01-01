@@ -4,6 +4,7 @@ import { eventBus } from '@core/EventBus.js';
 import { isPlatformWeb } from '@core/Platform.js';
 import { generateId } from '@common/Common.js';
 import { MIME_TYPE } from '@core/MimeTypes.js';
+import { t } from '@core/i18n/I18n.js';
 
 /**
  * System clipboard for DocForge items (entries, language states / rules, theme values).
@@ -63,6 +64,20 @@ export async function writeClipboard(type, payload, text, { cut = null } = {}) {
   lastWritten = { text, json };
   _setCut(cut ? { type, ids: cut.ids, scope: cut.scope, token } : null);
   return true;
+}
+
+/**
+ * Copies plain text and shows a toast, also when it failed.
+ * @param {string} text
+ * @param {string} message - toast after copying
+ */
+export async function copyText(text, message) {
+  try {
+    await navigator.clipboard.writeText(text);
+    eventBus.emit('toast:show', { message, type: 'success' });
+  } catch {
+    eventBus.emit('toast:show', { message: t('common.clipboard.failed'), type: 'error' });
+  }
 }
 
 /**

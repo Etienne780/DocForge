@@ -8,6 +8,7 @@ import { migrateLanguageStyle } from '@migration/LanguageStyleMigration.js';
 import { pickImportFile } from '@core/PlatformFiles.js';
 import { escapeHTML } from '@common/Common.js';
 import { getImportTargetProjects } from '@common/ProjectPersistence.js';
+import { getFileDropIcon } from '@ui/Icon.js';
 import { t } from '@core/i18n/I18n.js';
 const tx = (key, vars) => escapeHTML(t(`importModals.${key}`, vars));
 
@@ -180,9 +181,7 @@ export function buildImportSelectSectionHTML(label) {
       <div class="form-top-row flex-end">
         <button class="button button--dashed project-import-button" data-action-import-file>
           <span>
-            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-              <path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>
-            </svg>
+            ${getFileDropIcon(16)}
             ${tx('selectFile')}
           </span>
         </button>

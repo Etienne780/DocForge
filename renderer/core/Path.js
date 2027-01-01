@@ -44,7 +44,7 @@ export function combinePath(path1, path2) {
  * @returns {string} extension in lower case without the dot, '' if none (also for `.gitignore`)
  */
 export function getFileExtension(name) {
-  const base = String(name ?? '').split(/[\\/]/).pop();
+  const base = getLastSegment(String(name ?? ''));
   const index = base.lastIndexOf('.');
   return index > 0 ? base.slice(index + 1).toLowerCase() : '';
 }

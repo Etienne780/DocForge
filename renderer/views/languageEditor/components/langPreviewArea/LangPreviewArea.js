@@ -28,7 +28,8 @@ import {
   copyStyleForEditing,
 } from '../helpers/LangEditorHelper.js';
 import { PreviewCodeView } from './helpers/PreviewCodeView.js';
-import { normalizeExampleText, bindTabInsert, tooltipRow, HighlightQueue } from './helpers/PreviewShared.js';
+import { normalizeLineEndings } from '@common/StringUtils.js';
+import { bindTabInsert, tooltipRow, HighlightQueue } from './helpers/PreviewShared.js';
 import { ExampleMenu } from './helpers/ExampleMenu.js';
 import { ColorsDrawer } from './helpers/ColorsDrawer.js';
 import { SymbolsPanel } from './helpers/SymbolsPanel.js';
@@ -301,7 +302,7 @@ export default class LangPreviewArea extends Component {
   }
 
   _savedText() {
-    return normalizeExampleText(this._currentExample()?.code);
+    return normalizeLineEndings(this._currentExample()?.code);
   }
 
   /** Key of the text history: per language + example. */

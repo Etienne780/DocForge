@@ -1,3 +1,4 @@
+import { escapeRegex } from '@common/StringUtils.js';
 import { registerDiagramType } from './DiagramCore.js';
 import { renderGraph } from './GraphLayout.js';
 
@@ -34,7 +35,7 @@ const OPERATORS = {
 /** Text name of an operator (diagramText.classOp.<name>). */
 export const classOperatorName = op => OPERATORS[op]?.name ?? 'associate';
 export const CLASS_OPERATORS = Object.keys(OPERATORS);
-const OPERATOR = CLASS_OPERATORS.map(op => op.replace(/[|*.]/g, '\\$&')).join('|');
+const OPERATOR = CLASS_OPERATORS.map(escapeRegex).join('|');
 const RELATION_REGEX = new RegExp(`^(${ID})(?:\\s+(${CARD}))?\\s*(${OPERATOR})\\s*(?:(${CARD})\\s*)?(${ID})(?:\\s*:\\s*(.*))?$`);
 export const CLASS_ID_REGEX = new RegExp(`^${ID}$`);
 const MEMBER_REGEX = /^([+\-#~])?\s*(?:(static|abstract)\s+)?(.+)$/;
