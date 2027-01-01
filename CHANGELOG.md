@@ -11,6 +11,7 @@
 ### Fixes
 - Images with only a height set no longer leave large gaps next to them
 - The console no longer warns about text in curly braces inside inline code, like `{name}`
+- Undo and redo with the Cmd key in the text of the doc editor now work reliably on macOS
 
 ### Technical Changes
 - Table column widths in px also get a generated `min-width` rule (`registerEmbedRule()`)

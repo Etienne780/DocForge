@@ -310,6 +310,16 @@ export default {
       de: 'Einträge suchen…'
     },
 
+    noMatches: {
+      en: 'No matching entries.',
+      de: 'Keine passenden Einträge.'
+    },
+
+    empty: {
+      en: 'No entries.',
+      de: 'Keine Einträge.'
+    },
+
     deleted: {
       en: '(deleted entry)',
       de: '(gelöschter Eintrag)'

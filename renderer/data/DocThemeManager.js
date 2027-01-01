@@ -416,34 +416,6 @@ export function getEntry(theme, key) {
   return { ...schema, ...stored };
 }
 
-export function getThemeGroup(theme, group) {
-  return theme?.settings?.entries?.filter(e => e.group === group) ?? [];
-}
-
-export function getLanguageStyleByLangName(project, theme, langName) {
-  if (!project || !theme || !langName)
-    return;
-
-  const def = findSyntaxDefinitionByName(langName, project.languages);
-  if (!def)
-    return null;
-
-  return getLanguageStyle(project, theme, def);
-}
-
-export function getLanguageStyle(project, theme, languageDefinition) {
-  if (!project || !theme || !languageDefinition)
-    return null;
-
-  const stored = theme.settings?.langStyleIds?.[languageDefinition.id]?.id;
-  const styles = getHighlightStylesForLang(project, languageDefinition.id);
-
-  if (stored && styles.some(s => s.id === stored))
-    return stored;
-
-  return styles[0] ?? null;
-}
-
 export function getLanguageStyleIdByLangName(project, theme, langName) {
   if (!project || !theme || !langName)
     return;

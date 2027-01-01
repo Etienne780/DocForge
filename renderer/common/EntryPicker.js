@@ -95,7 +95,7 @@ export class EntryPicker extends SearchDropdown {
   }
 
   _emptyText(query) {
-    return query ? 'No matching entries.' : 'No entries.';
+    return t(query ? 'common.entryPicker.noMatches' : 'common.entryPicker.empty');
   }
 
   /** while searching the first entry, not its tab */

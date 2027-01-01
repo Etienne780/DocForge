@@ -2073,7 +2073,6 @@ getThemeValue(theme, key)     // resolved value, or null if inactive/missing
 getStoredEntry(theme, key)    // raw stored entry
 getSchemaEntry(name)          // { name, type, value, active, min?/max?/options?/group? }
 getEntry(theme, key)          // { ...schema, ...stored }
-getThemeGroup(theme, group)
 modifyThemeValue(theme, key, { value, active })   // validates against schema; wrap in notify*Change
 resetThemeSettings(project, theme, resetParams?)
 ```
@@ -2083,8 +2082,8 @@ resetThemeSettings(project, theme, resetParams?)
 The theme stores which [HighlightStyle](#highlightstyle) to use for each language. If there is no entry, or the stored style no longer exists, the first available style for that language is used.
 
 ```js
-getLanguageStyle(project, theme, langDef) / getLanguageStyleId(project, theme, langDef)
-getLanguageStyleByLangName(project, theme, name) / getLanguageStyleIdByLangName(project, theme, name)
+getLanguageStyleId(project, theme, langDef)
+getLanguageStyleIdByLangName(project, theme, name)
 setLanguageStyleId(project, theme, langId, styleId)
 // writes theme.settings.langStyleIds[langId] = { id: styleId, isBuiltIn }
 resetLanguageStyleIds(project, theme)
@@ -2568,7 +2567,7 @@ lines take little room in the preview. Scrolling means: same text, and `scrollTo
 
 `helpers/EditorTextHistory.js`: own undo / redo for the doc editor input, one history per entry
 (`Map<nodeId, { undo, redo, last, time, kind }>`, max 300 steps, lost when the view is left).
-`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` on the textarea (keydown, capture) and Undo / Redo of the context
+`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` (macOS: Cmd) on the textarea (keydown, capture) and Undo / Redo of the context
 menu (`beforeinput` `historyUndo` / `historyRedo`) are handled here and never reach the browser undo or
 the project undo shortcuts.
 

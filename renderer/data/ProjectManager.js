@@ -616,16 +616,6 @@ export function getOpenProject() {
 }
 
 /**
- * Returns the doc theme object of the currently active project.
- * Falls back to an null if no project is selected or the project has no falid theme.
- * @returns {Object} DocTheme
- */
-export function getOpenProjectTheme() {
-  const project = getOpenProject();
-  return project ? project.theme : null
-}
-
-/**
  * Returns the active tab data ({ nodes: [] }) for the current project and tab.
  * @returns {Object|null}
  */

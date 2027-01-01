@@ -1,3 +1,5 @@
+import { isPlatformMacOS } from '@core/Platform.js';
+
 /**
  * EditorTextHistory - undo / redo of the text in the doc editor input, one history per entry.
  *
@@ -110,7 +112,9 @@ export class EditorTextHistory {
   }
 
   _keyDown(event) {
-    if (!event.ctrlKey || event.altKey || event.metaKey)
+    // macOS: Cmd instead of Ctrl, like in the ShortcutManager
+    const [primary, other] = isPlatformMacOS() ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
+    if (!primary || other || event.altKey)
       return;
     const key = event.key.toLowerCase();
     const isUndo = key === 'z' && !event.shiftKey;
