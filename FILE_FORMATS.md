@@ -704,7 +704,7 @@ steps are in `migrateHighlightStyle()`, the steps of the package around it in
 
 ## 8. Keeping this document up to date
 
-When a persisted shape changes (see `CLAUDE.md` and DEV_REFERENCE §16):
+When a persisted shape changes (see DEV_REFERENCE §16):
 
 1. Bump the matching `*_SCHEMA_VERSION` in `renderer/core/AppMeta.js` (once per release) and add
    the migration step. A format that is stored inside another file gets its own envelope there

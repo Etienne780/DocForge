@@ -11,7 +11,7 @@ Written for day-to-day use during development - structural overview, not a tutor
 2. [State](#2-state)
 3. [Session State](#3-session-state)
 4. [Events](#4-events)
-5. [Data - ProjectManager](#5-data--projectmanager)
+5. [Data - ProjectManager](#5-data---projectmanager)
 6. [Core Modules](#6-core-modules)
 7. [View System](#7-view-system)
 7.1 [Navbar Component & navContext](#71-navbar-component--navcontext)
@@ -140,11 +140,18 @@ Before 3.0.0 these keys were part of the `state` slot: `State._migrateUIState()`
 loaded) uses them only if there was no `settings` slot; `removeUnknownProperties` drops them from the state.
 Old `shortcutOverrides` run the `shortcuts` migration (`migrateShortcuts()` in `@migration/SettingsMigration.js`).
 
-Files (`@data/SettingsTransfer.js`, dialogs in `@common/SettingsTransferModal.js`, buttons in Preferences ->
-General / Hotkeys): `exportSettingsFile({ withShortcuts })`, `exportShortcutsFile()`, `pickSettingsFile()`,
-`pickShortcutsFile()` (also takes the shortcuts of a settings file), `applySettingsData(data, { withShortcuts })`
-(an unknown `appThemeId` is skipped), `applyShortcuts(overrides)` (replaces all user keys). The import asks
-whether to take the shortcuts; the checkbox is greyed out if the file has none (`askChoiceWithChecks` check `disabled`).
+**Files:** settings and shortcuts can be exported and imported (Preferences -> General / Hotkeys). The dialogs are in
+`@common/SettingsTransferModal.js`, the functions in `@data/SettingsTransfer.js`:
+
+| Function | Purpose |
+|---|---|
+| `exportSettingsFile({ withShortcuts })`, `exportShortcutsFile()` | save a file |
+| `pickSettingsFile()`, `pickShortcutsFile()` | open a file. The second one also takes the shortcuts of a settings file |
+| `applySettingsData(data, { withShortcuts })` | takes over the settings, an unknown `appThemeId` is skipped |
+| `applyShortcuts(overrides)` | replaces all keys of the user |
+
+The import asks whether to take the shortcuts too. The checkbox is greyed out if the file has none (`askChoiceWithChecks`,
+check `disabled`).
 
 To add a setting: key in `DEFAULT_SETTINGS` (+ `ALLOWED_VALUES` / `NUMBER_RANGES`), FILE_FORMATS.md 3.6,
 an entry in `SETTINGS` of the preferences view and its texts in `core/i18n/strings/Preferences.js`.
@@ -238,7 +245,7 @@ Emitted automatically by `state.set()` / `session.set()` / `.notify()` - never e
 
 ### Storage Events
 
-Storage keys: `state`, `recentProjects`, `projectPresets`, `themePresets` (see `init/InitStorage.js`).
+Storage keys: `state`, `settings`, `recentProjects`, `projectPresets`, `themePresets` (see `init/InitStorage.js`).
 The open project is **not** a storage key and is never auto-saved: `save:request:openProject`
 (Ctrl+S, Save All) calls `saveOpenProject()` (`@common/ProjectPersistence.js`, not ProjectManager: the
 syntax highlight worker imports ProjectManager and must not pull in StorageManager). `save:request` saves the app state only.
@@ -255,7 +262,8 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | Event | Payload | Emitted by | Received by |
 |---|---|---|---|
 | `editor:content-changed` | `{ markdown }` | `DocEditorArea` | `DocSidebarRight` |
-| `editor:stats-updated` | `{ wordCount, charCount }` | `DocEditorArea` | `DocSidebarRight` || `editor:format` | `{ action }` (toolbar action, e.g. `'bold'`) | formatting shortcuts (`Format:<action>`, `InitHotkeys.js`, one per toolbar button; the button shows it via `data-shortcut-label`) | `DocEditorArea` (only while the input has focus) |
+| `editor:stats-updated` | `{ wordCount, charCount }` | `DocEditorArea` | `DocSidebarRight` |
+| `editor:format` | `{ action }` (toolbar action, e.g. `'bold'`) | formatting shortcuts (`Format:<action>`, `InitHotkeys.js`, one per toolbar button; the button shows it via `data-shortcut-label`) | `DocEditorArea` (only while the input has focus) |
 | `editor:insert` | `{ text }` | links tab, link modal | `DocEditorArea` (inserts at the cursor) |
 | `editor:open-node` | `{ nodeId, anchor?, line? }` (anchor = element id, line = 1-based) | links tab, `DocConsole` (`line`) | `DocEditorArea` (selects the entry in any tab; `line`: cursor in that line, preview only mode switches to split) |
 | `console:problems` | `{ source, nodeId, items: [{ severity, message, line? }] }` (`severity`: `'error'` \| `'warning'` \| `'info'`, line 1-based) | `@data/ProblemCheck.js`, see Console in §12 | `ConsoleManager` (replaces the problems of this source and entry, `[]` = none) |
@@ -299,9 +307,9 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `languageStyleEditor:tokenPicked` | `{ tokenType, stateId, ruleId, customId, text }` | `LangStylePreviewArea` (click on a token) | `LanguageStyleEditorView` (selects what colors it) |
 | `languageStyleEditor:stats` | `{ typeCounts }` | `LangStylePreviewArea` (counts changed) | `LangStyleSidebarLeft` (types of the example first) |
 | `languageStyleEditor:background` | `{}` | `LangStyleHeader` (theme / own color) | `LangStylePreviewArea` |
-| `languageEditor:debug-step` | `{ action: 'next' | 'back' | 'run' | 'first' }` | `InitHotkeys` (F10 / Shift+F10 / F5 / Shift+F5, only while debugging) | `LangPreviewArea` |
-| `regexEditor:step` | `{ direction: 1 | -1 }` | `InitHotkeys` (F3 / Shift+F3 in context `languageEditor`, only while the regex editor is open) | `RegexEditorModal` (next / previous match) |
-| `regexEditor:debug-step` | `{ action: 'next' | 'back' | 'last' | 'first' }` | `InitHotkeys` (F10 / Shift+F10 / F5 / Shift+F5, the language debugger keys, while the regex editor is open) | `RegexEditorModal` -> `RegexDebugBar.action()` |
+| `languageEditor:debug-step` | `{ action: 'next' \| 'back' \| 'run' \| 'first' }` | `InitHotkeys` (F10 / Shift+F10 / F5 / Shift+F5, only while debugging) | `LangPreviewArea` |
+| `regexEditor:step` | `{ direction: 1 \| -1 }` | `InitHotkeys` (F3 / Shift+F3 in context `languageEditor`, only while the regex editor is open) | `RegexEditorModal` (next / previous match) |
+| `regexEditor:debug-step` | `{ action: 'next' \| 'back' \| 'last' \| 'first' }` | `InitHotkeys` (F10 / Shift+F10 / F5 / Shift+F5, the language debugger keys, while the regex editor is open) | `RegexEditorModal` -> `RegexDebugBar.action()` |
 | `links:open-editor` | `{ linkId?, anchorAt?, slug? }` | editor toolbar (`{#}`) | `DocSidebarRight` (link modal) |
 | `zoom:changed` | `factor` | `ElectronBridge` | `InitEvents` |
 | `window:fullscreen-changed` | `isFullScreen` | `ElectronBridge` | `Titlebar` (hides the window controls) |
@@ -319,14 +327,13 @@ syntax highlight worker imports ProjectManager and must not pull in StorageManag
 | `appearanceManager:create` | `{ type }` (`'theme'` \| `'language'` \| `'style'`) | `openAppearanceManager({ create })` (`@common/AppearanceNav.js`), directly or via `AppearanceManagerView` after mount | `AppearanceDocThemeCards` / `AppearanceLanguageThemeCards` / `AppearanceLanguageStyleCards` (open their creation dialog; the style one asks for name and language) |
 | `backupManager:change` | - | `BackupManager` | `BackupManagerModal` |
 | `project:unsavedChange` | `{ project, unsaved }` (only when the flag flips) | `notifyProjectChange`, `markProjectSaved`, `setProjectVersion` | `Navbar`, `BackupManager` |
-| `asset:loaded` | `{ project, assetId }` | `AssetCache` (bytes found, object URL ready) | - (builder: set the `src` of placeholders) |
+| `asset:loaded` | `{ project, assetId }` | `AssetCache` (bytes found, object URL ready) | `initAssetInfoSync()` (`@data/AssetEdit.js`, fills in size, hash, image size) |
 | `appThemes:change` | - | `@data/AppThemeManager.js` (theme added, renamed, deleted, colors changed) | `PreferencesView` |
 | `i18n:change` | `{ language }` | `initI18n()` (`settings.uiLanguage` changed and the resolved language is a different one) | `InitEvents` (loads `Titlebar` / `Navbar` again and shows the current route with `force`) |
 | `preferences:show-section` | `{ section \| null }` | `openPreferences()` while the preferences are open | `PreferencesView` (scrolls to the section) |
 | `history:change` | `{ project }` | `@data/ProjectHistory.js` (step recorded / merged, undo, redo, cleared) | - (for undo / redo buttons) |
 | `updater:status` | `status` | `UpdateManager` | `UpdateModal` |
 | `updater:progress` | `percent` (int) | `UpdateManager` | |
-| `updater:ready` | `info` | `UpdateManager` | |
 
 ### Navigation Events
 Handled by `ViewManager`. Routes are lazy imports in the `VIEW_ROUTES` object in
@@ -337,7 +344,7 @@ Handled by `ViewManager`. Routes are lazy imports in the `VIEW_ROUTES` object in
 | `navigate:appLoader` | `AppLoaderView` | - |
 | `navigate:projectHub` | `ProjectHubView` | - |
 | `navigate:docEditor` | `DocEditorView` | `{ open? }` (`{ tabId, nodeId? }` opened instead of the first tab; one-shot, removed from the props in `mount()`) |
-| `navigate:appearanceManager` | `AppearanceManagerView` | `{ create? }` (`'theme'` \| `'language'`, one-shot: removed from the props in `mount()` so undo / back do not reopen the dialog). Use `openAppearanceManager({ display?, create? })` from `@common/AppearanceNav.js`, `display` sets `session.appearanceManagerDisplay` |
+| `navigate:appearanceManager` | `AppearanceManagerView` | `{ create? }` (`'theme'` \| `'language'` \| `'style'`, one-shot: removed from the props in `mount()` so undo / back do not reopen the dialog). Use `openAppearanceManager({ display?, create? })` from `@common/AppearanceNav.js`, `display` sets `session.appearanceManagerDisplay` |
 | `navigate:themeEditor` | `ThemeEditorView` | `{ themeId }` |
 | `navigate:languageEditor` | `LanguageEditorView` | `{ langId }` |
 | `navigate:languageStyleEditor` | `LanguageStyleEditorView` | `{ project, styleId, ... }` |
@@ -351,7 +358,7 @@ rebuild removes them first. A builder must therefore register its events with `e
 
 | Modal | Event | Payload | Overlay ID |
 |---|---|---|---|
-| `InfoModal` | `show:modal:info` | - | `application-info-modal` |
+| `InfoModal` | `show:modal:info` | `{ latestVersion? }` (dev menu preview) | `application-info-modal` |
 | `UpdateModal` | `show:modal:update` | `info?` | `application-update_modal` |
 | `CreateProjectModal` | `show:modal:createProject` | `{ preset? }` | `application-create_project-modal` |
 | `CreateTemplateModal` | `show:modal:createTemplate` | `{ project? , recentProjectId? }` | `application-create_template-modal` |
@@ -370,22 +377,35 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `ProjectStatisticsModal` | `show:modal:projectStatistics` | `{}` | `application-project_statistics-modal` |
 | `ImportAssetsModal` | `show:modal:importAssets` | `{ items: AssetImportItem[], resolve({ insert } \| null) }` (items changed in place: `previewType`, `lang`) | `application-import_assets-modal` |
 
-The theme/language/style import modals let the user pick the target project (open project + recents,
-see `ProjectPersistence.js`). `projectId`/`langId` only preselect. Passing `data` (file content as string
-or parsed object) skips the file picker and goes straight to the preview, e.g. for files opened via the OS.
-All three are built by `buildImportEntityModal(config)` in `core/modal/import/ImportModalHelper.js` (select ->
-preview -> import, toasts, show event); a modal only gives its rows, `parse`, `getName`, `renderPreview` and
-`importInto(modal, state)` (returns `{ name, project }`, throws on failure, `assertImportSaved()`).
-The theme/language/style export modals are built by `buildExportEntityModal(config)` in
-`core/modal/export/ExportModalHelper.js` (file name + extension, show event, save dialog, toasts from
-`exportModals.<entity>.*`; an empty name keeps the modal open); a modal gives `find`, `onOpen` and `buildFile`.
-`buildExportCheckRowsHTML()` / `getCheckedExportItems()` for the checkbox lists. The export modals use `zIndex: 1002` so
-they open above the appearance manager modals.
-The create / rename / delete modals of the three appearance card lists come from
-`buildAppearanceCardModals(component, config)` (`views/appearanceManager/components/helpers/AppearanceCardModals.js`):
-`config` gives `validationType`, `noWhitespace`, `find`, i18n `keys`, `create(name, modal)` (false keeps it open),
-`rename`, `remove`, optional `createExtraHTML` / `onCreateOpen`; returns `{ createModal, openCreate, openRename,
-openDelete, destroy }`. An unchanged rename writes nothing.
+**Import modals (theme, language, style):** the user picks the target project, which is the open one or a recent one (see
+`ProjectPersistence.js`).
+- `projectId` / `langId` only preselect.
+- With `data` (file content as string or parsed object) the modal skips the file picker and shows the preview right away, e.g.
+  for files opened via the OS.
+- All three are built by `buildImportEntityModal(config)` (`core/modal/import/ImportModalHelper.js`). It handles the steps
+  select -> preview -> import, the toasts and the show event.
+- A modal only gives its rows, `parse`, `getName`, `renderPreview` and `importInto(modal, state)`. The last one returns
+  `{ name, project }` and throws on failure (`assertImportSaved()`).
+
+**Export modals (theme, language, style):** built by `buildExportEntityModal(config)`
+(`core/modal/export/ExportModalHelper.js`).
+- The helper handles the file name with its extension, the show event, the save dialog and the toasts
+  (`exportModals.<entity>.*`). An empty name keeps the modal open.
+- A modal gives `find`, `onOpen` and `buildFile`.
+- Lists with checkboxes use `buildExportCheckRowsHTML()` and `getCheckedExportItems()`.
+- They use `zIndex: 1002`, so they open above the modals of the appearance manager.
+
+**Create / rename / delete modals of the appearance cards:** the three card lists share
+`buildAppearanceCardModals(component, config)` (`views/appearanceManager/components/helpers/AppearanceCardModals.js`).
+
+```js
+config = { validationType, noWhitespace, find, keys,   // keys: i18n
+           create(name, modal),                        // false keeps the modal open
+           rename, remove, createExtraHTML?, onCreateOpen? }
+// -> { createModal, openCreate, openRename, openDelete, destroy }
+```
+
+An unchanged rename writes nothing.
 
 The style import lists the language included in the file, all built-in languages and the target
 project's languages. Each option is checked with `matchHighlightStyleToLang()`; languages that don't
@@ -407,11 +427,11 @@ export const MAX_NUMBER_OF_RECENT_PROJECTS = 10;
 generateProjectId() / generateTabId() / generateNodeId()  // -> 'project_…' / 'tab_…' / 'node_…'
 
 createProject(name)            // -> Project (see §15)
-createDefaultTab()             // -> { id, name: 'Dokumentation', nodes: [createNode('New Entry', '# New Entry\n\n')] }
+createDefaultTab()             // -> { id, name, nodes: [node] }, names from data.project.defaultTab / defaultEntry (UI language)
 createTab(tabname, project?)   // creates a tab, pushes it onto project.tabs if given
 createNode(name, content = '', children = [], { type?, mergeDescendants?, tagExpression?, inheritTags?, propagateTags? } = {})  // -> Node (see §15)
 createProjectSettings()        // -> { isThemePreset: true, currentThemeId: <first doc theme preset id>, formatGuide, tabSize: DEFAULT_TAB_SIZE, tags: [] }
-                               //    (also the fallback when loading; only createProject() sets tabSize = state defaultTabSize)
+                               //    (also the fallback when loading; only createProject() sets tabSize = setting defaultTabSize)
 createFormatGuideSettings()    // -> { enabled: false, preferences: '' } (project.settings.formatGuide)
 createProjectSession()         // -> project.session (see §15)
 createRecentProject(project)   // -> RecentProject (platform-dependent shape, see §15)
@@ -461,7 +481,6 @@ Every persisted project (.dfproj, export, backups, recents, presets) is
 
 ```js
 getOpenProject()       // session.openProject or null
-getOpenProjectTheme()  // current theme of the open project or null
 getActiveTab()         // Tab or null (via session.activeTabId)
 ```
 
@@ -621,9 +640,9 @@ filterProjectByTags(project, activeTags)     // copy: excluded entries / text pa
                                   // a child that doesn't inherit takes its removed parent's place; null -> the project itself
 renameTagInProject(project, oldName, newName) / removeTagFromProject(project, name)  // all markers + entry conditions, mutate, -> changed entries
 collectUsedTagNames(project)      // lower-cased names used in markers and entry conditions (suggestions without tag list)
-findNodeTagIssues(project, node)  // the same for one entry
 collectTagIssues(project)         // -> [{ node, line (1-based, null: entry condition), message }]: invalid / unknown
                                   // expressions, missing / extra ends, broken ::: sections (export warnings)
+findNodeTagIssues(project, node)  // the same for one entry
 
 // @data/ProjectManager.js
 setProjectTags(project, tags, operations = [])  // one undo step: operations ({ type: 'rename', oldName, newName } |
@@ -650,19 +669,30 @@ Entry settings (`docSidebarLeft/helpers/NodeSettingsModalHelper.js`, "⋯" menu 
 tag expression with suggestions and the switches `inheritTags` / `propagateTags`. An invalid expression blocks saving,
 unknown tags only warn.
 
-Preview filter (`docEditorArea/helpers/PreviewFilterModal.js`, eye button in the editor toolbar, a `TagSelection`): sets
-`session.previewTagFilter` live ("Everything" or selected tags, the tag choice stays while "Everything" is on).
-`getPreviewActiveTags()` -> tags or null. DocEditorArea renders the preview with it (an excluded entry shows
-only a hint), the tree dims excluded entries (`renderTree` option `activeTags`). The tree shows a tag icon (tooltip: expression, switches off) for entries with a condition, red with an
-invalid expression or unknown tags (`renderTree` option `project`, refreshed on `:settings`).
+**Preview filter** (`docEditorArea/helpers/PreviewFilterModal.js`, a `TagSelection`): the eye button in the editor toolbar
+chooses which tags the preview shows.
+- It sets `session.previewTagFilter` live, either "Everything" or the selected tags. The selected tags are kept while
+  "Everything" is on.
+- `getPreviewActiveTags()` returns the tags, or null without a filter.
+- `DocEditorArea` renders the preview with these tags. For an excluded entry it only shows a hint.
+- The tree dims excluded entries (`renderTree` option `activeTags`).
 
-Tag overlay (tag button in the editor toolbar, setting `docEditorTagOverlayEnabled`): highlights every tag region in the
-color of its first tag. Text input: `EditorHighlighter` (`isTagOverlayOn`, `updateTagLayers()`). Preview:
-`buildNodePreview(…, { tagOverlay: { defaultColor } })` marks the ends of the regions with private use characters
-(`markTagRegions()` in `@core/tags/TagOverlay.js`), `parseMarkdownAsync` (`tagMarks`) turns them into
-`[data-tag-open]` / `[data-tag-close]` spans, and `initTagOverlay()` (`PreviewRuntime.js`) draws the regions of
-`data-tag-regions`. Where a mark would change the Markdown (fences, embed lines, …) the end is found by `data-line`.
-Sidebar: `renderTree` option `tagOverlay` marks entries with an own or inherited condition (`getShownTagExpression(node, ancestors)`).
+**Tag icon in the tree:** entries with a condition have an icon. Its tooltip shows the expression and the switches that are
+off. The icon is red if the expression is invalid or contains unknown tags (`renderTree` option `project`, refreshed on
+`:settings`).
+
+**Tag overlay** (tag button in the editor toolbar, setting `docEditorTagOverlayEnabled`): highlights every tag region in the
+color of its first tag.
+- **Text input:** `EditorHighlighter` (`isTagOverlayOn`, `updateTagLayers()`).
+- **Sidebar:** the `renderTree` option `tagOverlay` marks entries with an own or inherited condition
+  (`getShownTagExpression(node, ancestors)`).
+- **Preview:** works in three steps:
+  1. `buildNodePreview(…, { tagOverlay: { defaultColor } })` marks the ends of the regions with private use characters
+     (`markTagRegions()` in `@core/tags/TagOverlay.js`).
+  2. `parseMarkdownAsync` (`tagMarks`) turns them into `[data-tag-open]` / `[data-tag-close]` spans.
+  3. `initTagOverlay()` (`PreviewRuntime.js`) draws the regions of `data-tag-regions`.
+
+  Where a mark would change the Markdown (fences, embed lines, …), the end is found by `data-line` instead.
 
 Tag list (project settings, `core/modal/ProjectSettingsTags.js`): works on a copy, applied on Save via
 `setProjectTags`. Renaming (inline) or deleting a tag that is used in the project asks whether markers and
@@ -732,11 +762,14 @@ addExportProfile(project, profile) / updateExportProfile(project, id, changes) /
 resolveExportProfileScope(project, scope)     // deleted tab / entry -> whole project, deleted tabs leave excludedTabIds
 ```
 
-Export dialog: profile row at the top, an `ItemMenu` (pick, rename, duplicate, delete, "New profile" from the
-current settings, renamed right away) and a save button for changes; a profile also sets the file name; "changed" hint (and `*` after the name) when the settings differ from the selected profile.
-Closing the dialog (or exporting) with such changes asks to save them in the profile (`setModalCloseGuard`).
-The save shortcut saves the profile there (without one: new profile), not the project (`setModalSaveHandler`). The preview filter lists the
-profiles too (`ItemMenu` without actions) and takes their tags.
+**Export dialog:** the row at the top picks the profile. It is an `ItemMenu` with rename, duplicate, delete and "New profile",
+which takes the current settings and is renamed right away.
+- A profile also sets the file name.
+- If the settings differ from the selected profile, a "changed" hint, a `*` after the name and a save button appear.
+- Closing the dialog or exporting with such changes asks to save them in the profile (`setModalCloseGuard`).
+- The save shortcut saves the profile, not the project (`setModalSaveHandler`). Without a profile it creates a new one.
+
+**Preview filter:** lists the profiles too (`ItemMenu` without actions) and takes their tags.
 
 ### Assets (`@data/AssetManager.js`)
 
@@ -769,25 +802,44 @@ await copyAssetsToStorage(project, prefix, assets?)  // -> { written: ids, ok }
 await saveWebProjectAssets(project) / deleteWebProjectAssets(projectId)
 ```
 
-Saving: file -> the whole ZIP with every asset (`buildProjectFile()`), folder -> only the unsaved assets
-are written, files in `assets/` that are no asset anymore are removed, web -> the unsaved assets to storage
-(`saveOpenProject()` / `saveProject()`). Removing a web project from the recents deletes its blobs. A project
-created from a template, imported or restored from a backup as a copy gets the place of its bytes as
-`AssetSource` and all assets unsaved. Backups store the bytes of all assets (§16 Backups).
+**Saving** (`saveOpenProject()` / `saveProject()`) depends on the kind of project:
 
-**Import** (`@data/AssetImport.js`): files dropped onto the app (`setAssetFileHandler()` of `FileImportManager`,
-set by `DocEditorArea`: every file that is no DocForge file, while an entry can be edited) or pasted into the
-editor (`paste` with files; screenshots `image.png` get `getPastedFileName()`: `pasted-<date>-<time>.png`)
-become assets of the open project. One image is added right away and its embed goes to the cursor; several files,
-one that is no image or a large one (`LARGE_ASSET_SIZE`, 50 MB: listed as a warning) open `ImportAssetsModal`, whose checkbox "Insert at the cursor" (last choice in state
-`assetImportInsert`) decides whether the embeds go to the cursor, one per line (`execCommand`, text undo).
-Dropped folders are refused with a message (`isFolder` of the incoming file, `webkitGetAsEntry()` in `FileDrop`).
-`prepareAssetImport()`: SHA-256 (`hashBlob()`); same bytes as an asset (or an earlier file of the import) ->
-that asset (`existing`), else a unique name (`getUniqueAssetName()`: `logo (2).png`), the detected type
-(`detectAssetPreviewType()`, same rules as the embeds) and language (`detectAssetLanguage()`, from the extension).
-The dialog shows type + syntax definition to change. `addImportedAssets()` (one
-`notifyOpenProjectChange(..., 'assets')`): `previewType` only if it differs from the detected one, meta of the
-type (image: `readImageSize()`, text: `{ lang }`), bytes unsaved.
+| Project | What is written |
+|---|---|
+| file | the whole ZIP with every asset (`buildProjectFile()`) |
+| folder | only the unsaved assets. Files in `assets/` that are no asset anymore are removed |
+| web | the unsaved assets to the storage. Removing the project from the recents deletes its blobs |
+
+A project that is created from a template, imported, or restored from a backup as a copy gets the place of its bytes as
+`AssetSource`, and all its assets are unsaved. Backups store the bytes of all assets (§16 Backups).
+
+**Import** (`@data/AssetImport.js`): files that are dropped onto the app or pasted into the editor become assets of the open
+project.
+
+Where the files come from:
+- **Dropped files:** `setAssetFileHandler()` of `FileImportManager`, set by `DocEditorArea`. It takes every file that is no
+  DocForge file, as long as an entry can be edited. Folders are refused with a message (`isFolder` of the incoming file,
+  `webkitGetAsEntry()` in `FileDrop`).
+- **Pasted files:** `paste` event with files. Screenshots (`image.png`) get the name `pasted-<date>-<time>.png`
+  (`getPastedFileName()`).
+
+With or without a dialog:
+- A single image is added right away, and its embed goes to the cursor.
+- Everything else opens `ImportAssetsModal`: several files, a file that is no image, or a large one (`LARGE_ASSET_SIZE`, 50 MB,
+  shown as a warning).
+- In the dialog, type and syntax definition can be changed. The checkbox "Insert at the cursor" decides whether the embeds are
+  inserted, one per line (`execCommand`, text undo). The last choice is kept in the state `assetImportInsert`.
+
+`prepareAssetImport()` prepares each file:
+1. It builds the SHA-256 (`hashBlob()`). If an asset or an earlier file of the import has the same bytes, that one is used
+   (`existing`).
+2. Otherwise the file gets a unique name (`getUniqueAssetName()`, e.g. `logo (2).png`).
+3. It detects the type (`detectAssetPreviewType()`, same rules as the embeds) and the language from the extension
+   (`detectAssetLanguage()`).
+
+`addImportedAssets()` then adds all of them in one `notifyOpenProjectChange(..., 'assets')`. The bytes are unsaved,
+`previewType` is only stored if it differs from the detected one, and the meta depends on the type (image: `readImageSize()`,
+text: `{ lang }`).
 
 ```js
 await importAssetFiles([{ name, blob }])   // -> { assets (new or existing), insert } | null (canceled / no project)
@@ -818,20 +870,24 @@ Project settings of a desktop folder project: "Set up Git LFS for assets" adds t
 `assets/*.<ext> filter=lfs diff=lfs merge=lfs -text` lines (`GIT_LFS_EXTENSIONS`: images, video, audio, pdf, zip)
 to `.gitattributes` in the project folder, existing content and line endings are kept.
 
-**AssetCache** (`@data/AssetCache.js`): loaded assets of a project as object URLs, `getAssetCache(project)`
-(in `session.assetCache`, created on first use). Each asset loads once (shared promise); loads wait in a
-priority queue (`ASSET_PRIORITY`: `background` < `entry` < `needed`), at most 4 run at a time, running ones
-are not changed. `initAssetCache()` (bootstrap): the open project preloads all assets in the background,
-the assets linked by the open entry move up (`activeNodeId`); the cache is disposed (URLs revoked) when the
-open project is closed or replaced. Caches of other projects: `disposeAssetCache(project)`.
-`setAssetBlob()` invalidates the asset in the cache, `forgetAssetBlob()` drops saved bytes from memory and cache
-(the next read takes them from the source; false for unsaved bytes).
+**AssetCache** (`@data/AssetCache.js`): the loaded assets of a project as object URLs. `getAssetCache(project)` creates the
+cache on first use and keeps it in `session.assetCache`.
+- **Loading:** each asset loads only once (shared promise). Loads wait in a queue by priority (`ASSET_PRIORITY`: `background` <
+  `entry` < `needed`). At most 4 run at a time, running ones aren't changed.
+- **Open project:** `initAssetCache()` (bootstrap) preloads all assets in the background. The assets of the open entry move up
+  (`activeNodeId`).
+- **Disposing:** closing or replacing the open project disposes its cache and revokes the URLs. For other projects, call
+  `disposeAssetCache(project)`.
+- **Changed bytes:** `setAssetBlob()` invalidates the asset in the cache. `forgetAssetBlob()` drops saved bytes from memory and
+  cache, so the next read takes them from the source. For unsaved bytes it returns false.
 
-**Asset info** (`@data/AssetEdit.js`): `initAssetInfoSync()` (bootstrap) builds size, MIME, hash and image size of each
-asset the open project loads (`asset:loaded`, `buildAssetInfoChanges()`), but only if the size differs, the hash or the image
-size is missing, or the file changed (`reloadAssetFile(project, name)`: forgets the bytes, loads them again, forced). The changes
-of several assets go into one `notifyOpenProjectChange(..., 'assets', { trackChange: false })` (no undo step, not unsaved; the
-next save writes them). Assets `_absorbNewDiskContent()` adds before a save load in the background, too.
+**Asset info** (`@data/AssetEdit.js`): `initAssetInfoSync()` (bootstrap) fills in size, MIME type, hash and image size of each
+asset that the open project loads (`asset:loaded`, `buildAssetInfoChanges()`).
+- It only does so if the size differs, if hash or image size is missing, or if the file changed.
+- `reloadAssetFile(project, name)` is for a changed file: it forgets the bytes, loads them again and forces the update.
+- The changes of several assets go into one `notifyOpenProjectChange(..., 'assets', { trackChange: false })`. So there is no undo
+  step and the project isn't unsaved, the next save writes them.
+- Assets that `_absorbNewDiskContent()` adds before a save are loaded in the background too.
 
 ```js
 const cache = getAssetCache(project);
@@ -877,33 +933,34 @@ before `mutateFn`, `commitHistoryStep()` after it. Nothing has to be done at the
   (slider / color picker drags). Only the step that was just recorded can grow.
 - Stored in `project.session.history` (`{ undo, redo, open, chars }`, runtime only): saving keeps it,
   opening the project again starts empty, `clearProjectHistory()` empties it.
-  Max `historySize` steps (state) and about 150 M characters of JSON, the oldest are dropped.
+  Max `historySize` steps (setting) and about 150 M characters of JSON, the oldest are dropped.
 - `version` numbers are unique (`_nextProjectVersion()`), so undoing back to the saved state shows
   "saved" again and a later change never gets a version that was saved before.
 
-Undo: the current state goes on the redo stack, the step's state is written back with
-`_reconcileObject()`: the live project object stays, nested objects with the same `id` (tabs, nodes,
-themes, languages, ...) or, without an id, at the same position stay the same objects; only their
-fields change. `id`, `sourcePath`, `sourceKind` and `session` are never restored. Then
-`rebuildLinkUsages()` and `session:change:openProject` plus every extension the views listen to
-(`tabs`, `tabs:name`, `tabs:nodes`, `tabs:nodes:name`, `tabs:nodes:type`, `links`, `themes`,
-`themes:entries`, `languages`, `settings`). Redo is the same with the stored state after the step.
+**Undo:** the current state goes on the redo stack, then the state of the step is written back with `_reconcileObject()`.
+Redo does the same with the stored state after the step.
+- The live project object stays the same object. This also applies to nested objects (tabs, nodes, themes, languages, …) with the
+  same `id`, or without an id at the same position. Only their fields change.
+- `id`, `sourcePath`, `sourceKind` and `session` are never restored.
+- Afterwards it calls `rebuildLinkUsages()` and emits `session:change:openProject` plus every extension the views listen to:
+  `tabs`, `tabs:name`, `tabs:nodes`, `tabs:nodes:name`, `tabs:nodes:type`, `links`, `themes`, `themes:entries`, `languages`,
+  `settings`, `exportProfiles`.
 
-Folder projects: the restore adds every tab / entry it removes or moves to another file to
-`deletedTabIds` / `deletedNodeIds` (key `<id>@<location>`), and removed themes / languages to
-`deletedThemeIds` / `deletedLanguageIds`. Entries are only added: the explicit deletes run before
-the files are written (`ElectronDocumentIOAdapter._writeFolder`), so a file the restored state
-needs again is simply written new, and without the entry `_absorbNewDiskContent()` would bring a
-removed file back on the next save.
+**Folder projects:** tabs and entries that the restore removes or moves to another file are added to `deletedTabIds` /
+`deletedNodeIds` (key `<id>@<location>`). Removed themes and languages are added to `deletedThemeIds` / `deletedLanguageIds`.
+- Without these, `_absorbNewDiskContent()` would bring a removed file back on the next save.
+- A restore never takes anything out of these lists. The deletes run before the files are written
+  (`ElectronDocumentIOAdapter._writeFolder`), so a file that the restored state needs again is simply written new.
 
-Jumping to the change (`_reveal`): `describeChange(before, after)` returns a label
-("Delete entry 'Setup'", "Edit text in 'Intro'", "Change theme 'Dark'", ...) and a target. Entry / tab
-targets select the entry (or its parent / the tab if it no longer exists) and open the doc editor.
-Changes made in the theme / language / language style editor open that editor again with
-`viewManager.show(event, props, { force: true })` so its controls show the restored values (the
-appearance manager if the item no longer exists); building the same view again keeps its scroll positions
-(`ViewManager` captures them before and puts them back after `onLoad`, waiting up to 1.5 s for late content).
-While a modal is open, `_reveal` switches no view. Each undo / redo shows a toast with the label.
+**Jumping to the change** (`_reveal`): each undo / redo shows what changed. `describeChange(before, after)` returns a label
+("Delete entry 'Setup'", "Edit text in 'Intro'", "Change theme 'Dark'", …), shown as a toast, and a target:
+- **Entry or tab:** the doc editor opens and selects the entry. If it no longer exists, its parent or the tab is selected.
+- **Change in the theme, language or style editor:** that editor opens again with
+  `viewManager.show(event, props, { force: true })`, so its controls show the restored values. If the item no longer exists, the
+  appearance manager opens.
+
+Building the same view again keeps its scroll positions: `ViewManager` captures them before and restores them after `onLoad`. It
+waits up to 1.5 s for late content. While a modal is open, `_reveal` doesn't switch the view.
 
 ```js
 undoProjectChange(project?) / redoProjectChange(project?)   // -> false if nothing to do
@@ -917,20 +974,31 @@ replaceProjectContent(project, data)  // inside a notifyProjectChange mutateFn: 
 notifyProjectReplaced(project)        // after it: rebuildLinkUsages + every openProject change event
 ```
 
-Zoom shortcuts (`InitHotkeys.js`, global): `zoomIn` (`Ctrl++`, combo `ctrl+plus`: the `+` key is called
-`plus` in combos because `+` separates the parts), `zoomInAlt` (`Ctrl+=`), `zoomOut` (`Ctrl+-`), `zoomReset`
-(no key). They call `zoomWindow(step)` (`@core/Platform.js` -> `electronAPI.zoom`); in the web version they
-return false and the browser zooms. The main process handles no keys itself: `main/window/SetupAppMenu.js`
-sets Electron's default menu without the zoom items, whose accelerators would react to unhandled keys,
-and without the reload items, which would not ask about unsaved changes (`Ctrl+R` / `Ctrl+Shift+R`: `InitStorage.js`).
+**Zoom shortcuts** (`InitHotkeys.js`, global):
 
-Shortcuts (`InitHotkeys.js`, global): `Edit:undo` (`Ctrl+Z`), `Edit:redo` (`Ctrl+Y`), `Edit:redoAlt`
-(`Ctrl+Shift+Z`). They do nothing (browser undo) while a text field has the focus (`input` text types,
-`textarea`, contenteditable) or a modal without `data-history-aware` is open. A modal with that attribute
-updates itself on project changes and keeps its scroll (e.g. the language style list: the appearance manager calls
-`refreshStyleListModal()`). The doc editor input stops these keys itself and uses
-its text history (§12). The title bar's Edit menu (`EDIT_DROP_DOWN_ITEMS`) always undoes project
-changes; its names and disabled states are functions evaluated when the menu opens.
+| Name | Key |
+|---|---|
+| `zoomIn` | `Ctrl++`, combo `ctrl+plus` (the `+` key is called `plus`, because `+` separates the parts) |
+| `zoomInAlt` | `Ctrl+=` |
+| `zoomOut` | `Ctrl+-` |
+| `zoomReset` | no key |
+
+They call `zoomWindow(step)` (`@core/Platform.js` -> `electronAPI.zoom`). In the web version they return false, and the browser
+zooms.
+
+The main process handles no keys itself. `main/window/SetupAppMenu.js` sets Electron's default menu without these items:
+- **Zoom:** their accelerators would react to unhandled keys.
+- **Reload:** they wouldn't ask about unsaved changes (`Ctrl+R` / `Ctrl+Shift+R` are handled in `InitStorage.js`).
+
+**Undo shortcuts** (`InitHotkeys.js`, global): `Edit:undo` (`Ctrl+Z`), `Edit:redo` (`Ctrl+Y`) and `Edit:redoAlt`
+(`Ctrl+Shift+Z`). In these cases they don't undo project changes:
+- **A text field has the focus** (`input` with a text type, `textarea`, contenteditable): the browser undoes the text.
+- **The doc editor input has the focus:** it stops these keys itself and uses its text history (§12).
+- **A modal is open:** except with the attribute `data-history-aware`. Such a modal updates itself on project changes and keeps
+  its scroll position, e.g. the style list, which the appearance manager refreshes with `refreshStyleListModal()`.
+
+The Edit menu of the title bar (`EDIT_DROP_DOWN_ITEMS`) always undoes project changes. Its names and disabled states are
+functions that are evaluated when the menu opens.
 
 ### Search
 
@@ -959,19 +1027,24 @@ await storageManager.saveNow(key = null)
 await storageManager.loadNow(key = null)
 await storageManager.reset(key = null)
 await storageManager.saveOnce(key, data, options?) / loadOnce(key, options?) / clearOnce(key, options?)
-// binary data, colon-separated keys like slots (e.g. 'assets:<projectId>:<hash>')
+// binary data, colon-separated keys like slots (e.g. 'assets:<projectId>:<assetId>')
 await storageManager.saveBlob(key, blob) / loadBlob(key) / deleteBlob(key)
 await storageManager.deleteBlobs(prefix)   // every blob below a key segment
 ```
 
-Adapters: `ElectronAdapter` (userData folder via IPC: slots `data/<key>.json`, blobs `data/<key>.bin`)
-and `WebStorageAdapter` (web). `storageClass` says what a slot holds, each adapter decides what to do
-with it: the web adapter puts `large` slots (as JSON strings) and all blobs into IndexedDB
-(`core/storage/IndexedDb.js`, database `docforge`, stores `data` / `blobs`), everything else into
-localStorage; Electron ignores it. Load / clear must get the same options as the save. A `large` slot
-still in localStorage is moved to IndexedDB on its first load; without IndexedDB it stays in localStorage
-and blobs are not supported. `large`: `recentProjects`, `projectPresets`, backup files (`backups:<fileId>`).
-A loaded blob's `type` may be empty (Electron), callers keep the MIME type themselves.
+There are two adapters. `storageClass` says what a slot holds, and each adapter decides what to do with it:
+
+| Adapter | Slots | Blobs |
+|---|---|---|
+| `ElectronAdapter` (userData folder via IPC) | `data/<key>.json`, ignores `storageClass` | `data/<key>.bin` |
+| `WebStorageAdapter` | localStorage; `large` ones as JSON strings in IndexedDB | IndexedDB |
+
+- IndexedDB: `core/storage/IndexedDb.js`, database `docforge`, stores `data` and `blobs`.
+- `large` are `recentProjects`, `projectPresets` and the backup files (`backups:<fileId>`).
+- Load and clear must get the same options as the save.
+- A `large` slot that is still in localStorage is moved to IndexedDB on its first load. Without IndexedDB it stays there, and
+  blobs aren't supported.
+- The `type` of a loaded blob may be empty (Electron), so callers keep the MIME type themselves.
 
 ### DocumentManager / DocumentIO
 
@@ -1049,12 +1122,16 @@ isImportableFile(fileName)
 setAssetFileHandler(fn | null)     // fn([{ name, blob }]) -> boolean: receives the other files (assets, see §5)
 ```
 
-By extension: `.dfproj` opens the project on desktop (added to recents, asks about unsaved changes first)
-and shows `show:modal:importProject` with `{ data }` on web. `.dftheme` / `.dflang` / `.dflangstyle` show
-their import modal with `{ projectId: open project, data, filePath }`. `.dfapptheme` is imported directly
-as a new custom app theme (`importAppThemeFromText()`) and selected, with a success or error toast (no modal).
-Other files go to the asset handler (not queued); without one, or if it refuses, they are unsupported.
-Folders are not supported.
+What happens depends on the extension:
+
+| Extension | Result |
+|---|---|
+| `.dfproj` | Desktop: opens the project, adds it to the recents, asks about unsaved changes first. Web: `show:modal:importProject` with `{ data }` |
+| `.dftheme`, `.dflang`, `.dflangstyle` | their import modal with `{ projectId: open project, data, filePath }` |
+| `.dfapptheme` | imported directly as a new custom app theme (`importAppThemeFromText()`) and selected, with a toast |
+| others | go to the asset handler, not queued. Without one, or if it refuses, they are unsupported |
+
+Folders aren't supported.
 
 ### AsyncRenderer
 
@@ -1092,6 +1169,7 @@ const resize = new ResizeController(containerEl, {
   stateName,            // state key of the size (px, while collapsed the size it opens with)
   enabled = true, visible = true, keepRatio = true, resetOnDblClick = true,
   onResizeStart, onResize, onResizeEnd,
+  onResizeCancel,       // Escape while dragging: the size from before is back
   onCollapse,           // (collapsed)
 });
 resize.setCollapsed(bool) / isCollapsed()   // needs collapsedSize; opens with the last size
@@ -1130,19 +1208,25 @@ shortcutManager.comboFromEvent(keyboardEvent)         // 'ctrl+shift+k', '' for 
 shortcutManager.formatCombo(combo)                    // 'Ctrl + Shift + K'
 ```
 
-`register('', action, opts)` registers a shortcut without a default key (it does nothing until the user
-sets one), e.g. `Editor:wordWrapOn` / `Off` / `Toggle` and `View:cycle` / `split` / `editor` / `preview`
-of the doc editor, and `Navigate:editorAppearanceToggle` / `docEditor` / `appearance` / `appearanceThemes` / `appearanceLanguages` (doc editor, appearance manager and the
-theme / language editors, only with an open project; the navbar buttons show their key in the tooltip). Entries keep `defaultCombo` (registered) next to `keyCombo` (current). Shortcuts without a key are kept
-in a separate map: they never react, `getAll()` / `getAllByContext()` include them, labels show only
-the base title. In one context a key can only have one shortcut (the map key is `context:combo`).
+**Shortcuts without a default key:** `register('', action, opts)` registers a shortcut that does nothing until the user sets a
+key. Examples:
+- Doc editor: `Editor:wordWrapOn` / `Off` / `Toggle` and `View:cycle` / `split` / `editor` / `preview`.
+- Doc editor, appearance manager and the theme / language editors, only with an open project:
+  `Navigate:editorAppearanceToggle` / `docEditor` / `appearance` / `appearanceThemes` / `appearanceLanguages`. The buttons of the
+  navbar show their key in the tooltip.
 
-The context is usually the view (`setContext()` in `mount()`). Exception: the doc editor's tab manager modal
-sets the context `tabManager` while it is open (`DocSidebarLeft._openTabManagerModal()`, restored by
-`onModalClose()`), so its keys (Up / Down, Alt+Up / Down, Delete / Backspace, F2, Enter, Ctrl+Shift+N) don't collide with the
-doc editor ones. They only react while it is the only open modal. Its list (`.tab-manager-list`, `tabindex=-1`)
-takes the focus on open and after the rename / delete / create dialogs close (`_focusTabManager()`), so the editor
-input behind it (focused again by the command bar) or a hidden dialog input never gets the keys.
+They are kept in a separate map and never react. `getAll()` and `getAllByContext()` include them, labels only show the title.
+
+**Keys:** an entry keeps `defaultCombo` (registered) next to `keyCombo` (current). In one context, a key can only have one
+shortcut, because the map key is `context:combo`.
+
+**Context:** usually the view, set with `setContext()` in `mount()`. The only exception is the tab manager modal of the doc
+editor. It sets the context `tabManager` while it is open (`DocSidebarLeft._openTabManagerModal()`, restored by
+`onModalClose()`), so its keys don't collide with those of the doc editor.
+- Its keys: Up / Down, Alt+Up / Down, Delete / Backspace, F2, Enter, Ctrl+Shift+N. They only react while it is the only open
+  modal.
+- Its list (`.tab-manager-list`, `tabindex=-1`) takes the focus when the modal opens and after the rename, delete and create
+  dialogs close (`_focusTabManager()`). Otherwise the editor input behind it or a hidden dialog input would get the keys.
 
 Never write a combo into the UI by hand - shortcuts are meant to become customizable. Mark the
 element instead; `ShortcutManager` binds it via the DOM observer and updates it when the combo changes:
@@ -1162,13 +1246,22 @@ values (theme editor), with the right click menus and `Edit:copy` / `Edit:cut` /
 - `text/plain`: Markdown of the entry with its children (headings like a merged page), the rule / state as
   JSON, the theme value. Plain text pasted into the tree becomes a new entry (named after its first heading),
   into a theme field if it fits (any CSS color is stored as hex).
-- `web application/x-docforge+json`: `{ kind: 'clipboard', storageVersion: CLIPBOARD_SCHEMA_VERSION, data: { type, token, payload }, appVersion }`.
-  The payload keeps the item in the envelope of its own type, migrated on paste like a file:
-  `nodes` -> `{ project }` (a `project` envelope with `tabs[0].nodes` and the `assets` they link to), `syntaxRule` / `syntaxState` ->
-  `{ language, stateId, ruleId }` (a `language` envelope, the other states only as stubs for the
-  reference matching), `themeValue` -> `{ theme, key, type }`. A newer envelope (also nested) is not pasted,
-  the toast names `appVersion`. Where the custom format can't be read (some browsers), the last written
-  item is used again if the plain text still matches.
+- `web application/x-docforge+json`: the DocForge item itself:
+
+  ```js
+  { kind: 'clipboard', storageVersion: CLIPBOARD_SCHEMA_VERSION, data: { type, token, payload }, appVersion }
+  ```
+
+  The payload keeps the item in the envelope of its own type. On paste it is migrated like a file:
+
+  | `type` | `payload` |
+  |---|---|
+  | `nodes` | `{ project }`: a `project` envelope with `tabs[0].nodes` and the `assets` they link to |
+  | `syntaxRule`, `syntaxState` | `{ language, stateId, ruleId }`: a `language` envelope, other states only as stubs to match references |
+  | `themeValue` | `{ theme, key, type }` |
+
+  A newer envelope, also a nested one, is not pasted, and the toast names `appVersion`. Some browsers can't read the custom
+  format. Then the last written item is used again if the plain text still matches.
 
 Cut only marks the item (dimmed, `clipboard:cut:change`). A paste in the same scope moves it and ends the
 cut (entries: same project, `moveNodeToTab`, links stay; rules: same language, `moveSyntaxStateRule`);
@@ -1189,40 +1282,52 @@ buildThemeValueClip(theme, key) / readThemeValueClip(payload) / themeValueFromTe
 
 ### Preferences (`views/preferences/PreferencesView.js`)
 
-Own view (`navigate:preferences`, `Ctrl+,` = `OpenPreferences`, File -> Preferences submenu with one
-entry per section, a click on "Preferences" itself opens all: `MENU_GROUPS` in `Titlebar.js`, groups with an `action` in `MenuManager`). `@common/PreferencesNav.js`: `PREFERENCE_SECTIONS` (`general`, `editor`,
-`app-theme`, `theme-editor`, `hotkeys`) and `openPreferences(section?)` (only scrolls if already open,
-`'hotkeys'` opens the hotkeys modal).
-Layout: section list on the left (follows the scroll position), back button (`getPreviousRoute()`,
-hub if none) and a search field (filters rows and hides empty sections) above the scrolling list.
-Shortcut context `preferences`.
+The preferences are an own view (`navigate:preferences`, `Ctrl+,` = `OpenPreferences`, shortcut context `preferences`).
+- **Menu:** File -> Preferences has one entry per section. A click on "Preferences" itself opens all (`MENU_GROUPS` in
+  `Titlebar.js`, groups with an `action` in `MenuManager`).
+- **Opening:** `openPreferences(section?)` (`@common/PreferencesNav.js`) only scrolls if the view is already open. `'hotkeys'`
+  opens the hotkeys modal.
+- **Sections:** `PREFERENCE_SECTIONS`: `general`, `editor`, `app-theme`, `theme-editor`, `hotkeys`.
+- **Layout:** the list of sections on the left follows the scroll position. Above the settings are a back button
+  (`getPreviousRoute()`, without one the hub) and a search field that filters the rows and hides empty sections.
 
-- Simple settings are entries of `SETTINGS` in the view: `{ section, key, type: toggle | select | number | range,
-  options?, unit? | unitKey?, step?, web?, apply? }`, one key of `@core/Settings.js` each. Texts come from
-  `preferences.settings.<key>.label` / `.description` / `.options.<value>` (I18n in §6); `options` is a list of values or a
-  function returning `[value, label]` pairs (language select), `unitKey` reads `preferences.units.<unitKey>`. Every change is
-  saved right away; the right click menu ("Reset to default", disabled when unchanged) sets `getSettingDefault(key)`
-  (`Settings.js`). Numbers use `NUMBER_RANGES`. Changes made elsewhere update the rows (`settings:change`).
-  General ends with the settings file row (Import / Export, see Settings in §2).
-- Theme editor: below the settings a small sample (`_renderFlashPreview()`): the clicked color (background first)
-  keeps pulsing with the current strength / speed while the values change (like `ThemeDocPreview`, animated
-  `--pref-flash-amount`), hovering another color pulses that one for a moment. It is rebuilt when the app theme or mode changes.
-- App theme: theme select (built-in / custom), Edit (built-in: "Show") colors, Duplicate, Rename,
-  Delete, Import, Export; see App themes below.
-- Hotkeys: a row with the number of changed shortcuts and "Edit hotkeys…" (plus the shortcut file row: Import /
-  Export `docforge.shortcuts.json`), which opens
-  `openHotkeysModal()` from `@common/HotkeysModal.js` (also File -> Preferences -> Hotkeys, as
-  `openPreferences('hotkeys')` opens the modal over the current view). The modal lists the shortcuts
-  grouped by context (`CONTEXT_ORDER`), inside by area with a sub title: the name family before ':'
-  (`FAMILY_ORDER`, `FAMILY_ALIASES` joins e.g. `Replace` / `FindNext` into `Find`, names without ':' are
-  `general`; labels `hotkeys.families.<family>`), then registration order (`entry.order`). Search: split at
-  spaces and '+', every word must match in any order (single characters only as a whole word, e.g. the key
-  T); it searches descriptions, area and context in all UI languages, the name and the keys (name, labels in
-  all languages like Ctrl / Strg, `KEY_SEARCH_ALIASES`). Click records the next key combination (window
-  keydown in capture, nothing else reacts, also not Esc closing the modal; Esc or a click elsewhere
-  cancels). A key that is already used asks: take it from the other shortcut(s), keep both (only for
-  other contexts) or cancel. Rows show the default if changed and other shortcuts with the same key.
-  Styles `.hotkeys__*` in main.global.css.
+What is in the sections:
+
+- **Simple settings** are entries of `SETTINGS` in the view, each for one key of `@core/Settings.js`:
+
+  ```js
+  { section, key, type: 'toggle' | 'select' | 'number' | 'range',
+    options?,           // values, or a function returning [value, label] pairs (language select)
+    unit?, unitKey?,    // unitKey reads preferences.units.<unitKey>
+    step?, web?, apply? }
+  ```
+
+  - Texts: `preferences.settings.<key>.label` / `.description` / `.options.<value>` (I18n in §6).
+  - Every change is saved right away. Changes made elsewhere update the rows (`settings:change`).
+  - Numbers use `NUMBER_RANGES`.
+  - The right click menu has "Reset to default" (`getSettingDefault(key)`), disabled when unchanged.
+  - General ends with the row of the settings file (Import / Export, see Settings in §2).
+- **Theme editor:** has a small sample below the settings (`_renderFlashPreview()`). The clicked color (at first the background)
+  keeps pulsing with the current strength and speed, like in `ThemeDocPreview` (animated `--pref-flash-amount`). Hovering another
+  color pulses that one for a moment. The sample is rebuilt when the app theme or mode changes.
+- **App theme:** theme select (built-in / custom) and the actions Edit (built-in: "Show"), Duplicate, Rename, Delete, Import and
+  Export; see App themes below.
+- **Hotkeys:** a row with the number of changed shortcuts and "Edit hotkeys…", plus the row of the shortcut file (Import /
+  Export `docforge.shortcuts.json`).
+
+**Hotkeys modal** (`openHotkeysModal()` in `@common/HotkeysModal.js`): also opened by File -> Preferences -> Hotkeys, over the
+current view. Styles: `.hotkeys__*` in `main.global.css`.
+- **Order:** the shortcuts are grouped by context (`CONTEXT_ORDER`), then by area, then in registration order (`entry.order`).
+- **Areas:** the part of the name before `:` (`FAMILY_ORDER`). `FAMILY_ALIASES` joins several into one, e.g. `Replace` and
+  `FindNext` into `Find`. Names without `:` belong to `general`. Labels: `hotkeys.families.<family>`.
+- **Search:** the text is split at spaces and `+`. Every word must match, in any order. A single character only matches a whole
+  word, e.g. the key T. It searches the name, the keys (also labels like Ctrl / Strg and `KEY_SEARCH_ALIASES`) and, in all UI
+  languages, description, area and context.
+- **Setting a key:** a click records the next key combination (window keydown in the capture phase), nothing else reacts
+  meanwhile. Esc or a click elsewhere cancels, without closing the modal.
+- **Key already used:** the modal asks whether to take the key from the other shortcut, take it and set a new key for the other
+  one right away, keep both (only in other contexts) or cancel.
+- **Hints:** a row shows its default if it was changed, and other shortcuts with the same key.
 
 To add a setting: see Settings in §2.
 
@@ -1231,22 +1336,23 @@ To add a setting: see Settings in §2.
 Colors of the app UI (not the doc themes of a project). A theme:
 `{ id, name, builtIn?, baseId?, colors: { dark: { '<css var without -->': value }, light: { ... } } }`.
 
-- Built-in themes: `@core/presets/AppThemePresets.js` (`DocForge`, `High contrast`, `Soft`, `Solarized`, `Nord`, `Gruvbox`, `Catppuccin`).
-  DocForge has no colors of its own: its values are the `[data-theme]` blocks of `main.global.css`. Any color a
-  theme doesn't have falls back to its `baseId` theme, then to DocForge (read from the hidden
-  `.app-theme-probe` element with `data-theme="<mode>"`).
-- `applyAppTheme()` sets the colors of the active theme (`settings.appThemeId`) and variant (`state.isDarkMode`)
-  as CSS variables in a blob stylesheet (`:root:root { --name: value }`, above the main.global.css blocks
-  whatever the order; `setStyleSheet('app-theme-colors', css)` from `@core/ScopedCss.js`, no inline styles on
-  `<html>`); for DocForge the sheet is removed. Values that could end the rule (`; { } < > \` and comments) are
-  skipped. The sheet loads async: `applyAppTheme()` returns a promise and emits `appTheme:applied` when the
-  colors are in effect, read app colors with `getComputedStyle` only after that (e.g. the flash preview in
-  the preferences). Runs on start (`initAppThemes()` in `Bootstrap.js`), on `settings:change:appThemeId`
-  / `isDarkMode` and after a color of the active theme changed.
-- Color mode: `initColorMode()` (Bootstrap, before `initAppThemes()`) resolves `settings.colorMode` (`COLOR_MODES`:
-  `'system'` \| `'dark'` \| `'light'`) into `state.isDarkMode` and `<html data-theme>`, again on
-  `settings:change:colorMode` and, for `'system'`, when the OS setting changes. Change it with `setColorMode(mode)`,
-  never set `isDarkMode` directly.
+- **Built-in themes:** `@core/presets/AppThemePresets.js` (`DocForge`, `High contrast`, `Soft`, `Solarized`, `Nord`, `Gruvbox`,
+  `Catppuccin`). DocForge has no colors of its own, its values are the `[data-theme]` blocks of `main.global.css`.
+- **Missing colors** fall back to the `baseId` theme, then to DocForge. The DocForge values are read from the hidden
+  `.app-theme-probe` element with `data-theme="<mode>"`.
+- **Applying:** `applyAppTheme()` sets the colors of the active theme (`settings.appThemeId`) and variant (`state.isDarkMode`) as
+  CSS variables.
+  - They are in a blob stylesheet, there are no inline styles on `<html>`: `setStyleSheet('app-theme-colors', css)` from
+    `@core/ScopedCss.js`. For DocForge the sheet is removed.
+  - The selector `:root:root` puts them above the blocks of `main.global.css`, whatever the order.
+  - Values that could end the rule (`; { } < > \` and comments) are skipped.
+  - It runs on start (`initAppThemes()` in `Bootstrap.js`), on `settings:change:appThemeId`, on `state:change:isDarkMode` and when a color of
+    the active theme changes.
+  - The sheet loads async. `applyAppTheme()` returns a promise and emits `appTheme:applied` when the colors are in effect. Read
+    app colors with `getComputedStyle` only after that.
+- **Color mode:** `settings.colorMode` is `'system'`, `'dark'` or `'light'` (`COLOR_MODES`). `initColorMode()` (Bootstrap, before
+  `initAppThemes()`) turns it into `state.isDarkMode` and `<html data-theme>`. It does so again on `settings:change:colorMode` and,
+  with `'system'`, when the OS setting changes. Change it with `setColorMode(mode)`, never set `isDarkMode` directly.
 - `APP_THEME_GROUPS`: the editable colors, grouped (backgrounds, text, accent, borders, danger, links and
   code, scrollbars, color picker, doc editor highlighting = `--editor-color-<token>`). A new app color
   must be added to the main.global.css blocks **and** to a group, otherwise themes can't change it.
@@ -1270,12 +1376,16 @@ getDefaultAppThemeColor(mode, var)          // DocForge value from main.global.c
 getCurrentMode()                            // 'dark' | 'light'
 ```
 
-`@common/AppThemeModal.js`: `openAppThemeColorsModal(themeId)` (all colors of a theme for the dark or
-light variant, search, swatches with the color picker; a built-in theme shows a notice and every change
-offers a copy first), `openCopyColorsModal(targetId, mode)` (pick a source theme + variant, check whole
-groups and uncheck single colors, current -> new preview) and `askAppThemeName()`. The CSS variable
-names of the colors are shown and searchable only in development (`isDevelopment()`). Both modals use
-`.modal--fixed` (fixed height, the list scrolls).
+Modals (`@common/AppThemeModal.js`):
+
+| Function | Purpose |
+|---|---|
+| `openAppThemeColorsModal(themeId)` | All colors of a theme for the dark or light variant, with search and color picker. A built-in theme shows a notice, and every change offers a copy first |
+| `openCopyColorsModal(targetId, mode)` | Takes colors from another theme and variant: check groups, uncheck single colors, preview current -> new |
+| `askAppThemeName()` | Asks for the name |
+
+The two color modals use `.modal--fixed` (fixed height, the list scrolls). The names of the CSS variables are only shown and
+searchable in development (`isDevelopment()`).
 
 ### I18n (`core/i18n/`)
 
@@ -1320,27 +1430,45 @@ changed: {
   `name`. Backslashes anywhere else stay as they are. `PLACEHOLDER_REGEX` (backslashes in group 1, name in group 2),
   `getPlaceholderNames(text)` (only the real ones; the validator uses it).
 
-- Dev builds run `validateStrings()` (`I18nValidator.js`) from `AppLoaderView.mount()` (`import.meta.env.DEV`,
-  so it is not in release builds) and log every problem with the full key and language. Errors: a text uses a var
-  that is not in `vars`, a language is missing or empty, a key exists twice in one object (checked in the
-  source via `import.meta.glob('?raw')` and `findDuplicateKeys()`, JS keeps only the last one), `plural` is not one
-  of the `vars`, a plural text is not `{ one, other }`, a text is not a string. Warnings: a var is not used in the
-  text of a language, unknown entry properties.
+- **Checks:** dev builds run `validateStrings()` (`I18nValidator.js`) from `AppLoaderView.mount()` and log every problem with the
+  full key and language. Release builds don't contain it (`import.meta.env.DEV`).
+  - Errors:
+    - A text uses a var that is not in `vars`.
+    - A language is missing or empty.
+    - A key exists twice in one object. JS keeps only the last one, so this is checked in the source
+      (`import.meta.glob('?raw')`, `findDuplicateKeys()`).
+    - `plural` is not one of the `vars`, or a plural text is not `{ one, other }`.
+    - A text is not a string.
+  - Warnings: a language doesn't use a var in its text, or an entry has unknown properties.
 - Changing `uiLanguage` emits `i18n:change`; `InitEvents` rebuilds the title bar, the navbar and the shown view
   (re-showing the same route keeps `getPreviousRoute()`), `SharedModal` builds the shared modals again (see §9).
-- Texts must be read when they are shown, not when a module loads: use getters / functions for texts in
-  module-level constants (e.g. `PREFERENCE_SECTIONS[].label`, `NODE_TYPE_INFO[type].label`, `APP_THEME_GROUPS`,
-  `EDITOR_COLOR_TOKENS`, `PROJECT_PRESETS[].name`, menu item `name` / `description` functions in `Titlebar.js`,
-  completion `detail` getters). Don't spread such an object at load time, a spread reads the getter once.
-  Default parameters (`title = t('common.rename')`) are fine, they run on every call.
+- **Read texts when they are shown,** not when a module loads. In module-level constants use getters or functions:
+  `PREFERENCE_SECTIONS[].label`, `NODE_TYPE_INFO[type].label`, `APP_THEME_GROUPS`, `EDITOR_COLOR_TOKENS`,
+  `PROJECT_PRESETS[].name`, `name` / `description` of the menu items in `Titlebar.js`, `detail` of the completions.
+  - Don't spread such an object at load time, a spread reads the getter once.
+  - Default parameters (`title = t('common.rename')`) are fine, they run on every call.
 - Shortcut descriptions are functions (`desc(name)` in `InitHotkeys.js` -> `hotkeys.shortcuts.<name>`);
   `ShortcutManager` reads `description` and `displayCombo` (key names `hotkeys.keys.*`) when they are used.
-- Area files: `common` (buttons, shared modals and components), `titlebar`, `preferences`, `hotkeys`, `appTheme`,
-  `hub`, `projectModals`, `appModals`, `exportModals`, `importModals`, `backup`, `editor`, `editorTools`, `find`,
-  `structure`, `sidebar` (left sidebar + `NodeTypes`), `links` (right sidebar + link modal), `appearance`,
-  `themeEditor` (`labels.*` = setting names of the theme editor templates), `data` (undo labels, link states,
-  file / project messages), `commands` (labels of the command bar commands), `tutorial` (texts of the tutorials,
-  with the small markup of `formatTutorialText()`, see §18).
+- **Area files:**
+
+  | Area | Texts |
+  |---|---|
+  | `common` | buttons, shared modals and components |
+  | `titlebar`, `preferences`, `hotkeys`, `appTheme`, `hub`, `backup` | the part of the app with this name |
+  | `projectModals`, `appModals`, `exportModals`, `importModals` | modals |
+  | `editor`, `editorTools`, `find`, `structure` | doc editor |
+  | `sidebar` | left sidebar and `NodeTypes` |
+  | `links` | right sidebar and link modal |
+  | `appearance` | appearance manager |
+  | `themeEditor` | theme editor, `labels.*` = names of the settings in its templates |
+  | `languageEditor`, `languageStyleEditor` | language editor and style editor |
+  | `regexGlossary` | glossary of the regex editor |
+  | `tags` | tag errors, tooltips, suggestions and the tag list |
+  | `diagrams`, `diagramEditor` | problems of diagrams, form of the diagram editor |
+  | `console` | console below the doc editor |
+  | `data` | undo labels, link states, messages about files and projects |
+  | `commands` | labels of the command bar commands |
+  | `tutorial` | tutorials, with the small markup of `formatTutorialText()` (§18) |
 - Not translated on purpose: project content (templates, the dev test project, the HTML export, the format guide),
   the changelog entries (only the group headings), names of built-in themes / languages / styles, console output
   and developer errors. Undo labels are made when the change is recorded, so older steps keep their language.
@@ -1349,11 +1477,13 @@ changed: {
 
 ### MIME types (`@core/MimeTypes.js`)
 
-Never write a MIME type as a string: `MIME_TYPE.json`, `MIME_TYPE.css`, `MIME_TYPE.png`, ... (app files, images,
-text / code, `docforge` = own clipboard format). `IMAGE_MIME_TYPES` / `TEXT_MIME_TYPES` list the asset types with
-an image / text preview; code files without a registered MIME type are detected by extension.
-`getFileExtension(name)` (`@core/Path.js`; lower case, no dot, '' for none / `.gitignore`; names, paths, URL paths)
-is the one extension helper, `getMimeTypeByFileName(name)` / `getExtensionByMimeType(mime)` map between both.
+Never write a MIME type as a string, use `MIME_TYPE.json`, `MIME_TYPE.css`, `MIME_TYPE.png`, … It covers app files, images, text
+and code. `docforge` is the own clipboard format.
+- `IMAGE_MIME_TYPES` / `TEXT_MIME_TYPES` list the types of assets with an image or text preview. Code files without a registered
+  MIME type are detected by their extension.
+- `getFileExtension(name)` (`@core/Path.js`) is the only helper for extensions. It takes names, paths and URL paths and returns
+  lower case without the dot, `''` for none and for `.gitignore`.
+- `getMimeTypeByFileName(name)` and `getExtensionByMimeType(mime)` map between both.
 
 Small helpers in `@common/Common.js`: `clamp(value, min, max)` (min wins if min > max),
 `toHexColor(r, g, b, a?)` ('#rrggbb', alpha only below 1). `escapeHTML` / `escapeRegex` / `countWords` live in the
@@ -1368,7 +1498,46 @@ dependency-free `@common/StringUtils.js` (re-exported by Common.js; import from 
 | `@core/BlobManager.js` | `blobManager` | Cached blob URLs (theme CSS etc.), sections e.g. `DOC_THEME_BLOB_SECTION` |
 | `@core/UpdateManager.js` | `updateManager` | Wraps `electronAPI.updater`, drives `UpdateModal` |
 | `@core/DOMObserver.js` | `domObserver` | Global DOM mutation observer |
-| `@core/syntaxHighlighter/SyntaxHighlighter.js` | `syntaxHighlighter` | Worker-pool highlighter: `warmpUp()`, `highlightTextAsHTML({ langId, styleId, text })`, `highlightDefAsHTML({ project, syntaxDefinition, styleId, text, annotate })` (a given / edited definition; `annotate`: spans with `data-t` type, `data-r` rule, `data-s` state, `data-k` state stack ids `>`-separated, result `{ html, stats: { ruleHits, typeCounts, symbols, tokenCount } }`; `debug`: the worker also records the run step by step, result `debug: { steps: DebugStep[], truncated, symbols }`, max 20000 steps, see the typedef in `SyntaxHighlightWorker.js`: per step `kind` (match / begin / end / content), `ruleId`, `line`, `start` / `end` offsets, `stackBefore` / `stackAfter`, `attempts` (every rule tried in order with `result` match / noMatch / guard / lookahead / include / missing / notTried and the include path `via`), `tokens` (with CSS class), `captures`, `registered`, `lookups`, `scopes` (symbol tables after the step, one per `stackAfter` entry, index 0 = global; unchanged ones shared with the step before), `transition`; unmatched chars in a row are one content step, `blank` = whitespace only; only built when asked for), `splitHighlightedHtmlIntoLines(html)`. The worker caches regexes by source + flags (not rule id), an invalid regex never matches, empty matches in a row end after 32. The CSS of a definition + style is replaced when it changed |
+| `@core/syntaxHighlighter/SyntaxHighlighter.js` | `syntaxHighlighter` | Worker-pool highlighter, see below |
+
+**SyntaxHighlighter:**
+
+```js
+syntaxHighlighter.warmpUp()
+syntaxHighlighter.highlightTextAsHTML({ langId, styleId, text })
+syntaxHighlighter.highlightDefAsHTML({ project, syntaxDefinition, styleId, text, annotate, debug })  // a given / edited definition
+syntaxHighlighter.splitHighlightedHtmlIntoLines(html)
+```
+
+- The worker caches regexes by source and flags, not by rule id. An invalid regex never matches. Empty matches in a row end
+  after 32.
+- The CSS of a definition and style is replaced when it changed.
+
+`annotate` is for the preview of the language editor. The result is `{ html, stats: { ruleHits, typeCounts, symbols, tokenCount } }`,
+and the spans get these attributes:
+
+| Attribute | Value |
+|---|---|
+| `data-t` | token type |
+| `data-r` | rule |
+| `data-s` | state |
+| `data-k` | ids of the state stack, separated by `>` |
+
+With `debug` the worker also records the run step by step: `debug: { steps: DebugStep[], truncated, symbols }`, at most 20000 steps.
+It is only built when asked for. Fields of a step (typedef in `SyntaxHighlightWorker.js`):
+
+| Field | Value |
+|---|---|
+| `kind` | match / begin / end / content |
+| `ruleId`, `line`, `start`, `end` | rule and place (`start` / `end` are offsets) |
+| `stackBefore`, `stackAfter` | state stack before and after the step |
+| `attempts` | every rule tried, in order: `result` (match / noMatch / guard / lookahead / include / missing / notTried) and the include path `via` |
+| `tokens` | tokens with their CSS class |
+| `captures`, `registered`, `lookups`, `transition` | details of the match |
+| `scopes` | symbol tables after the step, one per `stackAfter` entry, index 0 = global. Unchanged ones are shared with the step before |
+| `blank` | only whitespace |
+
+Unmatched characters in a row are one content step.
 
 ---
 
@@ -1380,7 +1549,7 @@ dependency-free `@common/StringUtils.js` (re-exported by Common.js; import from 
 
 ```js
 viewManager.init(container)
-await viewManager.switchTo(ViewClass, props = {}, event = null)
+viewManager.switchTo(ViewClass, props = {}, event = null)
 viewManager.setNavigationGuard((event, props) => boolean | Promise<boolean>)  // false cancels the navigation
 viewManager.getCurrentRoute()                       // { event: 'navigate:<view>', props } | null
 viewManager.getPreviousRoute()                      // route of the view before (back button of the preferences)
@@ -1388,28 +1557,32 @@ viewManager.isTransitioning()                       // a view is built / faded i
 await viewManager.show(event, props = {}, { force }) // opens a view without the guard; force: builds it again if already shown (keeps the scroll positions)
 ```
 
-`@common/UnsavedChangesGuard.js` sets the guard: `navigate:projectHub` with unsaved changes asks
-Save / Don't save / Cancel. Use `await confirmLeaveOpenProject()` before anything else that replaces
-the open project (new project, restore as copy, reload, app close). Without the dialog:
-`needsLeaveConfirm()` tells whether it would ask, `await resolveLeaveOpenProject('save' | 'discard')` does
-the answer (used by the command bar, which asks with sub-commands).
+**Unsaved project:** `@common/UnsavedChangesGuard.js` sets the guard. `navigate:projectHub` with unsaved changes asks Save /
+Don't save / Cancel.
+- Call `await confirmLeaveOpenProject()` before anything else that replaces the open project: new project, restore as copy,
+  reload, closing the app.
+- The command bar asks with sub-commands instead of the dialog. `needsLeaveConfirm()` tells whether the dialog would ask,
+  `await resolveLeaveOpenProject('save' | 'discard')` carries out the answer.
 
-Before that the guard asks for the theme / language / style editors (`@common/EditorLeaveGuard.js`).
-Their edits go live into the project; each editor view calls `beginEditorSession()` in `mount()` once its
-item exists, which keeps a snapshot of the item (a rebuilt editor, e.g. by undo, keeps its session).
-Editors opened from another editor are stacked. Navigating away from editors whose item differs from the
-snapshot (`lastOpenedAt` ignored) asks Save (keep the changes) / Don't save (restore the snapshots, one
-tracked change) / Cancel. `getEditorBackRoute()` is the target of the navbar back button: the editor
-below in the stack, else the appearance manager. Showing a view that is no editor ends all sessions;
-`viewManager.show()` (undo reveal) skips the question. A successful project save takes new snapshots.
+**Unsaved theme, language or style:** for every navigation except the one to the hub, the guard asks for the open editors that
+are left (`@common/EditorLeaveGuard.js`). This is necessary because their edits go live into the project.
+- **Start:** each editor view calls `beginEditorSession()` in `mount()` once its item exists. This keeps a snapshot of the item. A
+  rebuilt editor, e.g. by undo, keeps its session. Editors opened from another editor are stacked.
+- **Leaving:** if an item differs from its snapshot (`lastOpenedAt` is ignored), it asks Save (keep the changes), Don't save
+  (restore the snapshots, one tracked change) or Cancel.
+- **Back button of the navbar:** `getEditorBackRoute()` returns the editor below in the stack, else the appearance manager.
+- **End:** showing a view that is no editor ends all sessions. A successful save of the project takes new snapshots.
+- `viewManager.show()`, used by undo, skips the question.
 
-Leaving the project while editors have changes (`hasEditorChanges()`) asks once, in the project dialog
-(`confirmLeaveProjectWithEditors()`, `askChoiceWithChecks()` in BaseModals): a checkbox for the other
-project changes (only if there are any: project unsaved when the first editor opened, or the project
-data besides the edited items differs) and one per changed item. Unchecked items are restored before the
-save; with the project unchecked, `saveProjectItemsOnly()` (`@common/ProjectPersistence.js`) writes the
-checked items on top of the saved state (read from disk / the web recents entry) and the rest is discarded.
-The command bar still only offers save all / discard all.
+**Both at once:** leaving the project while editors have changes (`hasEditorChanges()`) asks only once, in the project dialog
+(`confirmLeaveProjectWithEditors()`, `askChoiceWithChecks()` in BaseModals).
+- There is one checkbox per changed item. Another one is for the other project changes, if there are any. That is the case if the
+  project was already unsaved when the first editor opened, or if the project data besides the edited items differs.
+- With only one thing to save, the dialog has no checkboxes.
+- Unchecked items are restored before the save.
+- If the project is unchecked, `saveProjectItemsOnly()` (`@common/ProjectPersistence.js`) writes the checked items on top of the
+  saved state (from disk, or the recents entry on web). The rest is discarded.
+- The command bar only offers save all or discard all.
 
 Navigation is event-driven. Emit an event instead of calling `switchTo()` directly.
 The views crossfade over 220 ms. If a new navigation arrives mid-transition, only the most recent one is queued.
@@ -1433,9 +1606,11 @@ class MyView extends BaseView {
 ```
 
 **BaseView API:** `this.container`, `this.props`, `this.slot(name)`, `this.element(id)`, `this.subscribe(event, handler)`.
-`element(id)` searches the own container first, then the document: views use plain ids, and while a view is built again
-(`show()` with `force`, e.g. on `i18n:change`) the outgoing copy with the same ids is still in the DOM. So use `this.element()`
-(or `this.container.querySelector()`) for the view's own elements, not `document.getElementById()`.
+
+**Finding elements:** use `this.element(id)` or `this.container.querySelector()` for the own elements of a view, not
+`document.getElementById()`. While a view is built again (`show()` with `force`, e.g. on `i18n:change`), the outgoing copy with
+the same ids is still in the DOM. `element(id)` therefore searches the own container first, then the document.
+
 **Lifecycle:** `initialize()` -> `mount(componentLoader)` -> `onLoad(componentLoader)` -> … -> `destroy()` -> `onDestroy()`.
 
 ---
@@ -1448,7 +1623,8 @@ only to session state.
 
 | `session.activeView` | Segments shown |
 |---|---|
-| `projectHub` / no project | `Hub` |
+| `projectHub` | `Hub` |
+| no open project, e.g. `preferences` from the hub | `Hub › <navContext.path>` |
 | `docEditor` | `Hub › ProjectName › TabName › Node › …` (via `getNodePath`) |
 | anything else | `Hub › ProjectName › <navContext.path>` (fallback label if no `navContext`) |
 
@@ -1471,6 +1647,7 @@ Clicking a non-current segment emits its `event` with its `props`. Node segments
 |---|---|---|
 | `docEditor` | Appearance | `navigate:appearanceManager` |
 | `appearanceManager` | Editor | `navigate:docEditor` |
+| `themeEditor`, `languageEditor`, `languageStyleEditor` | Back | the route of `getEditorBackRoute()` |
 
 ### Dropdowns (`@common/Dropdown.js`, `@common/SearchDropdown.js`)
 
@@ -1484,22 +1661,34 @@ Dropdown            button + floating panel
 └─ ItemMenu         manage a list: rename, duplicate, delete, footer actions
 ```
 
-`Dropdown`: plain class, no component, works inside modals. The panel is appended to `document.body`
-(z-index above modals) on open, placed below the button (above if there is more room); closes on outside
-click, scroll outside the panel, resize, Escape (stopped, so the modal stays open) and Tab. Options:
-`{ id, className, panelClassName, iconHTML, popup, minWidth, fixedWidth }`. Public: `button`, `isOpen()`,
-`open()`, `close({ focusButton })`, `setDisabled(bool)`, `destroy()`. Hooks for subclasses: `_renderPanel()`,
-`_onOpen()`, `_onClose()`, `_onKeyDown(event)` (capture phase while open), `_setLabel(text, empty)`.
+`Dropdown` is a plain class, no component, and works inside modals.
+
+```js
+new Dropdown(container, { id, className, panelClassName, iconHTML, popup, minWidth, fixedWidth })
+button / isOpen() / open() / close({ focusButton }) / setDisabled(bool) / destroy()
+// hooks for subclasses
+_renderPanel() / _onOpen() / _onClose() / _setLabel(text, empty)
+_onKeyDown(event)   // capture phase while open
+```
+
+- The panel is appended to `document.body` when it opens, with a z-index above modals. It is below the button, or above it if there
+  is more room.
+- It closes on a click outside, scrolling outside the panel, resize, Tab and Escape. Escape is stopped, so the modal stays open.
 
 `SearchDropdown` adds the search field and the list: subclasses give `_buildItems(query)` (items
 `{ label, hint?, hintError?, isGroup?, selectable, depth? }`), `_pick(item)`, `_renderButton()` and optionally
 `_isSelected(item)`, `_emptyText(query)`, `_firstIndex(query)`; `refresh()` re-reads the items.
 
-Shared CSS in `main.global.css` (base classes, the variants add their own): `.dropdown-button` (looks like a
-`<select>`), `.popup-panel` (also QuickOpen and the MenuManager menus `.dropdown`), `.popup-panel--search`,
-`.popup-row` (`--selectable`, `--highlighted`, `--selected`, `--disabled`, `--danger`, `__name`, `__hint`),
-`.popup-group`, `.popup-header`, `.popup-separator`, `.popup-empty`. Native `<select>` stays (styled with the
-same colors). Plain choices use a `<select>`, a long or searchable list `SearchSelect`.
+Shared CSS in `main.global.css` (base classes, the variants add their own):
+
+| Class | Use |
+|---|---|
+| `.dropdown-button` | button, looks like a `<select>` |
+| `.popup-panel`, `.popup-panel--search` | panel, also of QuickOpen and the MenuManager menus (`.dropdown`) |
+| `.popup-row` | row with `--selectable`, `--highlighted`, `--selected`, `--disabled`, `--danger`, parts `__name` and `__hint` |
+| `.popup-group`, `.popup-header`, `.popup-separator`, `.popup-empty` | other parts of the list |
+
+Plain choices use a native `<select>`, which is styled with the same colors. A long or searchable list uses `SearchSelect`.
 
 ### EntryPicker (`@common/EntryPicker.js`)
 
@@ -1524,14 +1713,24 @@ Used in: link modal (target), "Move to tab" and the create entry dialog (`NodeSe
 
 ### InlineRename (`@common/InlineRename.js`)
 
-Renaming happens in place, not in a dialog. `startInlineRename(nameEl, { row, value, ariaLabel, validate, onSave, onEnd, refocus })`
-replaces `nameEl` with an `.inline-rename` input: Enter / blur saves (`onSave(name)` only for a valid, changed name;
-`validate(name)` -> `validateName()` result, default not empty),
-Escape cancels, `onEnd(saved)` after both, then `refocus()` if it ended by Enter / Escape (e.g. focus the list again). Meanwhile `row` has `.is-renaming` (hides `.action-menu`), is not draggable
-and opens no context menu; keys and clicks in the input don't reach the row or the shortcuts. Returns `{ finish(save) }`.
-Callers skip their re-render while a rename runs and render in `onEnd`. Used for every inline rename (hub, doc sidebar
-tree, tab manager, language editor tree, tags, item menus, style list); a place only adds size/font rules for
-`.inline-rename` inside its row.
+Renaming happens in place, not in a dialog. This is used everywhere a name can be renamed inline: hub, tree of the doc sidebar,
+tab manager, tree of the language editor, tags, item menus and the style list.
+
+```js
+startInlineRename(nameEl, {
+  row,              // gets .is-renaming meanwhile: hides .action-menu, not draggable, no context menu
+  value, ariaLabel,
+  validate(name),   // -> validateName() result, default: not empty
+  onSave(name),     // only for a valid, changed name
+  onEnd(saved),     // after saving and after canceling
+  refocus(),        // after onEnd, if it ended by Enter / Escape (e.g. focus the list again)
+})                  // -> { finish(save) }
+```
+
+- `nameEl` is replaced by an `.inline-rename` input. Enter and blur save, Escape cancels.
+- Keys and clicks in the input don't reach the row or the shortcuts.
+- Callers skip their re-render while a rename runs and render in `onEnd`.
+- A place only adds rules for size and font of `.inline-rename` inside its row.
 
 ### SearchSelect (`@common/SearchSelect.js`)
 
@@ -1575,26 +1774,48 @@ Plain choices stay a `<select>` or `SearchSelect`.
 
 ### QuickOpen / command bar (`@common/QuickOpen.js`)
 
-App-wide command bar near the top of the window, created once by `initCommands()` (`init/InitCommands.js`,
-called in `Bootstrap` after the shortcuts) and opened by `quickOpen:open`: `Navigate:quickOpen` (Ctrl+P),
-`Navigate:quickOpenTabs` / `Navigate:quickOpenEntries` (no key by default; these three only act in `PROJECT_VIEWS`),
-`Navigate:commands` (Ctrl+Shift+P); all four in the context `global`, one key for the whole app (user keys of the
-per-view shortcuts of 2.5.0 move to `global` on start, `_migrateOverrides()` in `InitHotkeys.js`, which also drops the keys of removed shortcuts, `REMOVED_SHORTCUTS`) and the "Search entries…" field centered in the `Titlebar`
-(shown only in `docEditor`; elsewhere the bar opens centered near the top). Closes on every `activeView` change. Reuses the search list styles (`.popup-panel--search`, `.popup-row`)
-(`.quick-open` on the panel).
+App-wide command bar near the top of the window. `initCommands()` (`init/InitCommands.js`) creates it once in `Bootstrap`, after
+the shortcuts. `quickOpen:open` opens it, every change of `activeView` closes it.
 
-Modes like in VS Code: the first character of the query (`QUICK_OPEN_PREFIX`) picks it, it is part of the
-text and never stored. No prefix = entries and tabs, `#` = tabs, `@` = entries, `>` = commands, `:` = go to
-line. Outside of `PROJECT_VIEWS` (`getProject()` returns null) every mode shows the commands.
-- Go to line (`:`, `Navigate:goToLine` Ctrl+G and the `search-line` command, doc editor only): `42` or
-  `42:5` / `42,5` (line, column; `parseLineQuery()`), source lines (a wrapped line counts once), clamped to the
-  entry. One row "Go to line …"; empty / invalid text shows an info line (current position, line range).
-  The target comes from `getLineTarget()` -> `getGoToLineTarget()` of `@common/GoToLine.js`, set by `DocEditorArea`
-  while it exists: `preview(line)` highlights the line (`highlighter.setTargetLine()`) and scrolls to it
-  without moving the cursor, Enter -> `commit(line, column)` focuses the input with the cursor there, every
-  other way of closing (or leaving the mode) -> `cancel()` restores the scroll position.
-  `@common/GoToLine.js` also has the text helpers `getActiveEnd(textarea)`, `getLineColumn(text, pos)`,
-  `getLineStart(text, line)`, `getLinePosition(text, line, column)` (1-based).
+| Shortcut | Key | Opens |
+|---|---|---|
+| `Navigate:quickOpen` | Ctrl+P | entries and tabs |
+| `Navigate:quickOpenTabs`, `Navigate:quickOpenEntries` | none | only tabs / only entries |
+| `Navigate:commands` | Ctrl+Shift+P | commands |
+
+- All four have the context `global`, so there is one key for the whole app. The first three only act in `PROJECT_VIEWS`.
+- The field "Search entries…" in the `Titlebar` opens it too. It is only shown in `docEditor`, elsewhere the bar opens centered
+  near the top.
+- It reuses the styles of the search lists (`.popup-panel--search`, `.popup-row`), with `.quick-open` on the panel.
+
+**Modes:** as in VS Code, the first character of the query picks the mode (`QUICK_OPEN_PREFIX`). It is part of the text and never
+stored.
+
+| Prefix | Mode |
+|---|---|
+| none | entries and tabs |
+| `#` | tabs |
+| `@` | entries |
+| `>` | commands |
+| `:` | go to line |
+
+Outside of `PROJECT_VIEWS` (`getProject()` returns null) every mode shows the commands.
+
+- **Go to line** (only in the doc editor; also `Navigate:goToLine` Ctrl+G and the command `search-line`):
+  - Takes `42`, or `42:5` / `42,5` for line and column (`parseLineQuery()`). These are source lines, so a wrapped line counts once.
+    The value is clamped to the entry.
+  - Shows one row "Go to line …". An empty or invalid text shows the current position and the line range.
+  - The target comes from `getLineTarget()` -> `getGoToLineTarget()` (`@common/GoToLine.js`), set by `DocEditorArea` while it
+    exists:
+
+    | Function | When | Effect |
+    |---|---|---|
+    | `preview(line, column)` | while typing | highlights the line (`highlighter.setTargetLine()`) and scrolls to it, the cursor stays |
+    | `commit(line, column)` | Enter | focuses the input with the cursor there |
+    | `cancel()` | closing in any other way, leaving the mode | restores the scroll position |
+
+  - Text helpers in `@common/GoToLine.js`, 1-based: `getActiveEnd(textarea)`, `getLineColumn(text, pos)`,
+    `getLineStart(text, line)`, `getLinePosition(text, line, column)`.
 - Entries: without a query the recently opened ones (`getRecentEntryIds()`) first, then the others in tree
   order; with a query: name starts with it, name contains it, tab / path contains it. The open entry is left out
   (only in the doc editor). From another view an entry / tab opens with `navigate:docEditor` `{ open }`.
@@ -1609,7 +1830,7 @@ line. Outside of `PROJECT_VIEWS` (`getProject()` returns null) every mode shows 
 
 ```js
 new QuickOpen({ getProject, getView, getCommands, filterCommands?, getRecentIds, getActiveId, getActiveTabId,
-  onOpen: ({ tabId, nodeId }) => {}, onOpenTab: tabId => {}, getAnchor })
+  onOpen: ({ tabId, nodeId }) => {}, onOpenTab: tabId => {}, getAnchor, getLineTarget })
 quickOpen.open(query = '') / setQuery(query) / showItems({ label, items, placeholder? }) / back()
 quickOpen.close() / isOpen() / destroy()
 ```
@@ -1633,14 +1854,18 @@ with an open project (`docEditor`, `appearanceManager`, `themeEditor`, `language
   run?: ({ quickOpen, view }) => void }
 ```
 
-The commands of the app are in `init/InitCommands.js` (texts: `commands.*` in `i18n/strings/Commands.js`):
-search modes (incl. go to line), navigation (doc editor, appearance manager and its doc themes / languages, close the project),
-doc editor (view split / editor only / preview only with the current one as hint, tab manager, new tab, new entry, find, replace;
-their own `run`, the shortcut is only shown),
-doc themes (create, edit…, use for this project…), languages (create, edit…), project (save, save all, undo /
-redo, export, export preview, save as template, settings, reveal), projects (create, import, open recent…) and
-app ("Preferences: open" and flat "Preferences: <section>" per `PREFERENCE_SECTIONS` entry, dark mode, backups,
-changelog, info).
+The commands of the app are in `init/InitCommands.js`, their texts in `i18n/strings/Commands.js` (`commands.*`):
+
+| Group | Commands |
+|---|---|
+| Search | the search modes, including go to line |
+| Navigation | doc editor, appearance manager with its doc themes and languages, close the project |
+| Doc editor | view split / editor only / preview only (the current one as hint), tab manager, new tab, new entry, find, replace. They have their own `run`, the shortcut is only shown |
+| Doc themes | create, edit…, use for this project… |
+| Languages | create, edit… |
+| Project | save, save all, undo, redo, export, save as template, settings, assets, statistics, reveal |
+| Projects | create, import, open recent… |
+| App | "Preferences: open", one "Preferences: <section>" per entry of `PREFERENCE_SECTIONS`, color mode…, backups, changelog, info |
 
 Leaving the open project from the bar (close the project, open a recent one) never shows the unsaved changes
 dialog: with unsaved changes (`needsLeaveConfirm()`) it shows the sub-commands "Save and leave", "Discard
@@ -1690,12 +1915,18 @@ The CSS of every view and component only applies inside it (native CSS `@scope`)
 to be unique within one file. Applies to views (`BaseView`) and components (`ComponentLoader`, also
 `common/components`):
 
-- `X.css` (optional, a view / component without own styles has none) is loaded as text (`?raw`, `ComponentRegistry.js`), wrapped by `scopeCss(css, key)` and added as a blob
-  stylesheet once per type (`addStyleSheet()`, the CSP allows `blob:`; `setStyleSheet(id, css)` in the same
-  module is the replaceable variant: the new blob `<link>` replaces the old one once loaded, used for the app theme colors):
-  `@scope ([data-css-scope="<key>"]) to (:scope [data-css-scope] > *) { ... }`. The key is the CSS path.
-  Top-level `@keyframes`, `@font-face`, `@property`, `@import`, `@charset`, `@counter-style` are moved out of the
-  block (they are global).
+- `X.css` is optional. It is loaded as text (`?raw`, `ComponentRegistry.js`), wrapped by `scopeCss(css, key)` and added once per type
+  as a blob stylesheet (`addStyleSheet()`, the CSP allows `blob:`):
+
+  ```css
+  @scope ([data-css-scope="<key>"]) to (:scope [data-css-scope] > *) { ... }
+  ```
+
+  - The key is the CSS path.
+  - Top-level `@keyframes`, `@font-face`, `@property`, `@import`, `@charset` and `@counter-style` are global, so they are moved out
+    of the block.
+  - `setStyleSheet(id, css)` in the same module is the replaceable variant, used for the colors of the app theme. The new blob
+    `<link>` replaces the old one once it is loaded.
 - Every view / component container gets `data-css-scope` (`CSS_SCOPE_ATTRIBUTE`), also without a CSS file.
   The scope stops at nested ones: the container of a nested component still belongs to the outer one (it is its
   element), everything inside it does not. To style the inside of a child, put the rule in the child's CSS.
@@ -1711,8 +1942,8 @@ to be unique within one file. Applies to views (`BaseView`) and components (`Com
 - Shared controls are styled once there and only adjusted by modifiers or a component class, e.g. the segment
   switch `.segmented` > `.segmented__button` (`.is-active`; `.segmented--fill`: full width). Don't copy them.
 
-`npm run check:css` checks all `*.global.css` together for duplicates (see `scripts/CheckCss.js`); the scoped
-`X.css` files are not checked.
+`npm run check:css` (`scripts/CheckCss.js`) looks for duplicates in all `*.global.css` together and in the export CSS (see
+CSS check in §14). The scoped `X.css` files are not checked. It also runs before `npm run build` and only prints warnings.
 
 ---
 
@@ -1731,6 +1962,7 @@ onModalClose(overlay, cb)                   // cb on every close (button, backdr
 setModalCloseGuard(overlay, guard)          // guard() -> boolean|Promise: asked before the user closes (buttons, backdrop, Escape);
                                             // closeModal() is not guarded. requestCloseModal(overlay) / requestCloseModals() (Escape)
 setModalSaveHandler(overlay, handler)       // save shortcut (SaveOpenProject) while it is the top modal, instead of saving the project
+runModalSaveHandler()                       // called by the save shortcut, true if the top open modal handled it
 ```
 
 Loading spinner for any container (`@common/UIUtils.js`), e.g. while its content is fetched or built:
@@ -1741,12 +1973,15 @@ createLoadingStatus(container, { label? })    // small hint bottom right while t
 await runWithLoading(container, signal => task(signal), { label?, signal? })  // shows it while task runs, removes it afterwards
 ```
 
-Loading overlay over the whole app (`@common/AppLoading.js`), e.g. while a large project is opened. Blocks clicks, keys,
-drag and drop and the context menu; only the window buttons stay usable (titlebar cover in `Titlebar.css`, body classes
-`is-app-loading` / `is-app-loading-visible`). Modals stay above it and get their input. Fades in after 150 ms by a CSS transition delay (runs on the
-compositor, also while the main thread is blocked); several callers are counted, the newest label is shown. Used by
-`openDocument()` (reading, after the file dialog) and views with `static appLoadingLabel` (doc editor, appearance manager,
-theme / language / style editor); ViewManager waits one frame (`waitForAppLoadingPaint()`) before it builds such a view.
+**Loading overlay over the whole app** (`@common/AppLoading.js`), e.g. while a large project is opened.
+- It blocks clicks, keys, drag and drop and the context menu. Only the window buttons stay usable (titlebar cover in
+  `Titlebar.css`, body classes `is-app-loading` / `is-app-loading-visible`). Modals stay above it and get their input.
+- It fades in after 150 ms. This is a CSS transition delay, which runs on the compositor and so also works while the main thread
+  is blocked.
+- Several callers are counted, the newest label is shown.
+- Used by `openDocument()` (reading, after the file dialog) and by views with `static appLoadingLabel`: doc editor, appearance
+  manager and the theme / language / style editor. ViewManager waits one frame (`waitForAppLoadingPaint()`) before it builds such a
+  view.
 
 ```js
 const hide = showAppLoading({ label? })        // -> hide() (calling it twice does nothing)
@@ -1762,6 +1997,10 @@ One-off choice dialog (`@common/BaseModals.js`), built on call and removed on cl
 ```js
 await askChoice({ title, message, choices: [{ id, label, style? }], cancelId = 'cancel', zIndex = '1100' })
 // -> id of the clicked button, cancelId when closed otherwise
+
+// with checkboxes below the message; the choices in needsCheck are disabled while nothing is checked
+await askChoiceWithChecks({ title, message, checks: [{ id, label, checked?, disabled? }], choices, needsCheck?, cancelId, zIndex })
+// -> { choice, checked: string[] }
 ```
 
 Setting rows (`@common/SettingRows.js`, CSS `.setting-row*` / `.setting-group*` in `main.global.css`): label and description
@@ -1878,7 +2117,7 @@ Entry types: `color`, `number` (`min`/`max`), `select` (`options`), `toggle`.
 | *sidebar / toc width* | `sidebar-width-type`, `sidebar-width-px`, `sidebar-width-per`, `sidebar-min-width`, `toc-width-type`, `toc-width-px`, `toc-width-per`, `toc-min-width` (type: `pixels`\|`fit-content`\|`percent`) |
 | *search* | `search-enabled` (toggle), `search-position` (`header`\|`tab-nav`), `search-show-in-tab` (toggle) |
 
-Only the entries in the first six rows have a `group` property.
+All color rows (*background* to *heading*) have a `group` property, the rows with an italic name don't.
 
 ---
 
@@ -2007,16 +2246,63 @@ they talk through the `languageEditor:*` events (§4) and always look the langua
 | Part | Contents |
 |---|---|
 | `LangHeader` | name (inline), settings modal (name, aliases with built-in overlap warning, symbol hoisting), preview style (`SearchSelect`, stored per project + language in `state.languageEditorPreviewStyles`; "+ New style" or a typed name creates an empty style through `createPreviewStyle()`), button to the style editor |
-| `LangSidebarLeft` | tree of states (root first) and rules (a click on a state row opens / closes it, selecting a rule opens its state): filter, add / rename inline (F2, menu, Shift action, new entries; Enter / blur saves, Escape cancels) / duplicate / delete, "⋯" menu with Shift quick actions, context menus, move up / down / to state, drag & drop (`DragDropHelper` nestable), states: move up / down (menu, Shift actions instead of make root) and drag & drop of the row (the root stays first, not draggable), make root, delete a state with a confirmation that lists the rules pointing to it |
+| `LangSidebarLeft` | tree of states (root first) and rules, see below |
 | `LangSidebarRight` | properties of the selected rule (type, pattern incl. keyword list + text modal with custom separator, actions with captures / register / transition, begin / end, include, context guard, balanced lookahead) or state (unmatched behavior, make root, entered from / leads to / rules) |
-| `LangPreviewArea` | Preview tab: the example code in a transparent textarea over the highlighted lines (`helpers/PreviewCodeView.js`: line numbers, word wrap, whitespace markers, tooltip with type / rule / state stack, Ctrl+Click selects the rule, tokens of the selected rule underlined), highlighted with the edited language (`highlightDefAsHTML` with `annotate`), status bar (tokens, Ln / Col, language). Example dropdown (`helpers/ExampleMenu.js`: pick, rename inline, duplicate, delete, new, use as card preview). The typed text goes into the example right away (`updateSyntaxExampleCode`, saved with the project, Ctrl+S is the project save, leaving the editor asks like for any language change); without an example the first text creates one. Ctrl+Z / Ctrl+Y in the text use the text history of the doc editor (`EditorTextHistory`, one per example). The shown example is kept per project + language for a rebuild of the editor (undo). Colors drawer (`helpers/ColorsDrawer.js`): token styles of the preview style, used types first with their count, built-in styles read only with a copy button, without any style a button creates one. Symbols tab (`helpers/SymbolsPanel.js`): predefined symbols (editable), symbols registered by the example (read only). Live / Debug switch in the tab bar: in the debug mode (`helpers/LangDebugger.js`, `highlightDefAsHTML` with `debug`) the text can't be edited, the code shows the steps before the current one colored, the current one marked with a label (types + rule) and the rest grey; a click on a token goes to its step. Step bar: restart / back / step / run to the next match of the rule selected in the tree / to the end (F10, Shift+F10, F5, Shift+F5 in context `languageEditor`), counter, slider with the matches of the selected rule. Blank content steps are skipped by the navigation. Details below (height resizable): rules tried in the state (click selects the rule), result (tokens, position, rule, include path, captures, registered symbols, symbol lookups, transition), state stack after the step with the symbols of each state (sections open / close, search field filters name / type) and the global symbols at the bottom (predefined / hoisted ones tagged, the ones of the current step highlighted). A new run (rule edited, undo) stays at the same text position |
+| `LangPreviewArea` | tabs Preview (with Live / Debug) and Symbols, colors drawer, see below |
 
-Helpers: `components/helpers/LangEditorHelper.js` (events, preview style, rule badges, token type options,
-`checkRegex()`, `findRuleOwnerState()`, `createPreviewStyle()`, `copyStyleForEditing()` (project copy of a style, also the
-"Edit a copy" of the style editor), `getShownExampleId()` / `setShownExampleId()`: example shown
-in the preview per project + language), `components/langPreviewArea/helpers/PreviewShared.js` (shared with the style editor
-preview: `HighlightQueue` (one highlighting run at a time plus one after it, delayed "Updating" hint; the run renders only
-if `isPending()` is false), `normalizeExampleText()`, `bindTabInsert()`, `tooltipRow()`), `@common/KeywordTextModal.js` (keyword list as text with own separator, `splitKeywords()`; also used by the style editor, CSS `styles/KeywordTextModal.global.css`).
+**`LangSidebarLeft`:** a click on a state row opens or closes it, selecting a rule opens its state.
+- **Rules and states:** filter, add, rename, duplicate, delete, move up / down.
+- **Ways to do it:** context menus and the "⋯" menu with Shift quick actions.
+- **Rename** is inline (F2, menu, Shift action, new entries). Enter and blur save, Escape cancels.
+- **Rules** can also be moved to another state or dragged (`DragDropHelper`, nestable).
+- **States** can be dragged by their row and made the root. The root always stays first and can't be dragged. Instead of "make
+  root", the Shift actions contain move up / down.
+- Deleting a state asks first and lists the rules that point to it.
+
+**Preview tab of `LangPreviewArea`:** the example code in a transparent textarea over the highlighted lines.
+- **Display** (`helpers/PreviewCodeView.js`): line numbers, word wrap, whitespace markers and a tooltip with type, rule and state
+  stack. Ctrl+Click selects the rule, the tokens of the selected rule are underlined.
+- **Highlighting:** uses the edited language (`highlightDefAsHTML` with `annotate`).
+- **Status bar:** tokens, Ln / Col, language.
+- **Examples** (`helpers/ExampleMenu.js`): pick, rename inline, duplicate, delete, new, use as card preview. The shown example is
+  kept per project and language, so it is still shown after the editor was rebuilt (undo).
+- **Typing** goes into the example right away (`updateSyntaxExampleCode`) and is saved with the project. Ctrl+S saves the project,
+  and leaving the editor asks like for any change of the language. Without an example, the first text creates one.
+- **Undo in the text:** Ctrl+Z / Ctrl+Y use the text history of the doc editor (`EditorTextHistory`, one per example).
+
+**Colors drawer** (`helpers/ColorsDrawer.js`): the token styles of the preview style. Used types come first, with their count.
+Built-in styles are read only and have a copy button. Without any style, a button creates one.
+
+**Symbols tab** (`helpers/SymbolsPanel.js`): predefined symbols (editable) and the symbols registered by the example (read only).
+
+**Debug mode** (`helpers/LangDebugger.js`, `highlightDefAsHTML` with `debug`): goes through the highlighting step by step. The
+switch Live / Debug is in the tab bar, and the text can't be edited meanwhile.
+- **Code:** the part before the current step is colored, the current one has a label (types and rule), the rest is grey. A click on
+  a token goes to its step.
+- **Step bar:** a counter, a slider with the matches of the selected rule and these buttons (shortcut context `languageEditor`).
+  Content steps that are `blank` are skipped.
+  - restart (Shift+F5), back (Shift+F10), step (F10)
+  - run to the next match of the rule selected in the tree (F5)
+  - run to the end (no key)
+- **Details** below, height resizable:
+  - the rules tried in the state, a click selects the rule
+  - the result: tokens, position, rule, include path, captures, registered symbols, symbol lookups, transition
+  - the state stack after the step with the symbols of each state (sections can be closed, the search filters name and type)
+  - the global symbols at the bottom; predefined and hoisted ones are tagged, those of the current step highlighted
+- A new run (rule edited, undo) stays at the same position in the text.
+
+**Helpers:**
+
+| File | Content |
+|---|---|
+| `components/helpers/LangEditorHelper.js` | events, preview style, rule badges, token type options, `checkRegex()`, `findRuleOwnerState()`, `createPreviewStyle()` |
+| | `copyStyleForEditing()`: copy of a style in the project, also "Edit a copy" in the style editor |
+| | `getShownExampleId()` / `setShownExampleId()`: shown example per project and language |
+| `components/langPreviewArea/helpers/PreviewShared.js` | shared with the preview of the style editor: `HighlightQueue`, `normalizeExampleText()`, `bindTabInsert()`, `tooltipRow()` |
+| `@common/KeywordTextModal.js` | keyword list as text with an own separator, `splitKeywords()`. Also used by the style editor. CSS: `styles/KeywordTextModal.global.css` |
+
+`HighlightQueue` runs one highlighting at a time and at most one after it, with a delayed "Updating" hint. A run only renders if
+`isPending()` is false.
 
 ### Style Editor (`views/languageStyleEditor`)
 
@@ -2028,8 +2314,19 @@ colors it (custom rule > rule override > state color > type, `resolveTokenLook()
 | Part | Contents |
 |---|---|
 | `LangStyleHeader` | name (inline), language, read only notice, preview background: code colors (`code-background` / `code-text`) of a doc theme (project or built-in, default the active one) and an own background color (swatch, reset) |
-| `LangStyleSidebarLeft` | search, one row per token type (swatch with the style colors as palette, B / I / U, count; the types of the preview text first, the rest in a closed group), "Advanced" (panel at the bottom, opens upwards, max. 60 % of the height; its height can be dragged at the top edge with a `ResizeController`, double click = back to the content height; kept in the editor memory): the clicked token (type / state / rule) with buttons for an own color only in its state / only for its rule / an own rule for its word; "Own rules" (custom rules, + new; the selected one shows a form below its row: words (edited in the shared `KeywordTextModal`) / regex with error (saved on blur / Enter), `Aa` case, only type, only state, order up / down) and the list of state colors and rule overrides (remove = the type color applies again) |
+| `LangStyleSidebarLeft` | list of token types and the panel "Advanced", see below |
 | `LangStylePreviewArea` | example select + "Original text", the example highlighted with the style (`PreviewCodeView` with `onTokenClick`, marks via `setMarkSelector()`), tooltip with type / state / rule / where the color comes from, status bar |
+
+**Token types in `LangStyleSidebarLeft`:** a search and one row per type with swatch (the colors of the style as palette), B / I / U
+and count. The types of the preview text come first, the others are in a closed group.
+
+**"Advanced"** is a panel at the bottom that opens upwards, up to 60 % of the height. Its top edge can be dragged
+(`ResizeController`), a double click goes back to the height of the content. The height is kept in the editor memory. It contains:
+- **The clicked token** (type / state / rule) with buttons for an own color only in its state, only for its rule, or an own rule for
+  its word.
+- **"Own rules"** (custom rules). The selected one shows a form below its row: words (edited in the shared `KeywordTextModal`) or a
+  regex with its error (saved on blur / Enter), `Aa` case, only type, only state, order up / down.
+- **State colors and rule overrides.** If one is removed, the type color applies again.
 
 The preview text, chosen example, background, selection and open groups are kept per project + style while the
 app runs (`getEditorMemory()` in `components/helpers/LangStyleEditorHelper.js`), so the rebuild after an undo keeps
@@ -2054,66 +2351,145 @@ openRegexEditor({
 })
 ```
 
-- Layout (top to bottom): diagram (viewport with pan / zoom), pattern input with the flags (`gd` + `i`) and the bug button of
-  the step debugger, issue list (also the compile error) (at most three rows, click selects the place in the input),
-  step debugger bar (hidden until the bug button), example (transparent textarea over the marked lines, same font inheritance
-  as `PreviewCodeView`) with the match list (line, column, text, groups) next to it, mode "All matches" / "Like the lexer" with
-  an info icon (hint in its tooltip). The own text is kept for the session (`_lastOwnText`).
-- The modal never scrolls: fixed height `min(900px, window - titlebar - 40px)`; the diagram (`flex: 0 1 220px`) and the example
-  (`flex: 1`, min 190px) share the room, every list scrolls on its own. Low windows (media queries on the height): <= 760px
-  tighter (no "Regex" label, smaller gaps), <= 580px no diagram, <= 440px (last resort, the app allows 400px) the body scrolls.
-- `RegexDiagram.renderRegexDiagram(source, { captures })` -> `{ ok, svg }`: railroad diagram of the regexpp tree (sequence,
-  alternatives, groups, quantifiers incl. lazy / `{n,m}`, classes, escapes, anchors, lookarounds, back-references, `.`).
-  Characters in a row are one literal. Every node is a `<g class="rx-node" data-start data-end>` (place in the pattern), nested
-  like the tree. `captures` (texts of the selected match per group, null = not set) are shown on the group frames. Text widths
-  are measured with a canvas in the fonts of the CSS (`.rx-text` 11px base, `.rx-text-mono` 12px mono). No line wrapping.
-- `RegexDiagramView` (`new RegexDiagramView(container)`, `setContent(svg|null)`, `reset()`, `fitAll()`, `center()`, `zoomBy(factor)`,
-  `focusElement(el)` (double click on a `.rx-node`: it takes 60 % of the viewport, at most scale 2, centered),
-  `destroy()`; the buttons top right call the last three, outside the canvas so they don't start a drag): pan / zoom of the
-  diagram by a CSS transform (`el.style`). Start view: the whole diagram if it fits with a scale >= 0.6, else 0.6 with the
-  start (left / top) in view; it follows every new diagram until the user zooms (wheel, around the mouse, 0.2–3) or drags,
-  double click goes back to it. An edge of the diagram can be moved at most to the middle of the viewport. The global
-  `svg { max-width: 100% }` is turned off for the diagram.
-- Diagram <-> pattern: the node under the mouse, or else the innermost node at the mouse position / caret in the input
-  (`_innermostNodeAt()`), gets `is-active`, and its range is marked in a layer behind the transparent input
-  (`.regex-editor__mirror`, scrolled with the input). The mouse position in the input assumes a monospace font.
-- `RegexMatcher.findMatches(source, text, { caseInsensitive, mode: 'all'|'lexer', limit })` -> `{ ok, error, matches: [{ line,
-  start, end, groups: [[start, end]|null] }], truncated }`: the real engine, flags `gd` (+ `i`), line by line (`splitLines()`).
-  `lexer`: tried at every position from the line start, behind a match or one char further, never at the line end.
-- Matching runs in `RegexMatchWorker.js` (one request per frame); without an answer after 1.5 s the worker is terminated
-  and a timeout is shown (catastrophic backtracking).
-- `RegexSupportCheck.check(source, { caseInsensitive, allowEmpty })` -> `[{ level: 'error'|'warning', code, message, start, end }]`
-  (errors first). Error: does not compile with the highlighter flags (`invalid`), inline flags like `(?i)` (`inlineFlags`).
-  Warnings from the `@eslint-community/regexpp` tree (non-unicode mode): `lineBreak` (`\n`, `\r`), `anyIncludingLineBreak`
-  (`[\s\S]`, `[^]`), `lookaheadTrailingSpace`, `unicodeProperty` (`\p{..}` / `\P{..}`), `unicodeCodePoint` (`\u{..}`),
-  `emptyMatch`, `lookbehindLine` (lookbehind at the pattern start), `astralInClass` / `astralQuantified` (chars outside the BMP).
-  Messages: `languageEditor.regexEditor.check.<code>`. `getCaptureGroupNames(source)` -> names by group (null = unnamed).
-- Step debugger: `RegexEngine.runRegex(source, line, pos, { ignoreCase, maxSteps = 100000, record })` -> `RegexRun`
-  `{ ok, unsupported, matched, start, end, captures, steps, limitHit, hasLookbehind, furthest }`: own backtracking interpreter
-  over the regexpp tree, one attempt at `pos` (like the lexer). Semantics of JS without `u`: chars by code unit (`i` via
-  Canonicalize), classes / escape sets / `.` tested with the real engine on one char, RepeatMatcher (captures cleared per
-  iteration, empty iteration after the minimum fails), atomic lookaheads, back-reference to an unset group matches empty.
-  Lookbehind simplified (content matched forward from p = pos..0 and has to end at pos): matches like JS, captures inside can
-  differ. Not supported: modifiers `(?i:)` (`ok: false`). Steps `{ kind: match|fail|backtrack|enter-group|exit-group|success|failure,
-  start, end (node), from, pos (text), captures }`; `furthest` = furthest text position a node matched to. Too many steps or a too
-  deep recursion -> `limitHit`. Checked against the real engine with every regex of the presets at every position of their
-  example lines (sticky `y` + `d`, ~3.5 million attempts, no difference).
-- `RegexDebugBar` (`new RegexDebugBar(element, { onChange, onStop })`, `setRun(run, { source, line, lineIndex, col, startLabel })` (another start -> step 1, a new pattern keeps the step),
-  `action('first'|'back'|'next'|'last'|'stop')`, `stop()`, `getStep()`, `getStart()`): the bar between the diagram and the pattern,
-  hidden until the bug button of the diagram tools (or F10 / F5 …) shows it at the first step (`_setDebugVisible()`); its stop
-  button hides it again. The run starts at the selected match, else at the caret in the example (`_setCaretStart()`: a caret in
-  a match selects that match like a click on its row, elsewhere it lets the selected match go). The line of the selected match
-  (or, with the bar open, of the caret start) gets `is-marked` (lighter background). While active the line of the run shows the range start..pos and a cursor (`_debugLineHTML()`), the diagram the
-  captures of the step and its node (`is-step`, `is-step--<kind>`; `_nodeForRange()`: exact range, else the smallest around it).
-- Glossary: the book button next to the pattern opens a column right of the editor (`_setGlossaryVisible()`, the modal gets
-  `has-glossary` and is wider; open / closed is kept for the session). `RegexGlossary` (`new RegexGlossary(element, { onClose })`,
-  `focusSearch()`) renders `REGEX_GLOSSARY` (`RegexGlossaryData.js`: categories with entries `{ id, token, hl?, examples: [{ pattern,
-  text, flags? }] }`, two examples each) as `<details>`; texts in `strings/RegexGlossary.js` (`categories.<c>`, `entries.<id>.{ title,
-  text, ex1, ex2, hl? }`, hl = how the highlighter handles it). Examples are matched with `findMatches()` (marks like the editor),
-  the pattern can be copied. The search (words, all must occur) covers token, texts of the UI language and example patterns; with
-  3 hits or fewer they are opened. A new entry needs its texts in both languages and two examples.
-- CSS: `styles/RegexEditor.global.css`; colors `--regex-match-bg`, `--regex-match-bg-alt`, `--regex-match-border`,
-  `--regex-group-1` … `--regex-group-6` (dark + light in `main.global.css`).
+#### Layout
+
+From top to bottom:
+1. Diagram, a viewport with pan and zoom.
+2. Pattern input with the flags (`gd` + `i`) and the bug button of the step debugger.
+3. List of issues, including the compile error. It shows at most three rows, a click selects the place in the input.
+4. Bar of the step debugger, hidden until the bug button is pressed.
+5. Example (transparent textarea over the marked lines, same font inheritance as `PreviewCodeView`). Next to it the list of matches
+   with line, column, text and groups, and the mode "All matches" / "Like the lexer" with a hint in the tooltip of its info icon.
+
+The own example text is kept for the session (`_lastOwnText`).
+
+The modal itself doesn't scroll. Its height is `min(900px, window - titlebar - 40px)`, the diagram (`flex: 0 1 220px`) and the
+example (`flex: 1`, min 190px) share the room, and every list scrolls on its own. Low windows use media queries:
+
+| Height | Change |
+|---|---|
+| <= 760px | tighter: no "Regex" label, smaller gaps |
+| <= 580px | no diagram |
+| <= 440px | last resort, the body scrolls (the app allows 400px) |
+
+CSS: `styles/RegexEditor.global.css`. Colors (dark and light in `main.global.css`): `--regex-match-bg`, `--regex-match-bg-alt`,
+`--regex-match-border`, `--regex-group-1` … `--regex-group-6`.
+
+#### Diagram
+
+`RegexDiagram.renderRegexDiagram(source, { captures })` -> `{ ok, svg }` draws a railroad diagram of the regexpp tree.
+- It covers sequences, alternatives, groups, quantifiers (also lazy and `{n,m}`), classes, escapes, anchors, lookarounds,
+  back-references and `.`. Characters in a row are one literal. Lines are never wrapped.
+- Every node is a `<g class="rx-node" data-start data-end>` with its place in the pattern, nested like the tree.
+- `captures` are the texts of the selected match per group (null = not set). They are shown on the frames of the groups.
+- Text widths are measured with a canvas in the fonts of the CSS (`.rx-text` 11px base, `.rx-text-mono` 12px mono).
+
+`RegexDiagramView` shows it with pan and zoom, by a CSS transform (`el.style`):
+
+```js
+new RegexDiagramView(container)
+setContent(svg | null) / reset() / destroy()
+fitAll() / center() / zoomBy(factor)   // also the buttons at the top right (outside the canvas, so they don't start a drag)
+focusElement(el)                       // double click on a .rx-node: 60 % of the viewport, at most scale 2, centered
+```
+
+- **Start view:** the whole diagram if it fits with a scale of at least 0.6, otherwise 0.6 with the start (left / top) in view. Every
+  new diagram gets this view until the user zooms or drags. A double click goes back to it.
+- **Limits:** the wheel zooms around the mouse, from 0.2 to 3. An edge of the diagram can be moved at most to the middle of the
+  viewport.
+- The global `svg { max-width: 100% }` is turned off for the diagram.
+
+**Connection with the pattern:** the node under the mouse gets `is-active`. Without one, it is the innermost node at the mouse position
+or the caret in the input (`_innermostNodeAt()`). Its range is marked in a layer behind the transparent input
+(`.regex-editor__mirror`, scrolled with the input). The mouse position in the input assumes a monospace font.
+
+#### Matches
+
+```js
+RegexMatcher.findMatches(source, text, { caseInsensitive, mode: 'all' | 'lexer', limit })
+// -> { ok, error, matches: [{ line, start, end, groups: [[start, end] | null] }], truncated }
+```
+
+- It uses the real engine with the flags `gd` (+ `i`), line by line (`splitLines()`).
+- `lexer` tries every position from the line start, then goes on behind the match or one character further. It never tries the line
+  end.
+- Matching runs in `RegexMatchWorker.js`, one request per frame. Without an answer after 1.5 s (catastrophic backtracking) the
+  worker is terminated and a timeout is shown.
+
+#### Issues
+
+`RegexSupportCheck.check(source, { caseInsensitive, allowEmpty })` -> `[{ level: 'error' | 'warning', code, message, start, end }]`,
+errors first. The messages are `languageEditor.regexEditor.check.<code>`.
+
+| Code | Problem |
+|---|---|
+| `invalid` (error) | doesn't compile with the flags of the highlighter |
+| `inlineFlags` (error) | inline flags like `(?i)` |
+| `lineBreak` | `\n`, `\r` |
+| `anyIncludingLineBreak` | `[\s\S]`, `[^]` |
+| `lookaheadTrailingSpace` | space at the end of a lookahead |
+| `unicodeProperty` | `\p{..}` / `\P{..}` |
+| `unicodeCodePoint` | `\u{..}` |
+| `emptyMatch` | can match nothing |
+| `lookbehindLine` | lookbehind at the start of the pattern |
+| `astralInClass`, `astralQuantified` | characters outside the BMP |
+
+The warnings come from the `@eslint-community/regexpp` tree (non-unicode mode). `getCaptureGroupNames(source)` returns the names of the
+groups (null = unnamed).
+
+#### Step debugger
+
+`RegexEngine` is an own backtracking interpreter over the regexpp tree. It makes one attempt at `pos`, like the lexer:
+
+```js
+RegexEngine.runRegex(source, line, pos, { ignoreCase, maxSteps = 100000, record })
+// -> RegexRun { ok, unsupported, matched, start, end, captures, steps, limitHit, hasLookbehind,
+//               furthest }    furthest text position a node matched to
+// step: { kind: match | fail | backtrack | enter-group | exit-group | success | failure,
+//         start, end,           place of the node in the pattern
+//         from, pos, captures } place in the text
+```
+
+- **Semantics:** JavaScript without the `u` flag.
+  - Characters are code units, `i` works via Canonicalize. Classes, escape sets and `.` are tested with the real engine on one
+    character.
+  - Captures are cleared per iteration. An empty iteration after the minimum fails (RepeatMatcher).
+  - Lookaheads are atomic. A back-reference to an unset group matches empty.
+- **Lookbehind** is simplified: the content is matched forward from p = pos..0 and has to end at pos. It matches like JavaScript, but
+  the captures inside can differ.
+- **Not supported:** modifiers `(?i:)` (`ok: false`).
+- **Limit:** too many steps or a too deep recursion set `limitHit`.
+- **Tested** against the real engine (sticky `y` + `d`) with every regex of the presets at every position of their example lines,
+  about 3.5 million attempts without a difference.
+
+`RegexDebugBar` is the bar between the diagram and the pattern:
+
+```js
+new RegexDebugBar(element, { onChange, onStop })
+setRun(run, { source, line, lineIndex, col, startLabel })   // another start: step 1, a new pattern keeps the step
+action('first' | 'back' | 'next' | 'last' | 'stop') / stop() / getStep() / getStart()
+```
+
+- **Showing:** the bug button or a key (F10, F5, …) shows it at the first step (`_setDebugVisible()`). Its stop button hides it.
+- **Start:** the run starts at the selected match, otherwise at the caret in the example (`_setCaretStart()`). A caret inside a match
+  selects this match, like a click on its row. Elsewhere it deselects the match.
+- **Line:** the line of the selected match gets `is-marked` (lighter background), or with an open bar the line of the caret. During a
+  run it shows the range from the start to pos and a cursor (`_debugLineHTML()`).
+- **Diagram:** shows the captures of the step and marks its node (`is-step`, `is-step--<kind>`). `_nodeForRange()` finds the node with
+  exactly this range, else the smallest one around it.
+
+#### Glossary
+
+The book button next to the pattern opens a column right of the editor (`_setGlossaryVisible()`). The modal gets `has-glossary` and is
+wider. Open or closed is kept for the session.
+- `RegexGlossary` (`new RegexGlossary(element, { onClose })`, `focusSearch()`) renders `REGEX_GLOSSARY` as `<details>`.
+- **Entries** (`RegexGlossaryData.js`): categories with `{ id, token, hl?, examples: [{ pattern, text, flags? }] }`.
+- **Texts** (`strings/RegexGlossary.js`): `categories.<c>` and `entries.<id>.{ title, text, ex1, ex2, hl? }`. `hl` says how the
+  highlighter handles it.
+- **Examples** are matched with `findMatches()` and marked like in the editor. The pattern can be copied.
+- **Search:** all words must occur in the token, the texts of the UI language or the example patterns. Up to 3 hits are opened.
+
+A new entry needs its texts in both languages and two examples.
 
 ### Built-in Language Presets
 
@@ -2121,13 +2497,18 @@ Built-in languages live in `core/presets/LanguagePresets/<Name>LanguagePreset.js
 `create<Name>Language()` and `create<Name>LanguageStyles(langDef)`, and must be registered in the
 `LANGUAGE_PRESETS` list in `LanguagePresets.js`.
 
-Presets are rebuilt on every start. `registerLanguagePresets()` (`init/InitPresets.js`) therefore replaces
-the random state/rule ids with stable ones derived from the names:
-`syntaxState_<langId>_<stateName>`, `syntaxStateRule_<langId>_<stateName>_<ruleName>` and, for the preset
-styles (themes store the selected style by id), `highlightStyle_<langId>_<styleName>` (characters
-outside `A-Za-z0-9_-` become `_`, duplicates get `_2`, `_3`, …). All references (`rootStateId`,
-transitions, `innerStateId`, `includeStateId`, preset styles) are rewritten too. Renaming a state or
-rule in a preset changes its id, which breaks user styles that reference it.
+Presets are rebuilt on every start, so their state and rule ids would be random. `registerLanguagePresets()` (`init/InitPresets.js`)
+replaces them with stable ids made from the names:
+
+| Item | Id |
+|---|---|
+| state | `syntaxState_<langId>_<stateName>` |
+| rule | `syntaxStateRule_<langId>_<stateName>_<ruleName>` |
+| preset style | `highlightStyle_<langId>_<styleName>` (themes store the selected style by id) |
+
+- Characters outside `A-Za-z0-9_-` become `_`, duplicates get `_2`, `_3`, …
+- All references are rewritten too: `rootStateId`, transitions, `innerStateId`, `includeStateId` and the preset styles.
+- Renaming a state or rule in a preset changes its id. This breaks user styles that reference it.
 
 `registerPresets()` (async, awaited by `bootstrap()`) registers the languages before the doc themes, because built-in themes get their
 `settings.langStyleIds` from `DOC_THEME_PRESET_LANG_STYLES` (`core/presets/DocThemePresets.js`):
@@ -2147,6 +2528,7 @@ insertCodeBlock(textarea, onChange)
 insertTable(textarea, onChange)
 insertTree(textarea, onChange)      // ```tree template on its own lines
 insertFootnote(textarea, onChange)  // [^n] at the cursor (next free number), `[^n]: ` at the end of the entry (cursor there)
+insertSection(textarea)             // `::: Title` ... `:::` on own lines, a selection becomes the content, the title is selected
 getFootnoteLabels(lines) -> { defined: Map<label, text>, used: Set<label> }   // outside of code
 insertLink(textarea, text, url, onChange)
 getSelectedText(textarea)
@@ -2158,21 +2540,29 @@ continueListOnEnter(textarea)       // Enter in a list item: next item (`3.` -> 
 syncScrollPosition(editorElement, previewIframe)
 ```
 
-Scroll sync (split mode only, editor -> preview): editor line tops are measured in a hidden copy of the
-textarea (cached per content, width and styles), the preview's `docPreview.getLineAnchors()` returns
-`[{ line, top }]` for every `[data-line]` block. A reference position of the editor is mapped to the
-preview by interpolating between the anchors around it (framed by start 0 and end = content height) and
-placed at the same relative viewport height in the preview. The reference is the cursor line if it is
-visible, otherwise a point that moves from the viewport top (scrolled to the start) to the viewport
-bottom (scrolled to the end). When the cursor scrolls out of view (Ctrl+Up / Down, mouse wheel), the
-reference continues from where the cursor was last seen and moves from there to the viewport bottom /
-top (`getOffscreenRatio()`, last visible state per editor in a `WeakMap`), so the preview doesn't jump;
-after a content change or another cursor line it falls back to the plain sweep. While the editor scrolls
-(same text, `scrollTop` changed since the last sync, `lastEditorScrolls`), the preview never moves against
-the scroll direction: regions where many editor lines take little preview room could otherwise make it
-briefly go back. Synced on editor scroll, on `keyup`/`mouseup` (only when the content equals
-the last rendered one, otherwise the next render syncs) and after a re-render. Without anchors it falls
-back to the scroll ratio.
+#### Scroll sync
+
+In split mode the preview follows the editor, never the other way round. It syncs when the editor scrolls, after a re-render, and on
+`keyup` / `mouseup`. The last one only if the content equals the rendered one, otherwise the next render syncs.
+
+How a position is transferred:
+1. The tops of the editor lines are measured in a hidden copy of the textarea (cached per content, width and styles).
+2. `docPreview.getLineAnchors()` of the preview returns `[{ line, top }]` for every `[data-line]` block.
+3. The reference position of the editor is interpolated between the anchors around it. Start (0) and end (content height) are
+   anchors too.
+4. This place is put at the same relative height in the viewport of the preview.
+
+Without anchors it uses the scroll ratio instead.
+
+The reference position depends on the cursor:
+- **Cursor visible:** the line of the cursor.
+- **Cursor not visible:** a point that moves from the top of the viewport (scrolled to the start) to the bottom (scrolled to the end).
+- **Cursor just scrolled out of view** (Ctrl+Up / Down, mouse wheel): the reference goes on from where the cursor was last seen and moves
+  to the bottom or top from there, so the preview doesn't jump (`getOffscreenRatio()`, last visible state per editor in a `WeakMap`).
+  This ends with a change of the content or another cursor line.
+
+While the editor scrolls, the preview never moves against the scroll direction. Otherwise it could briefly go back where many editor
+lines take little room in the preview. Scrolling means: same text, and `scrollTop` changed since the last sync (`lastEditorScrolls`).
 
 ### Text history (undo / redo while typing)
 
@@ -2201,13 +2591,16 @@ textHistory.destroy()
 
 ### Line numbers
 
-`helpers/EditorLineNumbers.js`: `.editor-line-numbers` in `.editor-input-wrapper` before the input container
-(same font and line height as the input). One number per source line at the top of its highlighter line
-(`highlighter.getVisibleLines()`, a wrapped line gets one number), only the visible ones (reused elements, `top`
-via CSSOM). Width from `--line-number-digits` (at least 2). Rendered once per frame on textarea scroll /
-`selectionchange`, `highlighter.onLayout(reason)` (`lines` = text changed, `size` = client area resized; without word wrap only a new height counts) and `refresh()` (word wrap,
-tab size, entry load). The cursor line gets `--active`. Click selects the line (with its line break), dragging
-selects several (scrolls along above / below), the wheel over the numbers scrolls the input.
+`helpers/EditorLineNumbers.js` fills `.editor-line-numbers`, which is in `.editor-input-wrapper` before the input container. It has the
+same font and line height as the input.
+- **Numbers:** one per source line, also for a wrapped line, at the top of its highlighter line (`highlighter.getVisibleLines()`). Only
+  the visible ones exist, the elements are reused and placed by `top` (CSSOM). The cursor line gets `--active`.
+- **Width:** from `--line-number-digits`, at least 2.
+- **Rendering:** once per frame, on scrolling, on `selectionchange`, on `refresh()` (word wrap, tab size, entry load) and on
+  `highlighter.onLayout(reason)`. The reason is `lines` (text changed) or `size` (client area resized; without word wrap only a new
+  height counts).
+- **Mouse:** a click selects the line with its line break. Dragging selects several and scrolls along above / below. The wheel over the
+  numbers scrolls the input.
 
 ```js
 const lineNumbers = new EditorLineNumbers(textarea, highlighter, inputContainer)
@@ -2225,13 +2618,20 @@ IME and the helpers above keep working) but its text is transparent. `.editor-hi
 the textarea's client area and moved with its scroll position. One `.editor-highlight__line` per source line.
 
 ```js
-const highlighter = new EditorHighlighter(textarea, { getRefError?(slug) -> string|null, getTagInfo?(name) -> { unknown, description }, getActiveTags?() -> string[]|null })  // inserts the layer before the textarea
+// inserts the layer before the textarea
+const highlighter = new EditorHighlighter(textarea, {
+  getRefError?(slug) -> string|null,
+  getEmbedError?(target) -> string|null,
+  getTagInfo?(name) -> { unknown, description },
+  getActiveTags?() -> string[]|null,
+  isTagOverlayOn?() -> boolean,
+})
 highlighter.update()    // renders the changed lines; `input` events call it, after textarea.value = ... call it yourself
 highlighter.refresh()   // renders every line again (link states changed, other project)
 highlighter.setProblemLines(Map<lineIndex, { messages, severity }>) // underlines lines (console problems), messages as tooltip
 highlighter.updateTagLayers() // after a preview filter / tag overlay change: dims the outermost excluded tag sections (getActiveTags), highlights all with isTagOverlayOn; markers included
 highlighter.destroy()
-tokenizeLine(line, state, { getRefError?, isFootnoteValid?, unclosed?, getTagInfo?, tagMarkerIssues? }) -> { html, state }   // INITIAL_LINE_STATE, lineStateKey(state)
+tokenizeLine(line, state, { getRefError?, getEmbedError?, isFootnoteValid?, unclosed?, getTagInfo?, tagMarkerIssues? }) -> { html, state }   // INITIAL_LINE_STATE, lineStateKey(state)
 findUnclosedLines(lines, getStartState, getEndState) -> Set<lineIndex>   // openers without an end: code fence / comment open at the end,
 // multi-line { block ended by a blank line or the end, ::: Title without :::. The highlighter re-renders those lines with
 // unclosed: true after every update (_markUnclosed), the opening marker then gets ehl-ref-broken (like broken links)
@@ -2246,12 +2646,14 @@ findUnclosedLines(lines, getStartState, getEndState) -> Set<lineIndex>   // open
 // (problem of the n-th marker of the line); lines whose problems changed are rendered again (_markTagIssues).
 ```
 
-`update()` compares the lines with the last ones (unchanged start and end), tokenizes the changed lines and
-continues with the following lines only while their start state differs (`{ fence, comment, props }`: open
-code fence, `<!--` comment, multi-line `{ }` property block). In `DocEditorArea` every change goes through
-`_renderPreview()`, which calls `update()`.
-Footnotes: `update()` collects the defined labels (`getFootnoteLabels()`); when the set changes, every line is
-tokenized again, so `[^label]` without a definition is `ref-broken`, otherwise `ref` (definition prefix too).
+`update()` only tokenizes what changed:
+- It compares the lines with the last ones, from the start and from the end.
+- After the changed lines it continues as long as the start state of the following lines differs:
+  `{ fence, comment, props }` (open code fence, `<!--` comment, multi-line `{ }` property block).
+- It collects the defined footnote labels (`getFootnoteLabels()`). If the set changes, every line is tokenized again: `[^label]`
+  without a definition is `ref-broken`, otherwise `ref`. This also applies to the prefix of the definition.
+
+In `DocEditorArea` every change goes through `_renderPreview()`, which calls `update()`.
 
 Tokens are `<span class="ehl-<token>">`, the token names are the ids of `EDITOR_COLOR_TOKENS`. The syntax
 follows `MarkdownParser.js` (headings h1-h4, `**`/`*`/`_`, inline code with `{props}`, fences, `[text](url)`,
@@ -2264,35 +2666,66 @@ blocks of `main.global.css`, the active app theme overrides them on `<html>` (gr
 
 ### Console (`DocConsole`, `@data/ConsoleManager.js`, `@data/ProblemCheck.js`)
 
-Bar below the editor and the preview (slot `console` of `DocEditorView`) with the number of errors, warnings and
-messages; pulled up or clicked it lists them, a click on a row opens the entry at the line. It never opens by itself.
-Right click (`openMenu()`): copy the row, go to its place, copy all shown rows (scope and severity filter applied), as
-plain text `[time] Severity: message (entry path, line N)`.
-`ConsoleManager` (`initConsole()` in the bootstrap) keeps the content of the open project and is filled only by events:
-`console:problems` (state: the list of a source for an entry, replaced every time, so fixed problems disappear) and
-`console:message` (log entry with time). Read with `getConsoleProblems(nodeId)` / `getConsoleMessages()`, `clearConsoleMessages()`.
-Texts are plain UI texts (`t()`), the console escapes them.
+Bar below the editor and the preview (slot `console` of `DocEditorView`). It shows the number of errors, warnings and messages, pulled up
+or clicked it lists them. It never opens by itself.
+- A click on a row opens the entry at the line.
+- Right click (`openMenu()`): copy the row, go to its place, or copy all shown rows (scope and severity filter applied). The copied text
+  is `[time] Severity: message (entry path, line N)`.
 
-`startProblemChecks()` (while `DocConsole` is mounted) runs the checks of `CHECKS` (`source: content => problems`) over every
-entry of the project, 800 ms after the last change and only for entries whose content changed. New kind of problem that
-depends only on the text of an entry: add it to `CHECKS`. `diagram`: `findDiagramProblems()` (`diagrams/DiagramCheck.js`),
-new diagram types need nothing extra. `properties`: `findPropertyProblems()` (`markdownParser/PropertyCheck.js`) warns about blocks that look like properties but can't be read (`_findUnreadableBlock()`, e.g. a missing `;`),
-properties without effect in property blocks (code, tree, table with its col / row / cell entries, `[toc]`, list, section,
-embed alone on its line) and in front of inline embeds / inline code: `findPropertyIssues()` against the property definitions
-(§14 Property definitions: unknown names, missing / needless / invalid values), col / row / cell entries outside tables,
-blocks above no element with properties (`getPropertyElement()`). Embeds are checked by their preview type
-(`resolveEmbedSourceType(rawTarget, props, project)` in `Embeds.js`, `getEmbedTypeProperties()`): a property of another
-type gets `embedUnused` (`getEmbedTypeLabel()` in `EmbedTypes.js`, re-exported by `@data/AssetImport.js`); without project
-or with a target that isn't found all embed properties count (`getAllEmbedProperties()`).
-Comments are read like the parser does (`markComments()` in `Properties.js`, also used by `removeMeta()`): `<!-- {...} -->`
-on its own lines is checked as a property block, other comments are skipped; problem lines are mapped back to the entry.
-The checks get `(content, project)`; `startProblemChecks()` checks again when the assets change. Diagram blocks are left to their type.
-Problems that depend on other entries, links, files or tags: `findProjectProblems()` (`@data/ProjectCheck.js`, source
-`project`), run for all entries at the end of every check and sent only where they changed. `scanEntry(node)` keeps what an
-entry contains (links, anchors, file targets with lines) until its text changes. Errors: unknown / broken `[[slug]]`, missing
-asset, embed of a path outside the project; warnings: tag problems (`findNodeTagIssues()`), an anchor that exists several
-times; info: empty entries (no text, or only a title without child entries; not folders) and anchors no link points to.
-Diagram properties are checked the same way by `DiagramCore._render()` (texts `structure.problems.*` with element `diagram`).
+#### ConsoleManager
+
+`initConsole()` (bootstrap) keeps the content for the open project. It is only filled by events:
+
+| Event | Content |
+|---|---|
+| `console:problems` | state: the problems of a source for an entry. The list is replaced every time, so fixed problems disappear |
+| `console:message` | log entry with a time |
+
+Read it with `getConsoleProblems(nodeId)` and `getConsoleMessages()`, clear it with `clearConsoleMessages()`. The texts are plain UI
+texts (`t()`), the console escapes them.
+
+#### Problem checks
+
+`startProblemChecks()` runs while `DocConsole` is mounted. It checks every entry of the project 800 ms after the last change, but only
+entries whose content changed. When the assets change, it checks again.
+
+Checks that only depend on the text of an entry are in `CHECKS` (`source: (content, project) => problems`). Add new kinds of problems
+there:
+
+| Source | Function | Finds |
+|---|---|---|
+| `diagram` | `findDiagramProblems()` (`diagrams/DiagramCheck.js`) | problems of diagrams. New diagram types need nothing extra |
+| `properties` | `findPropertyProblems()` (`markdownParser/PropertyCheck.js`) | problems of properties, see below |
+
+Problems that depend on other entries, links, files or tags come from `findProjectProblems()` (`@data/ProjectCheck.js`, source
+`project`). It runs for all entries at the end of every check, and the result is only sent where it changed. `scanEntry(node)` keeps
+what an entry contains (links, anchors, file targets with lines) until its text changes.
+
+| Severity | Problem |
+|---|---|
+| error | unknown or broken `[[slug]]`, missing asset, embed of a path outside the project |
+| warning | tag problems (`findNodeTagIssues()`), an anchor that exists several times |
+| info | empty entries (no text, or only a title without child entries; not folders), anchors no link points to |
+
+#### Property check
+
+`findPropertyProblems()` checks the property blocks of code, trees, tables (with their col / row / cell entries), `[toc]`, lists,
+sections and embeds that are alone on a line. It also checks the properties in front of inline embeds and inline code. It warns about:
+- **Properties without effect:** unknown names and missing, needless or invalid values. `findPropertyIssues()` compares them with the
+  property definitions (§14 Property definitions).
+- **Unreadable blocks:** they look like properties but can't be read, e.g. because of a missing `;` (`_findUnreadableBlock()`).
+- **Blocks in the wrong place:** col / row / cell entries outside of tables, and blocks above an element without properties
+  (`getPropertyElement()`).
+
+Special cases:
+- **Embeds** are checked by their preview type (`resolveEmbedSourceType(rawTarget, props, project)` in `Embeds.js`,
+  `getEmbedTypeProperties()`). A property of another type gets `embedUnused` (`getEmbedTypeLabel()` in `EmbedTypes.js`, re-exported by
+  `@data/AssetImport.js`). Without a project or with a target that isn't found, all embed properties are allowed
+  (`getAllEmbedProperties()`).
+- **Comments** are read like in the parser (`markComments()` in `Properties.js`, also used by `removeMeta()`). `<!-- {...} -->` on its own
+  lines is checked as a property block, other comments are skipped. Lines of problems are mapped back to the entry.
+- **Diagrams** are left out here. `DiagramCore._render()` checks their properties in the same way (texts `structure.problems.*` with the
+  element `diagram`).
 
 ### Find & Replace
 
@@ -2310,14 +2743,15 @@ find / replace box like in VS. Options in `session.editorSearch`: match case, wh
   and all-tabs scopes (`editor:select-range`, then the match is selected after the entry opened).
 - Replace (`Enter` in the replace field): the first press selects the current match, the next one replaces it
   through `execCommand` (undo history) and selects the next match.
-- Replace all (`Ctrl+Alt+Enter`): always shows `helpers/ReplacePreviewModal.js` first, also for one entry. It lists
-  every match with its line before / after and the nearest non-blank line above and below, tabs, entries and single
-  matches can be unchecked. Tabs and entries are collapsible, at the start only the first tab and its first entry are
-  open. The footer arrows and `FindNext` / `FindPrevious` step through the matches (the entry of the new match opens,
-  the previous one closes), `Space` checks / unchecks the current match. While it is open, `isReplacePreviewOpen()`
-  is true and the `DocFindWidget` ignores `editor:find:next`. Applying: the open entry via `editor:replace-content`, the others in one
-  `notifyOpenProjectChange(..., 'tabs:nodes')`, then `rebuildLinkUsages()`. Other entries can't be undone (no undo
-  system yet), they stay unsaved changes.
+- **Replace all** (`Ctrl+Alt+Enter`) always shows `helpers/ReplacePreviewModal.js` first, also for one entry.
+  - It lists every match with its line before and after, and the nearest non-blank line above and below. Tabs, entries and single
+    matches can be unchecked.
+  - Tabs and entries are collapsible. At the start only the first tab and its first entry are open.
+  - The arrows in the footer and `FindNext` / `FindPrevious` step through the matches. The entry of the new match opens, the previous
+    one closes. `Space` checks or unchecks the current match.
+  - While it is open, `isReplacePreviewOpen()` is true and the `DocFindWidget` ignores `editor:find:next`.
+  - Applying changes the open entry via `editor:replace-content`. The others are changed in one
+    `notifyOpenProjectChange(..., 'tabs:nodes')` (one undo step of the project), then `rebuildLinkUsages()` follows.
 - Every search publishes `editor:search:results`; the "Search" tab of the right sidebar lists them by tab and entry
   (max 500, click selects the match).
 
@@ -2352,60 +2786,93 @@ highlighter.scrollToPosition(position)
 
 ### Structure Edit (properties of tables, code blocks, tree blocks, lists, sections and [toc])
 
-`helpers/EditorStructureEdit.js`: while the cursor is in a table, a code block, a `[toc]` line, a bullet list, a section or the property block above it, an
-edit button (`.editor-structure-edit`) sits in the left padding next to the first line (the property block or the
-element). The button or `Edit:structure` (`Ctrl+.`, `editor:edit-structure`) opens `helpers/StructureEditModal.js`.
-Applying replaces the property block and the opening fence line in one `execCommand` (undo history); an empty
-result removes the block. Unknown properties are kept.
+Elements with properties can be edited in a dialog instead of writing the property block by hand.
+- **Opening:** while the cursor is in such an element or in the property block above it, an edit button (`.editor-structure-edit`) is in
+  the left padding next to the first line (`helpers/EditorStructureEdit.js`). The button or `Edit:structure` (`Ctrl+.`,
+  `editor:edit-structure`) opens `helpers/StructureEditModal.js`.
+- **Applying** replaces the property block and the opening fence line in one `execCommand`, so it can be undone. An empty result removes
+  the block. Unknown properties are kept.
 
-- Embed (type `'embed'`, `{ firstLine, line, embed, index }` from `findEmbedsInLine(line, { links: true })`): found when
-  the cursor column is inside an embed or a normal link `[text](target)`, before every block structure (not in code
-  blocks / comments). Form: `helpers/StructureEditEmbed.js`
-  (`createEmbedForm({ embed, project, languages, overlayId })` -> `{ html, bind(modal), read() }`): "Show preview"
-  (`embed.preview`; off: a normal link `[text](target)`, props and title dropped, the other fields hidden), target (asset list),
-  alt, `as` (automatic = detected type), layout (common props), the props of the type (image: `fit`, `clip` with
-  `helpers/ClipEditor.js`: draw / move / resize a rect on the image, px or %; text: `lines`, `lang`), props the type
-  doesn't use (remove / keep) and for own assets how the file is shown by default plus a button to the asset manager
-  (on top; afterwards the target follows a rename, going to an entry closes both). `read()` -> `{ text }`; applying
-  replaces only the embed's range in the line (changed meanwhile: the embed with the same `index` in the line).
-- `[toc]`: title, look (`style`, default `card` is left out), headings (`depth` 1-3, all = left out), `numbered`.
-- Section (type `'section'`, `structure.section = { indent, title }`): found on its `::: Title` line, or as the innermost
-  section around the cursor when no other structure is there (`_enclosingSectionStart()`, `elementEnd` = closing `:::`).
-  Title (required, rewrites the opening line via `buildStructureHead(..., title)`) and `open`.
-- Tree block (code block with the language `tree`, type `'tree'`): `collapsible`, `collapsed` (all open = left out, `1`-`3`).
-- Diagram block (code block `diagram:<type>` of a registered type, type `'diagram'`): the diagram editor
-  `helpers/diagramEditor/` (`createDiagramForm({ typeId, code, props, project })`, `code` null = new diagram with a type
-  select; toolbar button / `Format:diagram` `Ctrl+Shift+M` -> `EditorStructureEdit.openNewDiagram()`, inserted at the
-  cursor). The entries of the type as lists (`DiagramList`: fields per row, moved by its grip via `DragDropHelper` (`getScrollTop`: auto scroll below the sticky preview), insert / remove, selects of other
-  entries by key, `valid()` marks fields), a field per registered property (common ones and the type's, from their
-  definition: `getPropertyFieldType()`, values, `valid`, `form`) and a live preview
-  (`buildNodePreview` of the block in an iframe, a new frame replaces the old one once loaded). Applying writes the whole
-  block again (`_applyDiagram`: property block to the closing fence); the text comes from the type's editor model
-  (`registerDiagramEdit(id, { read, write, empty })` in `diagrams/<Type>Edit.js`; ids are references by key, so a rename
-  follows everywhere). Comment lines stay in front of the entry below them (`attachComments()`), lines that couldn't be
-  read are dropped (the dialog names them).
-- Bullet list (consecutive `-` / `*` lines, type `'list'`): bullet style for level 1-3, written as `bullet=a,b,c` up to the
-  last chosen level (levels in between get the default, or level 1's style); nothing chosen = left out.
-- Code block: language (with suggestions), `copy`, `numbers`, language tag (language name / custom `label` / `label=none`), indent guides (off / `indent=N` / `indent=tab`).
-- Table: a grid of the content (`helpers/TableGridEditor.js`) above the properties (Alt + arrow keys move between cells): body rows and columns are dragged by the grip in their
-  head (pointer events, a line marks the gap, Escape cancels), inserted and deleted, the alignment of a column (separator row)
-  is cycled. Only the grid scrolls (at most 360px high), the properties below don't; after a change the scroll position stays and the
-  changed row / column is scrolled into view. Properties: `striped` (row, col; only rows is written as plain `striped`), `hover` (cell, row, col) and a list of
-  `col` / `row` / `cell` targets with `hl`, `align`, `width`, `line` (only the fields of the type are shown, the
-  index is validated). Targets follow moved / inserted / deleted rows and columns (`onReorder` index maps, cells that
-  are no longer one range are split, targets without index are removed). With a changed grid the whole table is
-  written again with aligned columns; otherwise only the property block changes.
+#### Simple elements
+
+| Element | Fields |
+|---|---|
+| `[toc]` | title, look (`style`), headings (`depth` 1-3), `numbered`. The default look `card` and all headings are left out |
+| Tree block (type `'tree'`) | `collapsible`, `collapsed` (`1`-`3`, all open is left out) |
+| Bullet list (type `'list'`, consecutive `-` / `*` lines) | bullet style for level 1-3, written as `bullet=a,b,c` up to the last chosen level. Levels in between get the default, or the style of level 1. Nothing chosen is left out |
+| Code block | language (with suggestions), `copy`, `numbers`, language tag (language name / own `label` / `label=none`), indent guides (off / `indent=N` / `indent=tab`) |
+| Section (type `'section'`, `structure.section = { indent, title }`) | title (required, rewrites the opening line via `buildStructureHead(..., title)`) and `open` |
+
+A section is found on its `::: Title` line. Otherwise it is the innermost section around the cursor, if no other structure is there
+(`_enclosingSectionStart()`, `elementEnd` = closing `:::`).
+
+#### Table
+
+Above the properties is a grid of the content (`helpers/TableGridEditor.js`):
+- Rows and columns are inserted, deleted, and dragged by the grip in their head (pointer events, a line marks the gap, Escape cancels).
+- The alignment of a column (separator row) is switched in its head. Alt + arrow keys move between cells.
+- Only the grid scrolls, it is at most 360px high. After a change it keeps its scroll position, and the changed row or column is scrolled
+  into view.
+
+The properties below:
+- `striped` (row, col; only rows is written as plain `striped`) and `hover` (cell, row, col).
+- A list of `col` / `row` / `cell` targets with `hl`, `align`, `width` and `line`. Only the fields of the type are shown, and the index is
+  validated.
+- Targets follow rows and columns that are moved, inserted or deleted (`onReorder` index maps). Cells that are no longer one range are
+  split, targets without an index are removed.
+
+If the grid was changed, the whole table is written again with aligned columns. Otherwise only the property block changes.
+
+#### Embed
+
+Type `'embed'`, `{ firstLine, line, embed, index }` from `findEmbedsInLine(line, { links: true })`. It is found when the cursor is inside
+an embed or a normal link `[text](target)`, before every block structure, but not in code blocks and comments.
+
+Form: `helpers/StructureEditEmbed.js`, `createEmbedForm({ embed, project, languages, overlayId })` -> `{ html, bind(modal), read() }`
+
+| Field | Meaning |
+|---|---|
+| "Show preview" (`embed.preview`) | off: a normal link `[text](target)`. Properties and title are dropped, the other fields hidden |
+| target, alt | target with a list of the assets |
+| `as` | preview type, automatic = detected type |
+| layout | the common properties |
+| properties of the type | image: `fit`, `clip` (`helpers/ClipEditor.js`: draw, move and resize a rect on the image, px or %); text: `lines`, `lang` |
+| unused properties | properties the type doesn't use: remove or keep |
+| own assets | how the file is shown by default, and a button to the asset manager. It opens on top; afterwards the target follows a rename. Going to an entry closes both |
+
+`read()` -> `{ text }`. Applying only replaces the range of the embed in the line. If the line changed meanwhile, it is the embed with the
+same `index`.
+
+#### Diagram
+
+Code block `diagram:<type>` of a registered type (type `'diagram'`). The diagram editor is in `helpers/diagramEditor/`:
+`createDiagramForm({ typeId, code, props, project })`, with `code` null it is a new diagram with a select for the type.
+- **New diagram:** toolbar button or `Format:diagram` (`Ctrl+Shift+M`) -> `EditorStructureEdit.openNewDiagram()`, inserted at the cursor.
+- **Entries:** lists (`DiagramList`) with fields per row, insert and remove. Rows are moved by their grip (`DragDropHelper`;
+  `getScrollTop` for auto scroll below the sticky preview). Selects refer to other entries by key, `valid()` marks wrong fields.
+- **Properties:** one field per registered property, common ones and those of the type. The field comes from the definition
+  (`getPropertyFieldType()`, values, `valid`, `form`).
+- **Live preview:** `buildNodePreview` of the block in an iframe. A new frame replaces the old one once it is loaded.
+
+Applying writes the whole block again, from the property block to the closing fence (`_applyDiagram`):
+- The text comes from the editor model of the type (`registerDiagramEdit(id, { read, write, empty })` in `diagrams/<Type>Edit.js`). Ids are
+  references by key, so a rename follows everywhere.
+- Comment lines stay in front of the entry below them (`attachComments()`).
+- Lines that couldn't be read are dropped, the dialog names them.
+
+#### Functions
 
 ```js
 // helpers/EditorStructures.js
-findStructureAt(lines, lineIndex, getLineState) -> { type: 'table' | 'code' | 'toc', elementStart, elementEnd,
-  props: { start, end } | null, firstLine, fence?: { indent, ticks, lang, rest } } | null
+findStructureAt(lines, lineIndex, getLineState) -> { type, elementStart, elementEnd,
+  props: { start, end } | null, firstLine, fence?: { indent, ticks, lang, rest }, section?: { indent, title } } | null
+  // type: 'table' | 'code' | 'tree' | 'diagram' | 'toc' | 'list' | 'section'
 readStructureProperties(lines, structure) -> { props, targets: [{ type, index: '0,2-4', props }] }
 formatStructureProperties(properties, indent?) -> string   // '' without properties, one line up to 80 chars
 formatPropertyList(props) -> string                         // 'a=1 b="x y" flag' (no braces), used for embed props
 findEmbedPropertyBlock(lines, lineIndex, embed, getLineState) -> { start, end } | null   // block above an embed alone on its line
 findLineBelowPropertyBlock(lines, lineIndex, getLineState) -> number | null              // line below the block at the cursor
-buildStructureHead(structure, lines, propertiesText, lang?) -> string   // new text for firstLine..elementStart
+buildStructureHead(structure, lines, propertiesText, lang?, title?) -> string   // new text for firstLine..elementStart
 parseMarkdownTable(tableLines) -> { header, aligns, rows }   // split like the parser ([[a|b]], inline code), '\|' -> '|'
 formatMarkdownTable(table, indent?) -> string                // aligned columns, '|' in cells escaped as '\|'
 
@@ -2417,15 +2884,16 @@ highlighter.getLineBox(lineIndex) -> { top, height }   // in the textarea's clie
 
 ### Suggestions
 
-`helpers/EditorAutocomplete.js`: list at the cursor (`SuggestPanel`, positioned at
-`highlighter.getCaretRect()`). Opens on `input` when the context has suggestions and the query is long enough,
-or with `Ctrl+Space`. Arrow keys select, `Enter` / `Tab` insert, `Escape`, arrow left/right, a click into the
-textarea or blur close it. A list that opened by itself with an empty query (`minQuery` 0, e.g. after `{`) lets
-`Enter` through as a line break until an item is chosen with the arrow keys (`Tab` still inserts). The keydown listener is a capture listener, so it runs before `addTabIndenting` /
-`addLineBreakIndenting`. Inserting uses `execCommand('insertText')` (undo history, fires `input`).
+`helpers/EditorAutocomplete.js` shows a list at the cursor (`SuggestPanel`, positioned at `highlighter.getCaretRect()`).
+- **Opening:** on `input`, when the context has suggestions and the query is long enough, or with `Ctrl+Space`.
+- **Keys:** the arrow keys select, `Enter` / `Tab` insert. `Escape`, arrow left / right, a click into the textarea and blur close it.
+- **Enter as a line break:** if the list opened by itself with an empty query (`minQuery` 0, e.g. after `{`), `Enter` inserts a line break
+  until an item is chosen with the arrow keys. `Tab` still inserts the item.
+- **Inserting** uses `execCommand('insertText')`, so it is in the undo history and fires `input`.
+- The keydown listener is a capture listener. So it runs before `addTabIndenting` / `addLineBreakIndenting`.
 
 ```js
-const autocomplete = new EditorAutocomplete(textarea, highlighter, { getProject })
+const autocomplete = new EditorAutocomplete(textarea, highlighter, { getProject, getNodeId? })
 autocomplete.open(manual?) / close() / isOpen() / destroy()
 // Lines of a ```diagram:<type> block (state.diagram = type id) get the tokens of the type's syntax (DiagramSyntax.js, §14),
 // mapped to the editor colors by DIAGRAM_TOKENS; other code blocks are one ehl-code-block.
@@ -2433,19 +2901,25 @@ highlighter.getLineStartState(lineIndex)   // { fence, diagram, comment, props }
 highlighter.getCaretRect(position)         // { left, top, bottom } on screen, measured in the highlighted line
 ```
 
-`helpers/EditorCompletions.js`: `getCompletions({ lines, lineIndex, column, lineState, project, nodeId })` ->
-`{ from, query, minQuery, passEnter?, items: [{ label, detail?, insert, reopen?, select?, fence? }] } | null`. Items are filtered by the
-query (prefix matches first, max 50). `select: [start, end]` (offsets in `insert`) selects a snippet placeholder
-after inserting (equal offsets only place the cursor). `passEnter` lets Enter through for a list that opened by
-itself although a query is typed (snippets of normal characters like `<` or `:::`). Snippets are not offered in
-inline code or after a backslash. `EditorAutocomplete` takes `getNodeId` for the anchors.
+`helpers/EditorCompletions.js` decides what is suggested:
+
+```js
+getCompletions({ lines, lineIndex, column, lineState, project, nodeId })
+// -> { from, query, minQuery, passEnter?,
+//      items: [{ label, detail?, insert, reopen?, select?, fence? }] } | null
+```
+
+- Items are filtered by the query. Matches at the start come first, at most 50.
+- `select: [start, end]` (offsets in `insert`) selects a placeholder after inserting. Equal offsets only place the cursor.
+- `passEnter` lets Enter through for a list that opened by itself, although a query is typed. This is for snippets of normal characters
+  like `<` or `:::`.
+- Snippets are not offered in inline code or after a backslash.
+- `EditorAutocomplete` takes `getNodeId` for the anchors.
 
 | Context | Suggestions | Opens after |
 |---|---|---|
 | `[[slug` | project links (slug, name -> target), adds `]]` if missing | `[[` |
-| ` ```lang `, ` ```diff:lang ` | project and preset languages (name + aliases), `diff` and `diff:` (keeps the list open for the language); a final choice with nothing behind the cursor closes a still open block (`
-
-` + fence, cursor in the empty line) | 1 character, after `diff:` right away |
+| ` ```lang `, ` ```diff:lang ` | project and preset languages (name + aliases), `diff` and `diff:` (keeps the list open for the language); a final choice with nothing behind the cursor closes a still open block (`\n\n` + fence, cursor in the empty line) | 1 character, after `diff:` right away |
 | inside a ` ```diagram:<type> ` block | names of the block, keywords, arrows and shapes of the type at the position (`complete()` of its syntax, `DiagramSyntax.js`), none in comments and texts | 1 character at the start of a line, right away after an arrow, a name + space, ... (Enter always passes, Tab inserts) |
 | `[^label` | footnote labels of the entry (definition text / "No definition yet"), adds `]`; at the start of a line it writes a definition (`label]: `) and undefined labels come first | `[^` |
 | `[` | `[toc]` at the start of a line (adds `]` if missing, letters filter it); right after `[` also `[text](url)` (`text` selected), `[[` and `[^` (both reopen their own list) and, after a list marker, `[ ]` / `[x]` | `[`, closes when nothing matches |
@@ -2455,12 +2929,19 @@ inline code or after a backslash. `EditorAutocomplete` takes `getNodeId` for the
 | `- ` / `1. ` / `n. ` of the first item of a list | `[ ] ` / `[x] ` | right away |
 | `{#anchor` | slug of the heading of the line, anchors that links of the project point to in this entry but that are missing (names already in the entry are left out), adds `}` if missing | `{#` |
 | `![alt](`, `[text](assets/` (also `<assets/`) | assets of the project (type as detail), written as `assets/<name>` URL-encoded (in `<...>` as is), adds `)` / `>)` if missing | right away (links: only after `assets/`) |
-| `{...}` directly in front of `![` | properties of the embed's preview type (resolved like the builder, an `as=` in the block counts; `EMBED_PROPERTIES`), values of `align`, `float`, `display`, `as`, `fit`, `lang` (languages); without `}` (only right before `![`) flags and values add it | like property blocks |
+| `{...}` directly in front of `![` | properties of the embed's preview type (resolved like the builder, an `as=` in the block counts; `EmbedType.properties`), values of `align`, `float`, `display`, `as`, `fit`, `lang` (languages); without `}` (only right before `![`) flags and values add it | like property blocks |
 | `{lang=` | languages (inline code) | `=` |
-| `{ ... }` on its own line(s) | properties of the element below (table / code block / ` ```tree ` / `[toc]` / unindented `-` `*` list / an embed alone on its line (its type's properties like `{...}![`); table + code if unknown inside a multi-line block). On the `{` line: right after `{` also `#` (anchor: writes `{#}` with the cursor before `}` and reopens the `{#` list) as the last item, and only `#` if no element is directly below; `col` / `row` / `cell` targets, values of `hover`, `striped`, `align`, `label`, `style`, ... | right away at a fresh position (after `{`, `;`, a `col 1:` target, an empty line of a multi-line block), else 1 character; values right after `=` |
+| `{ ... }` on its own line(s) | properties of the element below, see below the table | right away at a fresh position, else 1 character; values right after `=` |
 
-The property definitions are in `EditorCompletions.js` (`TABLE_PROPERTIES`, `CODE_PROPERTIES`, `TOC_PROPERTIES`, `TREE_PROPERTIES`, `LIST_PROPERTIES`), keep them in sync
-with `MarkdownParser.js` and the format guide (`FormatGuideBuilder.js`).
+Property blocks on their own line(s):
+- **Element:** table, code block, ` ```tree `, `[toc]`, an unindented `-` / `*` list, or an embed alone on its line (with the properties of
+  its type). Inside a multi-line block whose element is unknown, table and code are offered.
+- **Suggestions:** the properties, `col` / `row` / `cell` targets, and the values of `hover`, `striped`, `align`, `label`, `style`, …
+- **Anchor:** right after `{` the last item is `#`. It writes `{#}` with the cursor before `}` and reopens the `{#` list. If no element is
+  directly below, `#` is the only item.
+- **Fresh position:** after `{`, `;`, a `col 1:` target, or an empty line of a multi-line block.
+
+The property names and values come from the definitions next to the parser code (§14 Property definitions).
 
 ```js
 EDITOR_COLOR_TOKENS                    // [{ id, name }]: text, markup, heading, bold, italic, code, code-block, link, link-url,
@@ -2476,7 +2957,9 @@ getEditorColorVar(id)                  // '--editor-color-<id>'
 
 ```js
 // views/docEditor/components/docSidebarLeft/helpers/TreeHelper.js
-renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, componentInstanceId })
+renderTree(nodes, { activeNodeId, collapsedNodes, searchQuery, project?, activeTags?, tagOverlay?, cutNodeId? }) -> html
+updateGitMarks(container, tab)   // marks new / changed entries in the rendered tree
+findAdjacentTreeNode(nodes, currentId, direction, { collapsedNodes, searchQuery, includeCollapsed? }) -> { id, ancestorIds } | null
 setupDragAndDrop(container, onReorder)
 
 // views/docEditor/components/docSidebarLeft/helpers/TabManagerHelper.js
@@ -2495,7 +2978,7 @@ dnd.destroy()
 // and restores the scroll position.
 const stop = addDragEscape(onEscape)   // pointer drags: Escape (capture, stops other listeners) -> onEscape()
                                        // restores the state from the drag start; call stop() when the drag ends
-// used by ResizeController (onResizeCancel), ColorPicker, ClipEditor, RegexDiagramView, EditorLineNumbers, tutorial bubble
+// used by ResizeController (onResizeCancel), ColorPicker, ClipEditor, RegexDiagramView, EditorLineNumbers, TableGridEditor, tutorial bubble
 ```
 
 ---
@@ -2525,7 +3008,7 @@ live next to it in `core/markdownParser/`, one module per element:
 | `Properties.js` | property blocks and comments (`comments`, `properties`, `unused-properties`, `removeMarkdownMeta()`) |
 | `Escapes.js` | backslash escapes (`escapes`, `restore-escapes`) |
 | `Tables.js` / `Lists.js` / `Sections.js` / `Toc.js` / `Footnotes.js` | the transforms of that element |
-| `Inline.js` | bold / italic, links, link anchors, reference links |
+| `Inline.js` | bold / italic, check marks, links, link anchors, reference links |
 | `Embeds.js` / `EmbedTypes.js` | embeds `![alt](target)` (`embeds`, restored after the code blocks), generated embed CSS, the preview types |
 | `ParserUtils.js` | helpers shared by several modules (`FENCED_CODE_REGEX`, `ESCAPE_REGEX`, `isBlankLine`, `addLineAttribute`, ...) |
 
@@ -2536,15 +3019,17 @@ transform `comments`. Lines that only hold a comment are dropped (plus one blank
 stood between two), so they never render as empty lines. `ctx.lineMap` keeps the source line of every
 remaining line for `lineAnchors`. An unclosed `<!--` stays text.
 
-Escapes: a backslash before ASCII punctuation (`ESCAPE_REGEX`, exported from `MarkdownParser.js`, like
-CommonMark) shows the character as text; before anything else the backslash stays. The `escapes` transform
-(right after `comments`, so before every other syntax is found) replaces each escape outside of fenced and
-inline code by `\x07` + `U+E000 + char code`; no transform reacts to it and heading ids skip it.
-`restore-escapes`, the last transform, turns it back into the HTML-escaped character, so it also works at the
-line start (`\#`, `\-`, `1\.`, `\:::`, `\[toc]`, `\{...}`, `\[^1]:`), inside property values (`title="a \"b\""`)
-and in table cells (`\|`). `comments` skips escapes too, so `\<!--` starts no comment. `addTransform()` inserts
-before `restore-escapes` by default. The editor highlights escapes as token `escape` (`EditorTokenizer.js`),
-the export search index removes the backslash (`DocumentScript.js`).
+**Escapes:** a backslash before ASCII punctuation (`ESCAPE_REGEX`, exported from `MarkdownParser.js`, like CommonMark) shows the character
+as text. Before anything else the backslash stays.
+- **Hiding:** the `escapes` transform runs right after `comments`, so before any other syntax is found. It replaces each escape outside of
+  fenced and inline code by `\x07` + `U+E000 + char code`. No transform reacts to this, and heading ids skip it. `comments` skips
+  escapes too, so `\<!--` starts no comment.
+- **Restoring:** `restore-escapes`, the last transform, turns it back into the HTML-escaped character. `addTransform()` therefore inserts
+  before it by default.
+- **Where it works:** also at the line start (`\#`, `\-`, `1\.`, `\:::`, `\[toc]`, `\{...}`, `\[^1]:`), inside property values
+  (`title="a \"b\""`) and in table cells (`\|`).
+- **Elsewhere:** the editor highlights escapes as token `escape` (`EditorTokenizer.js`). The search index of the export removes the
+  backslash (`DocumentScript.js`).
 
 Property blocks: `{...}` on its own line(s) directly above an element (no blank line between), or the
 same inside `<!-- {...} -->`. Entries are separated by `;` or new lines, each one is
@@ -2590,319 +3075,267 @@ Code block properties (`buildCodeBlockHTML`, applied after the highlight cache, 
 | `copy` | `.code-copy` (zero height) with `.code-copy-btn` at the top right, moved along while scrolling by `initStickyCodeCopy()` (`position: sticky` doesn't work there); click handled by `initCodeCopy()` (copies without line numbers, diff blocks without removed lines) |
 | `label="Text"` / `label=none` | overrides the language tag text / removes the tag (`--no-tag`) |
 | `numbers` | `.code-block-wrapper--numbered` becomes a grid: the tag (in the flow) sits above the number column `.code-line-numbers` in the same grid column, so both have the same width; the `<pre>` is unchanged next to it. Diff blocks get old/new numbers like git (`getDiffLineNumbers()`) |
-| `indent=N` (1-16 spaces, `indent` alone = 4) / `indent=tab` (= project tab size, `getProjectTabSize()` from `@common/Common.js`, also used by the Tab key) | `addIndentGuides()` walks the rendered `<pre>` (lines end at `
-` and between diff groups) and wraps the first whitespace character of every complete level in `.code-indent-guide` (inline-block, 1px inset box-shadow on the left in `--code-indent-guide`, inactive = `--ctext` at 35%). A tab is always one level. Blank lines keep the guides of their own whitespace; missing levels (like the deeper neighbour line, at most one level deeper than the line below) are added as empty `.code-indent-guide--virtual` spans that show the whitespace of that neighbour (`data-ws`) through `::before` (not copied) |
+| `indent=N` (1-16 spaces, `indent` alone = 4), `indent=tab` | indent guides, see below. `tab` is the tab size of the project (`getProjectTabSize()` from `@common/Common.js`, also used by the Tab key) |
 
-Inline code: `{lang=cpp}\`code\`` (properties directly in front, no space) is highlighted by
-`renderInlineCode()` as `<code class="syntax-definition-highlight code-inline-highlight">`. A `{...}` that
-isn't valid property syntax stays text. `_getLanguageTagsByText()` in `htmlBuilder/StyleCache.js` also collects these
-languages for the language CSS.
+**Indent guides:** `addIndentGuides()` goes through the rendered `<pre>`. Lines end at `\n` and between diff groups.
+- The first whitespace character of every complete level is wrapped in `.code-indent-guide` (inline-block, 1px inset box-shadow on the
+  left). Color: `--code-indent-guide`, inactive `--ctext` at 35 %. A tab is always one level.
+- Blank lines keep the guides of their own whitespace. Missing levels are added as empty `.code-indent-guide--virtual` spans, like in the
+  deeper neighbour line, but at most one level deeper than the line below. They show the whitespace of that neighbour (`data-ws`) through
+  `::before`, so it isn't copied.
 
-Embeds: `{props}![alt](target "title")` (props directly in front like inline code; an invalid `{...}` stays
-text). An embed alone on its line also takes a property block above it (`findPropertyBlockAbove()` in
-`Properties.js`, also in `findEmbedLanguages`), merged with the props in front (those win); the structure edit
-modal shows both merged and then writes all of them into the block above (removed when empty), the embed keeps none in front. `embeds` runs after `extract-inline-code` (code stays code) and puts `\x00EMBED<i>\x00`
-(`ctx.embeds[i]`: `{ props, alt, title, target }`); escapes and inline code in alt / props are plain text.
-Target (`resolveEmbedTarget()`): `assets/<name>` (`<...>` with spaces or URL-encoded) -> `kind: 'asset'`
-(`asset` null if not in the project), `http(s)://` -> `'url'`, else `'other'`. `parseParagraphs` puts a line of
-only embeds into `<div class="embed-line">`: alone `\x00EMBEDB<i>\x00` (default display block), several
-`\x00EMBEDL<i>\x00` (side by side); there block elements (`<figure>`, code) are allowed, in the text only
-`<span>`s. A line of only floating embeds gets `embed-line--float` (no margin) and the `<p>` of the same segment
-above it `md-p--joined` (no bottom margin), so the text around reads as one paragraph. `restoreEmbedsAsync()` renders them after the code blocks.
+#### Inline code
 
-Preview types (`EmbedTypes.js`): `registerEmbedType({ id, props, matches(target, ctx), render(env) })`,
-`resolveEmbedType()`: `as=<id>` -> `asset.previewType` -> first type whose `matches` is true -> `card`.
-`render` returns HTML or null (shown as card); `env`: `embed`, `ctx`, `markup` (`block` / `inline`),
-`display`, `classes(extra)` (`embed embed--<display> embed--align-* embed--float-*`), `rule(css)`.
+Inline code can have properties directly in front, without a space: `` {lang=cpp}`code` ``. `renderInlineCode()` highlights it as
+`<code class="syntax-definition-highlight code-inline-highlight">`. A `{...}` that isn't valid property syntax stays text.
+`_getLanguageTagsByText()` in `htmlBuilder/StyleCache.js` also collects these languages for the language CSS.
 
-| Type | Props | Output |
+#### Embeds
+
+`{props}![alt](target "title")` shows an image, a file or a link as a card.
+
+**Properties** are directly in front, as with inline code. An embed alone on its line also takes a property block above it
+(`findPropertyBlockAbove()` in `Properties.js`, also in `findEmbedLanguages`). Both are merged, and the properties in front win. The
+structure edit modal then writes all of them into the block above, or removes the block if it is empty.
+
+**Parsing:**
+1. `embeds` runs after `extract-inline-code`, so code stays code. It puts a placeholder `\x00EMBED<i>\x00` and keeps the embed in
+   `ctx.embeds[i]`: `{ props, alt, title, target }`. Escapes and inline code in alt and properties are plain text.
+2. `resolveEmbedTarget()` resolves the target:
+
+   | Target | `kind` |
+   |---|---|
+   | `assets/<name>` (`<...>` with spaces, or URL-encoded) | `'asset'`, `asset` is null if it isn't in the project |
+   | `http(s)://` | `'url'` |
+   | everything else | `'other'` |
+
+3. `parseParagraphs` puts a line that only contains embeds into `<div class="embed-line">`. There block elements (`<figure>`, code) are
+   allowed, inside a text only `<span>`s.
+   - One embed: `\x00EMBEDB<i>\x00`, display `block` by default.
+   - Several: `\x00EMBEDL<i>\x00`, side by side.
+   - Only floating ones: `embed-line--float` (no margin). The `<p>` of the same segment above gets `md-p--joined` (no bottom margin), so
+     the text around reads as one paragraph.
+4. `restoreEmbedsAsync()` renders them after the code blocks.
+
+**Preview types** (`EmbedTypes.js`):
+
+```js
+registerEmbedType({ id, properties, matches(target, ctx), render(env) })
+resolveEmbedType()   // as=<id> -> asset.previewType -> first type whose matches is true -> card
+
+render(env)          // -> HTML, or null (shown as card)
+// env: embed, ctx, markup ('block' | 'inline'), display, rule(css),
+//      classes(extra)   embed embed--<display> embed--align-* embed--float-*
+```
+
+| Type | Used for | Properties |
 |---|---|---|
-| common | `width` / `height` (px or %), `align=left\|center\|right` (block), `float=left\|right`, `caption`, `display=block\|inline`, `as` | |
-| `image` (image MIME types, assets and `https:` URLs) | `fit=contain\|cover` (both sizes set), `clip=x,y,w,h` (px of the original or %) | `<img class="embed-img">`, with clip `.embed-clip` (aspect ratio of the clip, the image moved / scaled in it), with clip + both sizes `.embed-clip-frame` (container, the clip fit in with `cqw`/`cqh`); caption: `<figure class="embed-figure">` (`display: table`, in the text a `<span>`). `width`/`height` attributes from `asset.meta` (px clips need them). Not loaded yet: no `src`, `data-asset-id` + `data-asset-pending` + `.embed--loading` |
-| `text` (own assets: text MIME types, or an extension with a syntax definition) | `lines=N` (default `EMBED_TEXT_DEFAULT_LINES` = 4) or `lines=all` (`EMBED_TEXT_ALL_LINES`, max 500), `lang` | the first lines as code block (`renderCodeExcerpt()`, tag = file name) + `.embed-text__more` ("+N lines"); a shortened excerpt is `embed--openable` and holds the whole file (max 5000 lines, `numbers copy`) in a `<dialog class="embed-text__dialog">` that a click opens (`initEmbedTextDialogs()` in SharedRuntime: preview and exports); language: `lang` -> `asset.meta.lang` -> extension (`getEmbedTextLanguage()`, also in `_getLanguageTagsByText()`). Only alone on a line with display block; in a line of text a card (`embed--openable`, `role=button`) with the dialog in a `<template class="embed-text__dialog-tpl">` (no `<dialog>` in a `<p>`) that the runtime puts after the card on the first click. Waits for the bytes |
-| `card` (default) | | `.embed--card`: extension badge, alt / name, domain or name; URLs as link; `.embed-card--missing` ("Asset not found") for missing assets / bytes and `other` targets; in a line of text a one-line chip (domain / name only as tooltip) |
+| common | every type | `width` / `height` (px or %), `align=left\|center\|right` (block), `float=left\|right`, `caption`, `display=block\|inline`, `as` |
+| `image` | image MIME types, assets and `https:` URLs | `fit=contain\|cover` (both sizes set), `clip=x,y,w,h` (px of the original or %) |
+| `text` | own assets with a text MIME type, or an extension with a syntax definition | `lines=N` (default `EMBED_TEXT_DEFAULT_LINES` = 4), `lines=all` (`EMBED_TEXT_ALL_LINES`, max 500), `lang` |
+| `card` | default | |
 
-`ctx.assets` (option `assets`, `AssetCache` API: `getUrl`, `load`, `isMissing`): default the cache of the open project
-(`session.openProject`, also for its copies: same `session`), `project.exportAssets` for an export file, none for other projects. Images not loaded yet are requested with
-priority `needed`. The runtimes (`SharedRuntime.js`: `initAssetLoading()`, `requestPendingAssets(root)`; node preview
-on load, export document on every page shown) send `{ source: 'doc-assets', type: 'assets:pending', ids }` to the app;
-`answerAssetRequest(event, project)` (`@data/AssetCache.js`, used by `DocEditorArea` and `ThemeDocPreview`) answers
-each id with `{ type: 'asset', assetId, url | null }` once loaded (sets `src`, or `.embed--missing`), only for the open project.
-Markdown links to assets (`[text](assets/name)`, `resolveAssetLink()` in `Embeds.js`, used by `parseLinks`): export
-the file (`getLink()`: data URL download / relative path), PDF the text + `(file name)` (`.doc-ref-file`; the export
-dialog warns per entry: `getExportWarnings(..., { pdf: true })`, `findPlainAssetLinks()`), missing `.doc-ref--broken`; in the app
-`a.doc-asset-link[data-asset-link]` posts `{ source: 'doc-preview', type: 'asset:link', assetId }`, `DocEditorArea`
-opens a text file in `AssetTextModal`, others in the asset manager.
-`helpers/AssetTextModal.js` (`openAssetTextModal({ project, assetId, lang, theme })`): the whole file as a code block
-with `numbers copy label` (`buildNodePreview()` in an iframe), for `[text](assets/..)` links. Text excerpts open their own
-dialog in the page (see the `text` type).
+Output of `image`:
+- `<img class="embed-img">`. The attributes `width` / `height` come from `asset.meta`, px clips need them.
+- With a clip: `.embed-clip` has the aspect ratio of the clip, the image is moved and scaled in it. If both sizes are set too,
+  `.embed-clip-frame` is a container around it that fits the clip in with `cqw` / `cqh`.
+- With a caption: `<figure class="embed-figure">` (`display: table`), inside a text a `<span>`.
+- Not loaded yet: no `src`, but `data-asset-id`, `data-asset-pending` and `.embed--loading`.
 
-`findEmbedsInLine(line, { links })` (editor, raw line: `\]` in the alt, `\![` is no embed, inline code skipped) ->
-`[{ start, end, propsText, props, alt, target, title, preview }]`; an invalid `{...}` is not part of the range;
-`links`: also normal links (`preview: false`), sorted by `start`.
+Output of `text` (waits for the bytes):
+- **Excerpt:** the first lines as a code block (`renderCodeExcerpt()`, tag = file name) and `.embed-text__more` ("+N lines").
+- **Whole file:** a shortened excerpt is `embed--openable`. A click opens a `<dialog class="embed-text__dialog">` with the file (max 5000
+  lines, `numbers copy`). This is done by `initEmbedTextDialogs()` in SharedRuntime, in the preview and the exports.
+- **In a line of text,** or without display block: a card (`embed--openable`, `role=button`). A `<dialog>` isn't allowed in a `<p>`, so it
+  is in a `<template class="embed-text__dialog-tpl">`. The runtime puts it after the card on the first click.
+- **Language:** `lang`, then `asset.meta.lang`, then the extension (`getEmbedTextLanguage()`, also in `_getLanguageTagsByText()`).
 
-Generated CSS: sizes and clips are rules, `registerEmbedRule(css)` (`&` = the element) -> class `emb-<hash>`
-(same CSS, same class). `buildEmbedCss(html)` returns the rules a document uses; every builder adds them as
-blob stylesheet (`buildEmbedStyleLink(html)` in `StyleCache.js`, last 32 kept). Static rules: `exportCss/Embeds.css`.
+Output of `card`:
+- `.embed--card` with a badge for the extension, alt or name, and the domain or name. URLs are links.
+- `.embed-card--missing` ("Asset not found") for missing assets or bytes and for `other` targets.
+- In a line of text it is a chip on one line, with domain or name only as tooltip.
 
-No `style` attributes: the app's CSP (`style-src 'self' blob:`) also applies to the blob preview
-iframe and blocks them. Use classes or plain HTML attributes for generated markup.
+**Loading assets:** `ctx.assets` (option `assets`) has the API of `AssetCache`: `getUrl`, `load`, `isMissing`.
 
-Every highlight kind sets its own `--tbl-*` variable that is drawn as its own background layer, so
-crossings stack and get brighter (stripes: `--tbl-stripe-row` / `--tbl-stripe-col`). Colors: `--table-hl`, `--table-hover`, `--table-stripe`.
+| Project | `ctx.assets` |
+|---|---|
+| open project (`session.openProject`, also its copies with the same `session`) | its cache |
+| export file | `project.exportAssets` |
+| others | none |
 
-Table of contents: a `[toc]` line (case-insensitive, with an optional property block above) becomes a
-`\x04TOC<i>\x04` placeholder (`extractTocs`, `ctx.tocs`). After the inline transforms `buildTocs` gives every
-`h1`-`h4` an `id="h-<nodeId>-<slug>"` (unique per entry, `-2`, `-3` ... for repeats) and replaces the placeholder
-with `<div class="doc-toc">` (one line): the headings after it, nested by level relative to the highest one.
-Properties: `depth=1-4` (lowest level, default 4), `title="..."` (`.doc-toc__title`), `numbered` (numbers like
-`1.1` as `.doc-toc__num`), `style=card|tree|outline|leader` (`TOC_STYLES`, default `card`; class `.doc-toc--<style>`,
-each style is its own CSS block in `htmlBuilder/exportCss/Toc.css`; `outline` always shows numbers, `leader` adds
-`.doc-toc__leader` + `.doc-toc__arrow`).
-Links are `.doc-toc__link[data-toc-target]`; `initTocLinks()` (preview + export) scrolls to the heading
-instead of changing the hash.
+1. Images that aren't loaded yet are requested with the priority `needed`.
+2. The page asks the app with `{ source: 'doc-assets', type: 'assets:pending', ids }` (`SharedRuntime.js`: `initAssetLoading()`,
+   `requestPendingAssets(root)`). The node preview does this on load, the export document on every page shown.
+3. `answerAssetRequest(event, project)` (`@data/AssetCache.js`, used by `DocEditorArea` and `ThemeDocPreview`) answers each id with
+   `{ type: 'asset', assetId, url | null }` once it is loaded, only for the open project. The page sets `src`, or `.embed--missing`.
 
-Tree blocks: a fenced code block with the language `tree` (not `diff:`) is rendered by `buildTreeHTML()` in
-`renderFencedCodeBlock()` instead of the code html (no highlighting, not cached), with its property block.
-`parseTreeEntries()`: one entry per non-empty line; the prefix of whitespace, box drawing characters (U+2500-257F)
-and `|` / `` ` `` with following `-` counts as indentation (tab = project tab size), the level is relative to the
-lines above (stack of widths). `+ ` / `- ` / `! ` after the prefix = marker (starts collapsed / open / never
-collapses), text after whitespace + `#` = comment. A trailing `/` or `\` (removed) or children make a folder.
-Output: `.doc-tree` > nested `ul.doc-tree__list` > `li.doc-tree__item[--folder]` with a `.doc-tree__row`
-(icon svg `.doc-tree__icon--folder|file`, `.doc-tree__name`, `.doc-tree__comment`). Collapsible folders are
-`<details class="doc-tree__details" [open]>` with the row as `<summary>` (toggles without script, also in the export);
-then every row gets a `.doc-tree__chevron` slot (`.doc-tree--collapsible`). Collapsible: `collapsible` or `collapsed`
-for all folders with children, `+` for one folder; `!` never. Closed at the start: `+`, or with `collapsed=N`
-(`collapsed` alone = 1) every folder at depth >= N - 1 unless it has `-`.
+**Links to assets** (`[text](assets/name)`, `resolveAssetLink()` in `Embeds.js`, used by `parseLinks`):
 
-Diagrams (`core/markdownParser/diagrams/`): a fenced block with the language `diagram:<type>` of a registered type
-(`isDiagramBlock()`, else a normal code block) is rendered by `renderDiagramBlock()` in `renderFencedCodeBlock()`.
-`Diagrams.js` imports the types (each calls `registerDiagramType({ id, properties, render })`) and re-exports
-`DiagramCore.js`. `render(code, props, env)` -> `{ svg, errors }`: `env` = `{ width, fontSize, measure(text, scale) }`
-(width: `width=` px or the theme `content-max-width`; font: body font of the theme at 0.85 of `font-size`, measured with
-a canvas, estimated without one); `errors` = `{ line (1-based in the block, 0 = whole block), key (i18n
-`diagrams.errors.<key>`), vars, severity? ('warning': nothing is missing in the drawing) }`; they are listed in the
-console (§12), `checkDiagram(typeId, code, props)` returns them without drawing for a page. Output: `<figure class="diagram diagram--<type> [diagram--align-*]">` with the svg
-(gets `class="diagram__svg"`, `font-family`, `font-size`), `figcaption.diagram__caption` (`caption`),
-`div.diagram__tools` (only with `ctx.lineAnchors` and `ctx.nodeId`, i.e. the doc editor preview: the download button
-`button.diagram__download[data-diagram-download]` and, with problems, `button.diagram__problems`, a click opens
-the console). Download: `PreviewRuntime` inlines the computed styles of the svg as presentation attributes (theme colors and
-fonts fixed, background as a rect, hover columns removed) and posts `{ type: 'diagram:menu', id, rect, svg, width,
-height, name }` (name = caption or `diagram-<type>`, rect = button in the iframe); `openDiagramDownloadMenu()`
-(`docEditorArea/helpers/DiagramDownload.js`) shows SVG / PNG in the app menu (`openMenu()` with `rect`) and saves the svg or
-draws it on a canvas (2x) as PNG. Pointer down, Escape and scroll in the preview post `menu:close` (the app menu doesn't see
-them). Then `details.diagram__source` (`source`);
-`svg: null` shows the text as `pre.diagram__fallback`. Properties: `DiagramProperty` = `PropertyDef` (§14 Property
-definitions), common ones `DIAGRAM_COMMON_PROPERTIES`, `getDiagramProperties(typeId)` (common + type). Their texts are
-shared by name; a type where a name means something else (e.g. `scale`) gets its own: `diagramPropertyTextKey(typeId,
-kind, name, value)` returns `diagramEditor.<type>.props|values.…` / `editorTools.completions.diagram.<type>.<name>` if it
-exists, else the common key. Property warnings have
-`message` instead of a text key; show any problem with `diagramErrorText(error)`. Cached in `codeBlockCache` (type, width, font, preview, props, text).
-Text in the doc editor: `registerDiagramSyntax(id, { tokenize(line), complete(context) })` (`DiagramSyntax.js`, one
-`<Type>Syntax.js` per type). `tokenize` -> `[[type, text], ...]` (`keyword`, `name`, `number`, `operator`, `text`, null = plain),
-the texts joined must be the line (`tokenizeGroups()`: from a regex whose groups cover it); `#` lines are handled by
-`tokenizeDiagramLine()`. `complete({ before, after, lines, index, indent })` -> `{ query, minQuery, items } | null`, items like
-`getCompletions()`, names from the type's parser over `otherLines()` (without the current line). Texts:
-`editorTools.completions.diagramText.*` (`completionText(key)`) and `diagramEditor.*`; `colorCompletion(query)` lists the
-palette colors behind `color=`.
-Shared in `DiagramCore.js`: `PALETTE_SIZE`, `paletteClass(index)` (`dg-c<n>`, repeating), `COLOR_TOKEN_REGEX` and
-`paletteColor(value, line, errors)` (a `color=N` value or null + error `paletteColor`), `textLines()` (`\n` breaks a text),
-`unquote()`, `fitText()`. `GroupCore.js`: the `group id [color=N] [text]` line of scatter and timeline: `readGroupLine()`
-(error `groupTwice`), `newGroup()`, editor model `groupEditItem()` / `writeGroupLine()`, syntax `tokenizeGroupLine()` /
-`completeGroupLine()`; the diagram editor's `_groupList()` is its list.
-Size: the svg sits in `div.diagram__scroll > div.diagram__frame` (flex item) with a hidden `canvas.diagram__min` whose
-`width` attribute (svg width * `DIAGRAM_MIN_SCALE` 0.75) is the frame's min-content: the svg shrinks to that, below it
-scrolls (print hides the canvas, so it shrinks to the page).
-No `style` attributes: colors via classes in `exportCss/Diagrams.css` (`.dg-c1`…`.dg-c8` set `--dg-c` from the
-palette). Hover: `initDiagramHover()` (SharedRuntime, preview + export) marks, for the hovered `data-dg-key`, every
-element with the same key, the elements whose `data-dg-of` lists it and the elements whose key is in the hovered
-`data-dg-of` (`.is-hl`), the rest fades (`.dg-hl` on the svg). Native tooltips: `<title>` in the elements.
-The export search doesn't mark hits inside an svg.
+| Where | Result |
+|---|---|
+| App | `a.doc-asset-link[data-asset-link]` posts `{ source: 'doc-preview', type: 'asset:link', assetId }`. `DocEditorArea` opens a text file in `AssetTextModal`, others in the asset manager |
+| Export | the file (`getLink()`: download as data URL, or relative path) |
+| PDF | the text and `(file name)` (`.doc-ref-file`). The export dialog warns per entry (`getExportWarnings(..., { pdf: true })`, `findPlainAssetLinks()`) |
+| Missing asset | `.doc-ref--broken` |
 
-`diagram:memory` (`MemoryDiagram.js`, `parseMemory(code)` -> `{ sections, groups, errors }`): one section per line
-`[start] (+length | ..end) [group] [text]`, `group <name> [color=N] [text]`, `#` comment. Gaps between sections become
-`.dg-mem-gap`. Rows: one, or `wrap=N` units per row (`scale=equal`: one row, all items the same width). Section
-`g.dg-mem-section.dg-c<N>` (or `.dg-plain`) with rect, label + size (each only if it fits). A label too wide for its
-section goes above the bar (`.dg-mem-callout` + `.dg-mem-leader`, lanes from `placeCallouts()`: no overlap in a lane, a
-line doesn't run through a lower label). Groups without `color=` get the palette colors not given with `color=`
-(`assignColors()`). Offsets
-`g.dg-mem-offsets` (overlapping labels left out, the row end always shown), legend `g.dg-legend` (`legend=off`).
+`openAssetTextModal({ project, assetId, lang, theme })` (`helpers/AssetTextModal.js`) shows the whole file as a code block with
+`numbers copy label` (`buildNodePreview()` in an iframe). It is only for these links, text excerpts open their own dialog in the page.
 
-`diagram:sequence` (`SequenceDiagram.js`, `parseSequence(code)` -> `{ participants, events, blocks, errors }`):
-`participant`, messages `a (->|-->|->>|-->>|->x|-->x) b: text`, `note left of|right of|over a[, b]: text`,
-frames `loop|alt|opt text` / `else text` (only in `alt`) / `end` (unclosed ones end after the last line, with an error).
-`layoutColumns()`: boxes side by side, then the needs of message texts / notes / calls to itself push the columns
-apart (short spans first). Then one vertical pass sets the y of every event. Frames cover the lifelines of what is
-inside (+ padding per nested frame). Arrow heads are paths (no markers). Keys: participant box + lifeline `p<i>`,
-message `m<i>` with `data-dg-of="p<from> p<to>"`, notes `data-dg-of` of their participants; `.dg-seq-hit` is an
-invisible wide line for hovering a message.
+**In the editor:** `findEmbedsInLine(line, { links })` finds the embeds of a raw line: `\]` is allowed in the alt, `\![` is no embed, and
+inline code is skipped.
+- Result: `[{ start, end, propsText, props, alt, target, title, preview }]`. An invalid `{...}` is not part of the range.
+- `links`: also normal links (`preview: false`), sorted by `start`.
 
-`diagram:flow` (`FlowDiagram.js` parses, `GraphLayout.js` lays out and draws: `renderGraph(model, props, env)`,
-also used by `diagram:state`; `parseFlow(code)` -> `{ root, nodes, groups, edges, errors }`): nodes
-`id [text] | (text) | <text> | [[text]] | [(text)]`, edges `-> --> -.-> ==> -- <->` (chains, `: label` for all edges of
-the line), groups `group Name {` … `}` (nested) or `group Name: a, b`; a node belongs to the group it first appears in.
-Own layered layout, recursive per group (`layoutGroup()`, compound): the content of a group is one item in the level
-above, so no other node lands inside a group. Per level: cycles broken by DFS (back edges turned around), layers by
-longest path, dummy points for edges over several layers and from the group border to inner items (`borderEdges`),
-order by barycenter, position across = mean of a left and a right packing towards the neighbours. `placeGroup()` sets
-absolute boxes. Edges: ports spread over the side, path through the points (`edges=ortho|curved|straight`), arrow heads
-as paths, self loops on the right. Keys: node `n<i>` (`data-dg-of` its groups), edge `e<i>` (`data-dg-of="n<from> n<to>"`),
-group `g<i>` (`.dg-c<N>`), label `data-dg-of="e<i>"`; `.dg-flow-hit` invisible wide line. An edge end can also be a
-group (`graphKey()` gives `n<i>` / `g<i>`), ports are spread per node or group and side.
+**CSS:** sizes and clips are generated rules, because `style` attributes are blocked (see Generated markup).
+- `registerEmbedRule(css)` (`&` = the element) returns a class `emb-<hash>`. The same CSS gets the same class.
+- `buildEmbedCss(html)` returns the rules a document uses. Every builder adds them as a blob stylesheet (`buildEmbedStyleLink(html)` in
+  `StyleCache.js`, the last 32 are kept).
+- Static rules: `exportCss/Embeds.css`.
 
-`diagram:scatter` (`ScatterDiagram.js`, `parseScatter(code)` -> `{ points, groups, errors }`): points
-`name: x, y[, size] [group]` (the last `:` ends the name, `raw` keeps the values as written for the editor), groups
-`group id [color=N] [text]` (`GroupCore.js`, or created by their first point). Axes from `niceScale()` with 5 % room (from 0 when all
-values are >= 0); `quadrants="…"` splits at the middle of both ranges into 4 tinted fields (`.dg-scatter-field`, palette
-1-4, key `q<i>`), hides ticks and grid. Bubble radius by `sqrt(size / max)`, larger ones drawn first. `trend`: least
-squares per group (or over all), clipped to the plot. Keys: point `p<i>` (`data-dg-of="g<j>"`), legend `g<j>`, label
-`data-dg-of="p<i>"`. Shared with chart in `DataCore.js`: `DATA_VALUE`, `niceScale()`, `formatter()`, `renderLegend()`
-(`solid: false`: tinted swatches like memory), `assignColors()`, `svgOf()`; memory uses `assignColors()` / `renderLegend()` too.
+#### Generated markup
 
-`diagram:timeline` (`TimelineDiagram.js`, `parseTimeline(code)` -> `{ items, groups, errors }`): items
-`date[..date] title[  text] [group] [milestone]` (two spaces split title and text; the last words: a declared group id,
-`milestone`; `raw` keeps the dates for the editor), groups `group id [color=N] [text]` (only declared ones, read first,
-so a plain last word stays text). A period is a bar, an event a dot (milestone: diamond, bold title). Horizontal: period
-bars in lanes above the axis (`.dg-chart-grid` behind them), event labels alternately above / below in rows that don't
-overlap, dotted leaders; vertical: time downwards, ticks left of the axis, period bars right of it, labels alternately
-right / left (periods right), pushed down so they don't overlap; the svg is only as wide as its labels need (left aligned). `today`: `.dg-timeline-today` line. Keys: item `i<n>`
-(`data-dg-of="g<j>"`), legend `g<j>`, label / leader `data-dg-of="i<n>"`. Time logic in `TimeCore.js` (shared with gantt):
-`parseDate()` -> `{ start, end, precision }` (UTC day numbers, `end` exclusive), `formatDay()`, `timeAxis(lo, hi, length,
-space, scale)` (finest step that fits, or a tick per unit of a chosen `scale` with every n-th labeled), `todayProp()`.
+Never generate `style` attributes: the CSP of the app (`style-src 'self' blob:`) also applies to the blob preview iframe and blocks them.
+Use classes or plain HTML attributes.
 
-`diagram:gantt` (`GanttDiagram.js`, `parseGantt(code, { skip })` -> `{ tasks, sections, markers, errors }`): tasks
-`id text start length [N%]` (start: a date or `after id[, id]`, the latest end; length `Nd` / `Nw`, an end date or
-`milestone`), `section name` (the tasks below it), `marker date ["text"]`. Dates resolve in dependency order (cycles and
-unknown ids are errors, the task is left out, also a task that ends after `MAX_DAY`, year 9999); `weekends=skip` counts Monday to Friday and moves starts to a work day.
-Rows: tasks without section, then per section a header row (`.dg-gantt-section`) and its tasks on a tinted band
-(`.dg-gantt-band`, palette by section order); task texts in a left column, the time axis above. Bars with the progress
-part (`.dg-gantt-progress`, percent inside the bar or behind it), milestones as diamonds, dependencies as orthogonal arrows
-from the end to the start (`.dg-gantt-dependency`, `data-dg-of="t<a> t<b>"`), markers and `today` as vertical lines.
-Keys: task `t<i>` (`data-dg-of="s<j>"`), section band `s<j>`, label `data-dg-of="t<i>"`.
+Every kind of highlight in a table sets its own `--tbl-*` variable (stripes: `--tbl-stripe-row` / `--tbl-stripe-col`). Each one is drawn as
+its own background layer, so crossings get brighter. Colors: `--table-hl`, `--table-hover`, `--table-stripe`.
 
-`diagram:tree` (`TreeDiagram.js`, `parseTree(code)` -> `{ root, nodes, errors }`): one node per line, the parent is the
-last line indented less (tabs = 4 spaces; a sibling indented differently: `treeIndent`). Text as in flow (`FLOW_SHAPES`,
-`textLines()` of `DiagramCore.js`): `[box]` etc., `Text  [detail]` = second line, plain = box; `Text: N` = size (`raw`
-keeps text and size for the editor). `root` is invisible above the lines without indentation. Main branches (children of
-the only top node, else the top nodes) get palette colors, inherited downwards. `down` / `right`: tidy tree (subtree
-outlines per level pushed together by `spacing`, parent centered over its children, levels aligned), elbow links;
-`radial`: angle share by leaf count, ring radii so neighbours don't overlap, curved links. Nodes are drawn with
-`nodeSize()` / `renderNode()` of `GraphLayout.js` (`node.of` / `node.className` override hover keys and classes).
-`treemap`: squarified, nested cells with a header row, a parent's size is the sum of its children (no sizes at all: each
-leaf 1). `depth=N` hides levels ≥ N (dashed border `.dg-tree-node--more` on nodes with hidden children). Keys: node /
-cell `n<i>` with `data-dg-of` = its ancestors (hover lights up path and subtree), link `data-dg-of` = node, ancestors and
-descendants.
+#### Table of contents
 
-`diagram:sankey` (`SankeyDiagram.js`, `parseSankey(code)` -> `{ nodes, links, flows, errors }`): `source -> target:
-amount`; the same pair twice is summed, a flow closing a circle is dropped (`sankeyCycle`), `flows` keeps every line for
-the editor. Columns by longest path from the sources, node size `max(in, out)`, across length by the fullest column;
-nodes moved towards the weighted middle of their neighbours (a few sweeps both ways) and pushed apart, bands stacked in
-the order of their other ends, cubic ribbons in the source color (`.dg-sankey-link`). `direction=down` swaps the axes
-(labels below the nodes, svg as wide as the columns). Keys: node `n<i>`, link `l<j>` (`data-dg-of="n<a> n<b>"`).
+A `[toc]` line (case-insensitive) with an optional property block above it lists the headings after it.
 
-`diagram:er` / `diagram:class` (`ErDiagram.js` `parseEr()` -> `{ tables, relations, errors }`, `ClassDiagram.js`
-`parseClass()` -> `{ classes, relations, errors }`) are graph models for `GraphLayout.js` with `shape: 'table'` nodes:
-`table: { kicker, title, titleClass, sections }`, each section rows of cells in aligned columns (er: name, type, keys,
-note; class: visibility, member; fields and methods are separate sections, empty ones left out). Edges use the end kinds
-`END_KINDS` (`arrow`, `open`, `triangle`, `diamond`, `diamondOpen`, crow's feet `one` / `zeroOne` / `many` / `zeroMany` /
-`oneMany`), `startText` / `endText` (cardinalities beside the ends) and, in `direction=right`, `fromRow` / `toRow` to dock
-at a table row. `model.endRoom` widens the layer gap for ends and labels and moves self loops up. er: relations
-`A[.f] card--card B[.f]`, docking at the written fields or at a foreign key like `userId` / `user_id` (only that end);
-unknown tables are drawn empty (`erUnknown`); default direction right. class: `: Base` and `<|--` / `*--` / `o--` put
-the marked end (base, whole) first so it is drawn above; to an interface the header inheritance is dashed. Inside a
-class `# name: type` / `# name(` is a protected member, not a comment (`CLASS_PROTECTED_REGEX`, `DiagramSyntax.notComment`).
+| Property | Meaning |
+|---|---|
+| `depth=1-4` | lowest level, default 4 |
+| `title="..."` | `.doc-toc__title` |
+| `numbered` | numbers like `1.1` (`.doc-toc__num`) |
+| `style=card\|tree\|outline\|leader` | look (`TOC_STYLES`), default `card`. `outline` always shows numbers, `leader` adds `.doc-toc__leader` and `.doc-toc__arrow` |
 
-`diagram:complexity` / `diagram:plot` (`ComplexityDiagram.js` `parseComplexity()` -> `{ curves, errors }`,
-`PlotDiagram.js` `parsePlot()` -> `{ functions, points, errors }`) evaluate formulas of `FormulaCore.js`:
-`parseFormula(text, { variable })` -> `{ tree, error }` (recursive descent; precedence functions, `!`, `^` right-assoc,
-sign, `*` `/` and implicit multiplication, `+` `-`; a function without brackets takes the next `unary()` term),
-`evaluateFormula(tree, value, logBase)` (NaN outside the domain, `!` via gamma), `constantValue()`, `rangeValue('a..b')`,
-`tokenizeFormula()` for the highlighting, `formulaLineError()` turns an error into a line problem with `col`. `log` is
-base 2 in complexity, base 10 in plot. `CurveCore.js`: `sampleCurve()` (adaptive, split at NaN and poles), `clipLines()`,
-`linesPath()`, `hoverColumns()` (invisible `rect.dg-curve-hover` columns with a `<title>` of all values), `spreadLabels()`,
-`curveLabel()`. complexity: `Name: formula` (`O(…)` stripped), linear y up to `max` or 4 × the second steepest curve,
-`y=log` with powers of ten, `marker=N` line with values, names at the curve ends or `labels=legend`. plot:
-`name(x) = formula ["label"]`, `point x, y ["text"]` (values may be formulas); formulas call the other functions
-of the block (`parseFormula` option `functions` -> `{ call }` nodes, evaluated through `calls` of `evaluateFormula`,
-`formulaCalls()`), circles (`plotCycle`) and callers of broken functions (`plotCalls`) get `tree: null`; `y=auto` from the 2–98 % quantiles,
-`axes=cross|box`, `aspect=equal` changes a range so both units have the same length. Keys: curve / function `c<i>` /
-`f<i>`.
+1. `extractTocs` replaces the line by a placeholder `\x04TOC<i>\x04` (`ctx.tocs`).
+2. After the inline transforms, `buildTocs` gives every `h1`-`h4` an `id="h-<nodeId>-<slug>"`. It is unique per entry, repeats get `-2`,
+   `-3`, …
+3. It replaces the placeholder with `<div class="doc-toc">` (one line). The headings are nested relative to the highest level.
 
-`diagram:state` (`StateDiagram.js`, `parseState(code)` -> the graph model plus `states` / `transitions` / `notes` for the
-diagram editor): transitions `a -> b -> c: label` (`-->` dashed), `[*]` at the start of a chain = start, at the end =
-end (one start / end node per block), `state id ["text"] [{]`, `choice|fork|join id`, `note id: text`, a bare `id`, `}`.
-A declaration moves a state into its block, otherwise it stays where it first appears; `state id {` turns the node into a
-group in its place (composite), transitions to it end at the group box. A transition between a composite and its own
-content is dropped (`stateInside`). Shapes in `GraphLayout.js`: `state` (rounded), `start`, `end`, `choice`, `bar`
-(fork / join, across the flow), `note` (folded corner, joined by a `dg-flow-edge--note` line). Same properties as flow.
+Each style has the class `.doc-toc--<style>` and its own block in `htmlBuilder/exportCss/Toc.css`. Links are
+`.doc-toc__link[data-toc-target]`. `initTocLinks()` (preview and export) scrolls to the heading instead of changing the hash.
 
-`diagram:chart` (`ChartDiagram.js`, `parseChart(code)` -> `{ series, rows, named, errors }`): `series A [color=N] [layer=N], B`
-(optional, without it one series per value column and no legend), rows `label: value, value, … ["note"]` (empty value =
-missing, a unit after a number is ignored, `CHART_VALUE`). `type=` picks the drawing, all from the same model:
-`bar` / `line` / `area` (`renderCartesian()`: `niceScale()` 1/2/2.5/5 steps, `stacked` / `stacked=percent`,
-`orientation=horizontal`, gaps in unstacked lines), `pie` (first value per row; `donut`, `total`, `sort=desc`, `others=N`,
-labels that don't fit go outside with a leader), `radar` (>= 3 rows), `heatmap` (rows x series, `fill-opacity` by value,
-color of the first series with `color=`), `funnel` (first value per row). Series colors as with memory groups
-(`assignColors()`); overlapping areas (line/area, radar) are drawn by `layer=` then series order (`layerOrder()`); keys: series `s<i>` (bars, lines, legend), pie pieces `p<i>`, funnel steps `f<i>`. Classes
-`.dg-chart-*`, legend swatches solid (`.dg-legend-item--solid`). A registered property can have
-`when(props)`: it only has an effect with these properties, e.g. `donut` only for `type=pie`. Set without effect it gets
-a warning (added to every render result by `DiagramCore._render()`), and the diagram editor hides its field
-(and drops its value). The registry order is the field order of the diagram editor.
-Neighbouring properties with the same `form.range` (e.g. `min-x` / `max-x`) share one row "from … to" (label `diagramEditor.ranges.<range>`);
-the row is shown or hidden by the `when` of the first one.
+#### Tree blocks
 
-Sections (`::: Title` ... `:::`): collapsible area around any other elements. `extractSections` (after `tocs`, before
-`escape-html`) replaces a line `::: Title` by `\x06S<i>\x06Title` (`ctx.sections[i] = { open }`, `open` from the property
-block directly above, whose placeholder line it removes) and a `:::` line closing an open section by `\x06E\x06`; a `:::`
-without an open section stays text, open sections are closed at the end. Nested sections close the innermost one.
-`buildSections` (after `escape-html`) turns them into `<details class="doc-section" [open]><summary class="doc-section__title">`
-+ `<div class="doc-section__body">` and `</div></details>` (`SECTION_CLOSE_HTML`), each on its own line; the title is
-formatted by the inline transforms, `parseParagraphs` keeps the tags as own segments (the opening tag gets `data-line`).
-Starts collapsed, `open` starts it open. CSS `.doc-section*` in `htmlBuilder/exportCss/Sections.css` (chevron, open / close slides via
-`::details-content` + `interpolate-size`, skipped with reduced motion or without browser support). `revealInSections(el)`
-(`SharedRuntime.js`, in the export and the preview script) opens the sections around a target before
-`[toc]`, sidebar toc, link and anchor scrolling; `getLineAnchors()` skips blocks without a box (inside closed sections).
-Editor: `:::` is markup, the title `ehl-heading` (`EditorTokenizer`), `open` is suggested in the property block
-(`SECTION_PROPERTIES`), toolbar `section` -> `insertSection()` in `ToolbarHelper.js` (wraps the selected lines).
+A fenced code block with the language `tree` (not `diff:`) is drawn as a file tree. `renderFencedCodeBlock()` calls `buildTreeHTML()` for it
+instead of the highlighter, with its property block. The result isn't cached.
 
-Bullets: `parseUnorderedLists` reads the property block above the list. `bullet=a[,b,...]` (`LIST_BULLETS`: disc,
-circle, square, dash, arrow, none) sets `class="md-bullets--<style>"` on the `<ul>` of every level (level % count).
-Without it the CSS default applies: disc, circle, square, repeating from level 4.
+`parseTreeEntries()` reads one entry per non-empty line:
+- **Indentation:** whitespace, box drawing characters (U+2500-257F), and `|` / `` ` `` with following `-`. A tab is the tab size of the
+  project. The level is relative to the lines above (stack of widths).
+- **Marker** after the indentation: `+ ` starts collapsed, `- ` starts open, `! ` never collapses.
+- **Folder:** a trailing `/` or `\` (removed), or children.
+- **Comment:** the text after whitespace and `#`.
 
-Footnotes: `[^label]: text` lines (label = no `]` / whitespace) get a `\x05FN<i>\x05` prefix
-(`footnote-definitions`, after `tocs`, `ctx.footnoteLabels`), so the text runs through escaping and the inline
-transforms. `footnotes` (after `links`) removes these lines (with the line marker in front and one blank line after),
-the first definition of a label wins, and replaces `[^label]` (not followed by `:`) by
-`<sup class="fn-ref" id="fn-<nodeId>-<label>-ref"><a class="fn-ref__link" href="#fn-..." data-toc-target data-fn-text>N</a></sup>`
-(numbered by first use, the id only on the first reference, `data-fn-text` = plain text for the CSS tooltip
-`::after`). Without a definition: `<sup class="fn-ref fn-ref--missing">[^label]</sup>`. Unused definitions are
-dropped. `footnote-list` (after `paragraphs`) appends `<section class="doc-footnotes"><ol>` with
-`li#fn-<nodeId>-<label>` and a `.doc-footnotes__back` link. `initTocLinks()` handles every `a[data-toc-target]`
-(scrolls instead of changing the hash); `buildTocs` strips the refs from the TOC text. On merged pages every
-section has its own list.
+Which folders can be collapsed:
+- All folders with children with `collapsible` or `collapsed`, a single folder with `+`. With `!` never.
+- Closed at the start are folders with `+`. With `collapsed=N` (`collapsed` alone = 1) also every folder at depth >= N - 1, unless it has
+  `-`.
 
-Check marks: a list item (`-`, `*` or `1.`) whose text starts with `[ ]` / `[x]` / `[X]` (followed by a
-space or the end) becomes `<li class="task-item [task-item--checked]">` with a
-`<span class="task-box [task-box--checked]">` in front of the text (`buildListItemOpen()`). The box can't
-be clicked; in `ul` it replaces the bullet, in `ol` the number stays.
-Everywhere else (text, table cells, headings, also without spaces: `a[x]b`) the `check-marks` transform
-(`parseCheckMarks()` in `Inline.js`, after `reference-links`, before `links`) turns `[ ]` / `[x]` / `[X]`
-into the same `task-box` span. Not inside `[[slug]]` and not directly before `(` (`[x](url)` stays a link,
-`[ ]\(` is a check mark); `\[ ]` is escaped. The editor tokenizer highlights them the same way.
+Output: `.doc-tree` > nested `ul.doc-tree__list` > `li.doc-tree__item[--folder]` with a `.doc-tree__row`.
+- A row contains the svg `.doc-tree__icon--folder|file`, `.doc-tree__name` and `.doc-tree__comment`.
+- Collapsible folders are `<details class="doc-tree__details" [open]>` with the row as `<summary>`. So they work without a script, also in
+  the export. Every row then gets a `.doc-tree__chevron` slot (`.doc-tree--collapsible`).
 
-Ordered lists: items are `1.` (shown as written) or `n.` (previous number + 1, first item 1). An item
-gets `value="<n>"` only when its number is not the previous one + 1. Lists and headings directly next
-to text (no blank line) are split out of the paragraph in `parseParagraphs`.
+#### Diagram blocks
 
-`options`: `codeBlockCache` (Map), `nodeId` (unique link anchor ids), `assets` (see Embeds), `lineAnchors` (boolean, adds
-`data-line="<source line, 0-based>"` to every top-level block). For `lineAnchors` the `line-markers`
-transform puts a `\x01L<n>\x01` marker line in front of every block after a blank line,
-`parseParagraphs` moves it onto the next block, code blocks get it on restore. Only
-`buildNodePreview` sets it, the export has no `data-line`. `activeTags` (Set / array, null = unfiltered) runs
-`applyTagFilter` on the source first; `data-line` still points to the unfiltered source (`ctx.tagLineMap`).
+Code blocks with the language `diagram:<type>` are described in [Diagrams](#diagrams-coremarkdownparserdiagrams).
 
-`getFencedCodeBlocks(source)` returns the fenced code blocks without rendering (`line`: 0-based line of the opening fence,
-`codeOffset`: lines from there to the first line of `code`, `properties`), blocks in comments left out.
+#### Sections
+
+`::: Title` … `:::` is a collapsible area around any other elements. It starts collapsed, with `open` in the property block above it starts
+open.
+
+1. `extractSections` runs after `tocs` and before `escape-html`:
+   - `::: Title` becomes `\x06S<i>\x06Title`, with `ctx.sections[i] = { open }`. The placeholder line of the property block is removed.
+   - `:::` becomes `\x06E\x06` and closes the innermost open section. Without an open section it stays text. Sections that are still open
+     are closed at the end.
+2. `buildSections` runs after `escape-html` and turns them into HTML. The opening part is one line, the closing part is its own line (shown wrapped here):
+
+   ```html
+   <details class="doc-section" [open]><summary class="doc-section__title">Title</summary>
+     <div class="doc-section__body">   <!-- same line as <details> -->
+   …
+   </div></details>   <!-- SECTION_CLOSE_HTML -->
+   ```
+
+3. The inline transforms format the title. `parseParagraphs` keeps the tags as own segments, the opening tag gets `data-line`.
+
+- **CSS:** `.doc-section*` in `htmlBuilder/exportCss/Sections.css`. Opening and closing slides via `::details-content` and
+  `interpolate-size`. This is skipped with reduced motion or without browser support.
+- **Scrolling:** `revealInSections(el)` (`SharedRuntime.js`, export and preview) opens the sections around a target before `[toc]`, the
+  sidebar toc, links and anchors scroll to it. `getLineAnchors()` skips blocks without a box, i.e. inside closed sections.
+- **Editor:** `:::` is highlighted as markup, the title as `ehl-heading` (`EditorTokenizer`). `open` is suggested in the property block
+  (`SECTION_PROPERTIES`). The toolbar button `section` wraps the selected lines (`insertSection()` in `ToolbarHelper.js`).
+
+#### Lists
+
+**Bullets:** `bullet=a[,b,...]` in the property block above a list sets the bullet per level, repeating (`LIST_BULLETS`: disc, circle,
+square, dash, arrow, none). `parseUnorderedLists` adds `class="md-bullets--<style>"` to the `<ul>` of every level. Without the property the
+CSS default applies: disc, circle, square, repeating from level 4.
+
+**Ordered lists:** items are `1.` (shown as written) or `n.` (previous number + 1, the first item is 1). An item only gets `value="<n>"` if its
+number isn't the previous one + 1.
+
+Lists and headings directly next to text, without a blank line, are split out of the paragraph in `parseParagraphs`.
+
+#### Check marks
+
+`[ ]`, `[x]` and `[X]` are shown as a box that can't be clicked.
+- **At the start of a list item** (`-`, `*` or `1.`; followed by a space or the end): `<li class="task-item [task-item--checked]">` with
+  `<span class="task-box [task-box--checked]">` in front of the text (`buildListItemOpen()`). In a `ul` the box replaces the bullet, in an
+  `ol` the number stays.
+- **Everywhere else** (text, table cells, headings, also without spaces: `a[x]b`): the same `task-box` span, by the transform `check-marks`
+  (`parseCheckMarks()` in `Inline.js`, after `reference-links`, before `links`).
+- **Not** inside `[[slug]]` and not directly before `(`: `[x](url)` stays a link, `[ ]\(` is a check mark. `\[ ]` is escaped.
+
+The editor tokenizer highlights them in the same way.
+
+#### Footnotes
+
+`[^label]` refers to a line `[^label]: text` (label without `]` and whitespace).
+
+1. `footnote-definitions` (after `sections`) gives these lines a prefix `\x05FN<i>\x05` (`ctx.footnoteLabels`). So the text runs through escaping
+   and the inline transforms.
+2. `footnotes` (after `links`) removes the lines, with the line marker in front and one blank line after. The first definition of a label
+   wins. Then it replaces every `[^label]` that isn't followed by `:`:
+
+   ```html
+   <sup class="fn-ref" id="fn-<nodeId>-<label>-ref">
+     <a class="fn-ref__link" href="#fn-..." data-toc-target data-fn-text>N</a></sup>
+   <sup class="fn-ref fn-ref--missing">[^label]</sup>   <!-- without a definition -->
+   ```
+
+   N counts by first use, and only the first reference has the id. `data-fn-text` is the plain text for the CSS tooltip (`::after`).
+3. `footnote-list` (after `paragraphs`) appends `<section class="doc-footnotes"><ol>` with `li#fn-<nodeId>-<label>` and a link back
+   (`.doc-footnotes__back`). Unused definitions are dropped.
+
+- `initTocLinks()` handles every `a[data-toc-target]`, it scrolls instead of changing the hash.
+- `buildTocs` removes the references from the text of the table of contents.
+- On merged pages every section has its own list.
+
+#### Options
+
+| Option | Meaning |
+|---|---|
+| `codeBlockCache` | Map with rendered code blocks |
+| `nodeId` | makes the ids of the anchors unique |
+| `assets` | see Embeds |
+| `lineAnchors` | adds `data-line="<source line, 0-based>"` to every top-level block. Only set by `buildNodePreview`, the export has no `data-line` |
+| `activeTags` | Set / array, null = unfiltered: runs `applyTagFilter` on the source first. `data-line` still points to the unfiltered source (`ctx.tagLineMap`) |
+| `tagMarks` | the source holds tag region marks (tag overlay, see §5 Tags). They become `[data-tag-open]` / `[data-tag-close]` spans |
+
+For `lineAnchors`, the `line-markers` transform puts a line `\x01L<n>\x01` in front of every block after a blank line. `parseParagraphs` moves
+it onto the next block, code blocks get it when they are restored.
+
+#### Fenced code blocks without rendering
+
+`getFencedCodeBlocks(source)` returns the fenced code blocks, without those in comments. `line` is the 0-based line of the opening fence,
+`codeOffset` the number of lines from there to the first line of `code`. `properties` are included.
 
 ### Property definitions (`@core/markdownParser/PropertyDefs.js`)
 
@@ -2928,12 +3361,20 @@ findSimilarName(name, candidates)            // typo: edit distance (swapped nei
                                              // or a common run >= 3 chars and 60 % of the shorter name
 ```
 
-Where the definitions live: `CODE_BLOCK_PROPERTIES` / `INLINE_CODE_PROPERTIES` (`CodeBlocks.js`), `TREE_PROPERTIES`
-(`CodeTree.js`), `TABLE_PROPERTIES` / `TABLE_TARGET_PROPERTIES` (`Tables.js`), `TOC_PROPERTIES`, `LIST_PROPERTIES`,
-`SECTION_PROPERTIES`; embeds `EMBED_COMMON_PROPERTIES` + `EmbedType.properties` (`EmbedTypes.js`); diagrams
-`DIAGRAM_COMMON_PROPERTIES` + `DiagramType.properties`. `PropertyElements.js` joins the element ones (`ELEMENT_PROPERTIES`) and
-finds the element a property block belongs to: `getPropertyElement(line)` -> `{ type, diagram?, embed? }` | null (line
-regexes, `getFenceElementType(lang)`, `getLineElementType(line)`; also used by `EditorStructures.js`, `EditorCompletions.js`).
+Where the definitions are:
+
+| Element | Definitions |
+|---|---|
+| code block, inline code | `CODE_BLOCK_PROPERTIES`, `INLINE_CODE_PROPERTIES` (`CodeBlocks.js`) |
+| tree block | `TREE_PROPERTIES` (`CodeTree.js`) |
+| table and its targets | `TABLE_PROPERTIES`, `TABLE_TARGET_PROPERTIES` (`Tables.js`) |
+| `[toc]`, list, section | `TOC_PROPERTIES` (`Toc.js`), `LIST_PROPERTIES` (`Lists.js`), `SECTION_PROPERTIES` (`Sections.js`) |
+| embeds | `EMBED_COMMON_PROPERTIES` and `EmbedType.properties` (`EmbedTypes.js`) |
+| diagrams | `DIAGRAM_COMMON_PROPERTIES` and `DiagramType.properties` |
+
+`PropertyElements.js` joins those of the elements (`ELEMENT_PROPERTIES`) and finds the element a property block belongs to:
+`getPropertyElement(line)` -> `{ type, diagram?, embed? }` | null. It uses line regexes (`getFenceElementType(lang)`,
+`getLineElementType(line)`). `EditorStructures.js` and `EditorCompletions.js` use it too.
 
 Adding a property:
 1. Definition next to the code that reads it (values / `valid` exactly as the parser takes them).
@@ -2945,6 +3386,568 @@ Adding a property:
 `validateProperties()` (`PropertyValidator.js`, dev builds, next to the text check in `AppLoaderView`) logs definitions with a
 wrong shape or a name twice (error), missing texts of 2. (error) and properties the format guide doesn't mention (warning).
 A new element with properties: its list in `ELEMENT_PROPERTIES`, its line in `getPropertyElement()`, `structure.problems.elements.<element>`.
+
+### Diagrams (`@core/markdownParser/diagrams/`)
+
+A fenced code block with the language `diagram:<type>` is drawn as an inline SVG, both in the preview and in the export.
+If the type isn't registered (`isDiagramBlock()` is false), the block stays a normal code block.
+
+| File | Content |
+|---|---|
+| `Diagrams.js` | entry point: imports all types, re-exports `DiagramCore.js` |
+| `DiagramCore.js` | registry, rendering, problems, helpers for all types |
+| `DiagramCheck.js` | `findDiagramProblems(content)`: problems of all diagrams of a text, for the console (§12) |
+| `<Type>Diagram.js` | parser and drawing of a type |
+| `<Type>Edit.js` | model of a type for the diagram editor (§12 Structure Edit) |
+| `<Type>Syntax.js` | highlighting and completions of a type in the doc editor |
+| `*Core.js`, `GraphLayout.js`, `DiagramSyntax.js` | shared code, see [Shared modules](#shared-modules) |
+
+Adding a type:
+1. Create the three `<Type>*.js` files. Each one registers itself: `registerDiagramType()`, `registerDiagramEdit()`,
+   `registerDiagramSyntax()`.
+2. Import them in `Diagrams.js`.
+3. Add the lists of its entries for the diagram editor in `helpers/diagramEditor/DiagramForms.js`.
+4. Add the texts (en and de): `diagrams.errors.*`, `diagramEditor.*`, `editorTools.completions.*`.
+5. Add the classes of the drawing to `exportCss/Diagrams.css`.
+6. Describe the type in the format guide (`FormatGuideBuilder.js`).
+
+#### Rendering
+
+`renderFencedCodeBlock()` calls `renderDiagramBlock()`, which calls the `render` function of the type:
+
+```js
+registerDiagramType({ id, properties, render })
+
+render(code, props, env)   // -> { svg, errors }
+// env = {
+//   width,                 // px: width= of the block, else content-max-width of the theme
+//   fontSize,              // px: font-size of the theme * 0.85
+//   measure(text, scale),  // text width in px, in the body font of the theme
+// }
+```
+
+- `measure` uses a canvas. Without one it estimates the width from the number of characters.
+- If `svg` is null, the text of the block is shown instead (`pre.diagram__fallback`).
+- The result is cached in `codeBlockCache`. The key consists of type, width, font, preview or not, properties and text.
+
+#### Problems
+
+Lines that can't be read are skipped, and the rest is drawn. Every problem goes into `errors`:
+
+```js
+{ line,       // 1-based in the block, 0 = whole block
+  key, vars,  // text: diagrams.errors.<key>
+  message,    // finished text instead of key (property warnings)
+  severity }  // 'warning': nothing is missing in the drawing; default: error
+```
+
+- `diagramErrorText(error)` returns the text of any problem. Use it instead of reading `key` or `message`.
+- `checkDiagram(typeId, code, props)` returns only the problems, without a page. The console uses it.
+
+#### HTML output
+
+```html
+<figure class="diagram diagram--<type> [diagram--align-*]">
+  <div class="diagram__tools">                      <!-- only in the doc editor preview -->
+    <button class="diagram__download" data-diagram-download>
+    <button class="diagram__problems" data-diagram-problems>  <!-- only with problems, opens the console -->
+  </div>
+  <div class="diagram__scroll"><div class="diagram__frame">
+    <canvas class="diagram__min">                   <!-- hidden, see Size -->
+    <svg class="diagram__svg" font-family font-size>
+  </div></div>
+  <figcaption class="diagram__caption">             <!-- caption= -->
+  <details class="diagram__source">                 <!-- source -->
+</figure>
+```
+
+The preview of the doc editor is recognized by `ctx.lineAnchors` together with `ctx.nodeId`.
+
+#### Size
+
+A diagram that is wider than the page first shrinks, down to 75 % of its size (`DIAGRAM_MIN_SCALE`). Below that it scrolls.
+
+The limit comes from the hidden `canvas.diagram__min`. Its `width` attribute is the svg width × 0.75, and that is the
+smallest width of the frame. This way no inline style is needed. Print hides the canvas, so there a diagram always shrinks
+to the page.
+
+#### Colors and hover
+
+Inline styles are blocked by the CSP, so colors come from classes in `exportCss/Diagrams.css`. The classes `.dg-c1` to
+`.dg-c8` set `--dg-c` to a color of the theme palette.
+
+Hovering an element highlights everything that belongs to it. Two attributes describe what belongs together:
+
+| Attribute | Meaning |
+|---|---|
+| `data-dg-key` | name of the element, e.g. `n3` |
+| `data-dg-of` | keys of the elements it belongs to, e.g. `n1 n2` for an edge between two nodes |
+
+`initDiagramHover()` (`SharedRuntime.js`, in the preview and the export) marks these elements with `.is-hl`:
+- all elements with the hovered key
+- all elements that list the hovered key in `data-dg-of`
+- all elements whose key is in the `data-dg-of` of the hovered one
+
+The svg gets `.dg-hl`, which fades the rest. Thin lines have an additional invisible wide line, so they are easier to hit.
+Tooltips are native `<title>` elements. The search of the export doesn't mark hits inside an svg.
+
+#### Download (SVG / PNG)
+
+1. A click on the download button makes `PreviewRuntime.js` build a standalone svg: the computed styles become attributes, so
+   theme colors and fonts are fixed. The background is added as a rect, and the hover columns are removed.
+2. It posts `{ type: 'diagram:menu', id, rect, svg, width, height, name }` to the app. `rect` is the button inside the iframe,
+   `name` the caption or `diagram-<type>`.
+3. `openDiagramDownloadMenu()` (`docEditorArea/helpers/DiagramDownload.js`) opens the app menu at the button (`openMenu()` with
+   `rect`). It saves the svg as it is, or draws it on a canvas (2x) for PNG.
+
+The app menu doesn't notice events inside the iframe. The preview therefore posts `menu:close` on pointer down, Escape and
+scroll.
+
+#### Properties
+
+The properties of a type are normal property definitions (`DiagramProperty` = `PropertyDef`, see
+[Property definitions](#property-definitions-coremarkdownparserpropertydefsjs)). All types also have `caption`, `width`,
+`align` and `source` (`DIAGRAM_COMMON_PROPERTIES`). `getDiagramProperties(typeId)` returns both.
+
+The diagram editor builds its fields from the definitions:
+- **Order:** the fields have the order of the definitions.
+- **`when(props)`:** the property only has an effect together with other properties, e.g. `donut` only with `type=pie`.
+  Otherwise the diagram editor hides the field and drops its value, and a value in the text gets a warning.
+- **`form.range`:** neighbouring properties with the same range (`min-x` / `max-x`) share one row "from … to". Its label is
+  `diagramEditor.ranges.<range>`, and the `when` of the first property decides if the row is shown.
+
+Types share the texts of properties with the same name. If a name means something else in one type (e.g. `scale`), that type
+gets its own text. `diagramPropertyTextKey(typeId, kind, name, value)` returns the own key if it exists, else the common one:
+
+| `kind` | Own key | Common key |
+|---|---|---|
+| `label` | `diagramEditor.<type>.props.<name>` | `diagramEditor.props.<name>` |
+| `value` | `diagramEditor.<type>.values.<name>.<value>` | `diagramEditor.values.<name>.<value>` |
+| `completion` | `editorTools.completions.diagram.<type>.<name>` | `editorTools.completions.diagram.<name>` |
+
+#### Text in the doc editor
+
+Each type describes how its lines are highlighted and completed:
+
+```js
+registerDiagramSyntax(id, {
+  tokenize(line),        // -> [[type, text], ...], the texts joined must be the line again
+                         //    types: keyword, name, number, operator, text, null = plain
+  complete(context),     // { before, after, lines, index, indent } -> { query, minQuery, items } | null
+  notComment?(line),     // true: this # line is content, not a comment (class diagram)
+})
+```
+
+- `#` lines are handled by `tokenizeDiagramLine()`, a type doesn't have to care about comments.
+- `tokenizeGroups(line, regex, types)` creates the tokens from a regex whose groups cover the whole line.
+- The items have the same form as those of `getCompletions()` (§12 Suggestions).
+- Names in the suggestions come from the parser of the type. It reads `otherLines()`, the block without the current line.
+- `colorCompletion(query)` lists the palette colors after `color=`.
+- Texts: `editorTools.completions.diagramText.*` (`completionText(key)`) and `diagramEditor.*`.
+
+#### Shared modules
+
+**`DiagramCore.js`**: helpers for all types
+
+| Function | Purpose |
+|---|---|
+| `paletteClass(index)` | class `dg-c<n>`, repeats after `PALETTE_SIZE` (8) colors |
+| `COLOR_TOKEN_REGEX`, `paletteColor(value, line, errors)` | reads `color=N`, null + error `paletteColor` if invalid |
+| `textLines(text)` | lines of a text, `\n` in it is a line break |
+| `unquote(text)` | text without its quotes |
+| `fitText(text, maxWidth, measure)` | shortens a text with `…` |
+
+**`GroupCore.js`**: the line `group id [color=N] [text]` of scatter and timeline
+
+| Function | Purpose |
+|---|---|
+| `readGroupLine()`, `newGroup()` | parser (error `groupTwice`) |
+| `groupEditItem()`, `writeGroupLine()` | diagram editor, its list is `_groupList()` |
+| `tokenizeGroupLine()`, `completeGroupLine()` | doc editor |
+
+**`DataCore.js`**: numbers, axes, colors and legends, used by most types
+
+| Function | Purpose |
+|---|---|
+| `DATA_VALUE` | regex part for a number with an optional unit |
+| `niceScale()` | axis with round steps (1 / 2 / 2.5 / 5) |
+| `formatter()` | number format of the labels |
+| `assignColors()` | gives entries without `color=` the palette colors that aren't taken yet |
+| `renderLegend()` | legend; `solid: false` draws tinted swatches |
+| `svgOf()` | wraps the parts in the `<svg>` element |
+
+**`TimeCore.js`**: dates of timeline and gantt
+
+| Function | Purpose |
+|---|---|
+| `parseDate()` | `{ start, end, precision }` as UTC day numbers, `end` is exclusive |
+| `formatDay()` | day number as text |
+| `timeAxis(lo, hi, length, space, scale)` | ticks: the finest step that fits. With a chosen `scale` one tick per unit, every n-th labeled |
+| `todayProp()` | value of `today` |
+
+**`FormulaCore.js`**: formulas of complexity and plot
+
+| Function | Purpose |
+|---|---|
+| `parseFormula(text, { variable, functions })` | `{ tree, error }` |
+| `evaluateFormula(tree, value, logBase, calls)` | value, NaN outside the domain; `!` via the gamma function |
+| `formulaCalls(tree)` | other functions the formula calls |
+| `constantValue()`, `rangeValue('a..b')` | values of properties and points |
+| `formulaLineError()` | turns a formula error into a problem with the column (`col`) |
+| `tokenizeFormula()` | highlighting |
+
+Precedence, strongest first: functions, `!`, `^` (right-associative), sign, `*` `/` and implicit multiplication, `+` `-`.
+A function without brackets takes the next `unary()` term.
+
+**`CurveCore.js`**: curves of complexity and plot
+
+| Function | Purpose |
+|---|---|
+| `sampleCurve()` | points of a curve, more where it bends; split at NaN and poles |
+| `clipLines()`, `linesPath()` | cut to the plot area, svg path |
+| `hoverColumns()` | invisible columns (`rect.dg-curve-hover`) whose `<title>` lists all values |
+| `spreadLabels()`, `curveLabel()` | names at the curve ends without overlap |
+
+**`GraphLayout.js`**: nodes and edges of flow, state, er and class; tree only uses its nodes. See [Graph layout](#graph-layout).
+
+#### Graph layout
+
+`renderGraph(model, props, env)` lays out and draws a model of nodes, groups and edges.
+
+Layout:
+- It works recursively (`layoutGroup()`). The content of a group is laid out first, then the group is a single item in the
+  level above. So no other node can land inside a group. `placeGroup()` sets the absolute positions at the end.
+- Steps per level:
+  1. Cycles are broken with a DFS, back edges are turned around.
+  2. The longest path decides the layer of a node.
+  3. Edges over several layers get dummy points, also from the border of a group to its inner items (`borderEdges`).
+  4. The order inside a layer comes from the barycenter.
+  5. The position is the mean of a left and a right packing towards the neighbours.
+
+Edges:
+- An edge can end at a node or at a group. `graphKey()` returns the key (`n<i>` or `g<i>`).
+- The ends are spread over the side they dock at. The path runs through the points as `edges=ortho|curved|straight`.
+- Self loops are on the right.
+- `END_KINDS` are the line ends: `arrow`, `open`, `triangle`, `diamond`, `diamondOpen` and the crow's feet `one`, `zeroOne`,
+  `many`, `zeroMany`, `oneMany`. They are drawn as paths, not as svg markers.
+- `startText` / `endText` stand beside the ends (cardinalities). `model.endRoom` widens the gap between layers for them and
+  moves self loops up.
+
+Nodes:
+- `nodeSize()` and `renderNode()` measure and draw a node. `node.of` and `node.className` override its hover keys and classes.
+- Shapes of a state diagram: `state` (rounded), `start`, `end`, `choice`, `bar` (fork / join, across the flow) and `note`
+  (folded corner).
+- `shape: 'table'` is a node with rows (er, class): `table: { kicker, title, titleClass, sections }`. Each section has rows of
+  cells in aligned columns. With `direction=right`, an edge can dock at a row (`fromRow` / `toRow`).
+
+Hover keys:
+
+| Element | `data-dg-key` | `data-dg-of` |
+|---|---|---|
+| node | `n<i>` | its groups |
+| group (`.dg-c<N>`) | `g<i>` | |
+| edge (`.dg-flow-hit`: invisible wide line) | `e<i>` | `n<from> n<to>` |
+| label of an edge | | `e<i>` |
+
+#### `diagram:memory`
+
+Memory layout as a bar of sections. `parseMemory(code)` -> `{ sections, groups, errors }`
+
+```text
+[start] (+length | ..end) [group] [text]
+group <name> [color=N] [text]
+# comment
+```
+
+- Gaps between sections are drawn as `.dg-mem-gap`.
+- `wrap=N` starts a new row every N units. With `scale=equal` there is one row, and all items have the same width.
+- A section (`g.dg-mem-section.dg-c<N>` or `.dg-plain`) shows its label and its size if they fit. A label that is too wide goes
+  above the bar with a line (`.dg-mem-callout`, `.dg-mem-leader`). `placeCallouts()` spreads these labels over lanes, so that
+  they don't overlap and no line runs through a lower label.
+- Offsets (`g.dg-mem-offsets`) that would overlap are left out, the end of a row is always shown.
+- Groups without `color=` get free palette colors (`assignColors()`). Legend: `g.dg-legend`, `legend=off` hides it.
+
+#### `diagram:sequence`
+
+Messages between participants over time. `parseSequence(code)` -> `{ participants, events, blocks, errors }`
+
+```text
+participant id [as] [text]
+a -> b: text                 also ->>  -->  -->>  ->x  -->x
+note left of a: text         also: right of a, over a, over a, b
+loop text … end              also opt
+alt text … else text … end
+```
+
+- A frame without `end` ends after the last line, with an error. `else` is only allowed in `alt`.
+- Columns (`layoutColumns()`): the boxes stand side by side. Message texts, notes and calls to itself then push them apart,
+  short distances first.
+- Rows: one pass from top to bottom sets the y of every event.
+- Frames cover the lifelines of their content, plus a padding per nested frame.
+- Arrow heads are paths, not svg markers. `.dg-seq-hit` is the invisible wide line of a message.
+
+| Element | `data-dg-key` | `data-dg-of` |
+|---|---|---|
+| participant (box and lifeline) | `p<i>` | |
+| message | `m<i>` | `p<from> p<to>` |
+| note | | its participants |
+
+#### `diagram:flow`
+
+Flowchart, drawn by [Graph layout](#graph-layout). `parseFlow(code)` -> `{ root, nodes, groups, edges, errors }`
+
+```text
+id [text]                    also (text)  <text>  [[text]]  [(text)]
+a -> b -> c: label           also -->  -.->  ==>  --  <->
+group Name { … }             can be nested
+group Name: a, b
+```
+
+- The label belongs to all edges of its line.
+- A node belongs to the group it first appears in.
+
+#### `diagram:state`
+
+State machine, drawn by [Graph layout](#graph-layout) with the same properties as flow. `parseState(code)` returns the graph
+model plus `states`, `transitions` and `notes` for the diagram editor.
+
+```text
+a -> b -> c: label           --> is dashed
+[*] -> a                     start
+a -> [*]                     end
+state id ["text"] [{]        { starts a composite state, } ends it
+choice id                    also fork, join
+note id: text
+id                           a state alone on its line
+```
+
+- A block has one start and one end node.
+- A declaration moves a state into its block. Without one it stays where it first appears.
+- `state id {` turns the node into a group at the same place. Transitions to it end at the border of the group.
+- A transition between a composite state and its own content is dropped (`stateInside`).
+- A note is joined to its state by a line (`dg-flow-edge--note`).
+
+#### `diagram:er`
+
+Database tables and their relations, drawn by [Graph layout](#graph-layout) from left to right by default.
+`parseEr(code)` -> `{ tables, relations, errors }`
+
+```text
+Table {
+  name type keys "note"
+}
+A[.field] card--card B[.field]: label
+```
+
+- The columns of a table are name, type, keys and note.
+- A relation docks at the written fields. Without one, it docks at a foreign key like `userId`, `user_id` or `user`, only on that side. Fields
+  with the key `FK` are checked first.
+- Unknown tables are drawn empty (`erUnknown`).
+
+#### `diagram:class`
+
+Classes and their relations, drawn by [Graph layout](#graph-layout). `parseClass(code)` -> `{ classes, relations, errors }`
+
+```text
+[abstract] class|interface|enum Name[: Base, Base] {
+  [+ - # ~] [static|abstract] member
+}
+A ["card"] <|-- ["card"] B: label
+```
+
+- The columns of a class are visibility and member. Fields and methods are separate sections, empty sections are left out.
+- `: Base`, `<|--`, `*--` and `o--` put the marked end (base or whole) first, so it is drawn above.
+- If a class names an interface as its base in the header, the line is dashed.
+- Inside a class, `# name: type` and `# name(` are protected members, not comments (`CLASS_PROTECTED_REGEX`,
+  `DiagramSyntax.notComment`).
+
+#### `diagram:tree`
+
+Hierarchy by indentation. `parseTree(code)` -> `{ root, nodes, errors }`
+
+```text
+Text                         box, other shapes as in flow (FLOW_SHAPES)
+  Text  [detail]             two spaces: second line
+  Text: N                    size for the treemap
+```
+
+- The parent of a node is the last line that is indented less. A tab counts as 4 spaces. Siblings with different indentation
+  get the error `treeIndent`.
+- `root` is an invisible node above all lines without indentation.
+- `raw` keeps text and size as written, for the diagram editor.
+- The main branches get palette colors, and their children inherit them. Main branches are the children of the top node, or the
+  top nodes themselves if there are several.
+- `depth=N` hides the levels from N on. Nodes with hidden children get a dashed border (`.dg-tree-node--more`).
+
+| Layout | Drawing |
+|---|---|
+| `down`, `right` | Tidy tree: subtrees are pushed together up to `spacing`, a parent is centered over its children, levels are aligned. Elbow links |
+| `radial` | The angle of a branch depends on its number of leaves, the ring radius on the space the neighbours need. Curved links |
+| `treemap` | Squarified, nested cells with a header row. The size of a parent is the sum of its children, without any sizes every leaf counts 1 |
+
+| Element | `data-dg-key` | `data-dg-of` |
+|---|---|---|
+| node, cell | `n<i>` | its ancestors, so hovering shows path and subtree |
+| link | | its node, the ancestors and the descendants |
+
+#### `diagram:chart`
+
+Seven kinds of charts from the same data. `parseChart(code)` -> `{ series, rows, named, errors }`
+
+```text
+series A [color=N] [layer=N], B
+label: value, value, … ["note"]
+```
+
+- The `series` line is optional. Without it there is one series per value column and no legend.
+- An empty value is missing data. A unit after a number is ignored (`CHART_VALUE`).
+- Series without `color=` get free palette colors (`assignColors()`).
+- Overlapping areas (line, area, radar) are drawn by `layer=`, then in the order of the series (`layerOrder()`).
+- Classes: `.dg-chart-*`, solid swatches in the legend: `.dg-legend-item--solid`.
+
+| `type=` | Drawing |
+|---|---|
+| `bar`, `line`, `area` | `renderCartesian()`, with `stacked`, `stacked=percent` and `orientation=horizontal`. Missing values leave a gap in unstacked lines |
+| `pie` | First value per row. `donut`, `total`, `sort=desc`, `others=N`. Labels that don't fit go outside with a line |
+| `radar` | Needs at least 3 rows |
+| `heatmap` | Rows × series. The value sets the `fill-opacity`, the color is that of the first series with `color=` |
+| `funnel` | First value per row |
+
+Hover keys: series `s<i>` (bars, lines, legend), pie pieces `p<i>`, funnel steps `f<i>`.
+
+#### `diagram:scatter`
+
+Points on two axes, optionally as bubbles. `parseScatter(code)` -> `{ points, groups, errors }`
+
+```text
+name: x, y[, size] [group]
+group id [color=N] [text]
+```
+
+- The last `:` of a line ends the name. `raw` keeps the values as written, for the diagram editor.
+- A group can be declared (`GroupCore.js`), otherwise its first point creates it.
+- The axes have 5 % room (`niceScale()`), but don't go below 0 if no value is negative. With `quadrants` they then start at 0.
+- `quadrants="…"` splits the plot in the middle of both ranges into 4 tinted fields (`.dg-scatter-field`, palette colors 1–4) and
+  hides ticks and grid.
+- The radius of a bubble is based on `sqrt(size / max)`. Larger ones are drawn first.
+- `trend` draws a line per group, or one over all points (least squares), cut to the plot.
+
+| Element | `data-dg-key` | `data-dg-of` |
+|---|---|---|
+| point | `p<i>` | `g<j>` |
+| label | | `p<i>` |
+| legend entry | `g<j>` | |
+| quadrant | `q<i>` | |
+
+#### `diagram:timeline`
+
+Events and periods on a time axis. `parseTimeline(code)` -> `{ items, groups, errors }`
+
+```text
+date[..date] title[  text] [group] [milestone]
+group id [color=N] [text]
+```
+
+- Two spaces separate title and text.
+- The last words can be a group and `milestone`. Only declared groups count, so a normal last word stays text. Groups are
+  therefore read first.
+- `raw` keeps the dates as written, for the diagram editor.
+- A period is a bar, an event a dot, a milestone a diamond with a bold title.
+- `today` draws a line (`.dg-timeline-today`).
+
+| `orientation=` | Drawing |
+|---|---|
+| `horizontal` | Period bars in lanes above the axis, with the grid (`.dg-chart-grid`) behind them. Event labels alternate above and below, in rows without overlap and with dotted lines |
+| `vertical` | Time runs downwards: ticks left of the axis, period bars right of it. Labels alternate right and left (periods always right) and are pushed down if they overlap. The svg is only as wide as its labels need and left aligned |
+
+| Element | `data-dg-key` | `data-dg-of` |
+|---|---|---|
+| item | `i<n>` | `g<j>` |
+| label and its line | | `i<n>` |
+| legend entry | `g<j>` | |
+
+#### `diagram:gantt`
+
+Project plan with tasks and dependencies. `parseGantt(code, { skip })` -> `{ tasks, sections, markers, errors }`
+
+```text
+id text start length [N%]
+section name
+marker date ["text"]
+```
+
+| Part | Values |
+|---|---|
+| start | a date, or `after id[, id]` (starts at the latest end) |
+| length | `Nd`, `Nw`, an end date or `milestone` |
+| `N%` | progress |
+
+- Dates are resolved in the order of the dependencies. Tasks in a cycle, with an unknown id or with an end after the year 9999
+  (`MAX_DAY`) are an error and left out.
+- `weekends=skip` only counts Monday to Friday and moves a start to the next work day.
+- Rows: first the tasks without a section. Then each section with a header row (`.dg-gantt-section`) and its tasks on a tinted
+  band (`.dg-gantt-band`, palette color by the order of the sections).
+- The texts of the tasks are in a column on the left, the time axis is at the top.
+- The progress is a part of the bar (`.dg-gantt-progress`). Its percent value is inside the bar or behind it.
+- Dependencies are arrows from the end to the start (`.dg-gantt-dependency`). Markers and `today` are vertical lines.
+
+| Element | `data-dg-key` | `data-dg-of` |
+|---|---|---|
+| task | `t<i>` | `s<j>` |
+| label | | `t<i>` |
+| section band | `s<j>` | |
+| dependency | | `t<a> t<b>` |
+
+#### `diagram:sankey`
+
+Flows of amounts between nodes. `parseSankey(code)` -> `{ nodes, links, flows, errors }`
+
+```text
+source -> target: amount
+```
+
+- The same pair written twice is added up. `flows` keeps every line, for the diagram editor.
+- A flow that closes a circle is dropped (`sankeyCycle`).
+- The longest path from the sources decides the column of a node. Its size is `max(in, out)`, the fullest column sets the scale.
+- Nodes are moved towards the weighted middle of their neighbours (a few passes in both directions), then pushed apart.
+- The bands at a node have the order of their other ends. They are curved and have the color of the source (`.dg-sankey-link`).
+- `direction=down` swaps the axes. Labels are then below the nodes, and the svg is as wide as the columns.
+
+Hover keys: node `n<i>`, link `l<j>` with `data-dg-of="n<a> n<b>"`.
+
+#### `diagram:complexity`
+
+Compares the growth of algorithms. `parseComplexity(code)` -> `{ curves, errors }`
+
+```text
+Name: formula                e.g. O(n log n), the O(…) is removed
+```
+
+- `log` has base 2.
+- The y axis is linear and ends at `max`. Without it, it ends at the steepest curve, but at most at 4 × the
+  second steepest. `y=log` uses powers of ten.
+- `marker=N` draws a line with the values at this point.
+- The names are at the ends of the curves, or in a legend with `labels=legend`.
+
+Hover keys: curve `c<i>`.
+
+#### `diagram:plot`
+
+Graphs of functions and points. `parsePlot(code)` -> `{ functions, points, errors }`
+
+```text
+name(x) = formula ["label"]
+point x, y ["text"]          the values can be formulas
+```
+
+- `log` has base 10.
+- A formula can call other functions of the block. They are passed to `parseFormula` as `functions`, become `{ call }` nodes and
+  are evaluated through the `calls` of `evaluateFormula`.
+- Functions in a circle (`plotCycle`) and callers of broken functions (`plotCalls`) get `tree: null`.
+- `y=auto` takes the range from the 2–98 % quantiles of the values.
+- `axes=cross|box` sets the kind of axes. `aspect=equal` changes a range so that one unit has the same length on both axes.
+
+Hover keys: function `f<i>`.
 
 ### HtmlBuilder (`@core/htmlBuilder/HtmlBuilder.js`)
 
@@ -2966,13 +3969,13 @@ await buildPrintDocument(project, theme?, { pageSize, landscape, margins, toc, t
                                                               // refPages: hidden `.print-ref-page[data-page-for]` after every
                                                               // entry link, filled by the PDF printer (refPageFormat 'p. {page}')
 buildPrintPageCss({ pageSize, landscape, margins })           // @page rule + --print-page-width / --print-margin-* (blob link in the doc)
-await buildNodePreview(content, codeBlockCache, theme?, project?, nodeId?, { activeTags? })  // activeTags: tag filter
+await buildNodePreview(content, codeBlockCache, theme?, project?, nodeId?, { activeTags?, bare?, tagOverlay? })  // activeTags: tag filter
 buildThemeCSS(theme) / buildBaseCSS() / buildLanguageCssForProject(project, theme, type)
 getCachedThemeStyleUrl(theme) / revokeThemeCache(id)
 revokeScriptCache(id)   // drops the cached doc script (node list + search index) for createTabId(tabs)
 getPopulatedTabs(project)   // tabs with at least one node (what buildDocument renders)
 shiftMarkdownHeadings(markdown, by)   // shifts ATX headings outside code fences, capped at h4
-buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true (script holds pages/aliases/search index)
+buildScript(tabs, { fresh?, project? })  // buildDocument always passes fresh: true (script holds pages/aliases/search index)
 // The export follows resolveExportTree() (see §5 Node Types): templates per page, nav from `nav`, search per section.
 // plus the building blocks: buildHead, buildHeader, buildSidebar, buildTabNav, buildToc, buildSearchBar, buildScript, assembleDocument
 ```
@@ -2982,17 +3985,33 @@ buildScript(tabs, { fresh? })         // buildDocument always passes fresh: true
 | Module | Content |
 |---|---|
 | `ThemeCss.js` | theme -> CSS variables, `buildBaseCSS()` (fills the generated rules into the static CSS) |
-| `exportCss/*.css` | static CSS of the export and the previews, one file per element (`Base`, `Layout`, `Text`, `CodeBlocks`, `Toc`, `Lists`, `Footnotes`, `Tree`, `Sections`, `Tables`, `Embeds`, `Search`, `Print`); `/* @generated ... */` placeholders (tab sizes, table lines, `--depth` of `[data-depth]` rows up to `MAX_INDENT_DEPTH`). `exportCss/ExportCss.js` loads them with `?raw` and joins them in order (`EXPORT_CSS`); no `@import`, the CSS is written into the export / preview iframes. A new file must be added to that list. `npm run check:css` (`scripts/CheckCss.js`, also before `npm run build`) warns about duplicates: a selector with more than one block with real properties, or a custom property set twice for the same selector (same `@media` context); blocks that only set custom properties don't count, `/* allow-duplicate */` before a rule excludes it; also reports files missing in `ExportCss.js`. It also checks all `*.global.css` of the app together (a selector alone in more than one block, the same selector list twice, a custom property twice; see Scoped CSS in §8) |
+| `exportCss/*.css` | static CSS of the export and the previews, one file per element, see below |
+| `ThemeFonts.js` | font stacks, `getBodyFontStack(theme)` |
 | `StyleCache.js` | theme and language style blobs, `revokeThemeCache()`, generated embed CSS (`buildEmbedStyleLink()`) |
 | `DocumentLayout.js` | HTML parts (head, header, sidebar, tab nav, toc, page templates) |
 | `DocumentScript.js` | search index, script blobs; wraps the runtime files into an IIFE |
 | `runtime/*.js` | browser code of the export (`DocumentRuntime.js`), the node preview (`PreviewRuntime.js`) and a single exported page (`PageRuntime.js`: `[[links]]` scroll inside the page, `#id` in the URL reveals that element), shared parts (`SharedRuntime.js`: `revealInSections()`, `initCodeCopy()`, `initTocLinks()`, ...). Not modules: loaded with `?raw`, data (`allNodes`, `searchIndex`, `scrollEl`, ...) is injected as variables in front |
 
+**Export CSS** (`exportCss/*.css`): `Base`, `Layout`, `Text`, `CodeBlocks`, `Toc`, `Lists`, `Footnotes`, `Tree`, `Sections`, `Tables`,
+`Embeds`, `Diagrams`, `Search`, `Print`.
+- **Loading:** `exportCss/ExportCss.js` loads the files with `?raw` and joins them in order (`EXPORT_CSS`). A new file must be added to
+  this list. There is no `@import`, because the CSS is written into the export and the preview iframes.
+- **Generated rules:** placeholders `/* @generated ... */` are filled in for tab sizes, table lines and `--depth` of the
+  `[data-depth]` rows (up to `MAX_INDENT_DEPTH`).
+
+**CSS check** (`npm run check:css`, `scripts/CheckCss.js`, also before `npm run build`) only warns, it never stops the build. It reports:
+- **Duplicate selectors:** a selector with more than one block with real properties. Blocks that only set custom properties don't count.
+- **Duplicate custom properties:** set twice for the same selector (same `@media` context).
+- **Missing files:** a file that isn't in `ExportCss.js`.
+- **Global CSS of the app:** all `*.global.css` files are checked together. It reports a selector that stands alone in more than one
+  block, the same selector list twice and a custom property twice (see Scoped CSS in §8).
+
+`/* allow-duplicate */` before a rule excludes it.
+
 ### ExportHelper (`@common/ExportHelper.js`)
 
 ```js
 await exportProjectAsFolder(project, folderName?, { begin? })   // -> { success, message }
-exportProjectAsJSON(project)                        // .dfproj string (wrapped envelope)
 await exportProjectAsFile(project, fileName?, { begin? })      // .dfproj through the save dialog
 await exportProjectAsHTML(project, fileName?, { singlePage?, split?, includeIndex?, sourceProject?, begin? })  // one .html, or a .zip (fflate)
                                                     // for several files, optional index.html with links
@@ -3024,52 +4043,90 @@ applyExportScope(project, scope)                    // scope: { mode: 'project',
                                                     //   | { mode: 'entry', tabId, nodeId } (with its children); null: all
 ```
 
-All exports ask for the target first (`pickSaveTarget` / folder dialog), then call `begin()`: the export dialog closes
-and the rest runs in the background as a job of `exportProgress` (`@core/ExportProgress.js`: `start(label)` ->
-`{ signal, report(fraction), finish() }`, `isRunning()`, `getState()`, `cancel()`, one job at a time, event
-`export:progress`). The `Titlebar` shows a ring with the percent next to the window buttons, a click offers "Cancel
-export" (abort -> result `common.export.cancelled`). PDF progress: 30 % building the print layout
-(`buildPrintDocument` `onProgress`, yields to the UI), 70 % printing (`pdf:progress` events of the main process).
-A second export while one runs is refused with a toast.
+**Running an export:** every export asks for the target first (`pickSaveTarget` / folder dialog), then calls `begin()`. This closes the
+dialog, and the rest runs in the background as a job of `exportProgress` (`@core/ExportProgress.js`):
 
-Export dialog (`core/modal/export/ExportProjectModal.js`, `show:modal:exportProject`): settings left (profile, format,
-file name, doc theme / scope / split for HTML and PDF, PDF options, tags via `TagSelection`, starts with the preview
-filter), live preview right (HTML: the built document, debounced, opens the active entry; PDF desktop: the real PDF
-(`buildExportUnitPdf`, one print at a time, a stale one is cancelled via `pdf:cancel`; percent in the loading overlay, the first print is shown while the page numbers are filled in; layouts cached per scope / tags / theme / split) shown by `PdfPreview` (`@common/PdfPreview.js`:
-pdf.js legacy build in the renderer, pages drawn on canvases when scrolled into view, `show(data, { signal })`,
-`clear()`); PDF web: the print layout as HTML, pages at paper width, page breaks dashed; project / folder: the
-exported entries). The chosen theme replaces
-`settings.currentThemeId` / `isThemePreset` of the export copy. PDF in the web version: no split, only paper size,
-orientation, table of contents and page breaks (margins, header / footer and background are set in the print dialog).
-The exports get the prepared copy. Scope "one entry" exports only its page (`singlePage`); a folder can't be chosen there.
-Split (HTML, not with "one entry"): one file / per tab / per entry, optional index.html; with several files the
-preview has a file select (starts with the file of the active entry) and builds only that file.
+```js
+exportProgress.start(label)   // -> { signal, report(fraction), finish() }, one job at a time
+exportProgress.isRunning() / getState() / cancel()   // event: export:progress
+```
 
-Assets in the export: one HTML file embeds them (data URLs), several files (ZIP) get one `assets/` folder with the
-used assets; desktop PDF embeds them (`buildExportUnitPrintHtml`), preview and browser print use the cache (preloaded).
+- The `Titlebar` shows a ring with the percent next to the window buttons. A click offers "Cancel export", which aborts with the result
+  `common.export.cancelled`.
+- PDF: 30 % is building the print layout (`buildPrintDocument` `onProgress`, yields to the UI), 70 % is printing (`pdf:progress` events of
+  the main process).
+- A second export while one runs is refused with a toast.
+
+**Export dialog** (`core/modal/export/ExportProjectModal.js`, `show:modal:exportProject`): settings on the left, live preview on the right.
+
+Settings:
+- Profile, format, file name and tags (`TagSelection`, starts with the preview filter).
+- Doc theme, scope and split (HTML and PDF). The chosen theme replaces `settings.currentThemeId` / `isThemePreset` of the export copy.
+- PDF options. On web there is no split, and only paper size, orientation, table of contents and page breaks. Margins, header / footer and
+  background are set in the print dialog there.
+
+Scope and split:
+- "One entry" only exports the page of the entry (`singlePage`), a folder can't be chosen there. It has no split.
+- Split for HTML: one file, per tab or per entry, with an optional index.html. With several files the preview has a file select. It starts
+  with the file of the active entry and only builds this file.
+
+| Format | Preview |
+|---|---|
+| HTML | the built document, debounced, opens the active entry |
+| PDF (desktop) | the real PDF, see below |
+| PDF (web) | the print layout as HTML, pages at paper width, page breaks dashed |
+| project, folder | the exported entries |
+
+PDF preview on desktop:
+- `buildExportUnitPdf` prints it, one print at a time. An outdated one is cancelled via `pdf:cancel`. The loading overlay shows the percent,
+  and the first print is already shown while the page numbers are filled in.
+- Layouts are cached per scope, tags, theme and split.
+- `PdfPreview` (`@common/PdfPreview.js`) shows it: `show(data, { signal })`, `clear()`. It uses the legacy build of pdf.js in the renderer
+  and draws a page on its canvas when it is scrolled into view.
+
+The exports get the prepared copy of the project.
+
+**Assets in the export:**
+
+| Export | Assets |
+|---|---|
+| one HTML file | embedded as data URLs |
+| several files (ZIP) | one `assets/` folder with the used assets |
+| PDF on desktop | embedded (`buildExportUnitPrintHtml`) |
+| preview, browser print | from the cache (preloaded) |
+
 The inlined CSS includes the generated embed rules (`buildEmbedCss()`).
 
-Links in the export: every unit's project gets `exportLinks(link)` (never stored), which `parseReferenceLinks`
-asks first. It returns `null` (target in the same file, normal link), `{ broken }` (status in `sourceProject`,
-the project before tags and scope), `{ missing: true }` (target or its anchor not exported: plain text, warning) or
-`{ href, file, hash, title }` (other file: `<a class="doc-ref" href="../Tab/Entry.html#hash" data-ref-file data-ref-hash>`).
-PDF units (`extension: 'pdf'`) return `{ fileNote }` instead: the link text plus `<span class="doc-ref-file">(Tab/Entry.pdf)</span>`.
-`hash` is the node id or the anchor's element id (`a-<nodeId>-<anchor>`); `DocumentRuntime` `resolveTarget()` also
-resolves anchor ids. Clicking such a link in the preview switches to that file.
+**Links in the export:** the project of every unit gets `exportLinks(link)`, which is never stored. `parseReferenceLinks` asks it first:
+
+| Result | Meaning |
+|---|---|
+| `null` | the target is in the same file: normal link |
+| `{ broken }` | status in `sourceProject`, the project before tags and scope |
+| `{ missing: true }` | the target or its anchor isn't exported: plain text and a warning |
+| `{ href, file, hash, title }` | other file: `<a class="doc-ref" href="../Tab/Entry.html#hash" data-ref-file data-ref-hash>` |
+| `{ fileNote }` | PDF units (`extension: 'pdf'`): the link text and `<span class="doc-ref-file">(Tab/Entry.pdf)</span>` |
+
+`hash` is the node id or the element id of the anchor (`a-<nodeId>-<anchor>`). `resolveTarget()` in `DocumentRuntime` also resolves anchor
+ids. Clicking a link to another file in the preview switches to that file.
 
 Warnings (`getExportWarnings`) are listed live under the settings, for every format. JSON / folder get the tag
 filtered copy (markers and entry conditions removed, tag list kept) passed through `removeLinksLostByFilter`.
 
 ### FormatGuideBuilder (`@common/FormatGuideBuilder.js`)
 
-Builds `docforge.README.md`: an English description of the folder-project format for tools and AI
-assistants (layout, config fields, entry files, entry types, supported Markdown, comments and
-properties, reference links, languages, how to make changes). Keep the Markdown and Properties sections
-in sync with the parser when syntax changes. Dynamic parts are read from the code: `NODE_TYPE_INFO` /
-`NODE_MERGE_MODE_INFO`, the language presets and project languages (name + aliases usable as code fence
-tags, overrides marked), the theme preset ids, the project links and `APP_VERSION` / `PROJECT_SCHEMA_VERSION`.
-The entry tree is left out on purpose so the file doesn't change on every rename. When you change the
-format, the parser or the folder reconciliation, update the matching text here as well.
+Builds `docforge.README.md`: an English description of the folder-project format for tools and AI assistants. It covers the layout, config
+fields, entry files and types, supported Markdown, comments and properties, reference links, languages, and how to make changes.
+
+**Keep it up to date:** when you change the format, the parser or the folder reconciliation, update the matching text here as well.
+
+These parts are read from the code:
+- `NODE_TYPE_INFO` / `NODE_MERGE_MODE_INFO`
+- the language presets and the languages of the project (name and aliases that can be used as code fence tags, overrides are marked)
+- the ids of the theme presets, the links of the project
+- `APP_VERSION` / `PROJECT_SCHEMA_VERSION`
+
+The entry tree is left out on purpose, so the file doesn't change on every rename.
 
 ```js
 buildFormatGuide(project)          // -> markdown, starts with FORMAT_GUIDE_MARKER (@core/AppMeta.js)
@@ -3119,7 +4176,7 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
       enabled:     false,
       preferences: '',             // author's documentation preferences, included in the guide
     },
-    tabSize:        2,             // 1-16, spaces per Tab / tab width (see §5 setProjectTabSize); new projects: state defaultTabSize
+    tabSize:        2,             // 1-16, spaces per Tab / tab width (see §5 setProjectTabSize); new projects: setting defaultTabSize
     tags: [                        // optional list of known tags (see §5 Tags)
       { id: 'tag_…', name: 'intern', color: '', description: '' },  // color: '#rrggbb' or '' = default color
     ],
@@ -3295,10 +4352,13 @@ await renameRecentProject(projectId, newName)  // renames + saves the project (n
 ```
 
 Priority in the highlighter: `customRules` (first match wins) > `overrides` > `stateTokenStyles` > `tokenStyles` > `other`.
-A custom rule matches the text of a whole token (word list: equal, regex: `^(?:pattern)$`, flag `i` if
-`caseInsensitive`), only tokens of `tokenType` / in `stateId` if set. It never changes how the code is split
-into tokens: styles stay shareable and built-in languages keep their structure. Empty patterns and invalid
-regexes are ignored. The worker tests every token before tokens are joined (`customId` blocks joining).
+
+Custom rules:
+- A rule matches the text of a whole token. A word list compares for equality, a regex is used as `^(?:pattern)$` (flag `i` if
+  `caseInsensitive`). If `tokenType` or `stateId` is set, only these tokens count.
+- It never changes how the code is split into tokens. So styles stay shareable, and built-in languages keep their structure.
+- Empty patterns and invalid regexes are ignored.
+- The worker tests every token before tokens are joined (`customId` blocks joining).
 
 ### Asset
 
@@ -3344,7 +4404,7 @@ their names, made filesystem-safe with `uniqueSlug()` (collisions become
 ```
 <projectFolder>/
   docforge.config.json     <- FILE_EXTENSION_PROJECT_CONFIG
-                              { id, name, settings, languagesStyles, links, tabs: [{ id, name, folderName,
+                              { id, name, settings, languagesStyles, links, assets, tabs: [{ id, name, folderName,
                                 nodes: [{ id, name, fileName, type, mergeDescendants?, tagExpression?, inheritTags?, propagateTags?, children }] }] }  - no content
   docforge.README.md       <- FORMAT_GUIDE_FILE, only if settings.formatGuide.enabled (generated, never read)
   docforge.exports.json    <- PROJECT_EXPORTS_FILE, exportProfiles envelope { profiles }, written once there were profiles
@@ -3382,11 +4442,21 @@ updatedAt: 2026-01-01T10:00:00.000Z
 - An asset of the config whose file is missing in `assets/` is dropped; every other file there becomes a new asset (name only, MIME from the extension). Size, hash and image size follow when its bytes load (`initAssetInfoSync()`, see AssetCache).
 
 **Saving** (`saveDocument()`):
-1. `_absorbNewDiskContent()` re-reads the folder and pulls in tabs, nodes, themes and languages that were added on disk outside the app. It skips anything that has a pending delete or rename. A missing or broken config file doesn't stop this (`read(ref, 'folder', { knownTabs })`), the save writes a new one.
-   Entries in `session.unreadNodes` (empty because their file couldn't be read when loading) get their content if the file is readable now (clears the undo steps); otherwise
-   their file is neither written nor deleted, also after a rename or move. An edited entry is saved as usual.
+1. `_absorbNewDiskContent()` re-reads the folder and takes over tabs, nodes, themes, languages and asset files that were added
+   outside the app.
+   - It skips anything that has a pending delete or rename.
+   - A missing or broken config file doesn't stop this (`read(ref, 'folder', { knownTabs })`), the save writes a new one.
+   - Entries in `session.unreadNodes` are empty because their file couldn't be read when loading. If it is readable now, they get their
+     content (this clears the undo steps). Otherwise their file is neither written nor deleted, also after a rename or move. An edited
+     entry is saved as usual.
 2. `serializeProject()` recomputes the slugs and writes everything.
-3. The adapter deletes the explicitly deleted folders/files listed in `session.deleted*`, then removes any orphaned `.md`/`.dflang`/`.dftheme` files and tab folders. Names that only differ in upper / lower case are renamed instead (Windows / macOS keep the old one), reading a folder ignores the case. Files that can't be read are never removed as orphans, a broken `docforge.exports.json` is only replaced once the project has profiles.
+3. The adapter deletes the folders and files listed in `session.deleted*`. Then it removes orphaned `.md` / `.dflang` / `.dftheme` files and
+   tab folders.
+   - Names that only differ in upper / lower case are renamed instead, because Windows and macOS keep the old one. Reading a folder ignores
+     the case.
+   - Files in `assets/` that the project doesn't have are removed too, except system files.
+   - Files that can't be read are never removed as orphans.
+   - A broken `docforge.exports.json` is only replaced once the project has profiles.
 4. `__formatGuide` (from `buildFormatGuide()`, or `null` when disabled) is written to `docforge.README.md`.
    When it is `null`, an existing file is removed only if it starts with `FORMAT_GUIDE_MARKER`.
    The file watcher ignores this file.
@@ -3415,21 +4485,27 @@ findNewerEnvelope(raw)                   // first envelope (any depth) newer tha
 assertFileNotNewer(raw)                  // throws NewerFileVersionError (message = t('common.newerFileVersion'))
 ```
 
-**Nested entries have their own envelope.** Every type with its own schema version is wrapped also
-inside another file, so its own migration runs there: `themes[]` / `languages[]` / `languagesStyles[]`
-of a stored project (`theme` / `language` / `highlightStyle`), the `styles` of a `.dflang`
-(`languageStyle` packages), the `project` of a project preset and the themes of the theme presets.
-Write a stored project with `wrapStoredProject(cleanSaveProject(p))` (or `cleanExportProject`) from
-`@data/ProjectManager.js` (`wrapProjectEntries()` only wraps the nested lists); `migrateProject`
-unwraps them again. `FILE_KIND_VERSIONS` in `Envelope.js` lists the kinds a user file can contain.
+**Nested entries have their own envelope.** Every type with its own schema version is also wrapped inside another file, so its own
+migration runs there:
 
-**Newer user files are rejected.** Every load / import of a user file calls `assertFileNotNewer` /
-`findNewerEnvelope` on the parsed file (incl. all nested envelopes) and refuses it: `openDocument`,
-`readFolderProjectData`, `parseImportData` (theme / language / style import modals),
-`ImportProjectModal`, `importAppThemeFromText`. For a folder project the check covers the config and
-every theme / language file (the adapter returns them as stored). `saveDocument` stops with
-`data.document.newerOnDisk` if `_absorbNewDiskContent` finds such a file, instead of deleting it as
-orphan. The app's own storage (state, presets, recents, backups) is not checked.
+| File | Nested envelopes |
+|---|---|
+| stored project | `themes[]` (`theme`), `languages[]` (`language`), `languagesStyles[]` (`highlightStyle`), `exportProfiles[]` (`exportProfile`) |
+| `.dflang` | `styles` (`languageStyle` packages) |
+| project preset | `project` |
+| theme presets | their themes |
+
+- Write a stored project with `wrapStoredProject(cleanSaveProject(p))` (or `cleanExportProject`) from `@data/ProjectManager.js`.
+  `wrapProjectEntries()` only wraps the nested lists. `migrateProject` unwraps them again.
+- `FILE_KIND_VERSIONS` in `Envelope.js` lists the kinds a user file can contain.
+
+**Newer user files are rejected.** Every load or import of a user file calls `assertFileNotNewer` / `findNewerEnvelope` on the parsed file,
+including all nested envelopes.
+- This happens in `openDocument`, `readFolderProjectData`, `parseImportData` (theme / language / style import modals), `ImportProjectModal`
+  and `importAppThemeFromText`.
+- For a folder project it covers the config and every theme and language file (the adapter returns them as stored).
+- If `_absorbNewDiskContent` finds such a file, `saveDocument` stops with `data.document.newerOnDisk` instead of deleting it as orphan.
+- The app's own storage (state, presets, recents, backups) is not checked.
 
 Schema versions live in `@core/AppMeta.js`:
 
@@ -3444,14 +4520,17 @@ Schema versions live in `@core/AppMeta.js`:
 | `LANGUAGE_STYLE_SCHEMA_VERSION` | `LanguageStyleMigration.js` |
 | `UI_STATE_SCHEMA_VERSION` | `State._migrateUIState` (`UI_STATE_MIGRATION_STEPS`) |
 | `APP_THEME_SCHEMA_VERSION` | `AppThemeMigration.js` |
+| `EXPORT_PROFILE_SCHEMA_VERSION` | `ExportProfileMigration.js` |
+| `SETTINGS_SCHEMA_VERSION` | `SettingsMigration.js` (`migrateSettings`) |
+| `SHORTCUTS_SCHEMA_VERSION` | `SettingsMigration.js` (`migrateShortcuts`) |
+| `CLIPBOARD_SCHEMA_VERSION` | no migration, see `@core/Clipboard.js` |
 
 **[FILE_FORMATS.md](FILE_FORMATS.md)** describes every file the app reads or writes and the history of each
 schema version. Update it together with any schema bump.
 
-`ProjectMigration`, `ThemeMigration` and `SyntaxDefinitionMigration` use a
-`migrationSteps` map keyed by **target** version, of the form `{ 2: (old) => new, … }`.
-The others merge the stored data with fresh defaults. When you change a persisted
-shape, bump its constant and add a step.
+The migration modules use a map of steps (mostly `migrationSteps`) keyed by **target** version, of the form
+`{ 2: (old) => new, … }`. Only `RecentProjectMigration` has no steps, it merges the stored data with fresh defaults.
+When you change a persisted shape, bump its constant and add a step.
 
 Since project schema 5 the folder config is a `project` envelope and its theme / language files are
 handed to `migrateProject` as stored envelopes. Config files written before have no envelope, so
@@ -3494,20 +4573,23 @@ for the ack only 500 ms, then without a timeout) and, on web, `beforeunload` (br
 'backups:<fileId>'  // { version, slots: [{ id, date, label, data: { project: wrapStoredProject(…) }, assets? }], assetKeys }  newest first, max 10
 ```
 
-A slot stores the bytes of all assets as blobs `backupAssets:<fileId>:<key>`, the key is the SHA-256 of the
-bytes: every file is stored once for all slots (`slot.assets = { prefix, files: { assetId: key } }`, `assetKeys` =
-all stored for the file, unused ones are removed when slots go).
-`await restoreBackupIntoOpenProject(slot)` loads them into the open project; an asset whose bytes changed since the
-backup gets a new id (undo). Without stored bytes an equal file of the open project is used (hash, else name and size).
-`addBackupAssetSources(project, slot)` lets a project restored as a copy read them.
+**Assets:** the bytes of all assets are stored as blobs `backupAssets:<fileId>:<key>`. The key is their SHA-256, so every file is stored only
+once for all slots.
+- `slot.assets = { prefix, files: { assetId: key } }`. `assetKeys` are all keys stored for the file, unused ones are removed when slots go.
+- `await restoreBackupIntoOpenProject(slot)` loads them into the open project. An asset whose bytes changed since the backup gets a new id
+  (undo). Without stored bytes, an equal file of the open project is used (by hash, else by name and size).
+- `addBackupAssetSources(project, slot)` lets a project that is restored as a copy read them.
 
-`projectKey` (`getBackupProjectKey()`) is `<sourceKind>:<sourcePath>` on desktop, `id:<projectId>` on web.
-`resolvedAt` is set on save, "Don't save", reloading external changes and a declined recovery. If
-`lastBackupAt` is newer (`findRecoverySlot()`), the app most likely crashed and `DocEditorView` offers
-`restoreBackupIntoOpenProject()` once per opened project (the result stays unsaved). It writes the
-backup into the open project in place (`replaceProjectContent()`), as one undo step "Restore backup". Version 1 kept
-all slots in the `backup` slot; they are moved into per-project files on start (always resolved).
-Read slot projects with `getSlotProject(slot)`, which also migrates them.
+**Project key:** `projectKey` (`getBackupProjectKey()`) is `<sourceKind>:<sourcePath>` on desktop and `id:<projectId>` on web.
+
+**Recovery after a crash:** `resolvedAt` is set on save, on "Don't save", when external changes are reloaded and when a recovery is
+declined. If `lastBackupAt` is newer (`findRecoverySlot()`), the app most likely crashed. `DocEditorView` then offers
+`restoreBackupIntoOpenProject()` once per opened project.
+- It writes the backup into the open project in place (`replaceProjectContent()`), as one undo step "Restore backup". The result stays
+  unsaved.
+
+**Old formats:** version 1 kept all slots in the `backup` slot. They are moved into files per project on start, always as resolved. Read the
+project of a slot with `getSlotProject(slot)`, which also migrates it.
 
 Removal: `removeSlot(fileId, slotId)` (the last one removes the project), `removeProject(fileId)` (all backups,
 backup manager ✕ on the project row) and `removeBackupsOf(projectOrRecentsEntry)` (Hub "Remove" of a recent project).
@@ -3552,6 +4634,7 @@ send(channel, data) / receive(channel, cb)
 ### `window.watcherAPI` (preload, chokidar in `main/fs/ProjectWatcherManager.js`)
 
 Use it through the `watcherAPI` wrapper in `@core/PlatformFiles.js`, which becomes a no-op on web.
+The functions of the wrapper take the project instead of id and path. Only `unwatchProject` and `isWatching` take the project id.
 
 ```js
 watchProject(projectId, path) / unwatchProject(projectId) / isWatching(projectId)
@@ -3574,8 +4657,30 @@ a window and `createWindow()` can run again. Don't keep a window in a handler, u
 | dialog / shell | `dialog:open`, `dialog:save`, `folder:open`, `folder:show` |
 | updater | `updater:checkForUpdates`, `updater:download`, `updater:installNow` (+ events `updater:checking/available/notAvailable/progress/downloaded/error`) |
 | git | `git:status` (`GitHandler.js`, `main/fs/GitStatus.js`): `(folderPath, subFolder)` -> new / changed files (`null`: no repository or git). Read only, no network; uses the git in `PATH` and switches off programs set in the repository's own config (`core.fsmonitor`, hooks, filters), so opening a downloaded project runs nothing |
-| pdf | `pdf:print` (`PdfHandler.js`): `(html, { pageSize, landscape, margins (mm), printBackground, headerText, footer, tocPages, refPages, bookmarks })` -> PDF bytes. Writes the HTML to a `.html` temp file, prints it in a hidden sandboxed window (`printToPDF`, navigation blocked). With `tocPages` / `refPages` it prints twice: pdf.js (`pdfjs-dist`, loaded on first use) looks up the named destination of every `[data-page-for]` id of the page (page of every entry), the numbers are filled into the TOC / after the links, then the final print. Header: project name, footer: `x / y` (Chromium templates). With `progressId` it sends `pdf:progress` `{ id, fraction }` (-> renderer), `pdf:cancel` (progressId) stops it. With `bookmarks` (default) a tagged PDF with bookmarks from the headings (`generateTaggedPDF` + `generateDocumentOutline`, about twice the size). Packaging leaves out everything of `pdfjs-dist` but `legacy/build/pdf.mjs` + `pdf.worker.mjs` (`build.files` in package.json); the renderer bundles its own copy. With `sendFirstPass` the progress event carries `firstPass` (PDF before the TOC page numbers). Print.css replaces the gradient layers of table stripes / highlights (Tables.css) by background colors: Chromium prints gradients as images (very slow). `@page { background: var(--bg) }` (Print.css) fills the page margins too |
+| pdf | `pdf:print`, `pdf:cancel` (+ event `pdf:progress`), see below |
 | watcher | `watcher:watch-project`, `watcher:unwatch-project`, `watcher:ignore-next-change`, `watcher:ignore-path-tree`, `watcher:release-path-tree`, `watcher:is-path-ignored`, `watcher:is-watching` (+ events `watcher:file-changed`, `watcher:error`) |
+
+**`pdf:print`** (`PdfHandler.js`) prints HTML to a PDF and returns its bytes:
+
+```js
+(html, { pageSize, landscape, margins /* mm */, printBackground, headerText, footer,
+         tocPages, refPages, bookmarks, progressId, sendFirstPass })
+```
+
+1. The HTML is written to a `.html` temp file and printed in a hidden sandboxed window (`printToPDF`, navigation blocked).
+2. With `tocPages` / `refPages` it prints twice. After the first print, pdf.js (`pdfjs-dist`, loaded on first use) looks up the named
+   destination of every `[data-page-for]` id, i.e. the page of every entry. These numbers are filled into the table of contents and after
+   the links, then the final print follows.
+
+- **Header and footer:** project name and `x / y` (Chromium templates).
+- **Progress:** with `progressId` it sends `pdf:progress` `{ id, fraction }` to the renderer. `pdf:cancel` (progressId) stops it. With
+  `sendFirstPass` the event also carries `firstPass`, the PDF before the page numbers are filled in.
+- **Bookmarks:** with `bookmarks` (default) it is a tagged PDF with bookmarks from the headings (`generateTaggedPDF` +
+  `generateDocumentOutline`), about twice the size.
+- **Packaging:** of `pdfjs-dist` only `legacy/build/pdf.mjs` and `pdf.worker.mjs` are included (`build.files` in package.json). The renderer
+  bundles its own copy.
+- **`Print.css`:** the gradient layers of table stripes and highlights (`Tables.css`) are replaced by background colors, because Chromium
+  prints gradients as images, which is very slow. `@page { background: var(--bg) }` also fills the margins of the page.
 
 ---
 
@@ -3589,7 +4694,7 @@ deselectAllTabs({ element, isParent, condition }) / selectTab({ element, tabActi
 applyTreeDepth(root)              // [data-depth] -> CSS variable --depth, for indentation of any depth
 addWheelScrollX(element)          // mouse wheel scrolls a tab bar sideways
 addCheckboxEventListener / removeCheckboxEventListener / isCheckedBoxActive / toggleCheckBox / setCheckBox / setCheckboxDisabled
-addTabIndenting(input) / addLineBreakIndenting(input)
+addTabIndenting(input, getTabSize?) / addLineBreakIndenting(input)
 bindNoWhitespaceInput(input)   // space key types nothing, pasted whitespace becomes '-' (language names / aliases)
 // field without save button: blur / Enter saves, Escape restores; while typing .is-invalid + tooltip (or onCheck),
 // leaving with an invalid value: toast + saved value back. Name fields of the language / style editor, asset manager
@@ -3602,8 +4707,8 @@ bindCommitInput(input, { getValue, validate?, onCommit, onCheck?, trim? = true }
 `@common/MenuManager.js`: one shared menu host for all dropdowns and context menus. The host is a `popover` in the top layer, so menus are never clipped by an `overflow` of the opening element and show above modals. Panels are built on open and removed on close. Each panel is placed next to its anchor (or the cursor), flipped/shifted to stay inside the viewport and capped at the viewport height (then it scrolls).
 
 ```js
-// MenuItem: { name, description?, shortcut?, shortcutContext?, danger?, action?(event), items?: MenuItem[] } | { divider: true }
-// items -> submenu (opens on hover after 300 ms or on click)
+// MenuItem: { name, description?, shortcut?, shortcutContext?, danger?, disabled?, action?(event), items?: MenuItem[] } | { divider: true }
+// items -> submenu (opens on hover after 300 ms or on click; with an own action the click runs that)
 openMenu(items, { anchor?, rect?, align?: 'start'|'end', x?, y? }, { trigger?, onClose?, className? })   // rect: anchor box in the viewport (e.g. inside an iframe)
 closeMenu()
 isMenuOpenFor(element)
@@ -3613,7 +4718,12 @@ addContextMenu(element, items | () => items, className?)               // right 
 
 Closes on a press outside, `Escape`, scrolling outside the menu, resize and window blur. `className: 'dropdown--compact'` uses the smaller font of the "⋯" menus.
 
-`@common/ColorPicker.js`: own color picker, used instead of `<input type="color">`. It opens as a popup in its own top layer `popover` (like MenuManager). The views (SV square + hue, HSL wheel + lightness, HSL sliders, RGB sliders) are drawn on canvases; the dropdown at the top right switches them and stores the choice in `settings.colorPickerMode`, so it applies to every picker and survives a restart. A hex field accepts any CSS color. The pipette uses the Chromium `EyeDropper` API (whole screen) and is hidden where it is missing (Firefox, Safari).
+`@common/ColorPicker.js` is an own color picker, used instead of `<input type="color">`. It opens as a popup in its own top layer `popover`
+(like MenuManager).
+- **Views:** SV square + hue, HSL wheel + lightness, HSL sliders and RGB sliders, drawn on canvases. The dropdown at the top right switches
+  them. The choice is stored in `settings.colorPickerMode`, so it applies to every picker and survives a restart.
+- **Hex field:** accepts any CSS color.
+- **Pipette:** uses the Chromium `EyeDropper` API (whole screen). It is hidden where this is missing (Firefox, Safari).
 
 ```js
 // a color input is a <button class="color-swatch"> (styles/ColorPicker.global.css), the color is set via setSwatchColor()
@@ -3662,7 +4772,7 @@ override them). Only use variables that exist: there is no `--danger` and no `--
 - Drag handle of a list row: `.drag-grip` with `getGripIcon()` (`main.global.css`); the row sets its position and shows it on hover.
 - Selected entry of a list in a modal (asset manager): accent border + `--accent-bg-darker` + inset accent bar.
 - Global CSS: `main.global.css` (renderer root), shared modal CSS in `styles/SharedModals.global.css`;
-  `npm run build` fails on duplicate selectors (`check:css`).
+  `npm run check:css` warns about duplicate selectors (also before `npm run build`, which still goes on).
 
 **Quirks of the global form classes**
 - `.form-group` has `height: 100%`: inside a flex column it stretches; set `height: auto` there.
@@ -3672,11 +4782,14 @@ override them). Only use variables that exist: there is no `--danger` and no `--
 
 ### Tutorials (`@common/tutorial/`)
 
-Step-by-step guides, one per view. `TutorialManager.js` runs them, `tutorials/<View>Tutorial.js` holds the steps of one
-view, registered by `viewId` in `TUTORIALS` (lazy import). Styles: `styles/Tutorial.global.css`, texts: i18n file `Tutorial.js`.
-Every tutorial file exports `defineTutorial({ ... })` (`TutorialDefinition.js`): JSDoc types `Tutorial` / `TutorialStep`
-for the editor, in dev builds console warnings for unknown, missing or wrongly typed fields (also of the steps and
-`secondary`), `apply` without `checks`, and a `viewId` that differs from its `TUTORIALS` key. Returns the object unchanged.
+Step-by-step guides, one per view. `TutorialManager.js` runs them. The steps of a view are in `tutorials/<View>Tutorial.js`, registered by
+`viewId` in `TUTORIALS` (lazy import). Styles: `styles/Tutorial.global.css`, texts: i18n file `Tutorial.js`.
+
+Every tutorial file exports `defineTutorial({ ... })` (`TutorialDefinition.js`), which returns the object unchanged. It gives the editor the
+JSDoc types `Tutorial` / `TutorialStep`. In dev builds it also warns in the console about:
+- unknown, missing or wrongly typed fields, also of the steps and `secondary`
+- `apply` without `checks`
+- a `viewId` that differs from its key in `TUTORIALS`
 
 ```js
 initTutorials()            // Bootstrap: auto start on session:change:activeView, new texts on i18n:change
@@ -3687,68 +4800,106 @@ resetTutorialsSeen()       // dev entry in the help menu
 formatTutorialText(text)   // escaped; `code`, **bold**, blank line = paragraph, line break = <br>
 ```
 
-- A view's tutorial starts the first time the view is shown (`state.tutorialsSeen[viewId]` not set; it is set on
-  every start) and stops when another view is shown; the new view's tutorial may then start at once. Building the same
-  view again (undo, language change) keeps it.
-- Host: a top layer `popover` (like `MenuManager`) with a ring around the target and the bubble (title of the tutorial,
-  step title, text, checks, `3 / 8`, back / next). The bubble sits right, left, below or above the target, the first
-  side with room, else inside the target's bottom right corner; without a target in the middle. While a modal is open it
-  sits right of the modal box (narrower if needed), without ring and backdrop; without room it is compact (text folded
-  in, "Show text" opens it) at the right edge of the window. The bubble can be dragged anywhere except on buttons and
-  fields; the position stays until the step changes or a modal opens / closes.
-  When the target of a step is found, everything around it is dimmed for a moment (`.tutorial__spot`, clicks go through).
-  Targets are not looked up during a view change (`viewManager.isTransitioning()`), a re-rendered target is looked up again
-  at once; while a step's target is missing the bubble stays where it is.
-  A step with `backdrop: true` (the intro) dims and blocks the app like a modal (`.tutorial__backdrop`, app color
-  `--backdrop-color`, also used by `.modal-overlay`); the short dimming uses the darker `--tutorial-dim-color`. On the first step the back button skips the tutorial.
-- Tutorial: `{ id, viewId, title(), createContext?(), guard?(ctx), steps }`. `guard` returns `{ text, actionLabel, action }`
-  while the steps can't go on (e.g. another language is open): shown in the bubble, next is disabled.
-- Step: `{ title(ctx), text(ctx), target?(ctx) -> Element | selector, backdrop?, checks?(ctx) -> [{ label, done }], apply?(ctx),
-  nextLabel?(ctx), onNext?(ctx), secondary? }` (`onNext` may be async, `false` stays on the step; `secondary:
-  { label(), action(ctx), visible?(ctx) }` is an extra footer button, after its action the step goes on like next). A step with checks is interactive:
-  the checks are read every 200 ms, when all are done it goes on by itself after 700 ms. While they are open, a step
-  with `apply` shows "Do it for me" instead of next (makes the change, so later steps can build on it).
-- Project hub (`ProjectHubTutorial.js`): changes nothing. Info steps for the templates, recent projects and import;
-  interactive: open and close the create window, type in the search and clear it ("Do it for me" clears the search
-  input and fires its `input` event, the search bar doesn't read `projectHubSearchQuery` back). The last step's
-  `secondary` opens the create window.
-- Appearance manager (`AppearanceManagerTutorial.js`): `ctx.themeAtStart` = active doc theme (`currentThemeId`,
-  `isThemePreset`) at the start. Interactive: show only `doc` and then `all` (`appearanceManagerDisplay`; afterwards the
-  guard asks to show all again, `ctx.sectionsDone`), use another doc theme. Info steps for themes, languages, styles,
-  search / sort and import / export. The last step's `secondary` (only if the theme changed) sets the theme from the
-  start again in one undo step.
-- Theme editor (`ThemeEditorTutorial.js`): the first step creates the doc theme "Tutorial" (one undo step) and opens it
-  like the language editor tutorial (`viewManager.show(..., { force: true })` after `confirmLeaveEditors()`);
-  `ctx.themeId`. The guard asks to open it again, or to create it again if it was deleted. Fields are changed with
-  `setThemeField()` / `resetThemeField()` of `ThemeContentHelper.js`. Interactive: change `accent`, preview source
-  `openProject` and back to `showcase`, switch off `search-enabled`, reset `accent` (right click). The last step's
-  `secondary` deletes the theme and goes to the appearance manager (a removed item needs no leave dialog).
-- Style editor (`LanguageStyleEditorTutorial.js`): the first step copies the opened style (`ctx.sourceId`, from the
-  route) as "Tutorial" (`duplicateHighlightStyle()`, same language, also for built-in styles) and opens it like the
-  other editor tutorials; `ctx.styleId`, `ctx.entriesAtStart` (state / rule colors and own rules of the copy).
-  Interactive: color and bold of `keyword`, click a word (`getEditorMemory().picked` changed; "Do it for me" emits
-  `tokenPicked` with a preview span), add a state / rule color or own rule (more entries). The last step's `secondary`
-  deletes the copy and opens the style it started in (`viewManager.show(..., { force: true })`), without it
+**Start and end:** the tutorial of a view starts the first time the view is shown, i.e. if `state.tutorialsSeen[viewId]` isn't set. Every
+start sets it. It stops when another view is shown, whose tutorial may then start at once. Building the same view again (undo, language
+change) keeps it.
+
+#### Defining a tutorial
+
+```js
+// tutorial
+{ id, viewId, title(), createContext?(),
+  guard?(ctx),     // -> { text, actionLabel, action } while the steps can't go on (e.g. another language is open):
+                   //    shown in the bubble, next is disabled
+  steps }
+
+// step
+{ title(ctx), text(ctx),
+  target?(ctx),    // -> Element | selector
+  backdrop?,       // true: dims and blocks the app like a modal (the intro)
+  checks?(ctx),    // -> [{ label, done }]: the step is interactive
+  apply?(ctx),     // "Do it for me"
+  nextLabel?(ctx),
+  onNext?(ctx),    // may be async, false stays on the step
+  secondary? }     // { label(), action(ctx), visible?(ctx) }: extra footer button, after its action it goes on like next
+```
+
+Interactive steps: the checks are read every 200 ms. When all are done, it goes on by itself after 700 ms. While they are open, a step with
+`apply` shows "Do it for me" instead of next. This makes the change, so later steps can build on it.
+
+#### Bubble
+
+The host is a top layer `popover` (like `MenuManager`) with a ring around the target and the bubble. The bubble contains the title of the
+tutorial, the title of the step, text, checks, `3 / 8` and back / next. On the first step, back skips the tutorial.
+
+| Situation | Position |
+|---|---|
+| with a target | right, left, below or above it, the first side with room, else inside its bottom right corner |
+| without a target | in the middle |
+| a modal is open | right of the modal box, narrower if needed, without ring and backdrop |
+| no room next to the modal | compact at the right edge of the window, the text is folded in ("Show text") |
+
+- **Dragging:** the bubble can be dragged anywhere except on buttons and fields. It stays there until the step changes or a modal opens or
+  closes.
+- **Finding the target:** then everything around it is dimmed for a moment (`.tutorial__spot`, clicks go through, `--tutorial-dim-color`).
+  A re-rendered target is looked up again at once. During a view change (`viewManager.isTransitioning()`) targets aren't looked up. While
+  the target is missing, the bubble stays where it is.
+- **Backdrop:** `.tutorial__backdrop` with the app color `--backdrop-color`, which `.modal-overlay` uses too.
+
+#### The tutorials
+
+The tutorials of the theme, style and language editor work in the same way:
+- The first step creates something to practice on, in one undo step. It opens it with `viewManager.show(..., { force: true })` after
+  `confirmLeaveEditors()`, because a navigate event doesn't build an editor again that is already shown.
+- The `guard` asks to open it again. If it was deleted, the theme and style tutorials offer to create it again.
+- `secondary` of the last step deletes it again.
+
+**Project hub** (`ProjectHubTutorial.js`): changes nothing.
+- Info: templates, recent projects, import.
+- Interactive: open and close the create window, type in the search and clear it. "Do it for me" clears the search input and fires its
+  `input` event, because the search bar doesn't read `projectHubSearchQuery` back.
+- Last step: `secondary` opens the create window.
+
+**Appearance manager** (`AppearanceManagerTutorial.js`): `ctx.themeAtStart` is the active doc theme at the start (`currentThemeId`,
+`isThemePreset`).
+- Info: themes, languages, styles, search / sort, import / export.
+- Interactive: show only `doc`, then `all` (`appearanceManagerDisplay`), and use another doc theme. After that the guard asks to show all
+  again (`ctx.sectionsDone`).
+- Last step: `secondary` sets the theme from the start again in one undo step, only if it changed.
+
+**Theme editor** (`ThemeEditorTutorial.js`): creates the doc theme "Tutorial" (`ctx.themeId`).
+- Interactive: change `accent`, set the preview source to `openProject` and back to `showcase`, switch off `search-enabled`, reset `accent`
+  (right click). Fields are changed with `setThemeField()` / `resetThemeField()` of `ThemeContentHelper.js`.
+- Last step: `secondary` deletes the theme and goes to the appearance manager. A removed item needs no leave dialog.
+
+**Style editor** (`LanguageStyleEditorTutorial.js`): copies the opened style (`ctx.sourceId`, from the route) as "Tutorial"
+(`duplicateHighlightStyle()`, same language, also for built-in styles). `ctx.styleId` is the copy, `ctx.entriesAtStart` its state / rule
+colors and own rules.
+- Interactive: color and bold of `keyword`, click a word, add a state / rule color or an own rule (more entries than at the start).
+- The click is recognized by a change of `getEditorMemory().picked`. "Do it for me" emits `tokenPicked` with a preview span.
+- Last step: `secondary` deletes the copy and opens the style it started in, or without it `getEditorBackRoute()`.
+
+**Language editor** (`LanguageEditorTutorial.js`): creates the language "Tutorial" with the states `root` and a prepared `general`, an
+example and a style.
+- Build steps are lists of specs (`SPECS`): rule name, pattern, texts it must and must not match, token type, register, transition, order,
+  includes. Checks, target (add state button, state / rule row, properties) and "Do it for me" (one undo step per step,
+  `Tutorial: <step>`) are made from them. States and rules are found by name (case insensitive).
+- `symbolsStep` is written by hand: the predefined symbol `print` in the Symbols tab, then back to the Preview tab.
+- `colorsStep` too: the color of `keyword` in the quick colors must differ from the color the step started with (`ctx.colorAtStart`).
+- Last step: `secondary` deletes the language with its styles and opens the language it started in (`ctx.sourceId`), or without it
   `getEditorBackRoute()`.
-- Language editor (`LanguageEditorTutorial.js`): the first step creates the language "Tutorial" (states `root` and
-  a prepared `general`, an example, a style; one undo step) and opens it (`viewManager.show(..., { force: true })`
-  after `confirmLeaveEditors()`, a navigate event doesn't build the shown language editor again). Build steps are lists
-  of specs (`SPECS`: rule name, pattern + texts it must / must not match, token type, register, transition, order,
-  includes); checks, target (add state button, state / rule row, properties) and "Do it for me" (one undo step
-  per step, `Tutorial: <step>`) are made from them. States and rules are found by name (case insensitive).
-  Two hand-written steps besides the specs: `symbolsStep` (predefined symbol `print` in the Symbols tab, then back
-  to the Preview tab) and `colorsStep` (the color of `keyword` in the quick colors differs from the color the step
-  started with, kept in `ctx.colorAtStart`). The last step's `secondary` deletes the language with its styles and opens
-  the language the tutorial started in (`ctx.sourceId`, `viewManager.show(..., { force: true })`), without it
-  `getEditorBackRoute()`.
-- Doc editor (`DocEditorTutorial.js`): the first step creates the tab "Tutorial" with the entries Welcome, Configuration
-  and Options (names and Markdown in the UI language, one undo step) and opens it; `ctx = { tabId, ids }` (ids of the
-  three entries). The guard asks to open the tab again, or to create it again if it was deleted. Entries made by the
-  user (Installation, Windows) are found by name. Steps: create, write (heading, list, bold), views
-  (`projectEditorMode`), child entry, drag Options into Configuration, type `merged`, "Link here" (link `port` to an
-  anchor in Options), `[[port]]` in Installation, tag `intern` (project settings), tag region, preview filter
-  (`previewTagFilter`), open and close the export window. The last step's `secondary` deletes the tab with its links
-  and the tag, if the tutorial added it (`ctx.tagAtStart`), in one undo step.
+
+**Doc editor** (`DocEditorTutorial.js`): creates the tab "Tutorial" with the entries Welcome, Configuration and Options, with names and
+Markdown in the UI language. `ctx = { tabId, ids }` (ids of the three entries). Entries made by the user (Installation, Windows) are found by
+name. The guard asks to open the tab again, or to create it again if it was deleted. Steps:
+1. Create an entry and write (heading, list, bold).
+2. Views (`projectEditorMode`).
+3. Child entry, drag Options into Configuration, type `merged`.
+4. "Link here": link `port` to an anchor in Options, then `[[port]]` in Installation.
+5. Tag `intern` (project settings), tag region, preview filter (`previewTagFilter`).
+6. Open and close the export window.
+
+Its `secondary` deletes the tab with its links, and the tag if the tutorial added it (`ctx.tagAtStart`), in one undo step.
 
 ---
 
