@@ -1,10 +1,10 @@
-import { isPlatformMacOS } from '@core/Platform.js';
+import { shortcutManager } from '@core/ShortcutManager.js';
 
 /**
  * EditorTextHistory - undo / redo of the text in the doc editor input, one history per entry.
  *
  * Replaces the browser undo of the textarea (which is lost when another entry is loaded or
- * the text is set from code). Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z and the Undo / Redo of the
+ * the text is set from code). The undo / redo shortcuts (Edit:undo, ...) and the Undo / Redo of the
  * context menu work on the text of the open entry; outside of the textarea the shortcuts
  * undo project changes (@data/ProjectHistory.js).
  *
@@ -19,6 +19,11 @@ import { isPlatformMacOS } from '@core/Platform.js';
 
 const GROUP_PAUSE_MS = 1000;
 const MAX_STEPS = 300;
+
+// global shortcuts (InitHotkeys.js), the user can change their keys
+const SHORTCUT_ACTIONS = { 'Edit:undo': 'undo', 'Edit:redo': 'redo', 'Edit:redoAlt': 'redo' };
+// keys of the browser undo, blocked even if the shortcuts have other keys
+const BROWSER_UNDO_COMBOS = ['ctrl+z', 'ctrl+y', 'ctrl+shift+z'];
 
 /**
  * @typedef {Object} TextState
@@ -112,23 +117,19 @@ export class EditorTextHistory {
   }
 
   _keyDown(event) {
-    // macOS: Cmd instead of Ctrl, like in the ShortcutManager
-    const [primary, other] = isPlatformMacOS() ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
-    if (!primary || other || event.altKey)
+    const entry = shortcutManager.entryFromEvent(event);
+    const action = entry?.context === 'global' ? SHORTCUT_ACTIONS[entry.name] : null;
+    if (!action) {
+      // only the browser undo, another shortcut with this key still runs
+      if (typeof event.key === 'string' && BROWSER_UNDO_COMBOS.includes(shortcutManager.comboFromEvent(event)))
+        event.preventDefault();
       return;
-    const key = event.key.toLowerCase();
-    const isUndo = key === 'z' && !event.shiftKey;
-    const isRedo = (key === 'y' && !event.shiftKey) || (key === 'z' && event.shiftKey);
-    if (!isUndo && !isRedo)
-      return;
+    }
 
     // never the browser undo, and not the project undo (ShortcutManager) either
     event.preventDefault();
     event.stopPropagation();
-    if (isUndo)
-      this.undo();
-    else
-      this.redo();
+    this[action]();
   }
 
   _beforeInput(event) {

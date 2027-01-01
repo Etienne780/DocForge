@@ -199,6 +199,20 @@ class ShortcutManager {
     return this._eventToCombo(event) ?? '';
   }
 
+  /**
+   * The shortcut a key event triggers: the active context first, then 'global'.
+   * @param {KeyboardEvent} event
+   * @returns {ShortcutEntry|null}
+   */
+  entryFromEvent(event) {
+    // Chromium fires keydown without a key when a datalist / autofill suggestion is picked
+    if (typeof event.key !== 'string')
+      return null;
+
+    const combo = this._eventToCombo(event);
+    return this._getEntryCombo(this._context, combo) ?? this._getEntryCombo('global', combo);
+  }
+
   /** @param {string} combo @returns {string} formatted for the current platform, e.g. "Ctrl + S" */
   formatCombo(combo) {
     return combo ? this._formatCombo(this._normaliseCombo(combo)) : '';
@@ -499,16 +513,7 @@ class ShortcutManager {
 
   _listen() {
     document.addEventListener('keydown', event => {
-      // Chromium fires keydown without a key when a datalist / autofill suggestion is picked
-      if (typeof event.key !== 'string')
-        return;
-
-      const combo = this._eventToCombo(event);
-
-      const entry =
-        this._shortcuts.get(this._buildKey(this._context, combo)) ??
-        this._shortcuts.get(this._buildKey('global',       combo));
-
+      const entry = this.entryFromEvent(event);
       if (!entry?.action)
         return;
 

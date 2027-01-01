@@ -1204,6 +1204,7 @@ shortcutManager.setShortcutCombo(context, name, combo) // '' = no key; setKeyCom
 shortcutManager.resetShortcut(context, name) / resetAllShortcuts()
 shortcutManager.onChange(overrides => ...)            // after setShortcutCombo / resets -> returns unsubscribe
 shortcutManager.findConflicts(context, combo, exceptName?)  // same context or global ones (a context shortcut hides a global one)
+shortcutManager.entryFromEvent(keyboardEvent)         // shortcut the event triggers (active context, then global) or null
 shortcutManager.comboFromEvent(keyboardEvent)         // 'ctrl+shift+k', '' for a modifier only
 shortcutManager.formatCombo(combo)                    // 'Ctrl + Shift + K'
 ```
@@ -2267,7 +2268,7 @@ they talk through the `languageEditor:*` events (§4) and always look the langua
   kept per project and language, so it is still shown after the editor was rebuilt (undo).
 - **Typing** goes into the example right away (`updateSyntaxExampleCode`) and is saved with the project. Ctrl+S saves the project,
   and leaving the editor asks like for any change of the language. Without an example, the first text creates one.
-- **Undo in the text:** Ctrl+Z / Ctrl+Y use the text history of the doc editor (`EditorTextHistory`, one per example).
+- **Undo in the text:** the undo / redo shortcuts use the text history of the doc editor (`EditorTextHistory`, one per example).
 
 **Colors drawer** (`helpers/ColorsDrawer.js`): the token styles of the preview style. Used types come first, with their count.
 Built-in styles are read only and have a copy button. Without any style, a button creates one.
@@ -2567,9 +2568,12 @@ lines take little room in the preview. Scrolling means: same text, and `scrollTo
 
 `helpers/EditorTextHistory.js`: own undo / redo for the doc editor input, one history per entry
 (`Map<nodeId, { undo, redo, last, time, kind }>`, max 300 steps, lost when the view is left).
-`Ctrl+Z` / `Ctrl+Y` / `Ctrl+Shift+Z` (macOS: Cmd) on the textarea (keydown, capture) and Undo / Redo of the context
+The shortcuts `Edit:undo` / `Edit:redo` / `Edit:redoAlt` on the textarea (keydown, capture) and Undo / Redo of the context
 menu (`beforeinput` `historyUndo` / `historyRedo`) are handled here and never reach the browser undo or
 the project undo shortcuts.
+
+The keys come from `shortcutManager.entryFromEvent()`, so keys changed by the user work here too. `Ctrl+Z` / `Ctrl+Y` /
+`Ctrl+Shift+Z` never start the browser undo, even if the shortcuts have other keys.
 
 - Typing is one step until a pause of 1 s, a switch between writing and deleting, a line break, a
   click or a cursor jump. A step stores the text and the selection before it.
