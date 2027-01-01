@@ -100,33 +100,46 @@ export async function pickImportFile(extensions = ['*'], { binary = false } = {}
 }
 
 /**
- * Opens a folder picker and returns the selected folder's path.
+ * Opens a folder picker (desktop only). Reads nothing: the content of a folder project comes from
+ * `readFolderProjectData` in @core/DocumentManager.js.
  *
- * Desktop only - there is no reliable, permission-free directory picker in
- * the web build, so this resolves with `canceled: true` there (same pattern
- * as openFolder/showInFolder below). Unlike pickImportFile this does NOT read
- * any content - a folder project has to be read via the structured
- * documentIO folder reader (see `readFolderProjectData` in
- * @core/DocumentManager.js), not a flat file read.
- *
- * @returns {Promise<{ canceled: boolean, filePath: string|null }>}
+ * @param {Object} [options]
+ * @param {string} [options.title]
+ * @param {string} [options.buttonLabel]
+ * @param {string} [options.defaultPath]
+ * @param {boolean} [options.promptToCreate] - Windows: a typed folder may not exist yet
+ * @returns {Promise<string|null>} path, null when cancelled / web
  */
-export async function pickImportFolder() {
-  if (!isPlatformWeb() && window.electronAPI?.openDialog) {
-    const result = await window.electronAPI.openDialog({
-      type: 'folder',
-      multiselect: false,
-    });
-
-    if (result.canceled || !result.filePaths.length) {
-      return { canceled: true, filePath: null };
-    }
-
-    return { canceled: false, filePath: result.filePaths[0] };
+export async function pickFolder({ title, buttonLabel, defaultPath, promptToCreate } = {}) {
+  if (window.electronAPI) {
+    const result = await window.electronAPI.openDialog({ type: 'folder', title, buttonLabel, defaultPath, promptToCreate });
+    return result.canceled ? null : result.filePaths[0] ?? null;
   }
 
-  warnNotSupportedInWeb('pickImportFolder');
-  return { canceled: true, filePath: null };
+  warnNotSupportedInWeb('pickFolder');
+  return null;
+}
+
+/**
+ * Asks for the path of a new file without writing it (desktop only). To write the content right
+ * away use exportWithSaveDialog / pickSaveTarget.
+ *
+ * @param {string} fileName - Suggested name without extension.
+ * @param {string} extension - File extension including dot (e.g. ".dfproj").
+ * @param {string} filterName - Name of the file type in the dialog.
+ * @returns {Promise<string|null>} path, null when cancelled / web
+ */
+export async function pickSavePath(fileName, extension, filterName) {
+  if (window.electronAPI) {
+    const result = await window.electronAPI.saveDialog({
+      defaultPath: fileName + extension,
+      filters: [{ name: filterName, extensions: [extension.slice(1)] }],
+    });
+    return result.canceled ? null : result.filePath;
+  }
+
+  warnNotSupportedInWeb('pickSavePath');
+  return null;
 }
 
  /**
@@ -253,6 +266,22 @@ export async function readTextFile(path) {
 
   warnNotSupportedInWeb('readTextFile');
   return null;
+}
+
+/**
+ * Writes a text file to an absolute path (desktop only).
+ * @param {string} path
+ * @param {string} text
+ * @returns {Promise<boolean>} true on success
+ */
+export async function writeTextFile(path, text) {
+  if (window.electronAPI) {
+    const result = await window.electronAPI.writeFile(path, text);
+    return !!result?.ok;
+  }
+
+  warnNotSupportedInWeb('writeTextFile');
+  return false;
 }
 
 /**

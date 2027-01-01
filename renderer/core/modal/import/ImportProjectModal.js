@@ -7,7 +7,7 @@ import {
 import { unwrapEntity, findNewerEnvelope, NewerFileVersionError } from '@core/Envelope.js';
 import { eventBus } from '@core/EventBus.js';
 import { isPlatformWeb } from '@core/Platform.js';
-import { pickImportFile, pickImportFolder } from '@core/PlatformFiles.js';
+import { pickImportFile, pickFolder, pickSavePath } from '@core/PlatformFiles.js';
 import { readFolderProjectData, readProjectFile, attachProjectFileAssets } from '@core/DocumentManager.js';
 import { addAssetSource, markAssetsUnsaved } from '@data/AssetManager.js';
 import { openRecentProject } from '@data/ProjectManager.js';
@@ -229,19 +229,18 @@ async function _showProjectFromData(modal, data, filePath) {
  */
 async function _handleImportFolderPick(modal) {
   try {
-    const result = await pickImportFolder();
+    const folderPath = await pickFolder();
 
-    if (result.canceled)
+    if (!folderPath)
       return;
 
-    const projectData = await readFolderProjectData(result.filePath);
+    const projectData = await readFolderProjectData(folderPath);
     const obj = { project: projectData };
 
     modal._state.pendingImportObj = obj;
     modal._state.pendingAssetFiles = new Map();
-    modal._state.pendingAssetSources = [{ type: 'folder', path: result.filePath }];
-    if (result.filePath)
-      modal._state.selectedPath = result.filePath;
+    modal._state.pendingAssetSources = [{ type: 'folder', path: folderPath }];
+    modal._state.selectedPath = folderPath;
     modal._state.saveType = RECENT_PROJECT_SOURCE_TYPE_FOLDER;
 
     _showProjectImportPreview(modal, obj);
@@ -304,47 +303,15 @@ async function _handleImport(modal) {
 }
 
 /**
- * Opens a save dialog and returns the selected path.
+ * Asks where to save the imported project (desktop only).
  * @param {string} projectName - The project name
  * @param {string} saveKind - 'file' or 'folder'
  * @returns {Promise<string|null>} Selected path or null if cancelled
  */
 async function _pickSaveLocation(projectName, saveKind = RECENT_PROJECT_SOURCE_TYPE_FILE) {
-  return new Promise((resolve) => {
-    if (!window.electronAPI) {
-      eventBus.emit('toast:show', {
-        message: t('importModals.projectModal.webMemory'),
-        type: 'info'
-      });
-      resolve('memory');
-      return;
-    }
-
-    if (saveKind === RECENT_PROJECT_SOURCE_TYPE_FOLDER) {
-      window.electronAPI.openDialog({
-        type: RECENT_PROJECT_SOURCE_TYPE_FOLDER,
-        promptToCreate: true,
-        defaultPath: projectName,
-      }).then(result => {
-        if (result.canceled || !result.filePaths.length) {
-          resolve(null);
-        } else {
-          resolve(result.filePaths[0]);
-        }
-      }).catch(() => resolve(null));
-    } else {
-      if (window.electronAPI.saveDialog) {
-        window.electronAPI.saveDialog({
-          defaultPath: `${projectName}${FILE_EXTENSION_PROJECT_LOCAL}`,
-          filters: [{ name: t('importModals.projectModal.fileFilter'), extensions: ['dfproj'] }],
-        }).then(result => {
-          resolve(result.canceled ? null : result.filePath);
-        }).catch(() => resolve(null));
-      } else {
-        resolve(null);
-      }
-    }
-  });
+  return saveKind === RECENT_PROJECT_SOURCE_TYPE_FOLDER
+    ? pickFolder({ promptToCreate: true, defaultPath: projectName })
+    : pickSavePath(projectName, FILE_EXTENSION_PROJECT_LOCAL, t('importModals.projectModal.fileFilter'));
 }
 
 /**

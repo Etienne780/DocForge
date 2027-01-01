@@ -2,7 +2,8 @@ import { buildStandardModal, openModal, closeModal, onModalClose } from '@core/M
 import { eventBus } from '@core/EventBus.js';
 import { FORMAT_GUIDE_FILE } from '@core/AppMeta.js';
 import { isPlatformWeb } from '@core/Platform.js';
-import { exportWithSaveDialog } from '@core/PlatformFiles.js';
+import { exportWithSaveDialog, pathExists, readTextFile, writeTextFile } from '@core/PlatformFiles.js';
+import { combinePath } from '@core/Path.js';
 import { createFormatGuideSettings, setFormatGuideSettings, setProjectTabSize, setProjectTags } from '@data/ProjectManager.js';
 import { ProjectSettingsTags } from './ProjectSettingsTags.js';
 import { getProjectTabSize, normalizeTabSize, TAB_SIZE_RANGE } from '@common/Common.js';
@@ -210,13 +211,11 @@ function _showAssetCount(project) {
  * @returns {Promise<'added'|'exists'|'failed'>}
  */
 async function _addGitLfsRules(folderPath) {
-  const api = window.electronAPI;
-  const path = await api.joinPath(folderPath, '.gitattributes');
-  const read = (await api.pathExists(path))?.exists ? await api.readFile(path) : { ok: true, data: '' };
-  if (!read?.ok)
+  const path = combinePath(folderPath, '.gitattributes');
+  const text = await pathExists(path) ? await readTextFile(path) : '';
+  if (text === null)
     return 'failed';
 
-  const text = read.data ?? '';
   const present = new Set(text.split(/\r?\n/).map(line => line.trim().split(/\s+/)[0]));
   const missing = GIT_LFS_EXTENSIONS.map(ext => `assets/*.${ext}`).filter(pattern => !present.has(pattern));
   if (!missing.length)
@@ -225,8 +224,8 @@ async function _addGitLfsRules(folderPath) {
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const lines = ['# DocForge assets (Git LFS)', ...missing.map(pattern => `${pattern} filter=lfs diff=lfs merge=lfs -text`)];
   const prefix = !text ? '' : text.endsWith('\n') ? eol : eol + eol;
-  const result = await api.writeFile(path, text + prefix + lines.join(eol) + eol);
-  return result?.ok ? 'added' : 'failed';
+  const written = await writeTextFile(path, text + prefix + lines.join(eol) + eol);
+  return written ? 'added' : 'failed';
 }
 
 function _readForm() {

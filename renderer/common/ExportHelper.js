@@ -1,5 +1,6 @@
 import { isPlatformWeb } from '@core/Platform.js';
-import { pickSaveTarget } from '@core/PlatformFiles.js';
+import { pickSaveTarget, pickFolder } from '@core/PlatformFiles.js';
+import { combinePath } from '@core/Path.js';
 import { zipSync, strToU8 } from 'fflate';
 import { exportProjectAsFolder as writeProjectFolder, uniqueSlug, buildProjectFile } from '@core/DocumentManager.js';
 import { cleanExportProject, wrapStoredProject, findNode, getProjectNodes } from '@data/ProjectManager.js';
@@ -114,16 +115,15 @@ export async function exportProjectAsFolder(project, folderName = null, { begin 
   if (!project)
     return { success: false, message: t('common.export.invalidProject') };
 
-  const { canceled, filePaths } = await window.electronAPI.openDialog({
-    type: 'folder',
+  const parentPath = await pickFolder({
     title: t('common.export.chooseLocation'),
     buttonLabel: t('common.export.exportHere'),
   });
 
-  if (canceled || !filePaths?.length)
+  if (!parentPath)
     return { success: false, message: 'UserAbort' };
 
-  const targetPath = await window.electronAPI.joinPath(filePaths[0], normalizeFileName(folderName ?? project.name));
+  const targetPath = combinePath(parentPath, normalizeFileName(folderName ?? project.name));
   return _runJob(begin, async job => {
     const ok = await writeProjectFolder(project, targetPath);
     job.report(1);

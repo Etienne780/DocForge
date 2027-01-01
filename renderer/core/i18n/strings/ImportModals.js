@@ -194,10 +194,6 @@ export default {
       },
     },
 
-    webMemory: {
-      en: 'Projects are stored in memory on web. Use "Export" to save.',
-      de: 'Im Web werden Projekte nur im Arbeitsspeicher gehalten. Speichere sie mit „Exportieren“.'
-    },
 
     fileFilter: {
       en: 'DocForge Project',

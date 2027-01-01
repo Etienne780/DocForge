@@ -1,7 +1,7 @@
 import { buildDoneModal, openModal, closeModal } from '@core/ModalBuilder.js';
 import { eventBus } from '@core/EventBus.js';
 import { isPlatformWeb } from '@core/Platform.js';
-import { pathExists } from '@core/PlatformFiles.js';
+import { pathExists, pickFolder } from '@core/PlatformFiles.js';
 import { combinePath } from '@core/Path.js';
 import { RECENT_PROJECT_SOURCE_TYPE_FOLDER } from '@core/AppMeta.js';
 import {
@@ -491,16 +491,15 @@ export function buildBackupManagerModal() {
 
     if (!isPlatformWeb()) {
       // ask where to put it before writing anything
-      const { canceled, filePaths } = await window.electronAPI.openDialog({
-        type: 'folder',
+      const parentPath = await pickFolder({
         title: t('backup.chooseLocation'),
         buttonLabel: t('backup.restoreHere'),
       });
 
-      if (canceled || !filePaths?.length)
+      if (!parentPath)
         return;
 
-      const targetPath = combinePath(filePaths[0], uniqueSlug(restored.name, new Set()));
+      const targetPath = combinePath(parentPath, uniqueSlug(restored.name, new Set()));
       if (await pathExists(targetPath)) {
         eventBus.emit('toast:show', { message: t('backup.folderExists', { name: restored.name }), type: 'error' });
         return;

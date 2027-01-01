@@ -1098,8 +1098,11 @@ watcherAPI.ignorePathTree(project) / releasePathTree(project) / isPathIgnored(pr
 watcherAPI.isWatching(id) / onFileChanged(cb) / onError(cb)   // no-ops on web
 trashPath(path) / pathExists(path)   // -> Promise<boolean>, false on web
 readTextFile(path)     // -> Promise<string|null>, null on web
+writeTextFile(path, text)   // -> Promise<boolean>, false on web
 readBinaryFile(path)   // -> Promise<Uint8Array|null>, null on web
 pickImportFile(extensions, { binary = false })  // file picker + read; binary: data is a Uint8Array
+pickFolder({ title, buttonLabel, defaultPath, promptToCreate })   // -> Promise<string|null>, null: cancelled or web
+pickSavePath(fileName, extension, filterName)   // path of a new file, writes nothing -> Promise<string|null>
 getPathForFile(file)   // path of a dropped File, null on web
 getPendingFiles()      // -> Promise<string[]>, files the app was started with (call once), [] on web
 exportWithSaveDialog(content, fileName, extension, mimeType)   // save dialog + write -> Promise<boolean>

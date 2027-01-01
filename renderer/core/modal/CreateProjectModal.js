@@ -6,6 +6,7 @@ import {
 } from '@core/AppMeta.js';
 import { eventBus } from '@core/EventBus.js';
 import { isPlatformWeb } from '@core/Platform.js';
+import { pickFolder, pickSavePath } from '@core/PlatformFiles.js';
 import { getNumberOfSegments, getPathSegment, normalizePath, combinePath, slicePath } from '@core/Path.js';
 import {
   createProject,
@@ -317,7 +318,7 @@ export function buildCreateProjectModal() {
   const browseBtn = document.getElementById(browseButtonId);
   if (browseBtn) {
     browseBtn.addEventListener('click', async () => {
-      if (!window.electronAPI) {
+      if (isPlatformWeb()) {
         eventBus.emit('toast:show', {
           message: t('projectModals.create.desktopOnly'),
           type: 'info'
@@ -332,43 +333,15 @@ export function buildCreateProjectModal() {
         let selectedPath = null;
 
         if (saveType === RECENT_PROJECT_SOURCE_TYPE_FILE) {
-          if (window.electronAPI.saveDialog) {
-            const result = await window.electronAPI.saveDialog({
-              defaultPath: `${projectName}${FILE_EXTENSION_PROJECT}`,
-              filters: [{ name: t('projectModals.create.fileFilter'), extensions: ['dfproj'] }],
-            });
+          selectedPath = await pickSavePath(projectName, FILE_EXTENSION_PROJECT, t('projectModals.create.fileFilter'));
 
-            if (!result.canceled && result.filePath) {
-              selectedPath = result.filePath;
-
-              const sCount = getNumberOfSegments(selectedPath);
-              _adoptFileName(getPathSegment(selectedPath, sCount - 1));
-              selectedPath = slicePath(selectedPath, 0, sCount - 1);
-            }
-          } else {
-            eventBus.emit('toast:show', {
-              message: t('projectModals.create.noSaveDialog'),
-              type: 'error'
-            });
-            return;
+          if (selectedPath) {
+            const sCount = getNumberOfSegments(selectedPath);
+            _adoptFileName(getPathSegment(selectedPath, sCount - 1));
+            selectedPath = slicePath(selectedPath, 0, sCount - 1);
           }
         } else {
-          if (window.electronAPI.openDialog) {
-            const result = await window.electronAPI.openDialog({
-              type: RECENT_PROJECT_SOURCE_TYPE_FOLDER,
-              promptToCreate: true,
-            });
-
-            if (!result.canceled && result.filePaths.length > 0) {
-              selectedPath = result.filePaths[0];
-            }
-          } else {
-            eventBus.emit('toast:show', {
-              message: t('projectModals.create.noFolderPicker'),
-              type: 'error'
-            });
-            return;
-          }
+          selectedPath = await pickFolder({ promptToCreate: true });
         }
 
         if (selectedPath) {

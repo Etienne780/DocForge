@@ -87,15 +87,7 @@ export default {
       de: 'DocForge-Projekt'
     },
 
-    noSaveDialog: {
-      en: 'Save dialog not available.',
-      de: 'Der Speicherdialog ist nicht verfügbar.'
-    },
 
-    noFolderPicker: {
-      en: 'Folder picker not available.',
-      de: 'Die Ordnerauswahl ist nicht verfügbar.'
-    },
 
     fileNameNotUsed: {
       vars: ['message'],
