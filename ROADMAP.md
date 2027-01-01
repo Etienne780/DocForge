@@ -1,6 +1,28 @@
 # DocForge Roadmap
 
-Last updated: 03.11.2026
+Last updated: 01.01.2027
+
+## Syntax Pattern
+
+Every new syntax follows this pattern, the brackets say what it does.
+
+| Syntax | Meaning | Examples |
+|---|---|---|
+| doubled characters | format text | `**bold**`, `~~text~~`, `==text==` |
+| `[...]` | link, points to something | `[text](url)`, `[[slug]]`, `[^1]` |
+| `!` in front of a link | shows the target here | `![alt](assets/x.png)`, `![[slug]]` (planned) |
+| `{...}` | settings of the element behind or below it, `{#name}` gives a place a name | `{width=50%}`, `{open}`, `{#install}` |
+| `{{...}}` | is replaced by a value or generated content | `{{version}}`, `{{toc}}` (planned) |
+| ` ```name ` | content that is no Markdown | code, `tree`, `diagram:flow`, `math` (planned) |
+| `:::` | area around normal Markdown | collapsible sections |
+| `<x-name>` | own component, `<slot-name>` is a slot in it | `<x-infolist>`, `<slot-item>` (planned) |
+| `<name>` | small HTML tags, only a fixed list | `<kbd>`, `<sub>`, `<sup>`, `<br>` (planned) |
+| `<!-- -->` | never visible, only controls something | comments, tags |
+
+Rules for new features:
+1. If there is a common syntax (GitHub, Obsidian), use it.
+2. Otherwise the table decides, no new brackets or characters.
+3. What can be a setting `{...}` of an existing element gets no own syntax.
 
 ## Version 1.0
 
@@ -291,86 +313,146 @@ Last updated: 03.11.2026
 ### PRIORITY 7 — Unified UI [Fin]
 - Unify the UI across all views, modals and editors (same controls, lists, spacing and behavior everywhere) [Fin]
 
+### PRIORITY 8 — Markdown & Editor Extensions [Fin]
+- Strikethrough `~~text~~` and marked text `==text==` [Fin]
+- Quotes with several paragraphs, lists, tables, code blocks and nested quotes [Fin]
+- Callout boxes `> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION` with colors in the theme [Fin]
+- Automatic links for `http(s)://` addresses [Fin]
+- Headings with six levels (`#####`, `######`), also in merged pages and `[toc]` [Fin]
+- Markdown import: files and whole folders (e.g. a repository or Obsidian) with images and links [Fin]
+- Collapsible sidebars in the doc editor and the language editor, reset of the layout [Fin]
+- View menu with everything about how the app looks, each with a hotkey [Fin]
+- Doc editor toolbar: at most two rows, the rest in a `⋯` menu [Fin]
+
+### PRIORITY 9 — Spell Check
+
+- Spell check in the doc editor (desktop app only, browsers offer no check of single words)
+- Only normal text is checked: paragraphs, headings, lists, tables, quotes and the text of links. Code blocks, inline code, diagrams, addresses, `[[links]]`, `{...}` properties and comments are left out
+- Uses the word check of Electron (`webFrame.isWordMisspelled()` / `getWordSuggestions()`) with the tokens of the editor highlighting, the underline is drawn by the editor. The built-in check of the text field can't leave out code
+- Right click on a word: suggestions and "Add to dictionary"
+- The languages of a project are set in the project settings and saved in the project, one or several (e.g. German + English for technical terms). A word is correct if one of them knows it. The spell check uses them directly, so it only has to be switched on or off
+- Projects without languages use the selection in the preferences, also one or several and independent of the app language (default: app language + English)
+- On macOS the system detects the language, so the languages of the project have no effect on the check there
+- Can be switched on and off in the View menu, the preferences and with a hotkey (no default key), off by default
+- Typing in long entries has to stay smooth
+
+### PRIORITY 10 — Markdown Export
+
+- Export as normal `.md` files that other programs can read (e.g. GitHub, Obsidian), the counterpart to the Markdown import
+- New format in the export window next to HTML and PDF, with the same scope, tags and export profiles
+- One file per entry in folders like the entry tree, as ZIP together with the used files in `assets/`
+- `[[links]]` become normal relative links to the file and heading, embeds point to the exported files
+- Tags are applied like in the other exports, the tag comments are removed
+- Exporting and importing again should keep the entry tree, links and images
+- Open: what happens to syntax only DocForge knows (`{...}` properties, `::: sections`, `[toc]`, diagrams, `n.` lists): keep, convert or remove
+- Open: one single file for a whole tab or project as an option
+
+### PRIORITY 11 — Markdown Syntax Conversion
+Brings the Markdown of a project to the newest syntax when it changed between two versions, like the migrations of the JSON files. First use: `[toc]` -> `{{toc}}`.
+
+#### Modal
+- Opens when a project with an older syntax is opened and something in it would change, asks whether to convert it
+- Shows what changes: every kind of change with the number of places, the affected entries and a before / after view
+- Choices: convert, later, don't ask again for this version
+- Can also be opened at any time from the Edit menu
+
+#### Conversion
+- Own version number for the Markdown syntax, saved in the project (`.dfproj` and folder projects). Projects without one have the syntax of 3.0
+- One migration step per version in `renderer/migration/`, they run one after another up to the newest version
+- Code blocks, inline code, comments and escaped characters are never changed
+- A backup is made before, the whole conversion is one undo step
+- Nothing is changed without asking. If the user declines, the old syntax keeps working and the version stays as it is
+- Also for templates, imported projects and entries pasted from an older project
+
+### PRIORITY 12 — Variables
+- Values that are defined once per project and used everywhere with `{{name}}`, e.g. `{{version}}`
+- Built-in variables like the name of the project
+- Create, rename and delete them in the project settings, renaming changes all usages
+- Suggestions while writing, unknown variables are marked and listed in the console
+- Not replaced in code blocks and inline code
+- `{{toc}}` is the new syntax of `[toc]`, with the same properties above it. The toolbar and the suggestions insert `{{toc}}`, `toc` can't be used as the name of a variable
+- `[toc]` keeps working, existing projects can be converted with the syntax conversion (Priority 11)
+
+### PRIORITY 13 — Building Blocks (Reusable Content)
+- Write content once as a normal entry and show it in other entries with `![[slug]]`, like in Obsidian. A change of the entry changes it everywhere
+- A link with an anchor shows only this section
+- `{only=code}![[slug]]` shows only the code blocks
+- Pass values: `{author="Anna" status=done}![[info-box]]`, the entry uses them with `{{author}}`. A missing value falls back to the variable of the project, otherwise the console reports it
+- Header and footer for every page: an entry for each can be selected in the project settings, without any syntax. Single entries can turn them off in their settings. The headers and footers of the PDF pages stay separate
+- Entries that are only a building block get no own page in the export
+- Warnings for deleted targets, protection against entries that contain each other
+- HTML, PDF and preview show the content in place
+
+### PRIORITY 14 — Math Formulas
+- Formulas in the text with `$...$` and as own block with a ` ```math ` code block, like on GitHub
+- In the preview and in the HTML and PDF export, without loading anything from the internet
+- Amounts like `$5` stay text
+
+### PRIORITY 15 — Code Tabs
+- `{tabs}` above a `:::` area: every code block in it is a tab, e.g. the same example in JavaScript and Python
+- The selected language is taken over by all code tabs of the page
+- PDF export: all tabs below each other
+
+### PRIORITY 16 — Check External Links
+- Check the web addresses of a project on request (never on its own) and list dead ones in the console
+- A click takes you to the place, like the other problems
+- Desktop app only, browsers block such requests
+
+### PRIORITY 17 — Small HTML Tags
+- `<kbd>` (keys), `<sub>` / `<sup>` (text below / above the line) and `<br>` (line break, e.g. in table cells) in the text, like on GitHub
+- Only these tags and without attributes, every other HTML stays text
+- Work in headings, lists, tables and quotes, but not in code
+- `<kbd>` gets its look from the theme
+- Highlighted in the editor, a tag without an end is marked
+
 ## Version 4.0
 
-### PRIORITY 1 — Markdown Parser Extensions  
-*(Inline HTML, CSS, JS, Globals)*
+### PRIORITY 1 — Own Components
+Own elements with their own logic (HTML, CSS, JS), e.g. a list with a sidebar that shows a text for every entry, or something that visualizes data. They are independent and don't extend existing elements.
 
-#### Inline HTML Support
-- Allow inline HTML inside Markdown:
-  - `<div>`, `<span>`, `<section>`, `<details>`, etc.
-- Allow HTML attributes (class, id, style, data-*)
-- Optional security filters for dangerous tags
+#### Syntax
+```md
+{width=30%}
+<x-infolist>
 
-#### Inline CSS Support
-- `<style>` blocks inside nodes
-- CSS scoping per node (optional Shadow DOM)
-- Automatic namespacing to avoid conflicts with DocTheme
+{title="build"}
+<slot-item>
+Builds the **project**.
+</slot-item>
 
-#### Inline JavaScript Support
-- `<script>` blocks inside nodes
-- Sandbox environment for safe execution
+</x-infolist>
+```
+- The app adds the prefix `x-` / `slot-`, the name itself is free (letters, digits, `-`)
+- With only one slot the content stands directly in the component, without content `<x-clock />` is enough
+- Tags only count alone on their line, unknown names stay text and are listed in the console
 
-##### API Hooks:
-- `onNodeLoad(node)`
-- `onProjectLoad(project)`
-- `onThemeApply(theme)`
+#### Component
+- Options: name, type and default value. They are passed with `{...}`, with suggestions and error checks while writing like the existing properties
+- Slots: one or several, a slot can also be used several times. The Markdown in it arrives formatted, the component decides where it is shown
+- Options and slots are defined in the UI and not in the code, so the app knows them without running it
+- Can read the variables of the project (Version 3.0, Priority 12), but not change them
+- Gets the CSS variables of the theme, so it fits every theme, also when the theme changes
+- Events from outside: mouse position, keys, size. Keys only from the preview, never from the editor
 
-- Optional global utility functions
+#### Security
+- Every component runs in its own `<iframe sandbox="allow-scripts">` inside of the preview, never with `allow-same-origin`: no access to the app, files, the project or the rest of the page
+- No internet access (own CSP in the frame)
+- Only fixed messages between the frame and the page (options, slots, variables, theme, events, height)
+- Components of foreign projects only run after the user trusts the project. This is saved on the computer and not in the project
 
-#### Custom Markdown Extensions
-- `:::component` blocks
-- `:::warning`, `:::info`, `:::note`
-- Inline components: `<Component prop="value" />`
+#### To solve
+- Links, search, `[toc]` and jumps to headings inside of slots
+- Images in slots have to be passed into the frame
+- Typing in the editor must not reload the frame, the component keeps its state
+- Endless loops must not freeze the app
+- Tooltips and menus end at the edge of the frame
+- PDF export shows a still image
 
-#### Parser Pipeline
-1. Markdown -> HTML  
-2. HTML -> Sanitizer  
-3. HTML -> Inline Script/CSS Extractor  
-4. HTML -> Renderer  
+#### Steps
+1. Options, theme variables and one slot, in the preview and the HTML export
+2. Several slots, variables and events from outside
+3. Own editor with a live preview, export and import as a file like themes
+4. PDF export
 
-#### Export Support
-- Inline HTML, CSS, and JS included in exported `.html`
-- Optional script execution in export
-- Proper scoping so themes still work
-
-#### Security & Control
-- Whitelist/blacklist for HTML tags
-- Optional warnings for unsafe scripts
-- Editor warnings for invalid inline blocks
-
-### Globals (Reusable Project-Wide Content)
-
-#### Features:
-- Define global reusable content:
-  - Text, Markdown, HTML, code
-- Variables (e.g., `{{project.name}}`, `{{project.version}}`)
-- Snippets (e.g., `{{snippet.apiError}}`)
-
-#### UI:
-- Create, edit, delete globals
-- Categories: text, code, HTML, variable
-- Live preview for snippets
-
-#### Usage inside nodes:
-- `{{global.id}}`
-- `{{snippet:name}}`
-- `{{var:projectName}}`
-
-### Cross-Node References
-
-#### Features:
-- Insert content from other nodes:
-  - `{{node:nodeId}}`
-- Insert specific parts of a node:
-  - `{{node:nodeId.h2}}` (section starting at heading)
-  - `{{node:nodeId.block(code)}}` (only code blocks)
-  - `{{node:nodeId.region(name)}}` (custom region markers)
-
-- Auto-update when referenced node changes
-- Warnings for invalid or deleted references
-- Circular reference protection
-
-#### Export:
-- References resolved inline
-- Optional: render as links instead of inline content
+### PRIORITY 2 — Command Line Export
+- Export a project from the command line with a saved export profile, e.g. to build the documentation with every release
