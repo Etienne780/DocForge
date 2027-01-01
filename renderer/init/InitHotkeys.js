@@ -208,6 +208,7 @@ export function registerKeyboardShortcuts() {
   const formatShortcuts = [
     ['ctrl+b', 'bold'],
     ['ctrl+i', 'italic'],
+    ['ctrl+d', 'strikethrough'],
     ['ctrl+e', 'inline-code'],
     ['ctrl+shift+e', 'code-block'],
     ['ctrl+k', 'link'],

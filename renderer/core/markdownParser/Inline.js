@@ -11,19 +11,37 @@ import { resolveAssetLink } from './Embeds.js';
 
 // ─── Inline formatting & links ────────────────────────────────────────────────
 
+// block tags of the earlier transforms (the text itself is escaped), formatting must not reach over them
+const BLOCK_TAG_REGEX = /(<(?!br\b|\/?span\b)[^>]*>)/;
+const STRIKE_REGEX = /(?<!~)~~(?![\s~])(.+?)(?<![\s~])~~(?!~)/g;
+
 /**
- * Parses inline formatting: bold, italic, bold+italic.
+ * Parses inline formatting: bold, italic, bold+italic, strikethrough.
  * @param {ParseContext} ctx
  * @returns {ParseContext}
  */
 export function parseInlineFormatting(ctx) {
-  ctx.html = ctx.html
+  ctx.html = ctx.html.split(BLOCK_TAG_REGEX)
+    .map((part, i) => i % 2 ? part : _formatInline(part))
+    .join('');
+  return ctx;
+}
+
+function _formatInline(text) {
+  // struck parts are formatted on their own and put back at the end, so the tags are always nested
+  const strikes = [];
+  const html = text.replace(STRIKE_REGEX, (_, struck) =>
+    `\x00STRIKE${strikes.push(`<del>${_formatEmphasis(struck)}</del>`) - 1}\x00`);
+
+  return _formatEmphasis(html).replace(/\x00STRIKE(\d+)\x00/g, (_, i) => strikes[i]);
+}
+
+function _formatEmphasis(html) {
+  return html
     .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*\n]+?)\*/g, '<em>$1</em>')
     .replace(/(?<![\w])_([^_\n]+?)_(?![\w])/g, '<em>$1</em>');
-
-  return ctx;
 }
 
 // `[ ]` / `[x]` / `[X]` anywhere in the text. Not part of `[[slug]]` and not

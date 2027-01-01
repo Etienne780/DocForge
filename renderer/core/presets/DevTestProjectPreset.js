@@ -75,7 +75,7 @@ export function createDevTestProject() {
 function _createMarkdownNodes() {
   const text = createNode('Text & Headings', `# Heading 1
 
-Paragraph directly below h1. **Bold**, *italic*, _italic underscore_, ***bold italic*** and \`inline code\`.
+Paragraph directly below h1. **Bold**, *italic*, _italic underscore_, ***bold italic***, ~~strikethrough~~ and \`inline code\`.
 
 ## Heading 2
 
@@ -112,8 +112,6 @@ Comment inside inline code stays text: \`<!-- visible -->\`.
 Unclosed comment stays text: <!-- never closed
 
 ## Unsupported syntax (must stay text)
-
-~~strikethrough~~
 
 ![image](https://example.com/image.png)
 

@@ -112,27 +112,50 @@ export function findUnclosedLines(lines, getStartState, getEndState) {
   return unclosed;
 }
 
-const INLINE_SOURCE = [
-  // backslash + ASCII punctuation, like ESCAPE_REGEX of the parser (also stops `\<!--` from opening a comment)
-  '(?<escape>\\\\[!-\\/:-@\\[-`{-~])',
-  '(?<comment><!--)',
-  // embed {props}![alt](target "title"), like EMBED_SOURCE_REGEX of the parser (before code: {props} of inline code)
-  '(?<embedProps>\\{[^{}\\n]*\\})?(?<embed>!)\\[(?<embedAlt>(?:\\\\.|[^\\]\\n\\\\])*)\\](?<embedOpen>\\(\\s*)'
-    + '(?<embedTarget><[^>\\n]*>|[^\\s)]+)(?<embedTitle>\\s+"[^"\\n]*")?(?<embedClose>\\s*\\))',
-  '(?<codeProps>\\{[^{}\\n]*\\})?(?<ticks>`+)(?<code>.*?)\\k<ticks>(?!`)',
-  '\\[\\[(?<slug>[^\\]|\\n]+?)(?:\\|[^\\]\\n]*)?\\]\\]',
-  '(?<anchor>\\{#[a-z0-9-]+\\})',
-  '\\[\\^(?<footnote>[^\\]\\s]+)\\]',
-  '\\[(?<linkText>[^\\]]+)\\]\\((?<linkUrl>[^)]+)\\)',
-  // check mark anywhere, like CHECK_MARK_REGEX of the parser (a link wins)
-  '(?<!\\[)(?<checkMark>\\[[ xX]\\])(?![(\\]])',
-  // the closing marker must not be escaped (`*a\*` is no italic)
-  '\\*\\*\\*(?<boldItalic>.+?)(?<!\\\\)\\*\\*\\*',
-  '\\*\\*(?<bold>.+?)(?<!\\\\)\\*\\*',
-  '\\*(?<italic>[^*\\n]+?)(?<!\\\\)\\*',
-  '(?<![\\w])_(?<underscore>[^_\\n]+?)(?<!\\\\)_(?![\\w])',
-  '(?<!\\\\)(?<pipe>\\|)',
-].join('|');
+// ~~text~~ counts as one piece inside of bold / italic, like in parseInlineFormatting(),
+// **text** inside of italic too
+const _strikeSource = char => `(?<!~)~~(?![\\s~])(?:${char})+?(?<![\\s~\\\\])~~(?!~)`;
+// table cell: ends at a `|`, except an escaped one or one in inline code / [[slug|Text]]
+const _cellChar = without => `\\\\.|\`[^\`|]*\\|[^\`]*\`|\\|(?=[^[\\n]*\\]\\])|[^|\\\\${without}]`;
+const _textChar = without => without ? `[^${without}]` : '.';
+const _boldSource = char => `\\*\\*(?!\\*)(?:${char})+?(?<!\\\\)\\*\\*`;
+// one fixed match (lookahead + backreference), otherwise unclosed markers backtrack exponentially
+const _piece = (name, source) => `(?=(?<${name}>${source}))\\k<${name}>`;
+
+/** @param {(without: string) => string} charSource - one character of formatted text, except the given ones */
+function _buildInlineSource(charSource) {
+  const char = charSource('');
+  const strike = _strikeSource(char);
+  const bold = _boldSource(char);
+  const _emphasisText = (name, without = '') => `(?:${_piece(name, strike)}|(?!${strike})(?:${charSource(without)}))`;
+
+  return [
+    // backslash + ASCII punctuation, like ESCAPE_REGEX of the parser (also stops `\<!--` from opening a comment)
+    '(?<escape>\\\\[!-\\/:-@\\[-`{-~])',
+    '(?<comment><!--)',
+    // embed {props}![alt](target "title"), like EMBED_SOURCE_REGEX of the parser (before code: {props} of inline code)
+    '(?<embedProps>\\{[^{}\\n]*\\})?(?<embed>!)\\[(?<embedAlt>(?:\\\\.|[^\\]\\n\\\\])*)\\](?<embedOpen>\\(\\s*)'
+      + '(?<embedTarget><[^>\\n]*>|[^\\s)]+)(?<embedTitle>\\s+"[^"\\n]*")?(?<embedClose>\\s*\\))',
+    '(?<codeProps>\\{[^{}\\n]*\\})?(?<ticks>`+)(?<code>.*?)\\k<ticks>(?!`)',
+    '\\[\\[(?<slug>[^\\]|\\n]+?)(?:\\|[^\\]\\n]*)?\\]\\]',
+    '(?<anchor>\\{#[a-z0-9-]+\\})',
+    '\\[\\^(?<footnote>[^\\]\\s]+)\\]',
+    '\\[(?<linkText>[^\\]]+)\\]\\((?<linkUrl>[^)]+)\\)',
+    // check mark anywhere, like CHECK_MARK_REGEX of the parser (a link wins)
+    '(?<!\\[)(?<checkMark>\\[[ xX]\\])(?![(\\]])',
+    // the closing marker must not be escaped (`*a\*` is no italic)
+    `\\*\\*\\*(?<boldItalic>${_emphasisText('pieceA')}+?)` + '(?<!\\\\)\\*\\*\\*',
+    `\\*\\*(?<bold>${_emphasisText('pieceB')}+?)` + '(?<!\\\\)\\*\\*',
+    // bold inside of italic: `*a **b** c*`
+    `\\*(?<italic>(?:${_piece('pieceC', bold)}|${_emphasisText('pieceD', '*')})+?)(?<!\\\\)(?!${bold})\\*`,
+    `(?<![\\w])_(?<underscore>${_emphasisText('pieceE', '_')}+?)` + '(?<!\\\\)_(?![\\w])',
+    `(?<!~)~~(?![\\s~])(?<strike>(?:${char})+?)(?<![\\s~\\\\])~~(?!~)`,
+    '(?<!\\\\)(?<pipe>\\|)',
+  ].join('|');
+}
+
+const INLINE_SOURCE = _buildInlineSource(_textChar);
+const TABLE_INLINE_SOURCE = _buildInlineSource(_cellChar);
 
 /**
  * @param {string} line
@@ -277,7 +300,7 @@ function _inline(text, ctx) {
     return '';
 
   // own instance: _inline() is called recursively for bold/italic/link text
-  const regex = new RegExp(INLINE_SOURCE, 'g');
+  const regex = new RegExp(ctx.table ? TABLE_INLINE_SOURCE : INLINE_SOURCE, 'g');
   let html = '';
   let last = 0;
   let match;
@@ -330,6 +353,8 @@ function _inline(text, ctx) {
       html += _wrap('ehl-italic', '*', groups.italic, ctx);
     } else if (groups.underscore !== undefined) {
       html += _wrap('ehl-italic', '_', groups.underscore, ctx);
+    } else if (groups.strike !== undefined) {
+      html += _wrap('ehl-strike', '~~', groups.strike, ctx);
     } else if (groups.pipe) {
       html += ctx.table ? _span('table', '|') : '|';
     }

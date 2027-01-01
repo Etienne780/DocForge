@@ -2548,6 +2548,11 @@ continueListOnEnter(textarea)       // Enter in a list item: next item (`3.` -> 
 syncScrollPosition(editorElement, previewIframe)
 ```
 
+The format action `strikethrough` (Ctrl+D) wraps the selection in `~~`. `parseInlineFormatting()` turns `~~text~~` into `<del>`
+(no spaces directly inside the tildes, a single `~` stays text), `EditorTokenizer.js` marks it as `ehl-strike`.
+Struck parts are formatted on their own before bold / italic, so `*~~**text**~~*` is nested correctly.
+Bold, italic and strikethrough never reach over a block tag (table cell, list item). `EditorTokenizer.js` has an own inline regex for tables.
+
 #### Scroll sync
 
 In split mode the preview follows the editor, never the other way round. It syncs when the editor scrolls, after a re-render, and on

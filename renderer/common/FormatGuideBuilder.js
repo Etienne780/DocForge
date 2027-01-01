@@ -252,6 +252,7 @@ ${APP_NAME} uses its own Markdown parser. Only the following syntax is supported
 |---|---|
 | \`# Heading\` … \`#### Heading\` | h1 to h4 only. |
 | \`**bold**\`, \`*italic*\`, \`_italic_\`, \`***both***\` | |
+| \`~~strikethrough~~\` | Two tildes on each side, no spaces directly inside them. |
 | \`\` \`inline code\` \`\` | Highlighted with \`\` {lang=cpp}\`code\` \`\`, see [Properties](#properties). |
 | Fenced code blocks | Three or more backticks with an optional language tag, see [Languages](#syntax-highlighting-languages). |
 | \`- item\` / \`* item\` | Nested with 2 to 4 spaces per level. The bullet changes per level, \`{bullet=dash}\` above the list sets the style, see [Properties](#properties). |
@@ -269,7 +270,7 @@ ${APP_NAME} uses its own Markdown parser. Only the following syntax is supported
 | \`\\*\` | A backslash before a punctuation character shows that character as text, e.g. \`\\*\` (no italic), \`\\#\` (no heading), \`\\[\` (no link), \`\\<!--\` (no comment), \`\\{\` (no property block). \`\\\\\` is a backslash. A backslash before a letter, digit or space stays as it is. Inside code it is normal text. |
 | \`{...}\` above an element | Properties of tables, code blocks, tree blocks, diagrams, lists and \`[toc]\`, see [Properties](#properties). |
 
-Not supported: raw HTML (it is shown as text, except comments), strikethrough,
+Not supported: raw HTML (it is shown as text, except comments)
 and underlined (setext) headings.
 
 Code blocks:

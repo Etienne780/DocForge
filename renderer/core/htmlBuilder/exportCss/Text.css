@@ -72,6 +72,15 @@ em {
   color: var(--accent);
 }
 
+/* bold inside of italic looks like ***text*** */
+em strong {
+  color: inherit;
+}
+
+del {
+  text-decoration: line-through 2px;
+}
+
 /* -- Inline code ----------------------------------------------------------- */
 code {
   font-family: var(--font-mono);

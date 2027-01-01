@@ -467,7 +467,7 @@ A second paragraph follows to show paragraph spacing (\`theme.paragraphSpacing\`
 
 **Bold text** is rendered with \`theme.boldWeight\` and optionally \`theme.boldColor\`.
 *Italic text* uses the default italic style. ***Bold italic*** combines both.
-~~Strikethrough~~ uses the base text color at reduced opacity.
+~~Strikethrough~~ uses the base text color.
 
 Inline \`code\` within a sentence uses \`theme.inlineCodeFont\`, \`theme.inlineCodeBackground\`, and \`theme.inlineCodeColor\`.
 `);

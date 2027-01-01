@@ -978,6 +978,7 @@ export default class DocEditorArea extends Component {
       case 'h3':             insertLinePrefix(input, '### ', onChange);   break;
       case 'bold':           wrapSelection(input, '**', '**', onChange);  break;
       case 'italic':         wrapSelection(input, '*', '*', onChange);    break;
+      case 'strikethrough':  wrapSelection(input, '~~', '~~', onChange);  break;
       case 'inline-code':    wrapSelection(input, '`', '`', onChange);    break;
       case 'unordered-list': insertLinePrefix(input, '- ', onChange);     break;
       case 'ordered-list':   insertLinePrefix(input, 'n. ', onChange);    break;

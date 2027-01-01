@@ -416,6 +416,11 @@ export default {
       de: 'Kursiv'
     },
 
+    'Format:strikethrough': {
+      en: 'Strikethrough',
+      de: 'Durchgestrichen'
+    },
+
     'Format:inline-code': {
       en: 'Inline code',
       de: 'Inline-Code'
