@@ -972,6 +972,7 @@
 .project-tags__new {
   flex: 1;
   font-family: var(--font-family-mono);
+  margin: var(--spacing-xxs);
 }
 
 /* ── Import Assets Modal ───────────────────────────────── */
