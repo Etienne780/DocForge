@@ -15,6 +15,8 @@
 - Undo and redo with the Cmd key in the text of the doc editor now work reliably on macOS
 - Changed keys for undo and redo now also work while writing in the doc editor
 - Clicking an arrow in the entry tree with the Cmd key now also opens or closes everything below it on macOS
+- Saving several times in a row no longer makes the app load its own changes from the disk again and again
+- Many files changed outside the app at once, e.g. by git, are now loaded together instead of one by one
 
 ### Technical Changes
 - Table column widths in px also get a generated `min-width` rule (`registerEmbedRule()`)

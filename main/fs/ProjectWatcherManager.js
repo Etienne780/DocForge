@@ -1,4 +1,5 @@
 import FileWatcher from './FileWatcher.js';
+import fs from 'fs';
 import path from 'path';
 
 const FORMAT_GUIDE_FILE = 'docforge.README.md';
@@ -12,12 +13,14 @@ class ProjectWatcherManager {
     this._watchers = new Map();     // projectId -> FileWatcher
     this._ignoreOnce = new Map();   // "projectId::path" -> timeoutId (fallback)
     this._ignoreTrees = new Map();  // projectId -> Map<normalizedPath, releaseTimeoutId|null>
+    this._saveTimes = new Map();    // projectId -> [{ dir, start, end }] of the last saves, end: Infinity while saving
   }
 
   // Extra buffer on top of the watcher's own awaitWriteFinish delay, to
   // absorb OS/disk scheduling jitter (chokidar's stability polling isn't
   // perfectly precise, especially on Windows).
   static RELEASE_GRACE_BUFFER_MS = 200;
+  static MAX_SAVE_TIMES = 20;
 
   watchProject({ projectId, projectPath, onChangeCallback, onErrorCallback = null }) {
     if (!projectId || !projectPath || !onChangeCallback) {
@@ -54,6 +57,10 @@ class ProjectWatcherManager {
         return;
 
       if (this._isInIgnoredTree(projectId, normalized))
+        return;
+
+      // events can come later than the grace period (many files, busy app)
+      if (eventType !== 'unlink' && this._isWrittenBySave(projectId, normalized))
         return;
 
       onChangeCallback({ eventType, filePath, projectId });
@@ -96,6 +103,7 @@ class ProjectWatcherManager {
       }
       this._ignoreTrees.delete(projectId);
     }
+    this._saveTimes.delete(projectId);
   }
 
   async unwatchAll() {
@@ -156,6 +164,10 @@ class ProjectWatcherManager {
       clearTimeout(pendingRelease);
 
     trees.set(normalized, null); // null = active, no release scheduled
+
+    const saves = this._saveTimes.get(projectId) ?? [];
+    saves.push({ dir: normalized, start: Date.now(), end: Infinity });
+    this._saveTimes.set(projectId, saves.slice(-ProjectWatcherManager.MAX_SAVE_TIMES));
   }
 
   /**
@@ -169,6 +181,10 @@ class ProjectWatcherManager {
     const trees = this._ignoreTrees.get(projectId);
     if (!trees || !trees.has(normalized))
       return;
+
+    const save = this._saveTimes.get(projectId)?.find(entry => entry.dir === normalized && entry.end === Infinity);
+    if (save)
+      save.end = Date.now();
 
     const existingTimeout = trees.get(normalized);
     if (existingTimeout)
@@ -204,6 +220,22 @@ class ProjectWatcherManager {
       }
     }
     return false;
+  }
+
+  /** The file was last changed while the app saved the project. */
+  _isWrittenBySave(projectId, normalizedPath) {
+    const saves = this._saveTimes.get(projectId);
+    if (!saves?.length)
+      return false;
+
+    let changedAt;
+    try {
+      changedAt = fs.statSync(normalizedPath).mtimeMs;
+    } catch {
+      return false;
+    }
+    return saves.some(({ dir, start, end }) => changedAt >= start && changedAt <= end
+      && (normalizedPath === dir || normalizedPath.startsWith(`${dir}${path.sep}`)));
   }
 
   _ignoreKey(projectId, normalizedPath) {

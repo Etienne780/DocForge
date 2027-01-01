@@ -18,9 +18,14 @@ import { settings } from '@core/Settings.js';
 import { askChoice } from '@common/BaseModals.js';
 import { t } from '@core/i18n/I18n.js';
 
+let _runningSave = null; // { project, version, promise }
+let _nextSave = null;    // promise of the one save that waits for the running one
+
 /**
  * Saves the open project: to its file/folder (desktop) or its recents entry (web).
  * Emits `save:complete:openProject`.
+ * Called again while a save is running: without new changes it is the same save, else one more
+ * save follows, no matter how often it is called.
  * @returns {Promise<boolean>}
  */
 export async function saveOpenProject() {
@@ -31,6 +36,24 @@ export async function saveOpenProject() {
   // edits made while the write is running stay unsaved
   const version = project.session?.version ?? 0;
 
+  if (!_runningSave) {
+    const promise = _saveOpenProject(project, version).finally(() => { _runningSave = null; });
+    _runningSave = { project, version, promise };
+    return promise;
+  }
+
+  if (_runningSave.project === project && _runningSave.version === version)
+    return _runningSave.promise;
+
+  _nextSave ??= _runningSave.promise.catch(() => {}).then(() => {
+    _nextSave = null;
+    // closed or loaded again from disk meanwhile
+    return getOpenProject() === project ? saveOpenProject() : false;
+  });
+  return _nextSave;
+}
+
+async function _saveOpenProject(project, version) {
   let ok;
   if (isPlatformWeb()) {
     ok = await _saveWebProject(project);

@@ -251,6 +251,9 @@ async function _openDocument(kind, directPath, options, onRead) {
  * on by the adapter, so they'd otherwise be re-sent (harmlessly, but
  * pointlessly) on every future save.
  *
+ * Saves of the same path run one after another: overlapping ones would end the
+ * file watcher pause of each other.
+ *
  * @param {Object} project
  * @returns {Promise<boolean>}
  */
@@ -263,6 +266,37 @@ export async function saveDocument(project) {
     return false;
   }
 
+  const path = project.sourcePath;
+  const previous = _runningSaves.get(path);
+  const save = (async () => {
+    await previous?.catch(() => {});
+    _saveCounts.set(path, getSaveCount(path) + 1);
+    return _writeDocument(project);
+  })();
+  _runningSaves.set(path, save);
+  try {
+    return await save;
+  } finally {
+    if (_runningSaves.get(path) === save)
+      _runningSaves.delete(path);
+  }
+}
+
+const _runningSaves = new Map(); // path -> promise of the last started save
+const _saveCounts = new Map();
+
+/** Number of saves started for a path, to notice one that ran meanwhile. */
+export function getSaveCount(path) {
+  return _saveCounts.get(path) ?? 0;
+}
+
+/** Resolves when no save of this path is running. */
+export async function waitForSaves(path) {
+  while (_runningSaves.has(path))
+    await _runningSaves.get(path).catch(() => {});
+}
+
+async function _writeDocument(project) {
   if (!isPlatformWeb())
     await watcherAPI.ignorePathTree(project);
 

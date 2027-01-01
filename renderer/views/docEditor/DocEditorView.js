@@ -13,7 +13,11 @@ import { reloadAssetFile } from '@data/AssetEdit.js';
 import { recordEntryVisit, navigateEntryHistory } from '@data/EntryHistory.js';
 import { backupManager, restoreBackupIntoOpenProject } from '@core/BackupManager.js';
 import { askChoice } from '@common/BaseModals.js';
+import { debounce } from '@common/Common.js';
 import { t, getUiLanguage } from '@core/i18n/I18n.js';
+
+// several changed files (e.g. a git checkout) are loaded together
+const EXTERNAL_CHANGE_DELAY_MS = 300;
 
 // projects the editor was already built for: coming back to one only "loads", it isn't opened again
 const _shownProjects = new WeakSet();
@@ -99,6 +103,7 @@ export class DocEditorView extends BaseView {
   }
 
   _watchProject(project) {
+    this._reloadLater = debounce(() => this._runReload(), EXTERNAL_CHANGE_DELAY_MS);
     watcherAPI.watchProject(project);
 
     this._fileChangeUnsubscribe = watcherAPI.onFileChanged(
@@ -135,7 +140,7 @@ export class DocEditorView extends BaseView {
     });
   }
 
-  async _handleFileChanged(payload) {
+  _handleFileChanged(payload) {
     const { projectId, eventType, filePath } = payload;
 
     // Ignore events for a project other than the one this view is showing.
@@ -149,13 +154,36 @@ export class DocEditorView extends BaseView {
       return;
     }
 
-    // a burst of file events only asks once, the reload reads the latest state anyway
-    if (this._isAskingExternalChange)
+    this._reloadNeeded = true;
+    this._reloadLater();
+  }
+
+  /** One reload at a time, changes meanwhile are loaded by one more reload after it. */
+  async _runReload() {
+    if (this._isReloading)
       return;
+    this._isReloading = true;
+    try {
+      while (this._reloadNeeded) {
+        this._reloadNeeded = false;
+        await this._reloadExternalChanges();
+      }
+    } finally {
+      this._isReloading = false;
+    }
+  }
+
+  async _reloadExternalChanges() {
+    const { openDocument, waitForSaves, getSaveCount } = await import('@core/DocumentManager.js');
+    const projToLoad = this._activeProject;
+    const path = projToLoad.sourcePath;
+    await waitForSaves(path);
 
     const openProject = getOpenProject();
+    if (openProject !== projToLoad)
+      return;
+
     if (hasUnsavedChanges(openProject)) {
-      this._isAskingExternalChange = true;
       const choice = await askChoice({
         title: t('editor.view.changedTitle'),
         message: t('editor.view.changedMessage', { name: openProject.name }),
@@ -165,7 +193,9 @@ export class DocEditorView extends BaseView {
         ],
         cancelId: 'keep',
       });
-      this._isAskingExternalChange = false;
+      // changes while asking: the answer is for them too, a reload reads the latest state anyway
+      this._reloadNeeded = false;
+      this._reloadLater.cancel();
 
       if (choice !== 'reload')
         return;
@@ -173,12 +203,11 @@ export class DocEditorView extends BaseView {
       await backupManager.markResolved(openProject);
     }
 
-    const projToLoad = this._activeProject;
-    const { openDocument } = await import('@core/DocumentManager.js');
-
+    const version = projToLoad.session?.version;
+    const saveCount = getSaveCount(path);
     let project;
     try {
-      project = await openDocument(projToLoad.sourceKind || RECENT_PROJECT_SOURCE_TYPE_FILE, projToLoad.sourcePath, { openInEditor: false });
+      project = await openDocument(projToLoad.sourceKind || RECENT_PROJECT_SOURCE_TYPE_FILE, path, { openInEditor: false });
     } catch (error) {
       console.error(`[DocEditorView] failed to load external changes for project '${projToLoad.id}':`, error);
       eventBus.emit('toast:show', {
@@ -193,6 +222,14 @@ export class DocEditorView extends BaseView {
         message: t('editor.view.loadFailed'),
         type: 'error'
       });
+      return;
+    }
+
+    if (getOpenProject() !== projToLoad)
+      return;
+    // edited or saved while reading: don't replace that with the older state
+    if (projToLoad.session?.version !== version || getSaveCount(path) !== saveCount) {
+      this._reloadNeeded = true;
       return;
     }
 

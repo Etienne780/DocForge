@@ -4467,12 +4467,20 @@ updatedAt: 2026-01-01T10:00:00.000Z
    When it is `null`, an existing file is removed only if it starts with `FORMAT_GUIDE_MARKER`.
    The file watcher ignores this file.
 
-While saving, the project path is excluded from the file watcher (`watcherAPI.ignorePathTree` / `releasePathTree`).
+**The app's own saves** must not count as external changes:
+- While saving, the project path is excluded from the file watcher (`watcherAPI.ignorePathTree` / `releasePathTree`).
+- Events that come later are recognized by the time the file was changed: it lies in one of the last saves
+  (`_isWrittenBySave()` in `ProjectWatcherManager.js`).
+- `saveDocument()` runs saves of the same path one after another. `saveOpenProject()` called again during a save is the same
+  save without new changes, else one more save follows.
 
 **File watcher:** besides `.md`, `.dfproj`, `.dftheme`, `.dflang` and the config files it reports every file directly in
 `assets/` (not `.*`, `Thumbs.db`, `desktop.ini`). `DocEditorView`: a changed asset file only loads again
 (`reloadAssetFile()`, no reload of the project); every other event, also a new or deleted asset file, reloads the project
 (asks first with unsaved changes).
+
+Events within 300 ms are one reload, and only one reload runs at a time. It waits for a running save (`waitForSaves(path)`). If the
+project was edited or saved while reading (`getSaveCount(path)`), the result is dropped and it starts again.
 
 ---
 
