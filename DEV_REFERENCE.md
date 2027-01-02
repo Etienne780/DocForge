@@ -367,6 +367,7 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `CreateProjectModal` | `show:modal:createProject` | `{ preset? }` | `application-create_project-modal` |
 | `CreateTemplateModal` | `show:modal:createTemplate` | `{ project? , recentProjectId? }` | `application-create_template-modal` |
 | `ChangelogModal` | `show:modal:changelog` | - | `application-changelog-modal` |
+| `FeatureGuideModal` | `show:modal:features` | - | `application-feature_guide-modal` |
 | `BackupManagerModal` | `show:modal:backupManager` | - | `application-backup_manager-modal` |
 | `ProjectSettingsModal` | `show:modal:projectSettings` | `{ project }` | `application-project_settings-modal` |
 | `ExportProjectModal` | `show:modal:exportProject` | `{ project }` | `application-export_project-modal` |
@@ -381,6 +382,14 @@ rebuild removes them first. A builder must therefore register its events with `e
 | `ProjectStatisticsModal` | `show:modal:projectStatistics` | `{}` | `application-project_statistics-modal` |
 | `ImportAssetsModal` | `show:modal:importAssets` | `{ items: AssetImportItem[], resolve({ insert } \| null) }` (items changed in place: `previewType`, `lang`) | `application-import_assets-modal` |
 | `ImportMarkdownModal` | `show:modal:importMarkdown` | `{ folder?: { name, path, list }, files?: (SourceFile & { absolutePath })[] }` (with one of them the pick is skipped) | `application-import_markdown-modal` |
+
+**Feature guide (`FeatureGuideModal`):** all features of the app, Help -> All features / F1. **A new feature needs an entry here.**
+- Content: `core/featureGuide/tabs/*.js`, one chapter per file, format and placeholders (`{{key:…}}`, `{{example}}`, `{{props:…}}`, …) in
+  the comment of `FeatureTabs.js`. Shortcuts, properties, settings, languages and doc themes come from the code.
+- `FeatureContent.js`: fills in the placeholders (`getFeatureParts()`), search over all UI languages (`buildFeatureIndex()`, `searchFeatures()`).
+- `FeaturePage.js`: a chapter as preview page (`buildFeaturePage(tab)`), every part of an entry is parsed on its own.
+- Images: `core/featureGuide/images/name.webp`, German version `name.de.webp`, written as `![Text](features/name.webp)`.
+- All of it is loaded when the guide is opened the first time.
 
 **Import modals (theme, language, style):** the user picks the target project, which is the open one or a recent one (see
 `ProjectPersistence.js`).
@@ -4049,6 +4058,7 @@ await buildPrintDocument(project, theme?, { pageSize, landscape, margins, toc, t
                                                               // refPages: hidden `.print-ref-page[data-page-for]` after every
                                                               // entry link, filled by the PDF printer (refPageFormat 'p. {page}')
 buildPrintPageCss({ pageSize, landscape, margins })           // @page rule + --print-page-width / --print-margin-* (blob link in the doc)
+buildPreviewPage({ bodyHTML, theme, headHTML?, className?, attributes? })  // page of a preview iframe around finished HTML
 await buildNodePreview(content, codeBlockCache, theme?, project?, nodeId?, { activeTags?, bare?, tagOverlay? })  // activeTags: tag filter
 buildThemeCSS(theme) / buildBaseCSS() / buildLanguageCssForProject(project, theme, type)
 getCachedThemeStyleUrl(theme) / revokeThemeCache(id)

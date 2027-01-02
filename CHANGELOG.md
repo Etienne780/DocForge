@@ -11,6 +11,7 @@
 - Web addresses like `https://example.com` in the text are now links in the preview and in exports
 - Existing Markdown files and whole folders, e.g. from a repository or Obsidian, can now be imported as entries together with their images and links (File menu, or just drop them onto the app)
 - Both sidebars of the doc editor and the language editor can now be closed to a narrow bar
+- New window that shows and searches everything DocForge can do, with examples and pictures (Help menu or `F1`)
 - New View menu with everything about how the app looks, e.g. the view of the doc editor, its sidebars and console, the zoom and dark or light colors
 
 ### Changes
@@ -45,6 +46,7 @@
 - Table column widths in px also get a generated `min-width` rule (`registerEmbedRule()`)
 - New `@data/MarkdownImport.js`, `ImportMarkdownModal` (`show:modal:importMarkdown`) and folder / multi file pickers in `PlatformFiles.js`
 - New `@common/CollapsibleSidebar.js` (state keys `docSidebar*` and `langSidebar*`: `LeftOpen`, `LeftWidth`, `RightOpen`, `RightWidth`), event `layout:reset`, menu items with `checked` (`MenuManager`)
+- New `core/featureGuide/` (content of the feature guide), `FeatureGuideModal` (`show:modal:features`), `buildPreviewPage()` in `HtmlBuilder.js`
 - New doc theme entries `heading-h5`, `heading-h6`, `mark`, `callout-note`, `callout-tip`, `callout-important`, `callout-warning`, `callout-caution`
 - Improved docu readability
 

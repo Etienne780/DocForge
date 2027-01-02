@@ -114,6 +114,16 @@ export function registerKeyboardShortcuts() {
     description: desc('OpenPreferences'),
   });
 
+  // F1 - All features (not behind an open modal; the key never opens the help of the browser)
+  shortcutManager.register('f1', () => {
+    if (!document.querySelector('.modal-overlay--open'))
+      eventBus.emit('show:modal:features', {});
+  }, {
+    context: 'global',
+    name: 'OpenFeatures',
+    description: desc('OpenFeatures'),
+  });
+
   // Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z - Undo / redo project changes (@data/ProjectHistory.js).
   // Text fields keep their own undo (the doc editor input has a text history per entry and
   // stops these keys itself), and nothing happens behind an open modal.

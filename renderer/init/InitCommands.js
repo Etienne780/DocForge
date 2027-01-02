@@ -274,6 +274,7 @@ const COMMANDS = [
     })),
   },
   { id: 'backups',   label: tr('app.backups'),   run: ({ view }) => eventBus.emit('show:modal:backupManager', { view }) },
+  { id: 'features',  label: tr('app.features'),  shortcut: 'OpenFeatures', run: ({ view }) => eventBus.emit('show:modal:features', { view }) },
   { id: 'changelog', label: tr('app.changelog'), run: ({ view }) => eventBus.emit('show:modal:changelog', { view }) },
   { id: 'info',      label: tr('app.info'),      run: ({ view }) => eventBus.emit('show:modal:info', { view }) },
 ];

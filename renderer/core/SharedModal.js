@@ -4,6 +4,7 @@ import { buildUpdateModal } from './modal/UpdateModal.js';
 import { buildCreateProjectModal } from './modal/CreateProjectModal.js';
 import { buildCreateTemplateModal } from './modal/CreateTemplateModal.js';
 import { buildChangelogModal } from './modal/ChangelogModal.js';
+import { buildFeatureGuideModal } from './modal/FeatureGuideModal.js';
 import { buildBackupManagerModal } from './modal/BackupManagerModal.js';
 import { buildProjectSettingsModal } from './modal/ProjectSettingsModal.js';
 import { buildAssetManagerModal } from './modal/AssetManagerModal.js';
@@ -29,6 +30,7 @@ import { buildImportMarkdownModal } from './modal/import/ImportMarkdownModal.js'
   CreateProjectModal | show:modal:createProject | {} | application-create_project-modal
   CreateTemplateModal | show:modal:createTemplate | { project? , recentProjectId? } | application-create_template-modal
   ChangelogModal | show:modal:changelog | {} | application-changelog-modal
+  FeatureGuideModal | show:modal:features | {} | application-feature_guide-modal
   BackupModal | show:modal:backupManager | {} | application-backup_manager-modal
   ProjectSettingsModal | show:modal:projectSettings | { project } | application-project_settings-modal
   AssetManagerModal | show:modal:assetManager | { assetId?, onClose?({ leave }) } | application-asset_manager-modal
@@ -52,6 +54,7 @@ const _sharedModals = {
   createProject: null,
   createTemplate: null,
   changelog: null,
+  features: null,
   backupManager: null,
   projectSettings: null,
   assetManager: null,
@@ -74,6 +77,7 @@ const _builders = {
   createProject: buildCreateProjectModal,
   createTemplate: buildCreateTemplateModal,
   changelog: buildChangelogModal,
+  features: buildFeatureGuideModal,
   backupManager: buildBackupManagerModal,
   projectSettings: buildProjectSettingsModal,
   assetManager: buildAssetManagerModal,

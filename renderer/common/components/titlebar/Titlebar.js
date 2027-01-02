@@ -241,6 +241,14 @@ export const HELP_DROP_DOWN_ITEMS = [
     action: () => { startTutorial(session.get('activeView')); },
   },
   {
+    name: tr('help.features'),
+    description: tr('help.featuresDescription'),
+    platform: 'any',
+    shortcut: 'OpenFeatures',
+    shortcutContext: 'global',
+    action: (view) => { eventBus.emit('show:modal:features', { view }); },
+  },
+  {
     name: tr('help.changelog'),
     description: tr('help.changelogDescription'),
     platform: 'any',

@@ -1,0 +1,501 @@
+// Feature guide: Projects (format: see ../FeatureTabs.js)
+export default {
+  id: 'projects',
+  title: { en: 'Projects', de: 'Projekte' },
+  entries: [
+    {
+      id: 'project-kinds',
+      title: { en: 'Project as a file or folder', de: 'Projekt als Datei oder Ordner' },
+      content: {
+        en: [
+          'When creating a project you choose how it is stored on the disk. The content is the same for both, and you can [switch](#export-project) later.',
+          [
+            '| | File (`.dfproj`) | Folder |',
+            '|---|---|---|',
+            '| Made of | a single file | a folder with one `.md` file per entry |',
+            '| Good for | working alone, sending by mail | Git, working in a team, other editors |',
+            '| Read single texts outside | no | yes, with any text editor |',
+          ],
+          '**Example of a project folder:**',
+          [
+            '```tree',
+            'my-docs/',
+            '  docforge.config.json  # settings and order',
+            '  tabs/',
+            '    Guide/',
+            '      installation.md  # one entry',
+            '      first-steps.md',
+            '  assets/',
+            '    logo.png  # images and files',
+            '```',
+          ],
+          'Rule of thumb: if your code is in Git, use the folder and put it next to it. Then you see for every change exactly which line is different. Otherwise use the file.',
+          'In the browser there is no such choice, the project is inside the app itself.',
+        ],
+        de: [
+          'Beim Erstellen wählst du, wie dein Projekt auf der Festplatte liegt. Der Inhalt ist bei beiden gleich, und du kannst später [wechseln](#export-project).',
+          [
+            '| | Datei (`.dfproj`) | Ordner |',
+            '|---|---|---|',
+            '| Besteht aus | einer einzigen Datei | einem Ordner mit einer `.md`-Datei pro Eintrag |',
+            '| Gut für | allein arbeiten, per Mail schicken | Git, Arbeiten im Team, andere Editoren |',
+            '| Einzelne Texte außerhalb lesen | nein | ja, mit jedem Texteditor |',
+          ],
+          '**Beispiel für einen Projektordner:**',
+          [
+            '```tree',
+            'meine-doku/',
+            '  docforge.config.json  # Einstellungen und Reihenfolge',
+            '  tabs/',
+            '    Anleitung/',
+            '      installation.md  # ein Eintrag',
+            '      erste-schritte.md',
+            '  assets/',
+            '    logo.png  # Bilder und Dateien',
+            '```',
+          ],
+          'Faustregel: Liegt dein Code in Git, nimm den Ordner und lege ihn dazu. Dann siehst du bei jeder Änderung genau, welche Zeile anders ist. Sonst nimm die Datei.',
+          'Im Browser gibt es diese Wahl nicht, dort liegt das Projekt in der App selbst.',
+        ],
+      },
+      keywords: {
+        en: 'dfproj, folder project, save as, location, file format, new project, create, where is my project, send file, sync',
+        de: 'dfproj, Ordnerprojekt, speichern unter, Speicherort, Dateiformat, neues Projekt, anlegen, wo liegt mein Projekt, Datei verschicken, Cloud, OneDrive',
+      },
+    },
+    {
+      id: 'project-hub',
+      title: { en: 'Project hub', de: 'Project Hub' },
+      content: {
+        en: [
+          'The project hub is the start page. At the top you start a new project from a [template](#templates), below are the recently opened ones.',
+          [
+            '| I want to | How to do it |',
+            '|---|---|',
+            '| continue working | click the card |',
+            '| find an old project | type into the search field |',
+            '| know where the file is | “⋯” -> “Open in File Explorer” |',
+            '| have a copy as a starting point | “⋯” -> “Create Template” |',
+            '| clean up | “⋯” -> “Delete project” |',
+          ],
+          '**Deleting first only means: remove it from the list.** The file stays on the disk. Only if you check the box for it in the window, it goes to the recycle bin too. The [backups](#backups) of the project are deleted in both cases.',
+          '![Project hub](features/project-hub.webp)',
+        ],
+        de: [
+          'Der Project Hub ist die Startseite. Oben startest du ein neues Projekt aus einer [Vorlage](#templates), darunter stehen die zuletzt geöffneten.',
+          [
+            '| Ich will | So geht es |',
+            '|---|---|',
+            '| weiterarbeiten | auf die Karte klicken |',
+            '| ein altes Projekt finden | ins Suchfeld tippen |',
+            '| wissen, wo die Datei liegt | „⋯“ -> „Im Datei-Explorer öffnen“ |',
+            '| eine Kopie als Startpunkt | „⋯“ -> „Vorlage erstellen“ |',
+            '| aufräumen | „⋯“ -> „Projekt löschen“ |',
+          ],
+          '**Löschen heißt erst einmal nur: aus der Liste nehmen.** Die Datei bleibt auf der Festplatte. Nur wenn du im Fenster das Häkchen dafür setzt, kommt auch sie in den Papierkorb. Die [Sicherungen](#backups) des Projekts werden in beiden Fällen gelöscht.',
+          '![Project Hub](features/project-hub.webp)',
+        ],
+      },
+      keywords: {
+        en: 'home, recent projects, start page, recycle bin, delete project, overview, project missing, rename project, dashboard',
+        de: 'Startseite, zuletzt geöffnet, letzte Projekte, Papierkorb, Projekt löschen, Übersicht, Projekt verschwunden, Projekt umbenennen, Startbildschirm',
+      },
+    },
+    {
+      id: 'templates',
+      title: { en: 'Templates', de: 'Vorlagen' },
+      content: {
+        en: [
+          'A template is a ready project of which you get a fresh copy every time. “Blank Project” and “Example Project” are built in. The second one shows what is possible with an invented weather station, good for copying ideas.',
+          '**Example for your own:** every program of yours gets docs with the same chapters: installation, usage, errors, versions, plus your company theme.',
+          [
+            '1. Create a project with these chapters and the theme, leave the texts empty.',
+            'n. File -> “Save as Template”.',
+            'n. Enter a name and a short description.',
+          ],
+          'The template is now in the project hub. If you change the original project later, the template stays as it was.',
+        ],
+        de: [
+          'Eine Vorlage ist ein fertiges Projekt, von dem du jedes Mal eine frische Kopie bekommst. Mitgeliefert sind „Leeres Projekt“ und „Beispielprojekt“. Das zweite zeigt an einer erfundenen Wetterstation, was alles geht, gut zum Abschauen.',
+          '**Beispiel für eine eigene:** Jedes deiner Programme bekommt eine Doku mit denselben Kapiteln: Installation, Benutzung, Fehler, Versionen, dazu euer Firmen-Theme.',
+          [
+            '1. Ein Projekt mit diesen Kapiteln und dem Theme anlegen, die Texte leer lassen.',
+            'n. Datei -> „Als Vorlage speichern“.',
+            'n. Name und kurze Beschreibung eingeben.',
+          ],
+          'Die Vorlage steht jetzt im Project Hub. Änderst du später das ursprüngliche Projekt, bleibt die Vorlage, wie sie war.',
+        ],
+      },
+      keywords: {
+        en: 'template, preset, example project, boilerplate, reuse',
+        de: 'Template, Muster, Beispielprojekt, Startprojekt, wiederverwenden',
+      },
+    },
+    {
+      id: 'open-files',
+      title: { en: 'Drop files or open them from the file explorer', de: 'Dateien in die App ziehen oder aus dem Explorer öffnen' },
+      content: {
+        en: [
+          'If you drag a file onto the window of the app, it knows itself what to do:',
+          [
+            '| File | What happens |',
+            '|---|---|',
+            '| `.dfproj` or a project folder | the project is opened |',
+            '| `.dftheme` | the [doc theme](#share-themes) is imported |',
+            '| `.dflang` | the [language](#share-languages) is imported |',
+            '| `.dflangstyle` | the [language style](#share-styles) is imported |',
+            '| `.dfapptheme` | the [app theme](#app-themes) is imported |',
+            '| `.md` or a folder with them | the [Markdown import](#import-markdown) opens |',
+            '| images and other files | they go into the open entry, see [Insert an image or file](#insert-files) |',
+          ],
+          'In the desktop app a double click on a DocForge file in the file explorer works too. If the app is already running, the file opens in it.',
+        ],
+        de: [
+          'Ziehst du eine Datei auf das Fenster der App, erkennt sie selbst, was zu tun ist:',
+          [
+            '| Datei | Was passiert |',
+            '|---|---|',
+            '| `.dfproj` oder Projektordner | das Projekt wird geöffnet |',
+            '| `.dftheme` | das [Doc-Theme](#share-themes) wird importiert |',
+            '| `.dflang` | die [Sprache](#share-languages) wird importiert |',
+            '| `.dflangstyle` | der [Sprachstil](#share-styles) wird importiert |',
+            '| `.dfapptheme` | das [App-Theme](#app-themes) wird importiert |',
+            '| `.md` oder ein Ordner damit | der [Markdown-Import](#import-markdown) öffnet sich |',
+            '| Bilder und andere Dateien | sie kommen in den offenen Eintrag, siehe [Bild oder Datei einfügen](#insert-files) |',
+          ],
+          'In der Desktop-App geht auch ein Doppelklick auf eine DocForge-Datei im Datei-Explorer. Läuft die App schon, öffnet sie sich darin.',
+        ],
+      },
+      keywords: {
+        en: 'drag and drop, double click, open file, dftheme, dflang, dflangstyle, dfapptheme, open with',
+        de: 'Drag and Drop, reinziehen, Doppelklick, Datei öffnen, dftheme, dflang, dflangstyle, dfapptheme, öffnen mit',
+      },
+    },
+    {
+      id: 'import-project',
+      title: { en: 'Import a project', de: 'Projekt importieren' },
+      content: {
+        en: [
+          'Importing brings a project into the app that isn\'t in your list: from a colleague, from another computer or from Git.',
+          [
+            '1. Click “Import” in the project hub.',
+            'n. Choose the `.dfproj` file or the project folder.',
+            'n. Check the name and content and click “Import”.',
+          ],
+          'After that it is among the recent projects.',
+          '**“Created with a newer version”:** if the file was saved with a newer DocForge, your version doesn\'t open it. This way nothing gets lost that it doesn\'t know yet. Update the app, then it works.',
+        ],
+        de: [
+          'Importieren holt ein Projekt in die App, das nicht in deiner Liste steht: von einem Kollegen, von einem anderen Rechner oder aus Git.',
+          [
+            '1. Im Project Hub auf „Importieren“ klicken.',
+            'n. Die `.dfproj`-Datei oder den Projektordner auswählen.',
+            'n. Name und Inhalt prüfen und „Importieren“ klicken.',
+          ],
+          'Es steht danach bei den zuletzt geöffneten Projekten.',
+          '**„Mit einer neueren Version erstellt“:** Wurde die Datei mit einem neueren DocForge gespeichert, öffnet deine Version sie nicht. So geht nichts verloren, was sie noch nicht kennt. Aktualisiere die App, dann klappt es.',
+        ],
+      },
+      keywords: {
+        en: 'import, load, open, newer version, cannot open file, update required',
+        de: 'Import, laden, öffnen, neuere Version, Datei lässt sich nicht öffnen, Update nötig',
+      },
+    },
+    {
+      id: 'import-markdown',
+      title: { en: 'Import Markdown', de: 'Markdown importieren' },
+      content: {
+        en: [
+          'If you already have texts in Markdown, e.g. from Obsidian, a GitHub project or a notes app, you don\'t have to type them again. The import turns them into entries.',
+          '**Example:** this folder …',
+          [
+            '```tree',
+            'docs/',
+            '  README.md',
+            '  setup.md  # contains ![](img/start.png)',
+            '  guides/',
+            '    README.md',
+            '    export.md',
+            '```',
+          ],
+          '… becomes these entries:',
+          [
+            '```tree',
+            'docs  # a tab',
+            '  README',
+            '  setup  # with the image',
+            '  guides  # content from guides/README.md',
+            '    export',
+            '```',
+          ],
+          [
+            '1. File -> “Import Markdown”.',
+            'n. Choose single files or a whole folder.',
+            'n. Choose the target: new tab, existing tab or new project.',
+            'n. Check the overview and import.',
+          ],
+          '**Images** are copied along. **Links** like `[Setup](setup.md)` become [DocForge links](#links), so they still work after moving. Files that are linked but missing are listed first. The whole import can be undone in one step.',
+        ],
+        de: [
+          'Hast du schon Texte in Markdown, z. B. aus Obsidian, einem GitHub-Projekt oder einem Notizprogramm, musst du sie nicht abtippen. Der Import macht daraus Einträge.',
+          '**Beispiel:** Aus diesem Ordner …',
+          [
+            '```tree',
+            'docs/',
+            '  README.md',
+            '  setup.md  # enthält ![](img/start.png)',
+            '  guides/',
+            '    README.md',
+            '    export.md',
+            '```',
+          ],
+          '… werden diese Einträge:',
+          [
+            '```tree',
+            'docs  # ein Tab',
+            '  README',
+            '  setup  # mit dem Bild',
+            '  guides  # Inhalt aus guides/README.md',
+            '    export',
+            '```',
+          ],
+          [
+            '1. Datei -> „Markdown importieren“.',
+            'n. Einzelne Dateien oder einen ganzen Ordner wählen.',
+            'n. Das Ziel wählen: neuer Tab, vorhandener Tab oder neues Projekt.',
+            'n. Die Übersicht prüfen und importieren.',
+          ],
+          '**Bilder** werden mitkopiert. **Links** wie `[Setup](setup.md)` werden zu [DocForge-Links](#links), damit sie auch nach dem Verschieben funktionieren. Dateien, die verlinkt sind, aber fehlen, stehen vorher in einer Liste. Der ganze Import lässt sich mit einem Schritt rückgängig machen.',
+        ],
+      },
+      keywords: {
+        en: 'obsidian, readme, github, repository, vault, migrate, md files, convert, notion, wiki, import notes, frontmatter',
+        de: 'Obsidian, README, GitHub, Repository, Vault, Ordner übernehmen, md-Dateien, umsteigen, Notion, Wiki, Notizen übernehmen, Frontmatter',
+      },
+    },
+    {
+      id: 'saving',
+      title: { en: 'Saving and unsaved changes', de: 'Speichern und ungespeicherte Änderungen' },
+      content: {
+        en: [
+          'DocForge doesn\'t save by itself. You save with {{key:SaveOpenProject}} or File -> “Save Project”. A dot next to the project name shows that there are unsaved changes.',
+          '**Why not automatically?** This way you can try something and drop it. Projects in Git also don\'t get half-finished changes.',
+          '**When closing**, the app asks and lists everything separately. Example: you wrote texts and also played around with the theme. Keep the check mark at “texts” and remove it at the theme, then only the text stays.',
+          'For emergencies there is a [backup](#backups) every 5 minutes.',
+        ],
+        de: [
+          'DocForge speichert nicht von selbst. Du speicherst mit {{key:SaveOpenProject}} oder Datei -> „Projekt speichern“. Ein Punkt neben dem Projektnamen zeigt, dass es ungespeicherte Änderungen gibt.',
+          '**Warum nicht automatisch?** So kannst du etwas ausprobieren und verwerfen. Bei Projekten in Git entstehen außerdem keine halbfertigen Änderungen.',
+          '**Beim Schließen** fragt die App und listet alles einzeln auf. Beispiel: Du hast Texte geschrieben und nebenbei am Theme herumprobiert. Lass das Häkchen bei „Texte“ stehen und nimm es beim Theme weg, dann bleibt nur der Text.',
+          'Für den Notfall gibt es alle 5 Minuten eine [Sicherung](#backups).',
+        ],
+      },
+      keywords: {
+        en: 'ctrl+s, autosave, dot next to the name, discard, lost changes, save, forgot to save',
+        de: 'Strg+S, automatisch speichern, Autosave, Punkt neben dem Namen, verwerfen, Änderungen verloren, sichern, Speichern vergessen',
+      },
+    },
+    {
+      id: 'external-changes',
+      title: { en: 'External changes', de: 'Änderungen von außen' },
+      content: {
+        en: [
+          'A project can change while it is open, e.g. because you get the changes of a colleague with Git or edit an `.md` file in another editor. DocForge notices that.',
+          [
+            '| Situation | What happens |',
+            '|---|---|',
+            '| you have nothing unsaved | the new version is simply loaded |',
+            '| you have unsaved changes | the app asks |',
+          ],
+          'You have two options then: “Reload” takes the version from the disk and drops yours. “Keep my changes” leaves everything as it is, and with the next save you overwrite the other one.',
+          '**Tip:** save before you do a `git pull`. Then Git takes care of both versions.',
+        ],
+        de: [
+          'Ein Projekt kann sich ändern, während es offen ist, z. B. weil du mit Git die Änderungen eines Kollegen holst oder eine `.md`-Datei in einem anderen Editor bearbeitest. DocForge merkt das.',
+          [
+            '| Situation | Was passiert |',
+            '|---|---|',
+            '| du hast nichts Ungespeichertes | die neue Fassung wird einfach geladen |',
+            '| du hast ungespeicherte Änderungen | die App fragt |',
+          ],
+          'Bei der Frage hast du zwei Möglichkeiten: „Neu laden“ nimmt die Fassung von der Festplatte und verwirft deine. „Meine Änderungen behalten“ lässt alles, wie es ist, und beim nächsten Speichern überschreibst du die andere.',
+          '**Tipp:** Speichere, bevor du `git pull` machst. Dann kümmert sich Git um beide Fassungen.',
+        ],
+      },
+      keywords: {
+        en: 'external change, reload, conflict, other editor, git pull, file watcher',
+        de: 'extern geändert, neu laden, Konflikt, anderer Editor, git pull, Dateiüberwachung',
+      },
+    },
+    {
+      id: 'git-marks',
+      title: { en: 'Git marks', de: 'Git-Markierungen' },
+      content: {
+        en: [
+          'If your [folder project](#project-kinds) is in a Git repository, the entry tree shows what has changed since the last commit.',
+          [
+            '| Mark | Meaning |',
+            '|---|---|',
+            '| `N` | new, Git doesn\'t know the entry yet |',
+            '| `M` | changed |',
+            '| dot | something new or changed is inside this collapsed entry |',
+          ],
+          '**Example:** before a commit you see `M` at “Installation”, although you didn\'t want to change anything there. Open the entry and have a look before you give it to the team.',
+          'It compares the **saved** file. So the mark only appears after saving. You make commits outside of DocForge as usual. Only in the desktop app.',
+        ],
+        de: [
+          'Liegt dein [Ordnerprojekt](#project-kinds) in einem Git-Repository, zeigt der Eintragsbaum, was sich seit dem letzten Commit geändert hat.',
+          [
+            '| Zeichen | Bedeutung |',
+            '|---|---|',
+            '| `N` | neu, Git kennt den Eintrag noch nicht |',
+            '| `M` | geändert |',
+            '| Punkt | in diesem zugeklappten Eintrag steckt etwas Neues oder Geändertes |',
+          ],
+          '**Beispiel:** Vor einem Commit siehst du `M` bei „Installation“, obwohl du dort nichts ändern wolltest. Öffne den Eintrag und schau nach, bevor du es ins Team gibst.',
+          'Verglichen wird die **gespeicherte** Datei. Das Zeichen erscheint also erst nach dem Speichern. Commits machst du wie gewohnt außerhalb von DocForge. Nur in der Desktop-App.',
+        ],
+      },
+      keywords: {
+        en: 'git, version control, changed since commit, new entries, status, n, m, letter in tree, modified',
+        de: 'Git, Versionskontrolle, geändert seit Commit, neue Einträge, Status, N, M, Buchstabe im Baum, Diff',
+      },
+    },
+    {
+      id: 'git-lfs',
+      title: { en: 'Git LFS for assets', de: 'Git LFS für Assets' },
+      content: {
+        en: [
+          'Git remembers all old versions of every file. For text that is tiny, but with images and videos the repository quickly gets huge. **Git LFS** is an extension that stores large files separately and only keeps a pointer in the repository.',
+          '**Example:** you replace a 50 MB video ten times. Without LFS everyone who clones the repository downloads 500 MB. With LFS only the current version.',
+          [
+            '1. Install [Git LFS](https://git-lfs.com).',
+            'n. Open Edit -> Project settings.',
+            'n. Click “Set up” at “Git LFS for assets”.',
+          ],
+          'DocForge then adds to the file `.gitattributes`, which says which kinds of files Git should store with LFS. If you only have a few small images, you don\'t need it.',
+        ],
+        de: [
+          'Git merkt sich von jeder Datei alle alten Fassungen. Bei Text ist das winzig, bei Bildern und Videos wird das Repository schnell riesig. **Git LFS** ist eine Erweiterung, die große Dateien getrennt ablegt und im Repository nur einen Verweis speichert.',
+          '**Beispiel:** Du ersetzt ein Video mit 50 MB zehnmal. Ohne LFS lädt jeder, der das Repository klont, 500 MB. Mit LFS nur die aktuelle Fassung.',
+          [
+            '1. [Git LFS](https://git-lfs.com) installieren.',
+            'n. Bearbeiten -> Projekteinstellungen öffnen.',
+            'n. Bei „Git LFS für Assets“ auf „Einrichten“ klicken.',
+          ],
+          'DocForge ergänzt dann die Datei `.gitattributes`, in der steht, welche Dateiarten Git mit LFS speichern soll. Hast du nur ein paar kleine Bilder, brauchst du das nicht.',
+        ],
+      },
+      keywords: {
+        en: 'lfs, large files, gitattributes, repository size, images in git',
+        de: 'LFS, große Dateien, gitattributes, Repository zu groß, Bilder in Git',
+      },
+    },
+    {
+      id: 'project-settings',
+      title: { en: 'Project settings', de: 'Projekteinstellungen' },
+      content: {
+        en: [
+          'Everything that only counts for this one project is here. To open it: Edit -> Project settings.',
+          [
+            '| Setting | What for |',
+            '|---|---|',
+            '| Tab size | how many spaces the Tab key inserts |',
+            '| Tags | the [tag list](#tag-list) with colors |',
+            '| Assets | opens the [file manager](#assets) |',
+            '| Git LFS | large files in Git, see [Git LFS](#git-lfs) |',
+            '| Format guide | a [description for AI and tools](#format-guide) |',
+          ],
+          '**Example tab size:** your code is indented with 4 spaces. Set 4, then the Tab key inserts 4 in the editor and tabs are also 4 characters wide in code blocks. The value new projects start with is in the [preferences](#preferences) of the app.',
+          '{width=80%}![Project settings](features/project-settings.webp)',
+        ],
+        de: [
+          'Hier steht alles, was nur für dieses eine Projekt gilt. Öffnen: Bearbeiten -> Projekteinstellungen.',
+          [
+            '| Einstellung | Wofür |',
+            '|---|---|',
+            '| Tab-Breite | wie viele Leerzeichen die Tab-Taste einfügt |',
+            '| Tags | die [Tag-Liste](#tag-list) mit Farben |',
+            '| Assets | öffnet die [Dateiverwaltung](#assets) |',
+            '| Git LFS | große Dateien in Git, siehe [Git LFS](#git-lfs) |',
+            '| Format-Guide | eine [Beschreibung für KI und Tools](#format-guide) |',
+          ],
+          '**Beispiel Tab-Breite:** Dein Code ist mit 4 Leerzeichen eingerückt. Stelle 4 ein, dann fügt die Tab-Taste im Editor 4 ein, und Tabs sind auch in Codeblöcken 4 Zeichen breit. Mit welchem Wert neue Projekte starten, steht in den [Einstellungen](#preferences) der App.',
+          '{width=80%}![Projekteinstellungen](features/project-settings.webp)',
+        ],
+      },
+      keywords: {
+        en: 'project options, tab size, indentation, configuration, tabulator, spaces, tab width',
+        de: 'Einstellungen Projekt, Tab-Größe, Einrückung, Konfiguration, Tabulator, Leerzeichen, Tabgröße, Tab-Breite',
+      },
+    },
+    {
+      id: 'format-guide',
+      title: { en: 'Format guide for tools and AI', de: 'Format-Guide für Tools und KI' },
+      content: {
+        en: [
+          'An AI doesn\'t know the format of DocForge. The format guide is a text file that explains it: which file is where, which entry types there are, how tables, callouts and diagrams are written and which languages your project has.',
+          '**Example:** your project is a folder next to the code.',
+          [
+            '1. Turn on “Generate docforge.README.md on save” in the project settings.',
+            'n. Enter your rules at the preferences, e.g. “Short sentences. Every function gets an example.”',
+            'n. Save.',
+            'n. Tell the AI: “Read docforge.README.md and write an entry for the new function login().”',
+          ],
+          'It then creates a matching file, and DocForge loads it by itself.',
+          'For a `.dfproj` file, use “Export guide…” and give the file to the AI.',
+        ],
+        de: [
+          'Eine KI kennt das Format von DocForge nicht. Der Format-Guide ist eine Textdatei, die es ihr erklärt: wo welche Datei liegt, welche Eintragstypen es gibt, wie Tabellen, Hinweisboxen und Diagramme geschrieben werden und welche Sprachen dein Projekt hat.',
+          '**Beispiel:** Dein Projekt liegt als Ordner neben dem Code.',
+          [
+            '1. In den Projekteinstellungen „docforge.README.md beim Speichern erzeugen“ einschalten.',
+            'n. Bei den Vorgaben deine Regeln eintragen, z. B. „Kurze Sätze. Jede Funktion bekommt ein Beispiel.“',
+            'n. Speichern.',
+            'n. Der KI sagen: „Lies docforge.README.md und schreibe einen Eintrag für die neue Funktion login().“',
+          ],
+          'Sie legt dann eine passende Datei an, und DocForge lädt sie von selbst.',
+          'Bei einer `.dfproj`-Datei nimmst du „Guide exportieren…“ und gibst der KI die Datei mit.',
+        ],
+      },
+      keywords: {
+        en: 'ai, claude, chatgpt, copilot, assistant, readme, guidelines, writing style',
+        de: 'KI, AI, Claude, ChatGPT, Copilot, Assistent, README, Vorgaben, Schreibstil',
+      },
+    },
+    {
+      id: 'statistics',
+      title: { en: 'Statistics', de: 'Statistik' },
+      content: {
+        en: [
+          'Shows the number of words and the last change for every entry, every tab and the whole project. To open it: Edit -> Statistics.',
+          '**What it is good for:**',
+          [
+            '| You see | It means |',
+            '|---|---|',
+            '| 0 or 5 words | the entry is still empty or just started |',
+            '| last change a year ago | maybe outdated, read it once |',
+            '| 4000 words | too long for one page, better split it |',
+          ],
+          '{width=80%}![Statistics](features/statistics.webp)',
+        ],
+        de: [
+          'Zeigt für jeden Eintrag, jeden Tab und das ganze Projekt die Zahl der Wörter und die letzte Änderung. Öffnen: Bearbeiten -> Statistik.',
+          '**Wofür das gut ist:**',
+          [
+            '| Du siehst | Das heißt |',
+            '|---|---|',
+            '| 0 oder 5 Wörter | der Eintrag ist noch leer oder nur angefangen |',
+            '| letzte Änderung vor einem Jahr | vielleicht veraltet, einmal durchlesen |',
+            '| 4000 Wörter | zu lang für eine Seite, besser aufteilen |',
+          ],
+          '{width=80%}![Statistik](features/statistics.webp)',
+        ],
+      },
+      keywords: {
+        en: 'word count, count words, last changed, size, document length, word counter',
+        de: 'Wortzahl, Wörter zählen, letzte Änderung, Umfang, Wörter pro Seite, Länge',
+      },
+    },
+  ],
+};

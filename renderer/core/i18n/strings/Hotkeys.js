@@ -346,6 +346,11 @@ export default {
       de: 'Zoom zurücksetzen'
     },
 
+    OpenFeatures: {
+      en: 'Show all features',
+      de: 'Alle Funktionen anzeigen'
+    },
+
     OpenPreferences: {
       en: 'Open the preferences',
       de: 'Die Einstellungen öffnen'

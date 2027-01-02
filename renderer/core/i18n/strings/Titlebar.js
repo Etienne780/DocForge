@@ -282,6 +282,16 @@ export default {
       de: 'Dieser Bereich hat noch kein Tutorial'
     },
 
+    features: {
+      en: 'All features',
+      de: 'Alle Funktionen'
+    },
+
+    featuresDescription: {
+      en: 'Show and search everything DocForge can do',
+      de: 'Alles anzeigen und durchsuchen, was DocForge kann'
+    },
+
     changelog: {
       en: 'Changelog',
       de: 'Änderungsprotokoll'

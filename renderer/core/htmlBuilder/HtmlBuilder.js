@@ -20,7 +20,7 @@ import { MIME_TYPE } from '@core/MimeTypes.js';
 import { MAX_INDENT_DEPTH } from './ThemeCss.js';
 export { getThemeColorVar, buildThemeCSS, buildBaseCSS } from './ThemeCss.js';
 export {
-  buildLanguageCssForProject, getCachedThemeStyleUrl, getCachedThemeStyleContent,
+  buildLanguageCssForContent, buildLanguageCssForProject, getCachedThemeStyleUrl, getCachedThemeStyleContent,
   getCachedLanguageStyle, revokeThemeCache, buildEmbedStyleLink
 } from './StyleCache.js';
 export {
@@ -45,7 +45,6 @@ export async function buildNodePreview(content, codeBlockCache, theme = null, pr
     theme : 
     (getFallbackTheme() ?? {});
 
-  const styleUrl = getCachedThemeStyleUrl(resolvedTheme);
   const options = {
     codeBlockCache: codeBlockCache,
     nodeId: nodeId,
@@ -64,18 +63,36 @@ export async function buildNodePreview(content, codeBlockCache, theme = null, pr
   cleanupCodeBlockCache(codeBlockCache);
   const languageCss = buildLanguageCssForContent(project, content ?? '', resolvedTheme);
   
+  return buildPreviewPage({
+    bodyHTML, theme: resolvedTheme, headHTML: languageCss,
+    className: bare ? 'preview-root--bare' : '', attributes: tagRegions,
+  });
+}
+
+/**
+ * Page for a preview iframe: theme and embed styles, preview runtime.
+ * @param {Object} options
+ * @param {string} options.bodyHTML
+ * @param {Object} options.theme
+ * @param {string} [options.headHTML] - more stylesheet links, e.g. buildLanguageCssForContent()
+ * @param {string} [options.className] - for the page and its content
+ * @param {string} [options.attributes] - escaped attributes of the content
+ * @returns {string}
+ */
+export function buildPreviewPage({ bodyHTML, theme, headHTML = '', className = '', attributes = '' }) {
+  const extraClass = className ? ` ${className}` : '';
   return `<!DOCTYPE html>
   <html lang="en">
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     
-    <link rel="stylesheet" href="${styleUrl}">
-    ${languageCss}
+    <link rel="stylesheet" href="${getCachedThemeStyleUrl(theme)}">
+    ${headHTML}
     ${buildEmbedStyleLink(bodyHTML)}
   </head>
-  <body class="preview-root${bare ? ' preview-root--bare' : ''}">
-    <div class="dynamic-content preview-root main${bare ? ' preview-root--bare' : ''}"${tagRegions}>
+  <body class="preview-root${extraClass}">
+    <div class="dynamic-content preview-root main${extraClass}"${attributes}>
     ${bodyHTML}
     </div>
   </body>

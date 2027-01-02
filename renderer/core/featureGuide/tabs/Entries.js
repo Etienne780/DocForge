@@ -1,0 +1,477 @@
+// Feature guide: Entries and links (format: see ../FeatureTabs.js)
+export default {
+  id: 'entries',
+  title: { en: 'Entries and links', de: 'Einträge und Links' },
+  entries: [
+    {
+      id: 'tabs',
+      title: { en: 'Tabs', de: 'Tabs' },
+      content: {
+        en: [
+          'A tab is a large area of your docs with its own entry tree. In the HTML export they become the tabs of the navigation.',
+          '**Example:** the docs of a code library are for two groups. Instead of putting everything into one long tree, you make three tabs:',
+          [
+            '| Tab | Content |',
+            '|---|---|',
+            '| Guide | installation, first steps |',
+            '| API | every class and function |',
+            '| Changes | versions |',
+          ],
+          '**Create and order:** choose the tab at the top of the left sidebar. The button next to it opens the tab manager. There you create tabs, rename them, drag them into the right order and delete them. Everything also works with the keyboard.',
+          'For small projects a single tab is enough.',
+        ],
+        de: [
+          'Ein Tab ist ein großer Bereich deiner Doku mit einem eigenen Eintragsbaum. Im HTML-Export werden daraus die Reiter der Navigation.',
+          '**Beispiel:** Die Doku einer Programmbibliothek richtet sich an zwei Gruppen. Statt alles in einen langen Baum zu legen, machst du drei Tabs:',
+          [
+            '| Tab | Inhalt |',
+            '|---|---|',
+            '| Anleitung | Installation, erste Schritte |',
+            '| API | jede Klasse und Funktion |',
+            '| Änderungen | Versionen |',
+          ],
+          '**Anlegen und ordnen:** Oben in der linken Seitenleiste wählst du den Tab aus. Der Knopf daneben öffnet die Tab-Verwaltung. Dort legst du Tabs an, benennst sie um, ziehst sie in die richtige Reihenfolge und löschst sie. Alles geht auch mit der Tastatur.',
+          'Bei kleinen Projekten reicht ein einziger Tab.',
+        ],
+      },
+      keywords: {
+        en: 'tabs, areas, tab manager, chapters, sections, rename tab, notebook, workspace',
+        de: 'Reiter, Bereiche, Tab-Manager, Kapitel, Aufteilung, Registerkarte, Tab umbenennen, Notizbuch',
+      },
+    },
+    {
+      id: 'entry-tree',
+      title: { en: 'Entry tree', de: 'Eintragsbaum' },
+      content: {
+        en: [
+          'An entry is a page of your docs. The tree on the left shows all entries of the tab. Each one can have child entries, and those can have their own, as deep as you like.',
+          [
+            '```tree',
+            'Installation/',
+            '  Windows',
+            '  Linux',
+            'First steps/',
+            '  Create a project',
+            '  Export',
+            '```',
+          ],
+          [
+            '| What | How |',
+            '|---|---|',
+            '| Open | click it |',
+            '| Move | drag it: between two entries or onto one, then it becomes its child entry |',
+            '| Cancel dragging | `Esc` |',
+            '| Expand and collapse | click the arrow |',
+            '| With everything below | hold `Ctrl` and click the arrow |',
+            '| All at once | the buttons next to the search field |',
+            '| Find | type into the field “Search entries…” |',
+          ],
+          'The search field only checks the names. To search the text of all entries, use [Find](#find).',
+        ],
+        de: [
+          'Ein Eintrag ist eine Seite deiner Doku. Der Baum links zeigt alle Einträge des Tabs. Jeder kann Untereinträge haben, und die wieder eigene, so tief du willst.',
+          [
+            '```tree',
+            'Installation/',
+            '  Windows',
+            '  Linux',
+            'Erste Schritte/',
+            '  Projekt anlegen',
+            '  Exportieren',
+            '```',
+          ],
+          [
+            '| Was | Wie |',
+            '|---|---|',
+            '| Öffnen | anklicken |',
+            '| Verschieben | ziehen: zwischen zwei Einträge oder auf einen, dann wird er dessen Untereintrag |',
+            '| Ziehen abbrechen | `Esc` |',
+            '| Auf- und zuklappen | auf den Pfeil klicken |',
+            '| Mit allem darunter | `Strg` halten und auf den Pfeil klicken |',
+            '| Alle auf einmal | die Knöpfe neben dem Suchfeld |',
+            '| Finden | im Feld „Einträge suchen…“ tippen |',
+          ],
+          'Das Suchfeld prüft nur die Namen. Im Text aller Einträge suchst du mit [Suchen](#find).',
+        ],
+      },
+      keywords: {
+        en: 'pages, structure, folder, move, hierarchy, sub page, search entry, collapse all',
+        de: 'Seiten, Struktur, Ordner, verschieben, Hierarchie, Unterseite, Eintrag suchen, alle einklappen',
+      },
+    },
+    {
+      id: 'create-entries',
+      title: { en: 'Create entries', de: 'Einträge anlegen' },
+      content: {
+        en: [
+          'There are three ways, depending on where the new entry should go:',
+          [
+            '| Place | How |',
+            '|---|---|',
+            '| top level of the tab | click “Add entry” (+) above the tree |',
+            '| below the open entry | {{key:Entry:new}} |',
+            '| below another one | right-click it -> “Add child entry” |',
+          ],
+          'In the window you enter the name and choose the location and the [type](#type-page). The type “Page” is almost always right.',
+          '**Example:** you are in the entry “Installation” and want “Windows” and “Linux” below it. Use the shortcut for a child entry twice, enter the name each time, done.',
+        ],
+        de: [
+          'Es gibt drei Wege, je nachdem, wo der neue Eintrag hin soll:',
+          [
+            '| Ziel | Weg |',
+            '|---|---|',
+            '| ganz oben im Tab | auf „Eintrag hinzufügen“ (+) über dem Baum klicken |',
+            '| unter den offenen Eintrag | {{key:Entry:new}} |',
+            '| unter einen anderen | Rechtsklick auf ihn -> „Untereintrag hinzufügen“ |',
+          ],
+          'Im Fenster gibst du den Namen ein und wählst den Ort und den [Typ](#type-page). Der Typ „Seite“ ist fast immer richtig.',
+          '**Beispiel:** Du bist im Eintrag „Installation“ und willst „Windows“ und „Linux“ darunter haben. Zweimal die Tastenkombination für einen Untereintrag, jeweils Name eingeben, fertig.',
+        ],
+      },
+      keywords: {
+        en: 'new page, add entry, sub entry, ctrl+n, new document',
+        de: 'neue Seite, Eintrag hinzufügen, Untereintrag, Strg+N, neues Dokument',
+      },
+    },
+    {
+      id: 'move-entries',
+      title: { en: 'Copy and move entries', de: 'Einträge kopieren und verschieben' },
+      content: {
+        en: [
+          'The menu of an entry (right click or “⋯”) has everything for copying and moving. Child entries always come along.',
+          [
+            '| I want to | How to do it |',
+            '|---|---|',
+            '| write a similar page | “Duplicate”, then change the copy |',
+            '| put the entry into another tab | “Move to tab” |',
+            '| use it in another project | “Copy”, open the other project, “Paste” there |',
+            '| put it below another one | “Cut”, then “Paste as child entry” at the target |',
+          ],
+          '**Example:** every page of your API docs has the same structure: description, parameters, example. Finish one of them and duplicate it for every other function.',
+          'Images and files of the entry are copied along when you paste it into another project.',
+        ],
+        de: [
+          'Im Menü eines Eintrags (Rechtsklick oder „⋯“) findest du alles zum Kopieren und Verschieben. Untereinträge kommen immer mit.',
+          [
+            '| Ich will | So geht es |',
+            '|---|---|',
+            '| eine ähnliche Seite schreiben | „Duplizieren“, dann die Kopie ändern |',
+            '| den Eintrag in einen anderen Tab legen | „In anderen Tab verschieben“ |',
+            '| ihn in ein anderes Projekt übernehmen | „Kopieren“, das andere Projekt öffnen, dort „Einfügen“ |',
+            '| ihn unter einen anderen hängen | „Ausschneiden“, beim Ziel „Als Untereintrag einfügen“ |',
+          ],
+          '**Beispiel:** Jede Seite deiner API-Doku ist gleich aufgebaut: Beschreibung, Parameter, Beispiel. Schreibe eine davon fertig und dupliziere sie für jede weitere Funktion.',
+          'Bilder und Dateien aus dem Eintrag werden beim Einfügen in ein anderes Projekt mitkopiert.',
+        ],
+      },
+      keywords: {
+        en: 'duplicate, cut, paste, other project, other tab, three dots',
+        de: 'duplizieren, ausschneiden, einfügen, anderes Projekt, anderer Tab, drei Punkte',
+      },
+    },
+    {
+      id: 'type-page',
+      title: { en: 'Entry type: page', de: 'Eintragstyp: Seite' },
+      content: {
+        en: [
+          'The type of an entry sets what becomes of it in the export. “Page” is the normal case: the entry gets its own page, and so does every child entry.',
+          [
+            '```tree',
+            'Installation  # page 1',
+            '  Windows  # page 2',
+            '  Linux  # page 3',
+            '```',
+          ],
+          'If someone clicks “Windows” in the export, they only see the text of “Windows”.',
+          'Use this type if the texts are longer or people want to read them one by one. The other types are [Folder](#type-folder) and [Merged](#type-merged). You can change it at any time in the [entry settings](#entry-settings).',
+        ],
+        de: [
+          'Der Typ eines Eintrags legt fest, was im Export aus ihm wird. „Seite“ ist der Normalfall: Der Eintrag bekommt eine eigene Seite, und jeder Untereintrag auch.',
+          [
+            '```tree',
+            'Installation  # Seite 1',
+            '  Windows  # Seite 2',
+            '  Linux  # Seite 3',
+            '```',
+          ],
+          'Wer im Export auf „Windows“ klickt, sieht nur den Text von „Windows“.',
+          'Nimm diesen Typ, wenn die Texte länger sind oder man sie einzeln lesen möchte. Die anderen Typen sind [Ordner](#type-folder) und [Zusammengeführt](#type-merged). Ändern kannst du ihn jederzeit in den [Eintragseinstellungen](#entry-settings).',
+        ],
+      },
+      keywords: {
+        en: 'page, default, normal',
+        de: 'Page, normal, Standardtyp',
+      },
+    },
+    {
+      id: 'type-folder',
+      title: { en: 'Entry type: folder', de: 'Eintragstyp: Ordner' },
+      content: {
+        en: [
+          'A folder is only a heading in the navigation with other entries below it. It has no page of its own.',
+          [
+            '```tree',
+            'Guides/  # folder: only opens, no page',
+            '  Install  # page 1',
+            '  Update  # page 2',
+            '```',
+          ],
+          'Use it if you want to group entries but have nothing to say about the group itself.',
+          '**Careful:** text in a folder is **not** exported. So you can keep notes for yourself there, but nothing readers should see. The editor reminds you with a line.',
+        ],
+        de: [
+          'Ein Ordner ist nur eine Überschrift in der Navigation, unter der andere Einträge stehen. Er hat keine eigene Seite.',
+          [
+            '```tree',
+            'Anleitungen/  # Ordner: nur aufklappen, keine Seite',
+            '  Installieren  # Seite 1',
+            '  Aktualisieren  # Seite 2',
+            '```',
+          ],
+          'Nimm ihn, wenn du Einträge gruppieren willst, aber zur Gruppe selbst nichts zu sagen hast.',
+          '**Achtung:** Text in einem Ordner wird **nicht** exportiert. Du kannst dort also Notizen für dich ablegen, aber nichts, was Leser sehen sollen. Der Editor weist mit einer Zeile darauf hin.',
+        ],
+      },
+      keywords: {
+        en: 'folder, group, category, content missing in export',
+        de: 'Folder, Gruppe, Kategorie, Inhalt fehlt im Export',
+      },
+    },
+    {
+      id: 'type-merged',
+      title: { en: 'Entry type: merged', de: 'Eintragstyp: Zusammengeführt' },
+      content: {
+        en: [
+          'All child entries appear as sections on **one** shared page. While writing you have small, clear entries, the reader gets one continuous page.',
+          '**Example:** frequent questions. Every question is its own entry, so you can easily reorder them:',
+          [
+            '```tree',
+            'Frequent questions  # type: Merged',
+            '  How do I export?',
+            '  Where are my files?',
+            '```',
+          ],
+          'In the export this is a single page “Frequent questions” with both questions as headings.',
+          'Headings in the child entries move one level down so the order is right: `# Title` becomes an H2, `## Title` an H3, at most down to H6.',
+          '**Setting for deeper levels:**',
+          [
+            '| Choice | Effect |',
+            '|---|---|',
+            '| Include all descendants | children of children are added to the page too |',
+            '| Keep grandchildren as own entries | only the direct ones, deeper ones get their own pages |',
+          ],
+        ],
+        de: [
+          'Alle Untereinträge erscheinen als Abschnitte auf **einer** gemeinsamen Seite. Beim Schreiben hast du kleine, übersichtliche Einträge, der Leser bekommt eine durchgehende Seite.',
+          '**Beispiel:** Häufige Fragen. Jede Frage ist ein eigener Eintrag, damit du sie leicht umsortieren kannst:',
+          [
+            '```tree',
+            'Häufige Fragen  # Typ: Zusammengeführt',
+            '  Wie exportiere ich?',
+            '  Wo liegen meine Dateien?',
+            '```',
+          ],
+          'Im Export ist das eine einzige Seite „Häufige Fragen“, auf der beide Fragen als Überschriften stehen.',
+          'Überschriften in den Untereinträgen rücken eine Ebene tiefer, damit die Reihenfolge stimmt: Aus `# Titel` wird eine H2, aus `## Titel` eine H3, höchstens bis H6.',
+          '**Einstellung für tiefere Ebenen:**',
+          [
+            '| Auswahl | Wirkung |',
+            '|---|---|',
+            '| Alle Nachfahren einschließen | auch Untereinträge von Untereinträgen kommen auf die Seite |',
+            '| Unter-Untereinträge als eigene Einträge behalten | nur die direkten, tiefere bekommen eigene Seiten |',
+          ],
+        ],
+      },
+      keywords: {
+        en: 'merged, single page, combine, long page, sections',
+        de: 'Merged, eine Seite, zusammenfassen, lange Seite, Abschnitte',
+      },
+    },
+    {
+      id: 'entry-settings',
+      title: { en: 'Entry settings', de: 'Eintragseinstellungen' },
+      content: {
+        en: [
+          'Here you set everything that counts for the whole entry. To open it, right-click the entry in the tree -> “Entry settings”.',
+          [
+            '| Setting | What for |',
+            '|---|---|',
+            '| Type | [Page](#type-page), [Folder](#type-folder) or [Merged](#type-merged) |',
+            '| Tags | in which version the entry appears, see [tag condition](#tag-entry) |',
+            '| Show export preview | shows navigation and pages the way they look with this type |',
+          ],
+          'If you aren\'t sure which type fits, turn on the export preview and click through the three types. You see right away how many pages are created.',
+        ],
+        de: [
+          'Hier stellst du alles ein, was für den ganzen Eintrag gilt. Öffnen: Rechtsklick auf den Eintrag im Baum -> „Eintragseinstellungen“.',
+          [
+            '| Einstellung | Wofür |',
+            '|---|---|',
+            '| Typ | [Seite](#type-page), [Ordner](#type-folder) oder [Zusammengeführt](#type-merged) |',
+            '| Tags | in welcher Fassung der Eintrag vorkommt, siehe [Tag-Bedingung](#tag-entry) |',
+            '| Export-Vorschau zeigen | zeigt Navigation und Seiten so, wie sie mit diesem Typ aussehen |',
+          ],
+          'Bist du unsicher, welcher Typ passt, schalte die Export-Vorschau ein und klicke die drei Typen durch. Du siehst sofort, wie viele Seiten entstehen.',
+        ],
+      },
+      keywords: {
+        en: 'change type, export preview, entry properties',
+        de: 'Typ ändern, Export-Vorschau, Eigenschaften Eintrag',
+      },
+    },
+    {
+      id: 'links',
+      title: { en: 'Links between entries `[[slug]]`', de: 'Links zwischen Einträgen `[[slug]]`' },
+      content: {
+        en: [
+          'With this you point from one page to another. Instead of the location you write a short name, the **slug**. If the target is renamed or moved, the link still works.',
+          '**Example:** you want to point to “Installation on Windows” from several pages.',
+          [
+            '1. Open the tab “Links” on the right and click +.',
+            'n. Enter a name, e.g. “Installation”. The slug `installation` is what you write later.',
+            'n. Choose “Installation on Windows” as the target entry.',
+          ],
+          'From now on you write:',
+          [
+            '| In the text | Readers see |',
+            '|---|---|',
+            '| `See [[installation]].` | See Installation. |',
+            '| `[[installation|How to install]] the app.` | How to install the app. |',
+          ],
+          'Both can be clicked. If you type `[[`, the editor suggests all existing links.',
+          '**Why not just a normal link?** Because the target is only in one place. If the content moves to another page later, you change the target once and all references are right again.',
+          'A slug has lower case letters, digits and dashes, e.g. `first-steps`. You link to a certain place **in** a page with an [anchor](#anchors).',
+        ],
+        de: [
+          'Damit verweist du von einer Seite auf eine andere. Statt des Orts schreibst du einen kurzen Namen, den **Slug**. Wird das Ziel umbenannt oder verschoben, funktioniert der Link weiter.',
+          '**Beispiel:** Auf mehreren Seiten willst du auf „Installation unter Windows“ verweisen.',
+          [
+            '1. Rechts den Tab „Links“ öffnen und auf + klicken.',
+            'n. Einen Namen eingeben, z. B. „Installation“. Der Slug `installation` ist das, was du später schreibst.',
+            'n. Als Ziel-Eintrag „Installation unter Windows“ wählen.',
+          ],
+          'Ab jetzt schreibst du:',
+          [
+            '| Im Text | Leser sehen |',
+            '|---|---|',
+            '| `Siehe [[installation]].` | Siehe Installation. |',
+            '| `[[installation|So installierst du]] die App.` | So installierst du die App. |',
+          ],
+          'Beides ist anklickbar. Tippst du `[[`, schlägt der Editor alle vorhandenen Links vor.',
+          '**Warum nicht einfach ein normaler Link?** Weil das Ziel nur an einer Stelle steht. Zieht der Inhalt später auf eine andere Seite um, änderst du das Ziel einmal, und alle Verweise stimmen wieder.',
+          'Ein Slug besteht aus Kleinbuchstaben, Ziffern und Bindestrichen, z. B. `erste-schritte`. Auf eine bestimmte Stelle **in** einer Seite verlinkst du mit einem [Anker](#anchors).',
+        ],
+      },
+      keywords: {
+        en: 'internal link, reference, cross reference, wikilink, double brackets, slug',
+        de: 'interner Link, Verweis, Querverweis, Wikilink, doppelte Klammern, Slug',
+      },
+    },
+    {
+      id: 'anchors',
+      title: { en: 'Anchors `{#name}`', de: 'Anker `{#name}`' },
+      content: {
+        en: [
+          'An anchor is an invisible mark in the text that a link can jump to. Without an anchor a link always ends up at the top of the page.',
+          '**Example:** on a long page you want to point directly to the section “Forgot password”.',
+          [
+            '```',
+            '## Forgot password {#password}',
+            '',
+            'On the login page, click …',
+            '```',
+          ],
+          'The `{#password}` isn\'t visible in the preview and the export.',
+          '**This is the easiest way:**',
+          [
+            '1. Put the cursor into the heading.',
+            'n. Click “Link here” in the toolbar ({{key:Format:ref-anchor}}).',
+            'n. Confirm the name. The anchor and the [link](#links) are created together.',
+            'n. Write `[[password]]` anywhere.',
+          ],
+          'Allowed are lower case letters, digits and dashes. A name may only appear once in an entry, otherwise the console warns you.',
+        ],
+        de: [
+          'Ein Anker ist eine unsichtbare Markierung im Text, zu der ein Link springen kann. Ohne Anker landet ein Link immer oben auf der Seite.',
+          '**Beispiel:** Auf einer langen Seite willst du direkt auf den Abschnitt „Passwort vergessen“ verweisen.',
+          [
+            '```',
+            '## Passwort vergessen {#passwort}',
+            '',
+            'Klicke auf der Anmeldeseite auf …',
+            '```',
+          ],
+          'Das `{#passwort}` sieht man in der Vorschau und im Export nicht.',
+          '**Am einfachsten geht es so:**',
+          [
+            '1. Den Cursor in die Überschrift setzen.',
+            'n. In der Toolbar auf „Hierher verlinken“ klicken ({{key:Format:ref-anchor}}).',
+            'n. Den Namen bestätigen. Anker und [Link](#links) werden zusammen angelegt.',
+            'n. Überall `[[passwort]]` schreiben.',
+          ],
+          'Erlaubt sind Kleinbuchstaben, Ziffern und Bindestriche. Ein Name darf im Eintrag nur einmal vorkommen, sonst warnt die Konsole.',
+        ],
+      },
+      keywords: {
+        en: 'jump mark, link to section, bookmark, link to heading, anchor link, block reference',
+        de: 'Sprungmarke, Stelle verlinken, Abschnitt verlinken, zu Überschrift verlinken, Textmarke',
+      },
+    },
+    {
+      id: 'links-tab',
+      title: { en: 'Links tab', de: 'Links-Tab' },
+      content: {
+        en: [
+          'The tab “Links” on the right of the doc editor is the list of all [`[[slug]]` links](#links) of the project. Here you create them, change their target and see where they are used.',
+          [
+            '| Filter | Shows | Good for |',
+            '|---|---|---|',
+            '| All links | everything | looking for something |',
+            '| Links used in the open entry | only the ones on this page | checking a page |',
+            '| Broken links | links without a target | cleaning up before the export |',
+          ],
+          '**Search:** a word finds names and slugs. With `slug:inst` you only search the slugs, with `name:inst` only the names.',
+          '**Example, broken link:** you deleted an entry that three pages point to. Under “Broken links” the link says “(deleted entry)”. Click “Edit” and choose a new target, and all three pages are repaired.',
+          '**Unknown links:** if you write `[[update]]` without the link existing, it is listed at the bottom here. “Create link” creates it directly.',
+        ],
+        de: [
+          'Der Tab „Links“ rechts im Doc-Editor ist die Liste aller [`[[slug]]`-Links](#links) des Projekts. Hier legst du sie an, änderst ihr Ziel und siehst, wo sie benutzt werden.',
+          [
+            '| Filter | Zeigt | Gut für |',
+            '|---|---|---|',
+            '| Alle Links | alles | etwas suchen |',
+            '| Im geöffneten Eintrag verwendete | nur die auf dieser Seite | eine Seite prüfen |',
+            '| Defekte Links | Links ohne Ziel | vor dem Export aufräumen |',
+          ],
+          '**Suchen:** Ein Wort findet Namen und Slugs. Mit `slug:inst` suchst du nur in den Slugs, mit `name:inst` nur in den Namen.',
+          '**Beispiel, kaputter Link:** Du hast einen Eintrag gelöscht, auf den drei Seiten verweisen. Unter „Defekte Links“ steht der Link mit „(gelöschter Eintrag)“. Klicke auf „Bearbeiten“ und wähle ein neues Ziel, und alle drei Seiten sind repariert.',
+          '**Unbekannte Links:** Schreibst du `[[update]]`, ohne dass es den Link gibt, steht er hier unten. Mit „Link erstellen“ legst du ihn direkt an.',
+        ],
+      },
+      keywords: {
+        en: 'broken links, link list, usage, filter, link not working, dead link',
+        de: 'defekte Links, kaputt, Linkliste, Verwendung, Filter, Link geht nicht, rote Links',
+      },
+    },
+    {
+      id: 'contents-tab',
+      title: { en: 'Contents tab and “Linked from”', de: 'Inhalt-Tab und „Verlinkt von“' },
+      content: {
+        en: [
+          'The tab “Contents” on the right shows the headings of the open entry. A click jumps there in the text and in the preview. So you don\'t have to scroll on long pages.',
+          'Below it is **“Linked from”**: all entries that point to this one.',
+          '**Example:** you want to change the page “Installation” a lot. “Linked from” shows “First steps” and “Update”. Then you know which two pages to check afterwards. If the list is empty, nobody gets here through a link.',
+        ],
+        de: [
+          'Der Tab „Inhalt“ rechts zeigt die Überschriften des offenen Eintrags. Ein Klick springt im Text und in der Vorschau dorthin. Bei langen Seiten musst du also nicht scrollen.',
+          'Darunter steht **„Verlinkt von“**: alle Einträge, die auf diesen hier verweisen.',
+          '**Beispiel:** Du willst die Seite „Installation“ stark ändern. „Verlinkt von“ zeigt „Erste Schritte“ und „Update“. Dann weißt du, welche zwei Seiten du danach prüfen solltest. Ist die Liste leer, findet niemand über einen Link hierher.',
+        ],
+      },
+      keywords: {
+        en: 'backlinks, outline, referenced by, headings',
+        de: 'Backlinks, Rückverweise, Gliederung, Outline',
+      },
+    },
+  ],
+};

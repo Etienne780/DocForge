@@ -17,7 +17,7 @@ import { UI_LANGUAGE_IDS } from '@core/i18n/Languages.js';
  */
 
 /** Contexts in list order, label: hotkeys.contexts.<context> */
-const CONTEXT_ORDER = [
+export const CONTEXT_ORDER = [
   'global',
   'projectHub',
   'docEditor',

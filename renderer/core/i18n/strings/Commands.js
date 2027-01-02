@@ -226,6 +226,11 @@ export default {
       de: 'aktuell'
     },
 
+    features: {
+      en: 'Help: all features',
+      de: 'Hilfe: alle Funktionen'
+    },
+
     changelog: {
       en: 'Help: changelog',
       de: 'Hilfe: Changelog'

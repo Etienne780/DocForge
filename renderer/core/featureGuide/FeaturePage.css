@@ -1,0 +1,75 @@
+/* Page of the feature guide modal (FeaturePage.js), on top of the doc theme */
+/* the scrollbar at the edge of the window, the text in the middle */
+body.preview-root {
+  max-width: none;
+  padding: 0;
+}
+
+.dynamic-content.preview-root {
+  max-width: 820px;
+  padding: var(--sp-xl);
+}
+
+/* the written characters count here: no ligatures (--> as an arrow), no line break after a hyphen */
+code {
+  font-variant-ligatures: none;
+}
+
+.feature p code {
+  display: inline-block;
+  line-height: 1.4;
+  max-width: 100%;
+}
+
+/* keys and values stay in one piece */
+td code {
+  white-space: nowrap;
+}
+
+.feature {
+  padding-bottom: var(--sp-l);
+}
+
+.feature + .feature {
+  border-top: 1px solid var(--brd);
+}
+
+.feature > h2 {
+  margin-top: var(--sp-l);
+}
+
+/* an example: its source, below it the result in the same frame */
+.feature-example {
+  margin: 0 0 var(--gap-p);
+  border: 1px solid var(--brd);
+  border-radius: var(--sp-xs);
+}
+
+.feature-example > .code-block-wrapper,
+.feature-example > .code-block-wrapper pre {
+  margin: 0;
+  border: none;
+  border-radius: var(--sp-xs) var(--sp-xs) 0 0;
+}
+
+.feature-example__result {
+  padding: var(--sp-m);
+  border-top: 1px solid var(--brd);
+}
+
+.feature-example__result > :first-child {
+  margin-top: 0;
+}
+
+.feature-example__result > :last-child {
+  margin-bottom: 0;
+}
+
+/* only the doc editor can save diagrams */
+[data-diagram-download] {
+  display: none;
+}
+
+::highlight(feature-search) {
+  background-color: color-mix(in srgb, var(--mark, var(--accent)) 35%, transparent);
+}
