@@ -6,7 +6,7 @@ export default {
 
   openFailed: {
     en: 'Failed to open Language-editor',
-    de: 'Der Sprach-Editor konnte nicht geöffnet werden'
+    de: 'Der Spracheditor konnte nicht geöffnet werden'
   },
 
   none: {
@@ -272,7 +272,7 @@ export default {
 
     moreShift: {
       en: 'More actions (hold Shift for quick actions)',
-      de: 'Weitere Aktionen (Shift halten für Schnellaktionen)'
+      de: 'Weitere Aktionen (Umschalt halten für Schnellaktionen)'
     },
 
     moveUp: {
@@ -1095,7 +1095,7 @@ export default {
 
     stackTitle: {
       en: 'After this step, the top is the current state. Each state shows the symbols registered in it, the global ones are at the bottom',
-      de: 'Nach diesem Schritt, oben ist der aktuelle State. Jeder State zeigt die in ihm registrierten Symbole, die globalen stehen unten'
+      de: 'Nach diesem Schritt, oben ist der aktuelle Zustand. Jeder Zustand zeigt die in ihm registrierten Symbole, die globalen stehen unten'
     },
 
     stackSearch: {
@@ -1110,7 +1110,7 @@ export default {
 
     rootScopeTitle: {
       en: 'Symbols registered in the root state are global',
-      de: 'Im Root-State registrierte Symbole sind global'
+      de: 'Im Start-Zustand registrierte Symbole sind global'
     },
 
     noScopeSymbols: {
@@ -1147,7 +1147,7 @@ export default {
     resultGuard: {
       vars: ['type'],
       en: 'context guard (after {type})',
-      de: 'Context Guard (nach {type})'
+      de: 'Kontext-Bedingung (nach {type})'
     },
 
     resultLookahead: {
@@ -1163,7 +1163,7 @@ export default {
 
     resultMissing: {
       en: 'included state is missing',
-      de: 'eingebundener State fehlt'
+      de: 'eingebundener Zustand fehlt'
     },
 
     resultNotTried: {
@@ -1184,12 +1184,12 @@ export default {
     contentToken: {
       vars: ['type'],
       en: '→ content token ({type})',
-      de: '→ Content-Token ({type})'
+      de: '→ Inhalts-Token ({type})'
     },
 
     content: {
       en: 'content',
-      de: 'Content'
+      de: 'Inhalt'
     },
 
     phaseBegin: {
@@ -1250,7 +1250,7 @@ export default {
 
     keyTransition: {
       en: 'Transition',
-      de: 'Transition'
+      de: 'Übergang'
     },
 
     atLineEnd: {

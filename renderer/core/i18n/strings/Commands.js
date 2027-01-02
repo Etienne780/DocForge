@@ -85,7 +85,7 @@ export default {
 
     tabManager: {
       en: 'Open the tab manager',
-      de: 'Tab-Manager öffnen'
+      de: 'Tab-Verwaltung öffnen'
     },
 
     newTab: {
@@ -208,7 +208,7 @@ export default {
 
     backups: {
       en: 'Backups: open',
-      de: 'Backups: öffnen'
+      de: 'Sicherungen: öffnen'
     },
 
     colorMode: {

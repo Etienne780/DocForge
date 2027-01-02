@@ -19,6 +19,7 @@
 - Column widths in pixels are now always kept in tables, a table that gets wider than the page scrolls sideways
 - The scrollbar below wide diagrams is now thinner and no longer sticks to the diagram
 - The console now warns about properties that can't be read, e.g. because a `;` is missing
+- The console now also warns about footnotes without a text and about code blocks, sections and comments without an end
 - Improved autocomplete in the doc editor
 - Bold text inside of italic text now has the same color as the italic text around it
 - The keys for showing suggestions in the doc editor and for reloading the app can now be changed in the keyboard shortcuts
@@ -33,6 +34,7 @@
 - Images with only a height set no longer leave large gaps next to them
 - The console no longer warns about text in curly braces inside inline code, like `{name}`
 - Undo and redo with the Cmd key in the text of the doc editor now work reliably on macOS
+- Fixed wrong menu and setting names in the descriptions of the preferences, and features that had two different names in the German texts
 - Changed keys for undo and redo now also work while writing in the doc editor
 - Clicking an arrow in the entry tree with the Cmd key now also opens or closes everything below it on macOS
 - Saving several times in a row no longer makes the app load its own changes from the disk again and again

@@ -671,7 +671,7 @@ Tree block properties:
 | Property | Effect |
 |---|---|
 | \`collapsible\` | Folders open and close on click. |
-| \`collapsed\` / \`collapsed=2\` | Folders start collapsed: all of them, or only the given number of levels stays open. Makes the tree collapsible. |
+| \`collapsed\` / \`collapsed=2\` | Folders start collapsed: all of them, or only the given number of levels stays visible. Makes the tree collapsible. |
 
 Diagram properties (every type):
 

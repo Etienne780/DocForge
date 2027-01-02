@@ -192,7 +192,7 @@ export default {
 
     aliases: {
       en: 'Aliases',
-      de: 'Aliasse'
+      de: 'Aliase'
     },
 
     none: {

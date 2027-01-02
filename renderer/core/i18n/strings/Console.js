@@ -74,6 +74,34 @@ export default {
       en: 'No link points to the anchor "#{name}"',
       de: 'Kein Link zeigt auf den Anker „#{name}“'
     },
+
+    // @core/markdownParser/BlockCheck.js
+    footnoteWithoutText: {
+      vars: ['label'],
+      en: 'The footnote [^{label}] has no text, add a line "[^{label}]: text"',
+      de: 'Die Fußnote [^{label}] hat keinen Text, füge eine Zeile „[^{label}]: Text“ hinzu'
+    },
+
+    unclosedCode: {
+      vars: ['end'],
+      en: 'The code block has no end "{end}", it is shown as text',
+      de: 'Der Codeblock hat kein Ende „{end}“, er wird als Text angezeigt'
+    },
+
+    unclosedSection: {
+      en: 'The section has no end ":::", it runs to the end of the entry',
+      de: 'Der Abschnitt hat kein Ende „:::“, er geht bis zum Ende des Eintrags'
+    },
+
+    unclosedComment: {
+      en: 'The comment has no end "-->", it is shown as text',
+      de: 'Der Kommentar hat kein Ende „-->“, er wird als Text angezeigt'
+    },
+
+    unclosedProperties: {
+      en: 'The property block has no end "}", it is shown as text',
+      de: 'Der Eigenschaften-Block hat kein Ende „}“, er wird als Text angezeigt'
+    },
   },
 
   // copied text of a row

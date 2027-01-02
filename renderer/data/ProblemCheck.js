@@ -2,6 +2,7 @@ import { eventBus } from '@core/EventBus.js';
 import { getOpenProject, getProjectNodes } from '@data/ProjectManager.js';
 import { scanEntry, findProjectProblems } from '@data/ProjectCheck.js';
 import { findDiagramProblems } from '@core/markdownParser/diagrams/DiagramCheck.js';
+import { findBlockProblems } from '@core/markdownParser/BlockCheck.js';
 import { findPropertyProblems } from '@core/markdownParser/PropertyCheck.js';
 
 // Looks for problems in every entry of the open project and sends them to the console
@@ -20,6 +21,7 @@ const CHECK_SLICE_MS = 12;
 const CHECKS = {
   diagram: findDiagramProblems,
   properties: findPropertyProblems,
+  blocks: findBlockProblems,
 };
 
 /**

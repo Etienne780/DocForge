@@ -129,7 +129,7 @@ export default {
     },
     moreShift: {
       en: 'More actions (hold Shift for quick actions)',
-      de: 'Weitere Aktionen (Shift halten für Schnellaktionen)'
+      de: 'Weitere Aktionen (Umschalt halten für Schnellaktionen)'
     },
     invalidName: {
       en: 'Letters, digits, _ and -, starting with a letter',

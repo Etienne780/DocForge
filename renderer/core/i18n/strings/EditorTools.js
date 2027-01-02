@@ -241,8 +241,8 @@ export default {
       },
 
       collapsed: {
-        en: 'Start collapsed, =N: only N levels open',
-        de: 'Eingeklappt starten, =N: nur N Ebenen offen'
+        en: 'Start collapsed, =N: only N levels visible',
+        de: 'Eingeklappt starten, =N: nur N Ebenen sichtbar'
       },
     },
 

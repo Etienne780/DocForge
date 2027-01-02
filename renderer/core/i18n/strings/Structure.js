@@ -263,13 +263,13 @@ export default {
       },
 
       '2': {
-        en: '2 levels open',
-        de: '2 Ebenen offen'
+        en: '2 levels visible',
+        de: '2 Ebenen sichtbar'
       },
 
       '3': {
-        en: '3 levels open',
-        de: '3 Ebenen offen'
+        en: '3 levels visible',
+        de: '3 Ebenen sichtbar'
       },
     },
 

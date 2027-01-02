@@ -314,8 +314,8 @@ export default {
       },
 
       description: {
-        en: 'Spaces the Tab key inserts and the width of tabs (editor, code blocks). Every project has its own value in File -> Project Settings.',
-        de: 'Leerzeichen, die die Tab-Taste einfügt, und die Breite von Tabs (Editor, Codeblöcke). Jedes Projekt hat einen eigenen Wert unter Datei -> Projekteinstellungen.'
+        en: 'Spaces the Tab key inserts and the width of tabs (editor, code blocks). Every project has its own value in Edit -> Project Settings.',
+        de: 'Leerzeichen, die die Tab-Taste einfügt, und die Breite von Tabs (Editor, Codeblöcke). Jedes Projekt hat einen eigenen Wert unter Bearbeiten -> Projekteinstellungen.'
       },
     },
 
@@ -327,8 +327,8 @@ export default {
       },
 
       description: {
-        en: 'How many project changes can be undone (Edit menu, Ctrl+Z outside of the text). More steps need more memory in big projects.',
-        de: 'Wie viele Projektänderungen rückgängig gemacht werden können (Menü Bearbeiten, Ctrl+Z außerhalb des Textes). Mehr Schritte brauchen in großen Projekten mehr Speicher.'
+        en: 'How many project changes can be undone (Edit menu, or undo outside of the text). More steps need more memory in big projects.',
+        de: 'Wie viele Projektänderungen rückgängig gemacht werden können (Menü Bearbeiten oder Rückgängig außerhalb des Textes). Mehr Schritte brauchen in großen Projekten mehr Speicher.'
       },
     },
 
@@ -419,8 +419,8 @@ export default {
     },
 
     description: {
-      en: 'Colors of the app. Every theme has a dark and a light variant, the dark mode setting picks one.',
-      de: 'Farben der App. Jedes Theme hat eine dunkle und eine helle Variante, die Einstellung „Dunkler Modus“ wählt eine davon aus.'
+      en: 'Colors of the app. Every theme has a dark and a light variant, the color mode setting picks one.',
+      de: 'Farben der App. Jedes Theme hat eine dunkle und eine helle Variante, die Einstellung „Farbmodus“ wählt eine davon aus.'
     },
 
     selectLabel: {

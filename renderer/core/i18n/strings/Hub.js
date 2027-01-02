@@ -119,7 +119,7 @@ export default {
 
     remove: {
       en: 'Delete project',
-      de: 'Project löschen'
+      de: 'Projekt löschen'
     },
   },
 

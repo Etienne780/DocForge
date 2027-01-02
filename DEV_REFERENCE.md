@@ -2757,6 +2757,7 @@ there:
 |---|---|---|
 | `diagram` | `findDiagramProblems()` (`diagrams/DiagramCheck.js`) | problems of diagrams. New diagram types need nothing extra |
 | `properties` | `findPropertyProblems()` (`markdownParser/PropertyCheck.js`) | problems of properties, see below |
+| `blocks` | `findBlockProblems()` (`markdownParser/BlockCheck.js`) | warnings: code block, `:::` section, comment or multi-line property block without an end, `[^label]` without a text (once per label). While a code block is open, sections and footnotes are not reported |
 
 Problems that depend on other entries, links, files or tags come from `findProjectProblems()` (`@data/ProjectCheck.js`, source
 `project`). It runs for all entries at the end of every check, and the result is only sent where it changed. `scanEntry(node)` keeps
@@ -4214,7 +4215,7 @@ isGeneratedFormatGuide(text)       // file content starts with the marker
 ```
 
 Written on every folder save (see §15 Folder-Project Layout). The project settings modal
-(File -> Project Settings) toggles it, edits `preferences` and exports the guide with a save dialog
+(Edit -> Project Settings) toggles it, edits `preferences` and exports the guide with a save dialog
 for any project kind.
 
 ### ProjectPersistence (`@common/ProjectPersistence.js`)

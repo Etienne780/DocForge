@@ -138,7 +138,7 @@ export default {
 
     tabManager: {
       en: 'Tab manager',
-      de: 'Tab-Manager'
+      de: 'Tab-Verwaltung'
     },
 
     appearanceManager: {
@@ -368,7 +368,7 @@ export default {
 
     'Edit:rename': {
       en: 'Rename the selected item (entry, tab in the tab manager, state or rule in the language editor)',
-      de: 'Das Ausgewählte umbenennen (Eintrag, Tab im Tab-Manager, Zustand oder Regel im Spracheditor)'
+      de: 'Das Ausgewählte umbenennen (Eintrag, Tab in der Tab-Verwaltung, Zustand oder Regel im Spracheditor)'
     },
 
     'Edit:copy': {
@@ -488,7 +488,7 @@ export default {
 
     'Format:hr': {
       en: 'Horizontal rule',
-      de: 'Trennlinie'
+      de: 'Horizontale Linie'
     },
 
     'Format:table': {
@@ -738,7 +738,7 @@ export default {
 
     'TabManager:done': {
       en: 'Close the tab manager (Done)',
-      de: 'Den Tab-Manager schließen (Fertig)'
+      de: 'Die Tab-Verwaltung schließen (Fertig)'
     },
 
     'Tab:new': {
@@ -802,8 +802,8 @@ export default {
     },
 
     'Edit:structure': {
-      en: 'Edit the properties of the table or code block at the cursor',
-      de: 'Eigenschaften der Tabelle oder des Codeblocks am Cursor bearbeiten'
+      en: 'Edit the block or link at the cursor (table, code block, list, diagram, …)',
+      de: 'Block oder Link am Cursor bearbeiten (Tabelle, Codeblock, Liste, Diagramm, …)'
     },
 
     'Edit:suggest': {

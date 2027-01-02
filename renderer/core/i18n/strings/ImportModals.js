@@ -254,7 +254,7 @@ export default {
 
     aliases: {
       en: 'Aliases:',
-      de: 'Aliasse:'
+      de: 'Aliase:'
     },
 
     styles: {

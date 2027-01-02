@@ -439,7 +439,7 @@ export default {
       title: { en: 'Keywords', de: 'Schlüsselwörter' },
       text: {
         en: 'A group of alternatives with \\b on both sides, so parts of other words don\'t count. In the language editor the pattern type "Keywords" does exactly that for you.',
-        de: 'Eine Gruppe von Alternativen mit \\b auf beiden Seiten, damit Teile anderer Wörter nicht zählen. Im Sprach-Editor macht der Mustertyp „Keywords“ genau das für dich.'
+        de: 'Eine Gruppe von Alternativen mit \\b auf beiden Seiten, damit Teile anderer Wörter nicht zählen. Im Spracheditor macht der Mustertyp „Keywords“ genau das für dich.'
       },
       ex1: { en: 'the three keywords', de: 'die drei Schlüsselwörter' },
       ex2: { en: '"true", not the one in "untrue"', de: '„true“, nicht das in „untrue“' },
